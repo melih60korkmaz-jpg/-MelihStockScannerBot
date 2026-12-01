@@ -46,6 +46,20 @@ def corrupt(tok):
     if 'ı' in tok and r < 0.040: i = tok.index('ı'); return tok[:i] + 'i' + tok[i + 1:]
     return tok
 truth_pages, clean_doc, ocr_doc = [], pymupdf.open(), pymupdf.open(); nerr = 0; ntok = 0
+COVER = os.environ.get('COVER') == '1'
+if COVER:   # kapak + suslu ikinci sayfa: gorselde dogru yazi, OCR katmaninda anlamsiz cop (gercek bir taramada gorulen turden)
+    def cover_page(doc, big, junk, arc=False):
+        tmp = pymupdf.open(); tp = tmp.new_page(width=W, height=H)
+        y = 150
+        for t, fs in big: tp.insert_text((50, y), t, fontsize=fs, fontfile=FONT, fontname='L'); y += fs * 1.8
+        if arc: tp.draw_bezier((80, 330), (150, 200), (250, 150), (330, 120), width=3)
+        pix = tp.get_pixmap(dpi=110); op = doc.new_page(width=W, height=H); op.insert_image(op.rect, pixmap=pix)
+        for (x, yy, t, fs) in junk: op.insert_text((x, yy), t, fontsize=fs, fontfile=FONT, fontname='L', render_mode=3)
+    cover_page(ocr_doc, [("HIZLI VE YAVAŞ", 30), ("DÜŞÜNME", 30), ("DANIEL KAHNEMAN", 20), ("-2002 Nobel Ekonomi Ödülü-", 14), ("VARLIK", 12)],
+               [(50, 80, "/'", 20), (80, 110, "(", 20), (50, 150, "HIZ't\"l E YAVAŞ", 30), (80, 200, "•• ••", 20), (50, 240, "DUŞUNM'E", 30), (60, 290, "/", 20), (50, 330, "DANIEL I<AHNEMAN", 20), (50, 370, "-2002 Nobel Ekonomi Ödülü-", 14), (50, 400, "VARLIK", 12)])
+    cover_page(ocr_doc, [("HIZLI VE YAVAŞ", 30)], [(40, 150, "\\", 20), (50, 250, "HIZ'L-1--\ufffd YAVAŞ", 30)], arc=True)
+    ocr_doc.new_page  # sayfa sayisi 2 artti; dogru metin dosyasinda bu sayfalar bos
+    truth_pages += ['', '']
 for p in range(NP):
     lines = []; paras = []
     while len(lines) < 32:

@@ -364,6 +364,26 @@ function liftDropCaps(els) {
 
 export const _debug = { get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; } };
 
+
+// OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
+const JUNK_TOKEN = /[<>\\|~^_{}\[\]*•●■□�]|\p{L}["'][\p{L}]*["']|\p{L}[-–]\d|\d[-–]\p{L}/u;
+function findJunkPages(pages) {
+  const T = new Map();
+  for (const pg of pages) if (pg.ocr) for (const l of pg.lines) if (l.kind === 't') for (const m of l.text.matchAll(/\p{L}+/gu)) { const w = trLower(m[0]); T.set(w, (T.get(w) || 0) + 1); }
+  const out = [];
+  for (const pg of pages) {
+    if (!pg.ocr) continue;
+    const text = pg.lines.filter(l => l.kind === 't').map(l => l.text).join(' ');
+    const raw = text.split(/\s+/).filter(Boolean);
+    const words = [...text.matchAll(/\p{L}{3,}/gu)].map(m => trLower(m[0]));
+    if (!raw.length) continue;
+    const unk = words.length ? words.filter(w => (T.get(w) || 0) < 3).length / words.length : 1;
+    const junk = raw.filter(t => JUNK_TOKEN.test(t)).length;
+    if ((words.length <= 40 && (unk >= 0.5 || junk >= 2)) || (junk >= 4 && junk / raw.length >= 0.15)) out.push(pg.n);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- belge duzeyi cozumleme
 function analyze(pages, ctx) {
   const N = pages.length;
@@ -664,7 +684,10 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       const groups = orderGroups(main, pg.W);
       const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr)) { L.group = gi; lines.push(L); } });
       for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr)) { L.group = -1; lines.push(L); }
-      pg.lines = lines; pg.scan = scan;
+      // OCR'li sayfada tek basina kalan simge satirlari ("/'", "(", "••") dekoratif harflerin cop kalintisidir
+      if (pg.ocr) pg.lines = lines.filter(l => l.kind !== 't' || !/^[^\p{L}\p{N}]{1,3}$/u.test(l.text.trim()) || /^(.)\1*$/u.test(l.text.trim()));
+      else pg.lines = lines;
+      pg.scan = scan;
     } catch (err) {
       failed.push(i); errors.push({ page: i, message: String((err && err.message) || err) });
       pg = { n: i, W: 1, H: 1, lines: [], items: [] };
@@ -673,6 +696,17 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     pages.push(pg);
     page.cleanup();
     onProgress(i, n);
+  }
+  // OCR'li kitap: metin katmani guvenilmez sayfalar (kapak, baslik, suslu sayfalar) sayfa goruntusu olarak eklenir
+  const ocrPages0 = pages.filter(p => p.ocr).length, ocrDoc0 = ocrPages0 >= Math.max(1, 0.3 * n);
+  const junkPages = ocrDoc0 ? findJunkPages(pages) : [];
+  for (const pn of junkPages) {
+    try {
+      const pg = pages[pn - 1], page = await pdf.getPage(pn), name = `f${pad4(++figCount)}.jpg`;
+      const bytes = await cropRegion(page, pdfjs, { x0: 0, y0: 0, x1: pg.W, y1: pg.H, kind: 'scan' }, env, imgMaxW, jpegQ);
+      await addFile(`OEBPS/images/${name}`, bytes); figures.push({ name, mime: 'image/jpeg' });
+      pg.lines = [{ kind: 'f', fig: name, items: [], top: 0, bottom: pg.H, base: pg.H, fs: 0, group: 0 }]; pg.junk = true; pg.scan = true; page.cleanup();
+    } catch { /* goruntu alinamazsa metin kalir */ }
   }
   const { blocks, dropped, justified } = analyze(pages, {});
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
@@ -753,7 +787,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
-  return { n, failed, errors, spacing, scanPages, lossyPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

@@ -39,4 +39,15 @@ echo "== OCR onarimi (tarama taklidi: gorunmez metin katmaninda bolunmus kelime 
 for m in off safe; do REPAIR=$m node reflow_node.mjs "$W/ocr/ocr.pdf" "$W/ocr/$m" 2>/dev/null >/dev/null; python3 zipepub.py "$W/ocr/$m" "$W/ocr/$m.epub"; done
 out=$(python3 ocr_eval.py "$W/ocr/ocr.pdf.txt" "$W/ocr/safe.epub" "$W/ocr/off.epub" 2>/dev/null); echo "  guvenli: $out"
 case "$out" in *"BOZDUGU: 0"*) ;; *) echo "  HATA: onarim dogru kelimeyi bozdu"; fail=1;; esac
+COVER=1 python3 mkocr.py "$W/cov" 30 2>/dev/null | tail -1
+echo "== OCR kapak (anlamsiz OCR metni olan kapak/baslik sayfalari resim olmali)"
+node reflow_node.mjs "$W/cov/ocr.pdf" "$W/cov/o" 2>/dev/null >/dev/null; python3 zipepub.py "$W/cov/o" "$W/cov/o.epub"
+python3 - "$W/cov/o.epub" <<'PYT' || fail=1
+import re, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); h = ''.join(z.read(x).decode() for x in sorted(z.namelist()) if re.match(r'OEBPS/c\d+\.xhtml', x)); txt = re.sub(r'<[^>]+>', ' ', h[h.index('<body'):])
+bad = [t for t in ["HIZ't", "I<AHNEMAN", "DUŞUNM", "\ufffd", "HIZ'L"] if t in txt]
+figs = re.findall(r'<figure><img src="images/', h)
+ok = not bad and len(figs) >= 2
+print(f"  kapak: {'TAMAM' if ok else 'FARK VAR'} (kalan cop: {bad or 'yok'}, resim sayfasi: {len(figs)})"); sys.exit(0 if ok else 1)
+PYT
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }
