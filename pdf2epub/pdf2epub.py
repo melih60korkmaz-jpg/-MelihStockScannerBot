@@ -20,7 +20,7 @@ def clean(s):
     return _BAD_XML.sub('', str(s or ''))
 
 
-def page_xhtml(i, w, h, img_name, words, lang):
+def page_xhtml(i, w, h, img_name, words, lang, links=()):
     spans = []
     for x0, y0, x1, y1, text, *_ in words:
         if not clean(text).strip():
@@ -29,6 +29,11 @@ def page_xhtml(i, w, h, img_name, words, lang):
         spans.append(
             f'<span style="left:{x0:.2f}px;top:{y0:.2f}px;font-size:{bh*0.85:.2f}px;'
             f'width:{x1-x0:.2f}px;height:{bh:.2f}px">{escape(clean(text))}</span>')
+    anchors = "".join(
+        f'<a href="{escape(href, quote=True)}" style="left:{x0:.2f}px;top:{y0:.2f}px;'
+        f'width:{x1-x0:.2f}px;height:{y1-y0:.2f}px" aria-label="Bağlantı">&#160;</a>'
+        for x0, y0, x1, y1, href in links)
+    link_div = f'<div class="l">{anchors}</div>' if anchors else ""
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="{lang}" xml:lang="{lang}">
@@ -40,7 +45,7 @@ def page_xhtml(i, w, h, img_name, words, lang):
 </head>
 <body style="width:{w}px;height:{h}px">
 <img class="bg" src="images/{img_name}" alt="Sayfa {i}" width="{w}" height="{h}"/>
-<div class="t">{"".join(spans)}</div>
+<div class="t">{"".join(spans)}</div>{link_div}
 </body>
 </html>'''
 
@@ -49,7 +54,9 @@ CSS = """html,body{margin:0;padding:0;}
 body{position:relative;overflow:hidden;}
 img.bg{position:absolute;left:0;top:0;}
 .t{position:absolute;left:0;top:0;}
-.t span{position:absolute;white-space:pre;color:transparent;line-height:1;overflow:hidden;}
+.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;}
+.l{position:absolute;left:0;top:0;}
+.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent;}
 """
 
 
@@ -79,20 +86,31 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
         rect = page.rect
         w, h = round(rect.width), round(rect.height)
         img_name = f"p{idx+1:04d}.{ext}"
+        links = []
         try:
             pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
             files[f"OEBPS/images/{img_name}"] = pix.tobytes("jpg" if jpeg else "png", **({"jpg_quality": 90} if jpeg else {}))
             # kelime koordinatlarini gorunen (dondurulmus) sayfaya cevir
             words = [(*tuple(fitz.Rect(wd[:4]) * page.rotation_matrix), *wd[4:])
                      for wd in page.get_text("words")]
+            for lk in page.get_links():
+                href = ""
+                if lk.get("kind") == fitz.LINK_GOTO and 0 <= lk.get("page", -1) < n:
+                    href = f"p{lk['page']+1:04d}.xhtml"
+                elif lk.get("kind") == fitz.LINK_URI and re.match(r"(?i)(https?:|mailto:)", (lk.get("uri") or "").strip()):
+                    href = clean(lk["uri"].strip())
+                if href:
+                    r = fitz.Rect(lk["from"]) * page.rotation_matrix
+                    links.append((r.x0, r.y0, r.x1, r.y1, href))
         except Exception as e:  # tek sayfa bozuksa durma: beyaz sayfa koy
             failed.append(idx + 1)
             print(f"\nUyari: sayfa {idx+1} cizilemedi ({e}); bos birakildi.", file=sys.stderr)
             blank = fitz.open(); bp = blank.new_page(width=w, height=h)
             files[f"OEBPS/images/{img_name}"] = bp.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).tobytes("jpg" if jpeg else "png")
             words = []
+            links = []
         files[f"OEBPS/p{idx+1:04d}.xhtml"] = page_xhtml(
-            idx + 1, w, h, img_name, words, lang).encode("utf-8")
+            idx + 1, w, h, img_name, words, lang, links).encode("utf-8")
         pages.append((w, h))
         print(f"\rSayfa {idx+1}/{n}", end="", file=sys.stderr, flush=True)
     print(file=sys.stderr)

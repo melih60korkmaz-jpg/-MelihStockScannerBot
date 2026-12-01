@@ -72,6 +72,7 @@ const enc = new TextEncoder();
 const clean = s => String(s ?? '').replace(/[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu, '');
 const esc = s => clean(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad = i => String(i).padStart(4, '0');
+const safeUrl = u => /^(https?:|mailto:)/i.test(String(u || '').trim()) ? clean(String(u).trim()) : '';
 let pdfFile = null, outBlob = null, outName = '', cancelled = false, wake = null;
 
 // ---- Bellek dostu ZIP yazici (STORE + CRC32); parcalar Blob olarak biriktirilir ----
@@ -122,8 +123,17 @@ async function convert(file, maxPx, jq, onProg) {
   const data = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjs.getDocument({
     data, cMapUrl: './lib/cmaps/', cMapPacked: true, standardFontDataUrl: './lib/standard_fonts/',
-    isEvalSupported: false, useSystemFonts: false,
+    isEvalSupported: false,
   }).promise;
+  const destPage = async dest => {
+    try {
+      let d = dest; if (typeof d === 'string') d = await pdf.getDestination(d);
+      if (!Array.isArray(d) || !d.length) return 0;
+      const r = d[0];
+      const idx = (typeof r === 'object' && r !== null) ? await pdf.getPageIndex(r) : (Number.isInteger(r) ? r : -1);
+      return idx >= 0 && idx < pdf.numPages ? idx + 1 : 0;
+    } catch { return 0; }
+  };
   const n = pdf.numPages;
   if (!n) throw new Error('PDF\'de sayfa yok');
   const meta = await pdf.getMetadata().catch(() => ({}));
@@ -132,7 +142,7 @@ async function convert(file, maxPx, jq, onProg) {
   const zip = new ZipWriter();
   await zip.add('mimetype', 'application/epub+zip');
   await zip.add('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
-  await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;line-height:1;overflow:hidden;transform-origin:0 100%}');
+  await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
   const spine = [], failed = [];
   const canvas = document.createElement('canvas');
@@ -147,7 +157,7 @@ async function convert(file, maxPx, jq, onProg) {
     canvas.width = Math.max(1, Math.ceil(vp.width)); canvas.height = Math.max(1, Math.ceil(vp.height));
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    let spans = '';
+    let spans = '', links = '';
     try {
       await page.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS }).promise;
       const tc = await page.getTextContent();
@@ -158,15 +168,24 @@ async function convert(file, maxPx, jq, onProg) {
         const rot = Math.abs(ang) > 0.01 ? `;transform:rotate(${ang.toFixed(4)}rad)` : '';
         spans += `<span style="left:${t[4].toFixed(2)}px;top:${(t[5] - fh).toFixed(2)}px;font-size:${fh.toFixed(2)}px;height:${fh.toFixed(2)}px;width:${Math.max(it.width, 0).toFixed(2)}px${rot}">${esc(it.str)}</span>`;
       }
+      for (const a of await page.getAnnotations({ intent: 'display' })) {
+        if (a.subtype !== 'Link' || !a.rect) continue;
+        let href = '';
+        if (a.dest) { const pg = await destPage(a.dest); if (pg) href = `p${pad(pg)}.xhtml`; }
+        else if (a.url) href = safeUrl(a.url);
+        if (!href) continue;
+        const [x1, y1, x2, y2] = vp1.convertToViewportRectangle(a.rect);
+        links += `<a href="${esc(href)}" style="left:${Math.min(x1, x2).toFixed(2)}px;top:${Math.min(y1, y2).toFixed(2)}px;width:${Math.abs(x2 - x1).toFixed(2)}px;height:${Math.abs(y2 - y1).toFixed(2)}px" aria-label="Bağlantı">&#160;</a>`;
+      }
     } catch (err) { // tek sayfa bozuksa tum cevirimi durdurma: beyaz sayfa koy, kullaniciya bildir
-      failed.push(i); spans = '';
+      failed.push(i); spans = ''; links = '';
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', jq));
     if (!blob) throw new Error('Sayfa görüntüsü oluşturulamadı (bellek yetersiz olabilir)');
     const pn = pad(i);
     await zip.add(`OEBPS/images/p${pn}.jpg`, blob);
-    await zip.add(`OEBPS/p${pn}.xhtml`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=${W}, height=${H}"/><title>Sayfa ${i}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body style="width:${W}px;height:${H}px"><img class="bg" src="images/p${pn}.jpg" alt="Sayfa ${i}" width="${W}" height="${H}"/><div class="t">${spans}</div></body></html>`);
+    await zip.add(`OEBPS/p${pn}.xhtml`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=${W}, height=${H}"/><title>Sayfa ${i}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body style="width:${W}px;height:${H}px"><img class="bg" src="images/p${pn}.jpg" alt="Sayfa ${i}" width="${W}" height="${H}"/><div class="t">${spans}</div>${links ? `<div class="l">${links}</div>` : ''}</body></html>`);
     manifest.push(`<item id="img${i}" href="images/p${pn}.jpg" media-type="image/jpeg"${i === 1 ? ' properties="cover-image"' : ''}/>`, `<item id="pg${i}" href="p${pn}.xhtml" media-type="application/xhtml+xml"/>`);
     spine.push(`<itemref idref="pg${i}"/>`);
     page.cleanup();
@@ -178,11 +197,7 @@ async function convert(file, maxPx, jq, onProg) {
   try {
     const walk = async arr => {
       for (const o of arr || []) {
-        let pg = 0;
-        try {
-          let d = o.dest; if (typeof d === 'string') d = await pdf.getDestination(d);
-          if (d) pg = (await pdf.getPageIndex(d[0])) + 1;
-        } catch {}
+        const pg = o.dest ? await destPage(o.dest) : 0;
         if (pg) items += `<li><a href="p${pad(pg)}.xhtml">${esc(o.title || '-')}</a></li>`;
         await walk(o.items);
       }
