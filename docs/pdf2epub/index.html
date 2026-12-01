@@ -64,9 +64,16 @@ progress{width:100%;height:10px;margin-top:12px}
   </div>
 </main>
 <script type="module">
-import * as pdfjs from './lib/pdf.min.mjs';
-pdfjs.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
 const $ = id => document.getElementById(id);
+// Expo uygulamasinda kutuphaneler HTML'in icine base64 gomulur; webde dosyadan yuklenir.
+const b2u = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type })); };
+if (window.__PDFJS_B64__) { window.__PDFJS_URL__ = b2u(window.__PDFJS_B64__, 'text/javascript'); window.__WORKER_URL__ = b2u(window.__WORKER_B64__, 'text/javascript'); }
+const pdfjs = await import(window.__PDFJS_URL__ || './lib/pdf.min.mjs');
+pdfjs.GlobalWorkerOptions.workerSrc = window.__WORKER_URL__ || './lib/pdf.worker.min.mjs';
+// Gomulu standart fontlar (uygulama): pdf.js'e ozel yukleyici ver
+const SF = window.__SF__ ? class { constructor() {} async fetch({ filename }) { const b = window.__SF__[filename]; if (!b) throw new Error('font yok: ' + filename); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } } : null;
+const NATIVE = window.ReactNativeWebView || null;
+if (NATIVE) document.body.classList.add('native');
 const enc = new TextEncoder();
 // XML 1.0'da gecersiz karakterleri (kontrol, yalniz vekil vb.) temizle
 const clean = s => String(s ?? '').replace(/[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu, '');
@@ -122,8 +129,8 @@ function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err
 async function convert(file, maxPx, jq, onProg) {
   const data = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjs.getDocument({
-    data, cMapUrl: './lib/cmaps/', cMapPacked: true, standardFontDataUrl: './lib/standard_fonts/',
-    isEvalSupported: false,
+    data, cMapUrl: './lib/cmaps/', cMapPacked: true, isEvalSupported: false,
+    ...(SF ? { StandardFontDataFactory: SF, useWorkerFetch: false } : { standardFontDataUrl: './lib/standard_fonts/' }),
   }).promise;
   const destPage = async dest => {
     try {
@@ -212,8 +219,8 @@ async function convert(file, maxPx, jq, onProg) {
   return { blob: zip.finish(), failed, n };
 }
 
-async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
-const stopAwake = () => { try { wake && wake.release(); } catch {} wake = null; };
+async function keepAwake() { if (NATIVE) NATIVE.postMessage(JSON.stringify({ t: 'busy', v: true })); try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+const stopAwake = () => { if (NATIVE) NATIVE.postMessage(JSON.stringify({ t: 'busy', v: false })); try { wake && wake.release(); } catch {} wake = null; };
 window.addEventListener('beforeunload', e => { if (!$('cancel').classList.contains('hide')) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cancel').classList.contains('hide')) keepAwake(); });
 
@@ -239,16 +246,35 @@ $('go').onclick = async () => {
   }
   stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false;
 };
+// ---- Expo kabugu koprusu: EPUB parca parca yerel dosyaya yazilir, sonra paylasim menusu acilir ----
+let seq = 0; const pend = new Map();
+window.__nativeAck = (id, ok, msg) => { const r = pend.get(id); if (!r) return; pend.delete(id); ok ? r.res() : r.rej(new Error(msg || 'Kaydedilemedi')); };
+const ncall = m => new Promise((res, rej) => { const id = ++seq; pend.set(id, { res, rej }); NATIVE.postMessage(JSON.stringify({ ...m, id })); });
+const b64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1] || ''); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
+async function nativeSave(blob, name) {
+  await ncall({ t: 'save-begin', name });
+  const CH = 3 * 128 * 1024; // 3'un kati: base64 parcalari birbirine eklenebilir
+  for (let o = 0; o < blob.size; o += CH) await ncall({ t: 'save-chunk', b64: await b64(blob.slice(o, o + CH)) });
+  await ncall({ t: 'save-end', size: blob.size });
+}
+if (NATIVE) { $('dl').classList.add('hide'); $('share').textContent = 'Kaydet / Paylaş'; }
 $('dl').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(outBlob); a.download = outName;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000);
 };
 $('share').onclick = async () => {
+  if (NATIVE) {
+    $('share').disabled = true; setSt('Kaydediliyor…');
+    try { await nativeSave(outBlob, outName); setSt('Hazır ✓'); }
+    catch (e) { setSt('Kaydedilemedi: ' + (e && e.message || e), true); }
+    $('share').disabled = false; return;
+  }
   const f = new File([outBlob], outName, { type: 'application/epub+zip' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: outName }); } catch {} }
   else $('dl').click();
 };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__ready = true;
 </script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+# PDF -> EPUB uygulamasini Expo hesabina (EAS Update) yayinlar. Expo Go ile baglantidan acilir.
+# Gerekli tek sey: GitHub deposunda `EXPO_TOKEN` adli gizli deger (expo.dev > Account settings > Access tokens).
+name: PDF-EPUB Expo güncellemesi yayınla
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Güncelleme notu
+        default: PDF-EPUB güncellemesi
+concurrency: { group: expo-update-pdf2epub, cancel-in-progress: true }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: pdf2epub-expo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: pdf2epub-expo/package-lock.json }
+      - name: EXPO_TOKEN var mı?
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then echo "::error::EXPO_TOKEN gizli değeri tanımlı değil (Settings > Secrets and variables > Actions)."; exit 1; fi
+      - uses: expo/expo-github-action@v8
+        with: { eas-version: latest, token: '${{ secrets.EXPO_TOKEN }}' }
+      - run: npm ci
+      - name: Dönüştürücüyü derle (docs/pdf2epub -> assets/converter.html)
+        run: npm run build:html
+      - run: npm run typecheck
+      - name: Köprü testleri
+        run: node --experimental-strip-types --test src/bridge.test.ts
+      - name: Proje kimliği (ilk seferde oluşturur)
+        run: |
+          if ! grep -q '"projectId"' app.json; then eas init --force --non-interactive; fi
+          eas update:configure --non-interactive || true
+      - name: Yayınla
+        run: eas update --branch main --environment production --message "${{ github.event.inputs.message || 'PDF-EPUB güncellemesi' }}" --non-interactive | tee /tmp/eas.log
+      - name: Expo Go bağlantısı
+        run: |
+          PID=$(node -e "const a=require('./app.json');console.log(a.expo.extra?.eas?.projectId||'')")
+          {
+            echo "## Expo Go ile aç"
+            echo ""
+            echo "Expo Go uygulamasında **Enter URL manually** ile şunu gir:"
+            echo ""
+            echo '```'
+            echo "exp://u.expo.dev/${PID}?channel-name=main&runtime-version=1.0.0"
+            echo '```'
+            echo ""
+            echo "Panel: https://expo.dev/projects/${PID}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -29,3 +29,7 @@ MuPDF ile görsel fark ve metin katmanının kelimelerle hizası.
 Test edilenler (hem Python hem web sürümü): Türkçe karakterler, gömülü/gömülü olmayan fontlar, farklı sayfa boyutları,
 90/180/270° döndürülmüş sayfalar, eğik metin, XML'de geçersiz karakterler, yalnız görüntü içeren (taranmış) sayfalar,
 iç içe yer imleri, bozuk sayfa, 200 sayfalık dosya, iptal, internetsiz kullanım.
+
+## Expo Go uygulaması
+
+`pdf2epub-expo/` klasöründe aynı dönüştürücüyü kullanan Expo uygulaması var (bkz. `pdf2epub-expo/README.md`).
