@@ -15,3 +15,8 @@ python pdf2epub.py kitap.pdf out.epub --dpi 200 --jpeg
 - Çıktı `epubcheck` ile doğrulanmıştır.
 
 Not: Sabit düzen, Kindle/Apple Books/Calibre gibi okuyucularda çalışır; ancak yazı boyutu değiştirilemez (reflow yoktur). Bu, düzenin korunmasının bedelidir.
+
+## Telefon sürümü (PWA)
+
+`docs/pdf2epub/` altında tarayıcıda çalışan bir sürüm var (pdf.js + JSZip, internetsiz de çalışır, dosya telefondan çıkmaz).
+GitHub Pages ile yayınlanınca `https://<kullanici>.github.io/<repo>/pdf2epub/` adresinde açılır; "Ana ekrana ekle" ile uygulama gibi kullanılır.
