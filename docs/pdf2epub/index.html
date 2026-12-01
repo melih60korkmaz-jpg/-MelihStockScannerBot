@@ -45,14 +45,16 @@ progress{width:100%;height:10px;margin-top:12px}
     </label>
     <label class="r">Kalite
       <select id="q">
-        <option value="1400">Küçük dosya</option>
-        <option value="1800" selected>Dengeli</option>
-        <option value="2400">Yüksek kalite</option>
+        <option value="1400|0.85">Küçük dosya</option>
+        <option value="2000|0.9" selected>Dengeli</option>
+        <option value="2600|0.93">Yüksek kalite</option>
       </select>
     </label>
     <button id="go" disabled>EPUB'a çevir</button>
+    <button id="cancel" class="sec hide">İptal</button>
     <progress id="pr" class="hide" value="0" max="1"></progress>
-    <p id="st"></p>
+    <p id="st" role="status"></p>
+    <p id="warn" class="hide" style="color:var(--err);font-size:.85rem"></p>
   </div>
 
   <div id="done" class="card hide">
@@ -61,110 +63,175 @@ progress{width:100%;height:10px;margin-top:12px}
     <button id="dl" class="sec">İndir</button>
   </div>
 </main>
-<script src="lib/jszip.min.js"></script>
 <script type="module">
 import * as pdfjs from './lib/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
 const $ = id => document.getElementById(id);
-const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pdfFile = null, outBlob = null, outName = '';
+const enc = new TextEncoder();
+// XML 1.0'da gecersiz karakterleri (kontrol, yalniz vekil vb.) temizle
+const clean = s => String(s ?? '').replace(/[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu, '');
+const esc = s => clean(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = i => String(i).padStart(4, '0');
+let pdfFile = null, outBlob = null, outName = '', cancelled = false, wake = null;
+
+// ---- Bellek dostu ZIP yazici (STORE + CRC32); parcalar Blob olarak biriktirilir ----
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+class ZipWriter {
+  constructor() { this.parts = []; this.central = []; this.offset = 0; this.count = 0; }
+  async add(name, data) { // data: string | Uint8Array | Blob
+    const nameB = enc.encode(name);
+    let blob, u8;
+    if (typeof data === 'string') { u8 = enc.encode(data); blob = u8; }
+    else if (data instanceof Blob) { u8 = new Uint8Array(await data.arrayBuffer()); blob = data; }
+    else { u8 = data; blob = data; }
+    const crc = crc32(u8), size = u8.length;
+    if (size >= 0xFFFFFFFF || this.offset >= 0xFFFFFFFF) throw new Error('Dosya 4 GB sınırını aşıyor');
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, nameB.length, true);
+    ch.setUint32(42, this.offset, true);
+    this.central.push(new Uint8Array(ch.buffer), nameB);
+    this.parts.push(new Uint8Array(lh.buffer), nameB, blob);
+    this.offset += 30 + nameB.length + size; this.count++;
+  }
+  finish() {
+    const csize = this.central.reduce((a, b) => a + b.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, this.count, true); e.setUint16(10, this.count, true);
+    e.setUint32(12, csize, true); e.setUint32(16, this.offset, true);
+    return new Blob([...this.parts, ...this.central, new Uint8Array(e.buffer)], { type: 'application/epub+zip' });
+  }
+}
 
 $('file').onchange = e => {
   pdfFile = e.target.files[0] || null;
   $('fname').textContent = pdfFile ? pdfFile.name : 'PDF seç';
-  $('go').disabled = !pdfFile; $('done').classList.add('hide'); setSt('');
+  $('go').disabled = !pdfFile; $('done').classList.add('hide'); $('warn').classList.add('hide'); setSt('');
 };
 function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
 
-async function convert(file, maxPx, onProg) {
+async function convert(file, maxPx, jq, onProg) {
   const data = new Uint8Array(await file.arrayBuffer());
-  const pdf = await pdfjs.getDocument({ data }).promise;
+  const pdf = await pdfjs.getDocument({
+    data, cMapUrl: './lib/cmaps/', cMapPacked: true, standardFontDataUrl: './lib/standard_fonts/',
+    isEvalSupported: false, useSystemFonts: false,
+  }).promise;
   const n = pdf.numPages;
+  if (!n) throw new Error('PDF\'de sayfa yok');
   const meta = await pdf.getMetadata().catch(() => ({}));
-  const title = (meta.info && meta.info.Title || '').trim() || file.name.replace(/\.pdf$/i, '');
-  const author = (meta.info && meta.info.Author || '').trim();
-  const zip = new JSZip();
-  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
-  zip.file('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
-  zip.file('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;line-height:1;overflow:hidden}');
+  const title = clean(meta.info && meta.info.Title).trim() || file.name.replace(/\.pdf$/i, '');
+  const author = clean(meta.info && meta.info.Author).trim();
+  const zip = new ZipWriter();
+  await zip.add('mimetype', 'application/epub+zip');
+  await zip.add('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;line-height:1;overflow:hidden;transform-origin:0 100%}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
-  const spine = [];
+  const spine = [], failed = [];
   const canvas = document.createElement('canvas');
   for (let i = 1; i <= n; i++) {
+    if (cancelled) throw new Error('İptal edildi');
     const page = await pdf.getPage(i);
     const vp1 = page.getViewport({ scale: 1 });
-    const W = Math.round(vp1.width), H = Math.round(vp1.height);
-    const scale = Math.min(maxPx / Math.max(vp1.width, vp1.height), 4);
+    const W = Math.max(1, Math.round(vp1.width)), H = Math.max(1, Math.round(vp1.height));
+    // tarayici tuval sinirlari icinde kal (iOS ~16M piksel)
+    const scale = Math.min(maxPx / Math.max(vp1.width, vp1.height), 4, Math.sqrt(14e6 / (vp1.width * vp1.height)));
     const vp = page.getViewport({ scale });
-    canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+    canvas.width = Math.max(1, Math.ceil(vp.width)); canvas.height = Math.max(1, Math.ceil(vp.height));
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
-    const pn = String(i).padStart(4, '0');
-    zip.file(`OEBPS/images/p${pn}.jpg`, blob, { compression: 'STORE' });
-    // gorunmez metin katmani
-    const tc = await page.getTextContent();
     let spans = '';
-    for (const it of tc.items) {
-      if (!it.str || !it.str.trim()) continue;
-      const t = pdfjs.Util.transform(vp1.transform, it.transform);
-      const fh = Math.hypot(t[2], t[3]) || 10;
-      spans += `<span style="left:${t[4].toFixed(2)}px;top:${(t[5] - fh).toFixed(2)}px;font-size:${fh.toFixed(2)}px;height:${fh.toFixed(2)}px;width:${(it.width * 1).toFixed(2)}px">${esc(it.str)}</span>`;
+    try {
+      await page.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS }).promise;
+      const tc = await page.getTextContent();
+      for (const it of tc.items) {
+        if (!it.str || !clean(it.str).trim()) continue;
+        const t = pdfjs.Util.transform(vp1.transform, it.transform);
+        const fh = Math.hypot(t[2], t[3]) || 10, ang = Math.atan2(t[1], t[0]);
+        const rot = Math.abs(ang) > 0.01 ? `;transform:rotate(${ang.toFixed(4)}rad)` : '';
+        spans += `<span style="left:${t[4].toFixed(2)}px;top:${(t[5] - fh).toFixed(2)}px;font-size:${fh.toFixed(2)}px;height:${fh.toFixed(2)}px;width:${Math.max(it.width, 0).toFixed(2)}px${rot}">${esc(it.str)}</span>`;
+      }
+    } catch (err) { // tek sayfa bozuksa tum cevirimi durdurma: beyaz sayfa koy, kullaniciya bildir
+      failed.push(i); spans = '';
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    zip.file(`OEBPS/p${pn}.xhtml`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=${W}, height=${H}"/><title>Sayfa ${i}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body style="width:${W}px;height:${H}px"><img class="bg" src="images/p${pn}.jpg" alt="Sayfa ${i}" width="${W}" height="${H}"/><div class="t">${spans}</div></body></html>`);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', jq));
+    if (!blob) throw new Error('Sayfa görüntüsü oluşturulamadı (bellek yetersiz olabilir)');
+    const pn = pad(i);
+    await zip.add(`OEBPS/images/p${pn}.jpg`, blob);
+    await zip.add(`OEBPS/p${pn}.xhtml`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=${W}, height=${H}"/><title>Sayfa ${i}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body style="width:${W}px;height:${H}px"><img class="bg" src="images/p${pn}.jpg" alt="Sayfa ${i}" width="${W}" height="${H}"/><div class="t">${spans}</div></body></html>`);
     manifest.push(`<item id="img${i}" href="images/p${pn}.jpg" media-type="image/jpeg"${i === 1 ? ' properties="cover-image"' : ''}/>`, `<item id="pg${i}" href="p${pn}.xhtml" media-type="application/xhtml+xml"/>`);
     spine.push(`<itemref idref="pg${i}"/>`);
     page.cleanup();
     onProg(i, n);
-    await new Promise(r => setTimeout(r)); // arayuze nefes aldir
+    await new Promise(r => setTimeout(r));
   }
-  // icindekiler
+  canvas.width = canvas.height = 0; // bellegi birak
   let items = '';
   try {
-    const ol = await pdf.getOutline();
-    const walk = async (arr) => {
+    const walk = async arr => {
       for (const o of arr || []) {
         let pg = 0;
         try {
           let d = o.dest; if (typeof d === 'string') d = await pdf.getDestination(d);
           if (d) pg = (await pdf.getPageIndex(d[0])) + 1;
         } catch {}
-        if (pg) items += `<li><a href="p${String(pg).padStart(4, '0')}.xhtml">${esc(o.title || '-')}</a></li>`;
+        if (pg) items += `<li><a href="p${pad(pg)}.xhtml">${esc(o.title || '-')}</a></li>`;
         await walk(o.items);
       }
     };
-    await walk(ol);
+    await walk(await pdf.getOutline());
   } catch {}
-  if (!items) for (let i = 1; i <= n; i++) items += `<li><a href="p${String(i).padStart(4, '0')}.xhtml">Sayfa ${i}</a></li>`;
-  zip.file('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${items}</ol></nav></body></html>`);
+  if (!items) for (let i = 1; i <= n; i++) items += `<li><a href="p${pad(i)}.xhtml">Sayfa ${i}</a></li>`;
+  await zip.add('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${items}</ol></nav></body></html>`);
   const uid = 'urn:uuid:' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
-  zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:orientation">auto</meta><meta property="rendition:spread">none</meta></metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
-  return zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip', compression: 'DEFLATE' });
+  await zip.add('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:orientation">auto</meta><meta property="rendition:spread">none</meta></metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
+  await pdf.destroy();
+  return { blob: zip.finish(), failed, n };
 }
 
+async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
+const stopAwake = () => { try { wake && wake.release(); } catch {} wake = null; };
+window.addEventListener('beforeunload', e => { if (!$('cancel').classList.contains('hide')) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cancel').classList.contains('hide')) keepAwake(); });
+
+$('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {
-  $('go').disabled = true; $('done').classList.add('hide');
-  $('pr').classList.remove('hide'); $('pr').value = 0; setSt('Başlıyor…');
+  cancelled = false; $('go').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
+  $('cancel').classList.remove('hide'); $('pr').classList.remove('hide'); $('pr').value = 0;
+  setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)'); await keepAwake();
+  const [px, q] = $('q').value.split('|');
   try {
-    outBlob = await convert(pdfFile, +$('q').value, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); });
-    outName = pdfFile.name.replace(/\.pdf$/i, '') + '.epub';
-    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB)`;
+    const r = await convert(pdfFile, +px, +q, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); });
+    outBlob = r.blob; outName = pdfFile.name.replace(/\.pdf$/i, '') + '.epub';
+    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa)`;
     $('done').classList.remove('hide'); setSt('Hazır ✓');
+    if (r.failed.length) { $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }
   } catch (e) {
-    setSt('Hata: ' + (e && e.message || e) + ' — dosya bozuk veya şifreli olabilir.', true);
+    const nm = e && e.name, msg = e && e.message || String(e);
+    const tr = nm === 'InvalidPDFException' || /Invalid PDF/i.test(msg) ? 'Bu dosya geçerli bir PDF değil ya da bozuk.'
+      : nm === 'PasswordException' ? 'Şifreli PDF\'ler desteklenmiyor.'
+      : nm === 'MissingPDFException' ? 'Dosya okunamadı.'
+      : /memory|bellek|allocation/i.test(msg) ? 'Bellek yetmedi. Kaliteyi "Küçük dosya" yapıp tekrar dene.' : msg;
+    setSt(cancelled ? 'İptal edildi.' : 'Hata: ' + tr, !cancelled);
   }
-  $('pr').classList.add('hide'); $('go').disabled = false;
+  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false;
 };
 $('dl').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(outBlob); a.download = outName;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000);
 };
 $('share').onclick = async () => {
   const f = new File([outBlob], outName, { type: 'application/epub+zip' });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f], title: outName }); } catch {}
-  } else $('dl').click();
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: outName }); } catch {} }
+  else $('dl').click();
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

@@ -5,20 +5,30 @@ Her sayfa yuksek cozunurluklu goruntu olarak konur (duzen birebir korunur),
 ustune gorunmez metin katmani eklenir (arama/secme calisir).
 Kullanim: python pdf2epub.py kitap.pdf [cikti.epub] [--dpi 150] [--jpeg]
 """
-import argparse, sys, uuid, zipfile, datetime
+import argparse, re, sys, uuid, zipfile, datetime
 from html import escape
 from pathlib import Path
 
 import pymupdf as fitz
 
 
+_BAD_XML = re.compile('[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]')
+
+
+def clean(s):
+    """XML 1.0'da gecersiz karakterleri (kontrol, yalniz vekil vb.) temizler."""
+    return _BAD_XML.sub('', str(s or ''))
+
+
 def page_xhtml(i, w, h, img_name, words, lang):
     spans = []
     for x0, y0, x1, y1, text, *_ in words:
+        if not clean(text).strip():
+            continue
         bh = max(y1 - y0, 1)
         spans.append(
             f'<span style="left:{x0:.2f}px;top:{y0:.2f}px;font-size:{bh*0.85:.2f}px;'
-            f'width:{x1-x0:.2f}px;height:{bh:.2f}px">{escape(text)}</span>')
+            f'width:{x1-x0:.2f}px;height:{bh:.2f}px">{escape(clean(text))}</span>')
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="{lang}" xml:lang="{lang}">
@@ -61,16 +71,26 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
     zoom = dpi / 72.0
 
     pages = []  # (w, h)
+    failed = []
     files = {}
     for idx in range(n):
         page = doc[idx]
         # Sayfa dondurmasi dahil gorunen boyut
         rect = page.rect
         w, h = round(rect.width), round(rect.height)
-        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
         img_name = f"p{idx+1:04d}.{ext}"
-        files[f"OEBPS/images/{img_name}"] = pix.tobytes("jpg" if jpeg else "png")
-        words = page.get_text("words")
+        try:
+            pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+            files[f"OEBPS/images/{img_name}"] = pix.tobytes("jpg" if jpeg else "png", **({"jpg_quality": 90} if jpeg else {}))
+            # kelime koordinatlarini gorunen (dondurulmus) sayfaya cevir
+            words = [(*tuple(fitz.Rect(wd[:4]) * page.rotation_matrix), *wd[4:])
+                     for wd in page.get_text("words")]
+        except Exception as e:  # tek sayfa bozuksa durma: beyaz sayfa koy
+            failed.append(idx + 1)
+            print(f"\nUyari: sayfa {idx+1} cizilemedi ({e}); bos birakildi.", file=sys.stderr)
+            blank = fitz.open(); bp = blank.new_page(width=w, height=h)
+            files[f"OEBPS/images/{img_name}"] = bp.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).tobytes("jpg" if jpeg else "png")
+            words = []
         files[f"OEBPS/p{idx+1:04d}.xhtml"] = page_xhtml(
             idx + 1, w, h, img_name, words, lang).encode("utf-8")
         pages.append((w, h))
@@ -80,7 +100,7 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
     # Icindekiler: PDF yer imleri, yoksa sayfa listesi
     toc = doc.get_toc(simple=True)
     items = "".join(
-        f'<li><a href="p{min(max(p,1),n):04d}.xhtml">{escape(t or "-")}</a></li>'
+        f'<li><a href="p{min(max(p,1),n):04d}.xhtml">{escape(clean(t) or "-")}</a></li>'
         for _, t, p in toc) if toc else \
         "".join(f'<li><a href="p{i:04d}.xhtml">Sayfa {i}</a></li>' for i in range(1, n + 1))
     nav = f'''<?xml version="1.0" encoding="UTF-8"?>
@@ -106,8 +126,8 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="{lang}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="bookid">{uid}</dc:identifier>
-<dc:title>{escape(title)}</dc:title>
-{f"<dc:creator>{escape(author)}</dc:creator>" if author else ""}
+<dc:title>{escape(clean(title))}</dc:title>
+{f"<dc:creator>{escape(clean(author))}</dc:creator>" if author else ""}
 <dc:language>{lang}</dc:language>
 <meta property="dcterms:modified">{datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}</meta>
 <meta property="rendition:layout">pre-paginated</meta>
@@ -128,6 +148,8 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
         z.writestr(zipfile.ZipInfo("mimetype"), "application/epub+zip", zipfile.ZIP_STORED)
         for name, data in files.items():
             z.writestr(name, data, zipfile.ZIP_STORED if name.endswith((".png", ".jpg")) else zipfile.ZIP_DEFLATED)
+    if failed:
+        print(f"Uyari: {len(failed)} sayfa cizilemedi: {failed[:20]}", file=sys.stderr)
     return n
 
 
