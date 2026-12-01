@@ -18,4 +18,10 @@ from epubcheck import EpubCheck; r=EpubCheck('$W/$1.epub'); print('epubcheck val
 }
 echo "== kitap (tablo/grafik/foto metni gorsel olarak tasinir: 29 kelime izinli)"; check kitap "Aklında Kalsın — Test Kitabı" 29
 echo "== uzun (273 sayfa)"; check uzun "Aklında Kalsın — Test Kitabı" 0
+python3 mktracking.py "$W/iz" 2>/dev/null
+for n in iz_glyph iz_nospace iz_glyphtj; do
+  echo "== $n (harf araligi: kelime ici bosluk olmamali)"
+  node reflow_node.mjs "$W/iz/$n.pdf" "$W/iz/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/iz/$n" "$W/iz/$n.epub"
+  python3 spacing_check.py "$W/iz/$n.pdf" "$W/iz/$n.epub" 2>/dev/null || fail=1
+done
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }

@@ -14,6 +14,36 @@ const LIG = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl',
 const PUA = { '\uF0B7': '•', '\uF0A7': '▪', '\uF0D8': '•', '\uF076': '•', '\uF0FC': '✓', '\uF0E0': '→', '\uF0A8': '◦', '\uF06E': '■', '\uF071': '□' };
 const normStr = s => clean(s).replace(/[\uE000-\uF8FF]/g, c => PUA[c] || (s.trim().length === 1 ? '•' : '')).replace(/[ﬀ-ﬆ]/g, c => LIG[c]).replace(/[­​-‍⁠﻿]/g, '')
   .replace(/[‐‑]/g, '-').replace(/[   ]/g, ' ');
+// pdf.js (yamali) iki yazi parcasi arasindaki bosluklari U+E000+round(oran*250) isaretiyle verir; oran = bosluk / yazi boyutu.
+// Kelime arasi genelde 0,20-0,45; harf araligi (tracking) / kerning 0,10-0,20. Esik belgenin kendi dagilimindan ogrenilir.
+const MARK_RE = /[\uE000-\uE0FF]/g, isMark = c => c >= '\uE000' && c <= '\uE0FF';
+const markRatio = c => (c.charCodeAt(0) - 0xE000) / 250;
+const fixMarkers = (s, thr) => s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
+function decideThreshold(ratios) {
+  if (ratios.length < 12) return 0.17;
+  let c1 = 0.13, c2 = 0.30;
+  for (let it = 0; it < 40; it++) {
+    const a = ratios.filter(r => Math.abs(r - c1) <= Math.abs(r - c2)), b = ratios.filter(r => Math.abs(r - c1) > Math.abs(r - c2));
+    const n1 = a.length ? a.reduce((x, y) => x + y, 0) / a.length : c1, n2 = b.length ? b.reduce((x, y) => x + y, 0) / b.length : c2;
+    if (Math.abs(n1 - c1) < 1e-4 && Math.abs(n2 - c2) < 1e-4) break; c1 = n1; c2 = n2;
+  }
+  const nb = ratios.filter(r => Math.abs(r - c1) > Math.abs(r - c2)).length, na = ratios.length - nb;
+  if (Math.min(na, nb) < 0.05 * ratios.length || c2 - c1 < 0.07) return 0.17;      // tek kume: hepsi kelime boslugu (ya da hepsi harf araligi)
+  return Math.min(0.19, Math.max(0.13, (c1 + c2) / 2));
+}
+async function calibrateSpacing(pdf, n) {
+  const step = Math.max(1, Math.floor(n / 30)), ratios = [];
+  for (let i = 1; i <= n; i += step) {
+    try {
+      const page = await pdf.getPage(i); const tc = await page.getTextContent();
+      for (const it of tc.items) for (const c of String(it.str ?? '')) if (isMark(c)) ratios.push(markRatio(c));
+      page.cleanup();
+    } catch { /* ornek sayfa okunamazsa yok say */ }
+  }
+  const thr = decideThreshold(ratios);
+  return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length };
+}
+
 const mul = (m1, m2) => [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3],
   m1[1] * m2[2] + m1[3] * m2[3], m1[0] * m2[4] + m1[2] * m2[5] + m1[4], m1[1] * m2[4] + m1[3] * m2[5] + m1[5]];
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
@@ -64,9 +94,9 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   };
   const items = []; let rawChars = 0, weirdChars = 0;
   for (const it of tc.items) {
-    const raw = String(it.str ?? ''); rawChars += raw.replace(/\s/g, '').length;
-    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
-    const s = normStr(it.str); if (!s) continue;
+    const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uE000-\uE0FF]/g, '').length;
+    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c] && !isMark(c))) weirdChars++; }
+    const s = normStr(fixMarkers(String(it.str ?? ''), helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
     const ang = Math.atan2(t[1], t[0]);
@@ -251,7 +281,7 @@ function sameLine(L, it) {
   return ov >= 0.5 * Math.min(L.bottom - L.top, it.bottom - it.top);
 }
 
-function buildLines(items) {
+function buildLines(items, gapThr = 0.14) {
   const arr = items.filter(i => !i.rot).sort((a, b) => a.base - b.base || a.x - b.x);
   const lines = [];
   for (const it of arr) {
@@ -273,7 +303,7 @@ function buildLines(items) {
       let s = it.s;
       if (prev) {
         const gap = it.x - prev.x1;
-        const need = gap > 0.14 * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0;
+        const need = gap > gapThr * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0;
         if (need && !(sup && gap < lineFs * 0.5) && !(prev._sup && gap < lineFs * 0.5)) s = ' ' + s;
       }
       const r = { t: s, b: it.b, i: it.i, sup, sub, link: it.link };
@@ -459,13 +489,14 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       return idx >= 0 && idx < n ? idx + 1 : 0;
     } catch { return 0; }
   };
+  const spacing = await calibrateSpacing(pdf, n);
   const pages = [], failed = [], errors = []; let figCount = 0, figures = [];
   for (let i = 1; i <= n; i++) {
     if (isCancelled()) throw new Error('İptal edildi');
     const page = await pdf.getPage(i);
     let pg;
     try {
-      pg = await extractPage(pdf, pdfjs, page, i, { destPage });
+      pg = await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thr });
       const { regions, scan } = buildRegions(pg);
       const swallowed = new Set(); regions.forEach(r => r.inside.forEach(it => swallowed.add(it)));
       const els = [];
@@ -480,8 +511,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       // okuma sirasi
       const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
       const groups = orderGroups(main, pg.W);
-      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g)) { L.group = gi; lines.push(L); } });
-      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })))) { L.group = -1; lines.push(L); }
+      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr)) { L.group = gi; lines.push(L); } });
+      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr)) { L.group = -1; lines.push(L); }
       pg.lines = lines; pg.scan = scan;
     } catch (err) {
       failed.push(i); errors.push({ page: i, message: String((err && err.message) || err) });
@@ -566,7 +597,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length;
-  return { n, failed, errors, scanPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, spacing, scanPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

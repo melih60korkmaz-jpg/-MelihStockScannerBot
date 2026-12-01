@@ -158,7 +158,10 @@ async function convert(file, maxPx, jq, mode, onProg) {
   const n = pdf.numPages;
   if (!n) throw new Error('PDF\'de sayfa yok');
   const meta = await pdf.getMetadata().catch(() => ({}));
-  const title = clean(meta.info && meta.info.Title).trim() || file.name.replace(/\.pdf$/i, '');
+  const tidy = t => clean(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const rawTitle = tidy(meta.info && meta.info.Title);
+  const junk = !rawTitle || /\.(pdf|indd|docx?|qxd|ps|tex|pmd|rtf|txt)$/i.test(rawTitle) || /^(untitled|adsız|başlıksız|microsoft word|document|belge)\b/i.test(rawTitle);
+  const title = (junk ? tidy(file.name.replace(/\.pdf$/i, '')) : rawTitle) || 'Kitap';
   const author = clean(meta.info && meta.info.Author).trim();
   const zip = new ZipWriter();
   await zip.add('mimetype', 'application/epub+zip');
@@ -194,11 +197,11 @@ async function convert(file, maxPx, jq, mode, onProg) {
       await page.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS }).promise;
       const tc = await page.getTextContent();
       for (const it of tc.items) {
-        if (!it.str || !clean(it.str).trim()) continue;
+        const itStr = String(it.str || '').replace(/[\uE000-\uE0FF]/g, c => ((c.charCodeAt(0) - 0xE000) / 250) >= 0.19 ? ' ' : ''); if (!clean(itStr).trim()) continue;
         const t = pdfjs.Util.transform(vp1.transform, it.transform);
         const fh = Math.hypot(t[2], t[3]) || 10, ang = Math.atan2(t[1], t[0]);
         const rot = Math.abs(ang) > 0.01 ? `;transform:rotate(${ang.toFixed(4)}rad)` : '';
-        spans += `<span style="left:${t[4].toFixed(2)}px;top:${(t[5] - fh).toFixed(2)}px;font-size:${fh.toFixed(2)}px;height:${fh.toFixed(2)}px;width:${Math.max(it.width, 0).toFixed(2)}px${rot}">${esc(it.str)}</span>`;
+        spans += `<span style="left:${t[4].toFixed(2)}px;top:${(t[5] - fh).toFixed(2)}px;font-size:${fh.toFixed(2)}px;height:${fh.toFixed(2)}px;width:${Math.max(it.width, 0).toFixed(2)}px${rot}">${esc(itStr)}</span>`;
       }
       for (const a of await page.getAnnotations({ intent: 'display' })) {
         if (a.subtype !== 'Link' || !a.rect) continue;

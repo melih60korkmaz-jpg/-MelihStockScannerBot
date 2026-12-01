@@ -7,6 +7,8 @@ PDF dosyalarını EPUB3'e çevirir. İki biçim vardır:
   **Resimler, tablolar ve grafikler resim olarak yerinde tutulur** (içlerindeki yazı metin olmaz). Metni olmayan (taranmış) sayfalar sayfa görüntüsü olarak eklenir; OCR yoktur.
 - **Sayfa görüntüsü (PDF gibi)** — tüm sürümlerde (aşağıdaki Python aracı yalnızca bunu üretir). Düzen birebir korunur ama yazı boyutu değişmez ve dosya büyüktür.
 
+**pdf.js yaması:** `docs/pdf2epub/lib/pdf.worker.min.mjs`, pdf.js 4.10.38 (legacy) sürümünün küçük bir yamalı kopyasıdır (`pdf2epub/tools/patch-pdfjs-worker.mjs`). pdf.js, harf aralığı verilmiş dizgilerde kelimelerin ortasına kendi boşluk karakterini ekler (`uçuyor du`); yama bu boşlukları genişlik taşıyan bir işarete çevirir, `reflow.mjs` de belgenin kendi dağılımına bakıp gerçek kelime boşluğunu harf aralığından ayırır. Yamasız pdf.js ile aynı test belgesinde kelimelerin yalnızca %38'i doğru çıkıyordu, yamayla %100.
+
 Bilinen sınırlar (gerçek metin): metin-tabloları (çizgisiz) satır satır akar; dipnotlar sayfanın metninin sonunda yer alır; Chrome'un çizdiği vektör madde noktaları kaybolur; başlıklar yazı boyutundan tahmin edilir (yer imi varsa içindekiler yer iminden gelir); satır sonundaki gerçek bileşik tireler (ör. e-posta) birleştirilebilir.
 
 ## Sayfa görüntüsü aracı (Python)

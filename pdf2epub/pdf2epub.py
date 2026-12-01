@@ -71,7 +71,7 @@ def build(pdf_path, out_path, dpi=150, jpeg=False, lang="tr"):
     if n == 0:
         raise SystemExit("PDF'de sayfa yok.")
     meta = doc.metadata or {}
-    title = (meta.get("title") or "").strip() or Path(pdf_path).stem
+    title = re.sub(r"\s+", " ", (meta.get("title") or "").replace("_", " ")).strip() or re.sub(r"\s+", " ", Path(pdf_path).stem.replace("_", " ")).strip()
     author = (meta.get("author") or "").strip()
     uid = "urn:uuid:" + str(uuid.uuid4())
     ext, mime = ("jpg", "image/jpeg") if jpeg else ("png", "image/png")
