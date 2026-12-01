@@ -25,6 +25,14 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "owner": "meeeellliiihh"
+    "owner": "meeeellliiihh",
+    "extra": {
+      "eas": {
+        "projectId": "9ef26688-3245-4da6-8afb-c86a55b9d2f7"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9ef26688-3245-4da6-8afb-c86a55b9d2f7"
+    }
   }
 }

@@ -27,12 +27,13 @@ jobs:
       - run: npm run typecheck
       - name: Köprü testleri
         run: node --experimental-strip-types --test src/bridge.test.ts
-      - name: Proje kimliği (ilk seferde oluşturur)
+      - name: Proje kimliği var mı?
         run: |
-          if ! grep -q '"projectId"' app.json; then eas init --force --non-interactive; fi
-          eas update:configure --non-interactive || true
+          grep -q '"projectId"' app.json || { echo "::error::app.json'da projectId yok."; exit 1; }
+      - name: Kanal (Expo Go bağlantısı için gerekli)
+        run: eas channel:create main --non-interactive || eas channel:edit main --branch main --non-interactive
       - name: Yayınla
-        run: eas update --branch main --environment production --message "${{ github.event.inputs.message || 'PDF-EPUB güncellemesi' }}" --non-interactive | tee /tmp/eas.log
+        run: eas update --branch main --message "${{ github.event.inputs.message || 'PDF-EPUB güncellemesi' }}" --non-interactive | tee /tmp/eas.log
       - name: Expo Go bağlantısı
         run: |
           PID=$(node -e "const a=require('./app.json');console.log(a.expo.extra?.eas?.projectId||'')")
