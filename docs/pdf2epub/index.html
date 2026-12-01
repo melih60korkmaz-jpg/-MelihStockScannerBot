@@ -32,6 +32,11 @@ input[type=text]{flex:1;min-width:0;min-height:44px;font-size:1rem;border-radius
 select{flex:1;min-width:0;max-width:62%;min-height:44px;font-size:1rem;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:0 8px}
 progress{width:100%;height:10px;margin-top:12px}
 #st{margin:8px 0 0;color:var(--mut);font-size:.9rem}
+.item .nm{display:block;overflow-wrap:anywhere;word-break:break-word}
+.ist{margin:8px 0 0;color:var(--mut);font-size:.9rem}
+.ist.err{color:var(--err)}
+.iw{margin:8px 0 0;font-size:.85rem;color:var(--mut)}
+.item.done{border-color:var(--ac)}
 #st.err{color:var(--err)}
 .hide{display:none}
 </style>
@@ -44,11 +49,9 @@ progress{width:100%;height:10px;margin-top:12px}
   <div class="card">
     <label class="pick">
       <span style="font-size:2rem">📄</span>
-      <span id="fname"><b>PDF seç</b></span>
-      <input id="file" type="file" accept="application/pdf,.pdf">
+      <span id="fname"><b>PDF seç (en fazla 5)</b></span>
+      <input id="file" type="file" accept="application/pdf,.pdf" multiple>
     </label>
-    <label class="r">Kitap adı <input id="ti" type="text" autocomplete="off" placeholder="PDF adından"></label>
-    <label class="r">Yazar <input id="au" type="text" autocomplete="off" placeholder="isteğe bağlı"></label>
     <label class="r">Biçim
       <select id="mode">
         <option value="reflow" selected>Gerçek metin</option>
@@ -71,19 +74,9 @@ progress{width:100%;height:10px;margin-top:12px}
     </label>
     <button id="go" disabled>EPUB'a çevir</button>
     <button id="cancel" class="sec hide">İptal</button>
-    <progress id="pr" class="hide" value="0" max="1"></progress>
     <p id="st" role="status"></p>
-    <p id="warn" class="hide" style="color:var(--err);font-size:.85rem"></p>
   </div>
-
-  <div id="done" class="card hide">
-    <b id="dname"></b>
-    <details id="dg" style="margin-top:10px"><summary style="color:var(--mut);font-size:.9rem">Tanı raporu (hata bildirimi için)</summary>
-      <textarea id="dgt" readonly rows="9" style="width:100%;margin-top:8px;font:12px/1.35 ui-monospace,monospace;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);padding:8px"></textarea>
-      <p style="color:var(--mut);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details>
-    <button id="share">Paylaş / Kitaplara aç</button>
-    <button id="dl" class="sec">İndir</button>
-  </div>
+  <div id="list"></div>
 </main>
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -103,7 +96,8 @@ const clean = s => String(s ?? '').replace(/[^\x09\x0A\x0D\x20-퟿-�\u{1000
 const esc = s => clean(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad = i => String(i).padStart(4, '0');
 const safeUrl = u => /^(https?:|mailto:)/i.test(String(u || '').trim()) ? clean(String(u).trim()) : '';
-let pdfFile = null, outBlob = null, outName = '', cancelled = false, wake = null;
+const MAX = 5;
+let items = [], cancelled = false, wake = null, saving = false;
 
 // ---- Bellek dostu ZIP yazici (STORE + CRC32); parcalar Blob olarak biriktirilir ----
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -143,17 +137,41 @@ class ZipWriter {
 }
 
 const tidyT = t => clean(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
+const lockUi = on => { for (const id of ['go', 'q', 'mode', 'rep', 'file']) $(id).disabled = on || (id === 'go' && !items.length); $('cancel').classList.toggle('hide', !on); };
+function setItemState(it, state, msg) {
+  it.state = state; const q = s => it.el.querySelector(s);
+  it.el.classList.toggle('done', state === 'done'); it.el.classList.toggle('run', state === 'run'); it.el.classList.toggle('err', state === 'err');
+  q('.pr').classList.toggle('hide', state !== 'run'); q('.res').classList.toggle('hide', state !== 'done'); q('.ti').disabled = state === 'run';
+  q('.ist').textContent = msg ?? ({ wait: 'Sırada', run: 'Çevriliyor…', done: 'Hazır ✓', cancel: 'İptal edildi.', err: '' }[state] || '');
+  q('.ist').className = 'ist' + (state === 'err' ? ' err' : '');
+}
+function buildItem(it, i) {
+  const el = document.createElement('div'); el.className = 'card item'; el.dataset.i = i;
+  el.innerHTML = '<b class="nm"></b><label class="r">Kitap adı <input class="ti" type="text" autocomplete="off"></label><progress class="pr hide" value="0" max="1"></progress><p class="ist"></p><p class="iw hide"></p>' +
+    '<div class="res hide"><b class="dname" style="display:block;overflow-wrap:anywhere"></b>' +
+    '<details style="margin-top:10px"><summary style="color:var(--mut);font-size:.9rem">Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9" style="width:100%;margin-top:8px;font:12px/1.35 ui-monospace,monospace;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);padding:8px"></textarea><p style="color:var(--mut);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details>' +
+    '<button class="share"></button><button class="dl sec">İndir</button></div>';
+  el.querySelector('.nm').textContent = it.file.name;
+  const ti = el.querySelector('.ti'); ti.value = it.title; ti.oninput = () => { it.title = ti.value; };
+  const sh = el.querySelector('.share'); sh.textContent = NATIVE ? 'Kaydet / Paylaş' : 'Paylaş / Kitaplara aç'; sh.onclick = () => shareItem(it);
+  const dl = el.querySelector('.dl'); dl.onclick = () => downloadItem(it); if (NATIVE) dl.classList.add('hide');
+  it.el = el; setItemState(it, 'wait'); return el;
+}
 $('file').onchange = e => {
-  pdfFile = e.target.files[0] || null;
-  $('ti').value = pdfFile ? tidyT(pdfFile.name.replace(/\.pdf$/i, '')) : '';
-  $('fname').textContent = pdfFile ? pdfFile.name : 'PDF seç';
-  $('go').disabled = !pdfFile; $('done').classList.add('hide'); $('warn').classList.add('hide'); setSt('');
+  const fs = [...e.target.files]; if (!fs.length) return;
+  items = fs.slice(0, MAX).map(file => ({ file, title: tidyT(file.name.replace(/\.pdf$/i, '')), state: 'wait', blob: null, name: file.name.replace(/\.pdf$/i, '') + '.epub' }));
+  $('fname').textContent = items.length === 1 ? items[0].file.name : `${items.length} PDF seçildi`;
+  const list = $('list'); list.textContent = ''; items.forEach((it, i) => list.appendChild(buildItem(it, i)));
+  $('go').disabled = false; $('go').textContent = items.length > 1 ? `${items.length} kitabı EPUB'a çevir` : "EPUB'a çevir";
+  setSt(fs.length > MAX ? `En fazla ${MAX} PDF seçilebilir; ilk ${MAX} alındı.` : '');
 };
 const invalidate = () => {
-  if (!$('done').classList.contains('hide')) { $('done').classList.add('hide'); $('warn').classList.add('hide'); outBlob = null; setSt('Ayar değişti. Yeni ayarla üretmek için "EPUB\'a çevir"e dokun.'); }
+  let any = false;
+  for (const it of items) if (it.state === 'done' || it.state === 'err') { it.blob = null; setItemState(it, 'wait', 'Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.'); any = true; }
+  if (any) setSt('Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.');
 };
 $('q').onchange = invalidate; $('mode').onchange = invalidate; $('rep').onchange = invalidate;
-function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
 
 async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -267,40 +285,50 @@ const stopAwake = () => { if (NATIVE) NATIVE.postMessage(JSON.stringify({ t: 'bu
 window.addEventListener('beforeunload', e => { if (!$('cancel').classList.contains('hide')) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('cancel').classList.contains('hide')) keepAwake(); });
 
-$('cancel').onclick = () => { cancelled = true; };
-$('go').onclick = async () => {
-  cancelled = false; $('go').disabled = true; $('q').disabled = true; $('mode').disabled = true; $('rep').disabled = true; $('ti').disabled = true; $('au').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
-  $('cancel').classList.remove('hide'); $('pr').classList.remove('hide'); $('pr').value = 0;
-  setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)'); await keepAwake();
-  const [px, q] = $('q').value.split('|');
+function explain(e) {
+  const nm = e && e.name, msg = e && e.message || String(e);
+  return nm === 'InvalidPDFException' || /Invalid PDF/i.test(msg) ? 'Bu dosya geçerli bir PDF değil ya da bozuk.'
+    : nm === 'PasswordException' ? 'Şifreli PDF\'ler desteklenmiyor.'
+    : nm === 'MissingPDFException' ? 'Dosya okunamadı.'
+    : /memory|bellek|allocation/i.test(msg) ? 'Bellek yetmedi. Kaliteyi "Küçük dosya" yapıp tekrar dene.' : msg;
+}
+async function runItem(it, k, total, cfg) {
+  const q = s => it.el.querySelector(s), pr = q('.pr'); pr.value = 0; setItemState(it, 'run');
+  const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
   try {
-    const mode = $('mode').value;
-    const r = await convert(pdfFile, +px, +q, mode, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); }, { title: $('ti').value, author: $('au').value, repair: $('rep').value });
-    outBlob = r.blob; outName = pdfFile.name.replace(/\.pdf$/i, '') + '.epub';
-    const ql = $('q').options[$('q').selectedIndex].text;
-    const ml = mode === 'reflow' ? 'gerçek metin' : 'sayfa görüntüsü';
-    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, ${ql})`;
-    $('done').classList.remove('hide'); setSt('Hazır ✓');
-    const notes = [];
-    const lossy = r.lossyPages || [];
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep });
+    it.blob = r.blob;
+    const ml = cfg.mode === 'reflow' ? 'gerçek metin' : 'sayfa görüntüsü';
+    q('.dname').textContent = `${it.name} (${(it.blob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, ${cfg.qLabel})`;
+    const notes = [], mode = cfg.mode, lossy = r.lossyPages || [], rp = r.repair;
     if (mode === 'reflow' && lossy.length) notes.push(`Harfler güvenle okunamadığı için ${lossy.length} sayfa resim olarak eklendi (sayfa ${lossy.slice(0, 12).join(', ')}${lossy.length > 12 ? '…' : ''}); bu sayfalarda yazı görselde birebir görünür ama metin olarak seçilemez.`);
     if (mode === 'reflow' && r.scanPages - lossy.length > 0) notes.push(`${r.scanPages - lossy.length} sayfa metin içermediği için resim olarak eklendi.`);
     if (mode === 'reflow' && r.figures - (r.scanPages || 0) > 0) notes.push(`${r.figures - (r.scanPages || 0)} görsel/tablo/grafik resim olarak yerinde tutuldu.`);
-    const rp = r.repair;
     if (mode === 'reflow' && r.ocrPages) notes.push(`Bu PDF taranmış kitap gibi görünüyor (${r.ocrPages}/${r.n} sayfada görünmez OCR metni var). OCR metni "smıf", "sa hiptir" gibi harf ve boşluk hataları içerebilir; harfleri birebir istersen Biçim'i "Sayfa görüntüsü" yap.`);
     if (mode === 'reflow' && rp && (rp.merged || rp.corrected)) notes.push(`${rp.merged} bölünmüş kelime birleştirildi${rp.corrected ? `, ${rp.corrected} kelime düzeltildi (deneysel)` : ''}.`);
-    $('dgt').value = [`PDF→EPUB tanı raporu`, `biçim=${mode} kalite=${$('q').options[$('q').selectedIndex].text} onarım=${$('rep').value}`, `sayfa=${r.n} bölüm=${r.chapters || '-'} görsel=${r.figures || 0} resim_sayfa=${r.scanPages || 0} bozuk_harfli=${(r.lossyPages || []).join(',') || '-'}`, `OCR_sayfa=${r.ocrPages || 0}`, r.spacing ? `boşluk_eşiği=${r.spacing.thr.toFixed(3)} işaret=${r.spacing.markers}` : '', rp ? `onarım: kip=${rp.mode} birleştirilen=${rp.merged} düzeltilen=${rp.corrected} bulunan_bölünme=${rp.splitsFound}` : '', rp && rp.samples && rp.samples.length ? 'örnekler: ' + rp.samples.join(' | ') : '', `tarayıcı=${navigator.userAgent.slice(0, 90)}`].filter(Boolean).join('\n');
-    if (notes.length) { $('warn').textContent = notes.join(' '); $('warn').style.color = 'var(--mut)'; $('warn').classList.remove('hide'); }
-    if (r.failed.length) { $('warn').style.color = 'var(--err)'; $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }
+    q('.dgt').value = [`PDF→EPUB tanı raporu`, `dosya=${it.file.name}`, `biçim=${mode} kalite=${cfg.qLabel} onarım=${cfg.rep}`, `sayfa=${r.n} bölüm=${r.chapters || '-'} görsel=${r.figures || 0} resim_sayfa=${r.scanPages || 0} bozuk_harfli=${lossy.join(',') || '-'}`, `OCR_sayfa=${r.ocrPages || 0}`, r.spacing ? `boşluk_eşiği=${r.spacing.thr.toFixed(3)} işaret=${r.spacing.markers}` : '', rp ? `onarım: kip=${rp.mode} birleştirilen=${rp.merged} düzeltilen=${rp.corrected} bulunan_bölünme=${rp.splitsFound}` : '', rp && rp.samples && rp.samples.length ? 'örnekler: ' + rp.samples.join(' | ') : '', `tarayıcı=${navigator.userAgent.slice(0, 90)}`].filter(Boolean).join('\n');
+    const w = q('.iw'); w.style.color = 'var(--mut)';
+    if (r.failed.length) { w.style.color = 'var(--err)'; w.textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; w.classList.remove('hide'); }
+    else if (notes.length) { w.textContent = notes.join(' '); w.classList.remove('hide'); } else w.classList.add('hide');
+    setItemState(it, 'done');
   } catch (e) {
-    const nm = e && e.name, msg = e && e.message || String(e);
-    const tr = nm === 'InvalidPDFException' || /Invalid PDF/i.test(msg) ? 'Bu dosya geçerli bir PDF değil ya da bozuk.'
-      : nm === 'PasswordException' ? 'Şifreli PDF\'ler desteklenmiyor.'
-      : nm === 'MissingPDFException' ? 'Dosya okunamadı.'
-      : /memory|bellek|allocation/i.test(msg) ? 'Bellek yetmedi. Kaliteyi "Küçük dosya" yapıp tekrar dene.' : msg;
-    setSt(cancelled ? 'İptal edildi.' : 'Hata: ' + tr, !cancelled);
+    it.blob = null;
+    if (cancelled) setItemState(it, 'cancel'); else setItemState(it, 'err', 'Hata: ' + explain(e));
   }
-  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false; $('q').disabled = false; $('mode').disabled = false; $('rep').disabled = false; $('ti').disabled = false; $('au').disabled = false;
+}
+$('cancel').onclick = () => { cancelled = true; };
+$('go').onclick = async () => {
+  cancelled = false; lockUi(true); await keepAwake();
+  const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, qLabel: $('q').options[$('q').selectedIndex].text };
+  const todo = items.filter(it => it.state !== 'done');
+  setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)');
+  for (let k = 0; k < todo.length; k++) {
+    if (cancelled) { for (let j = k; j < todo.length; j++) setItemState(todo[j], 'cancel'); break; }
+    await runItem(todo[k], k, todo.length, cfg);
+  }
+  stopAwake(); lockUi(false);
+  const ok = items.filter(it => it.state === 'done').length;
+  setSt(cancelled ? `İptal edildi. ${ok}/${items.length} kitap hazır.` : ok === items.length ? (items.length > 1 ? `${ok} kitabın hepsi hazır ✓` : 'Hazır ✓') : `${ok}/${items.length} kitap hazır; hata alanlar kartlarında yazıyor.`, !cancelled && ok < items.length);
 };
 // ---- Expo kabugu koprusu: EPUB parca parca yerel dosyaya yazilir, sonra paylasim menusu acilir ----
 let seq = 0; const pend = new Map();
@@ -313,22 +341,23 @@ async function nativeSave(blob, name) {
   for (let o = 0; o < blob.size; o += CH) await ncall({ t: 'save-chunk', b64: await b64(blob.slice(o, o + CH)) });
   await ncall({ t: 'save-end', size: blob.size });
 }
-if (NATIVE) { $('dl').classList.add('hide'); $('share').textContent = 'Kaydet / Paylaş'; }
-$('dl').onclick = () => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(outBlob); a.download = outName;
+function downloadItem(it) {
+  if (!it.blob) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(it.blob); a.download = it.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000);
-};
-$('share').onclick = async () => {
+}
+async function shareItem(it) {
+  if (!it.blob || saving) return;
   if (NATIVE) {
-    $('share').disabled = true; setSt('Kaydediliyor…');
-    try { await nativeSave(outBlob, outName); setSt('Hazır ✓'); }
+    saving = true; document.querySelectorAll('.item .share').forEach(b => { b.disabled = true; }); setSt(`Kaydediliyor: ${it.name}`);
+    try { await nativeSave(it.blob, it.name); setSt('Hazır ✓'); }
     catch (e) { setSt('Kaydedilemedi: ' + (e && e.message || e), true); }
-    $('share').disabled = false; return;
+    saving = false; document.querySelectorAll('.item .share').forEach(b => { b.disabled = false; }); return;
   }
-  const f = new File([outBlob], outName, { type: 'application/epub+zip' });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: outName }); } catch {} }
-  else $('dl').click();
-};
+  const f = new File([it.blob], it.name, { type: 'application/epub+zip' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: it.name }); } catch {} }
+  else downloadItem(it);
+}
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__ready = true;
 </script>
