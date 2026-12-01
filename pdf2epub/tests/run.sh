@@ -24,4 +24,11 @@ for n in iz_glyph iz_nospace iz_glyphtj; do
   node reflow_node.mjs "$W/iz/$n.pdf" "$W/iz/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/iz/$n" "$W/iz/$n.epub"
   python3 spacing_check.py "$W/iz/$n.pdf" "$W/iz/$n.epub" 2>/dev/null || fail=1
 done
+python3 mkletters.py "$W/harf" 2>/dev/null >/dev/null
+echo "== harf duzeyi (Turkce harfler, tirnaklar, aksanlar; farkli uretici/font; kelime sinirlari dahil)"
+for f in "$W"/harf/L_*.pdf; do n=$(basename "$f" .pdf)
+  node reflow_node.mjs "$f" "$W/harf/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/harf/$n" "$W/harf/$n.epub"
+  out=$( (python3 letters_check.py "$f" "$W/harf/$n.epub" 2>/dev/null || true) | head -1); echo "$out" | cut -c1-120
+  case "$out" in *TAMAM*|*RESIM*) ;; *) case "$n" in L_lo_*_nfd) echo "   (bilinen sinir: LibreOffice ayrisik/NFD metinde kelime ici bosluk)";; *) fail=1;; esac;; esac
+done
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }

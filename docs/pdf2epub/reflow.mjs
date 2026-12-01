@@ -10,14 +10,21 @@
 const BAD_XML = /[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu;
 export const clean = s => String(s ?? '').replace(BAD_XML, '');
 export const esc = s => clean(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const LIG = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', 'ﬆ': 'st' };
-const PUA = { '\uF0B7': '•', '\uF0A7': '▪', '\uF0D8': '•', '\uF076': '•', '\uF0FC': '✓', '\uF0E0': '→', '\uF0A8': '◦', '\uF06E': '■', '\uF071': '□' };
-const normStr = s => clean(s).replace(/[\uE000-\uF8FF]/g, c => PUA[c] || (s.trim().length === 1 ? '•' : '')).replace(/[ﬀ-ﬆ]/g, c => LIG[c]).replace(/[­​-‍⁠﻿]/g, '')
-  .replace(/[‐‑]/g, '-').replace(/[   ]/g, ' ');
-// pdf.js (yamali) iki yazi parcasi arasindaki bosluklari U+E000+round(oran*250) isaretiyle verir; oran = bosluk / yazi boyutu.
+const LIG = { '\uFB00': 'ff', '\uFB01': 'fi', '\uFB02': 'fl', '\uFB03': 'ffi', '\uFB04': 'ffl', '\uFB05': 'st', '\uFB06': 'st' };
+const PUA = { '\uF0B7': '\u2022', '\uF0A7': '\u25AA', '\uF0D8': '\u2022', '\uF076': '\u2022', '\uF0FC': '\u2713', '\uF0E0': '\u2192', '\uF0A8': '\u25E6', '\uF06E': '\u25A0', '\uF071': '\u25A1' };
+// pdf.js, fontun cmap'inde ayni glife birden fazla karakter eslenmisse yanlisini secebiliyor: tirnaklar ve Turkce icin ş/Ş (cengelli) yerine virgullu ș/Ș
+const WRONG = { '\u02BC': '\u2019', '\u02EE': '\u201D', '\u0219': '\u015F', '\u0218': '\u015E' };
+const normStr = s => clean(s).replace(/[\u02BC\u02EE\u0218\u0219]/g, c => WRONG[c])
+  .replace(/[\uE000-\uF8FF]/g, c => PUA[c] || (s.trim().length === 1 ? '\u2022' : ''))
+  .replace(/[\uFB00-\uFB06]/g, c => LIG[c])
+  .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+  .replace(/[\u2010\u2011]/g, '-')
+  .replace(/[\u00A0\u2007\u202F]/g, ' ')
+  .normalize('NFC');
+// pdf.js (yamali) iki yazi parcasi arasindaki bosluklari U+FDD0.. (Unicode "karakter olmayan" araligi) isaretiyle verir; oran = bosluk / yazi boyutu.
 // Kelime arasi genelde 0,20-0,45; harf araligi (tracking) / kerning 0,10-0,20. Esik belgenin kendi dagilimindan ogrenilir.
-const MARK_RE = /[\uE000-\uE0FF]/g, isMark = c => c >= '\uE000' && c <= '\uE0FF';
-const markRatio = c => (c.charCodeAt(0) - 0xE000) / 250;
+const MARK_RE = /[\uFDD0-\uFDEF]/g, isMark = c => c >= '\uFDD0' && c <= '\uFDEF';
+const markRatio = c => 0.1 + (c.charCodeAt(0) - 0xFDD0) / 31 * 0.5;
 const fixMarkers = (s, thr) => s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
 function decideThreshold(ratios) {
   if (ratios.length < 12) return 0.17;
@@ -63,12 +70,18 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   const vp = page.getViewport({ scale: 1 });
   const W = vp.width, H = vp.height, V = vp.transform;
   const ol = await page.getOperatorList(); // yazi tiplerini de yukler
-  const imgs = [], paths = [];
+  const imgs = [], paths = []; let glyphTot = 0, glyphBad = 0;
   let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
   const unit = () => bboxOfRect(mul(V, ctm), 0, 0, 1, 1);
   for (let i = 0; i < ol.fnArray.length; i++) {
     const fn = ol.fnArray[i], a = ol.argsArray[i];
-    if (fn === O.save) stack.push(ctm);
+    if (fn === O.showText && a && a[0]) {
+      for (const g of a[0]) {
+        if (!g || typeof g !== 'object' || g.isSpace) continue;
+        glyphTot++; const u = g.unicode;
+        if (!u || u === '\u0000' || ((/[\uE000-\uF8FF\uFFFD\u0001-\u0008\u000E-\u001F]/.test(u)) && !PUA[u])) glyphBad++;
+      }
+    } else if (fn === O.save) stack.push(ctm);
     else if (fn === O.restore) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
     else if (fn === O.transform) ctm = mul(ctm, a);
     else if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (a && a[0]) ctm = mul(ctm, a[0]); }
@@ -94,14 +107,14 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   };
   const items = []; let rawChars = 0, weirdChars = 0;
   for (const it of tc.items) {
-    const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uE000-\uE0FF]/g, '').length;
-    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c] && !isMark(c))) weirdChars++; }
+    const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uFDD0-\uFDEF]/g, '').length;
+    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
     const s = normStr(fixMarkers(String(it.str ?? ''), helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
     const ang = Math.atan2(t[1], t[0]);
     const w = Math.max(0, it.width || 0), ff = fontFlags(it.fontName);
-    const o = { s, x: t[4], x1: t[4] + w, base: t[5], fs, top: t[5] - fs * 0.8, bottom: t[5] + fs * 0.2, b: ff.b, i: ff.i, rot: Math.abs(ang) > 0.2, link: null, kind: 't' };
+    const o = { s, x: t[4], x1: t[4] + w, base: t[5], fs, top: t[5] - fs * 0.8, bottom: t[5] + fs * 0.2, b: ff.b, i: ff.i, rot: Math.abs(ang) > 0.2, link: null, kind: 't', ord: items.length };
     if (o.rot) { // dikey/egik metin: kabaca kutu
       const ex = t[4] + w * Math.cos(ang), ey = t[5] + w * Math.sin(ang);
       o.x = Math.min(t[4], ex) - fs * 0.2; o.x1 = Math.max(t[4], ex) + fs * 0.2; o.top = Math.min(t[5], ey) - fs * 0.8; o.bottom = Math.max(t[5], ey) + fs * 0.2; o.base = o.bottom;
@@ -139,7 +152,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     piece(cur, len, null);
   }
   items.length = 0; items.push(...linked);
-  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0 };
+  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, glyphTot, glyphBad };
 }
 
 // ---------------------------------------------------------------- resim / cizim bolgeleri
@@ -199,7 +212,10 @@ function buildRegions(pg) {
   }
   const fullImg = cand.find(c => c.big && c.kind === 'img');
   // yutulan metin: bolge icinde kalan metin figurun parcasi sayilir; cok metin varsa bolge degil metin kutusudur
-  if (pg.weird > 0.15 || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
+  const bad = pg.glyphBad || 0, badRatio = pg.glyphTot ? bad / pg.glyphTot : 0, wc = Math.round((pg.weird || 0) * textChars);
+  const lossy = (bad >= 3 && badRatio >= 0.005) || badRatio >= 0.1 || (wc >= 3 && pg.weird >= 0.005) || pg.weird >= 0.1;
+  if (lossy) pg.lossy = true;
+  if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
   const kept = [];
   for (const r of reg) {
     const inside = pg.items.filter(i => { const cx = (i.x + i.x1) / 2, cy = (i.top + i.bottom) / 2; return cx >= r.x0 - 1 && cx <= r.x1 + 1 && cy >= r.y0 - 1 && cy <= r.y1 + 1; });
@@ -295,7 +311,7 @@ function buildLines(items, gapThr = 0.14) {
   const out = [];
   for (const L of lines) {
     if (L.kind !== 't') { out.push(L); continue; }
-    L.items.sort((a, b) => a.x - b.x);
+    L.items.sort((a, b) => Math.abs(a.x - b.x) < 0.6 ? a.ord - b.ord : a.x - b.x);   // ayni konumdaki ogelerde akis sirasi (taban harf + isaret)
     const runs = []; let prev = null, text = '';
     const lineFs = L.fs;
     for (const it of L.items) {
@@ -303,7 +319,7 @@ function buildLines(items, gapThr = 0.14) {
       let s = it.s;
       if (prev) {
         const gap = it.x - prev.x1;
-        const need = gap > gapThr * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0;
+        const need = gap > gapThr * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0 && !/^[\u0300-\u036F]/.test(s);
         if (need && !(sup && gap < lineFs * 0.5) && !(prev._sup && gap < lineFs * 0.5)) s = ' ' + s;
       }
       const r = { t: s, b: it.b, i: it.i, sup, sub, link: it.link };
@@ -311,6 +327,9 @@ function buildLines(items, gapThr = 0.14) {
       if (last && last.b === r.b && last.i === r.i && last.sup === r.sup && last.sub === r.sub && JSON.stringify(last.link) === JSON.stringify(r.link)) last.t += r.t; else runs.push(r);
       text += s; prev = it; prev._sup = sup;
     }
+    // ayri ogede gelen birlestirici isaretleri onceki harfe tasi, sonra NFC (o + ¨ -> ö)
+    for (let k = 1; k < runs.length; k++) { const m = runs[k].t.match(/^[\u0300-\u036F]+/); if (m) { runs[k - 1].t += m[0]; runs[k].t = runs[k].t.slice(m[0].length); } }
+    for (const r of runs) r.t = r.t.normalize('NFC');
     // nokta cizgileri (icindekiler): uzun nokta dizisini sade bir ayiraca cevir
     for (const r of runs) r.t = r.t.replace(/(?:\s*\.){4,}\s*/g, ' … ');
     L.runs = runs; L.text = runs.map(r => r.t).join(''); L.x0 = Math.min(...L.items.map(i => i.x)); L.x1 = Math.max(...L.items.map(i => i.x1));
@@ -356,6 +375,9 @@ function analyze(pages, ctx) {
   // baslik boyutlari
   const hsizes = [...new Set([...sizeChars.keys()].filter(k => k >= body * 1.18 && k >= body + 1.5))].sort((a, b) => b - a);
   const level = fs => { const i = hsizes.findIndex(k => Math.abs(k - Math.round(fs * 2) / 2) < 0.5); return i < 0 ? 0 : Math.min(i + 1, 3); };
+  // belgede satir ici gecen tireli kelimeler (sosyo-ekonomik): satir sonunda bolunurse tire korunur
+  const HY = new Set();
+  for (const pg of pages) for (const l of pg.lines) if (l.kind === 't') for (const t of (l.text.match(/[\p{L}\d]+(?:-[\p{L}\d]+)+/gu) || [])) HY.add(t.toLowerCase());
   // paragraf kurma
   const blocks = []; let cur = null, curFn = null, anchored = new Set();
   const flush = () => { cur = null; curFn = null; };
@@ -385,7 +407,7 @@ function analyze(pages, ctx) {
       if (cur && cur.type === 'h') flush();
       // dipnot
       if (isFn) {
-        if (curFn && prev && (l.base - prev.base) < l.fs * 1.6 && !/^\s*(\d{1,3}|[*†‡§])\s/.test(l.text)) { joinLine(curFn, l); }
+        if (curFn && prev && (l.base - prev.base) < l.fs * 1.6 && !/^\s*(\d{1,3}|[*†‡§])\s/.test(l.text)) { joinLine(curFn, l, HY); }
         else { curFn = pushBlock({ type: 'p', cls: 'fn', runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n }); }
         continue;
       }
@@ -403,7 +425,7 @@ function analyze(pages, ctx) {
           cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text);
         }
       }
-      if (cont) { joinLine(cur, l); cur.page = cur.page; }
+      if (cont) { joinLine(cur, l, HY); cur.page = cur.page; }
       else {
         cur = pushBlock({ type: 'p', cls: bullet ? 'li' : '', runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n, nlines: 1, geo: [{ x0: l.x0, x1: l.x1 }], m, W: pg.W });
       }
@@ -434,11 +456,14 @@ function analyze(pages, ctx) {
   }
   return { blocks, body, pitch, dropped, justified };
 }
-function joinLine(p, l) {
+function joinLine(p, l, HY) {
   const lastRun = p.runs[p.runs.length - 1];
   const prevText = p.text;
   const hyph = /\p{L}-$/u.test(prevText) && LOWER_START.test(l.text) && !/\s-$/.test(prevText);
-  if (hyph) { lastRun.t = lastRun.t.replace(/-$/, ''); p.text = prevText.slice(0, -1) + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
+  const left = (prevText.match(/[\p{L}\d]+-$/u) || [''])[0], right = (l.text.match(/^[\s"“«(]*([\p{L}\d]+)/u) || [])[1] || '';
+  const realHyphen = hyph && HY && HY.has((left + right).toLowerCase());      // belgede bu kelime tireli de geciyor: gercek tire
+  if (hyph && realHyphen) { p.text = prevText + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
+  else if (hyph) { lastRun.t = lastRun.t.replace(/-$/, ''); p.text = prevText.slice(0, -1) + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
   else { const sp = /\s$/.test(prevText) || /^\s/.test(l.text) ? '' : ' '; if (sp) lastRun.t += sp; p.text = prevText + sp + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
   p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 });
 }
@@ -596,8 +621,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   await addFile('OEBPS/style.css', CSS);
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
-  const scanPages = pages.filter(p => p.scan).length;
-  return { n, failed, errors, spacing, scanPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
+  const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
+  return { n, failed, errors, spacing, scanPages, lossyPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

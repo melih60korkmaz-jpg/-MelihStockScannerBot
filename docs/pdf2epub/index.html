@@ -175,7 +175,7 @@ async function convert(file, maxPx, jq, mode, onProg) {
     };
     const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
-    return { blob: zip.finish(), failed: r.failed, n: r.n, scanPages: r.scanPages, figures: r.figures, chapters: r.chapters };
+    return { blob: zip.finish(), failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], figures: r.figures, chapters: r.chapters };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -197,7 +197,7 @@ async function convert(file, maxPx, jq, mode, onProg) {
       await page.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjs.AnnotationMode.ENABLE_FORMS }).promise;
       const tc = await page.getTextContent();
       for (const it of tc.items) {
-        const itStr = String(it.str || '').replace(/[\uE000-\uE0FF]/g, c => ((c.charCodeAt(0) - 0xE000) / 250) >= 0.19 ? ' ' : ''); if (!clean(itStr).trim()) continue;
+        const itStr = String(it.str || '').replace(/[\uFDD0-\uFDEF]/g, c => (0.1 + (c.charCodeAt(0) - 0xFDD0) / 31 * 0.5) >= 0.19 ? ' ' : ''); if (!clean(itStr).trim()) continue;
         const t = pdfjs.Util.transform(vp1.transform, it.transform);
         const fh = Math.hypot(t[2], t[3]) || 10, ang = Math.atan2(t[1], t[0]);
         const rot = Math.abs(ang) > 0.01 ? `;transform:rotate(${ang.toFixed(4)}rad)` : '';
@@ -267,7 +267,9 @@ $('go').onclick = async () => {
     $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, ${ql})`;
     $('done').classList.remove('hide'); setSt('Hazır ✓');
     const notes = [];
-    if (mode === 'reflow' && r.scanPages) notes.push(`${r.scanPages} sayfa metin içermediği veya okunamadığı için resim olarak eklendi.`);
+    const lossy = r.lossyPages || [];
+    if (mode === 'reflow' && lossy.length) notes.push(`Harfler güvenle okunamadığı için ${lossy.length} sayfa resim olarak eklendi (sayfa ${lossy.slice(0, 12).join(', ')}${lossy.length > 12 ? '…' : ''}); bu sayfalarda yazı görselde birebir görünür ama metin olarak seçilemez.`);
+    if (mode === 'reflow' && r.scanPages - lossy.length > 0) notes.push(`${r.scanPages - lossy.length} sayfa metin içermediği için resim olarak eklendi.`);
     if (mode === 'reflow' && r.figures - (r.scanPages || 0) > 0) notes.push(`${r.figures - (r.scanPages || 0)} görsel/tablo/grafik resim olarak yerinde tutuldu.`);
     if (notes.length) { $('warn').textContent = notes.join(' '); $('warn').style.color = 'var(--mut)'; $('warn').classList.remove('hide'); }
     if (r.failed.length) { $('warn').style.color = 'var(--err)'; $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }

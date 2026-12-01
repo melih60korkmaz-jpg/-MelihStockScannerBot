@@ -9,7 +9,9 @@ PDF dosyalarını EPUB3'e çevirir. İki biçim vardır:
 
 **pdf.js yaması:** `docs/pdf2epub/lib/pdf.worker.min.mjs`, pdf.js 4.10.38 (legacy) sürümünün küçük bir yamalı kopyasıdır (`pdf2epub/tools/patch-pdfjs-worker.mjs`). pdf.js, harf aralığı verilmiş dizgilerde kelimelerin ortasına kendi boşluk karakterini ekler (`uçuyor du`); yama bu boşlukları genişlik taşıyan bir işarete çevirir, `reflow.mjs` de belgenin kendi dağılımına bakıp gerçek kelime boşluğunu harf aralığından ayırır. Yamasız pdf.js ile aynı test belgesinde kelimelerin yalnızca %38'i doğru çıkıyordu, yamayla %100.
 
-Bilinen sınırlar (gerçek metin): metin-tabloları (çizgisiz) satır satır akar; dipnotlar sayfanın metninin sonunda yer alır; Chrome'un çizdiği vektör madde noktaları kaybolur; başlıklar yazı boyutundan tahmin edilir (yer imi varsa içindekiler yer iminden gelir); satır sonundaki gerçek bileşik tireler (ör. e-posta) birleştirilebilir.
+**Harf doğruluğu:** `tests/mkletters.py` + `tests/letters_check.py` her Türkçe harfi (ğ ü ş ı İ ö ç, büyük/küçük, â î û), tırnakları, tireleri ve ligatürleri 27 PDF'te (Chrome, LibreOffice, reportlab, MuPDF; Liberation, DejaVu, Carlito, Caladea, FreeSerif, Inter...) **karakter karakter ve kelime sınırlarına kadar** doğrular. Yamalı pdf.js'e ek olarak: ayrışık harfler (`o + ¨`) tek harfe birleştirilir (NFC), pdf.js'in yanlış seçtiği `ʼ ˮ ș Ș` düzeltilir, yalnızca rakam/sembol içeren satırlar ters çevrilmez, satır sonundaki gerçek tire (`sosyo-ekonomik`) belgenin kendi yazımından öğrenilir. **Harf kaybı riski olan sayfalar** (harf eşlemesi bozuk PDF'ler) sessizce metne çevrilmez: sayfa görsel olarak eklenir ve kullanıcıya bildirilir.
+
+Bilinen sınırlar (gerçek metin): ayrışık (NFD) Unicode ile yazılmış LibreOffice/Word belgelerinde aksanlı harften sonra kelime içi boşluk çıkabilir (harfler doğru); metin-tabloları (çizgisiz) satır satır akar; dipnotlar sayfanın metninin sonunda yer alır; Chrome'un çizdiği vektör madde noktaları kaybolur; başlıklar yazı boyutundan tahmin edilir (yer imi varsa içindekiler yer iminden gelir); satır sonundaki gerçek bileşik tireler (ör. e-posta) birleştirilebilir.
 
 ## Sayfa görüntüsü aracı (Python)
 
