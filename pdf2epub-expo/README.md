@@ -1,8 +1,7 @@
 # PDF → EPUB (Expo)
 
-Türkçe PDF'leri düzeni bozmadan EPUB3'e çeviren telefon uygulaması. **Expo Go ile çalışır** (özel native modül yok).
-PDF telefondan çıkmaz; dönüştürme cihazda yapılır. Çıktı, sayfaları birebir koruyan *fixed-layout* EPUB'dur
-(arama/seçme için görünmez metin katmanı, tıklanabilir iç/dış bağlantılar, PDF yer imlerinden içindekiler).
+Türkçe PDF'leri EPUB3'e çeviren telefon uygulaması. Varsayılan **gerçek metin** biçimi (yazı boyutu okuyucuda ayarlanır, dosya küçük); isteğe bağlı **sayfa görüntüsü** biçimi PDF'i birebir korur. **Expo Go ile çalışır** (özel native modül yok).
+PDF telefondan çıkmaz; dönüştürme cihazda yapılır. İki biçim: akan metin (başlıklar, paragraflar, bağlantılar, içindekiler; resim/tablo/grafik resim olarak yerinde) ve sayfa görüntüsü (fixed-layout, arama/seçme için görünmez metin katmanı).
 
 ## Nasıl çalışır
 `assets/converter.html` (pdf.js + fontlar gömülü, tek dosya) bir WebView içinde çalışır. Sayfa PDF'i seçtirir, çevirir;

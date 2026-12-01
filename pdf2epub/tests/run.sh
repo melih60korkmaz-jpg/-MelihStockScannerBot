@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Akan metin dönüştürücünün uçtan uca testi: PDF üret -> dönüştür -> epubcheck -> kelime kaybı kontrolü.
+# Gerekenler: node 22+, python3 (pymupdf reportlab pillow epubcheck), npm
+set -euo pipefail
+cd "$(dirname "$0")"; W=$(mktemp -d)
+[ -d node_modules ] || npm install --no-audit --no-fund >/dev/null
+export NODE_PATH="$PWD/node_modules"   # pdf.js Node ortaminda canvas (Path2D, DOMMatrix) bunu arar
+python3 mkbook.py "$W/kitap.pdf" 5 2>/dev/null
+python3 mkbook.py "$W/uzun.pdf" 90 light 2>/dev/null
+fail=0
+check() { # ad  ust-bilgi  izin-eksik
+  node reflow_node.mjs "$W/$1.pdf" "$W/$1" 2>/dev/null | tail -1
+  python3 zipepub.py "$W/$1" "$W/$1.epub"
+  python3 ../verify_reflow.py "$W/$1.pdf" "$W/$1.epub" --ust-bilgi "$2" --izin-eksik "$3" 2>/dev/null | grep -E "PDF kelime|sirasiz|SONUC" || true
+  python3 -c "
+from epubcheck import EpubCheck; r=EpubCheck('$W/$1.epub'); print('epubcheck valid:', r.valid, '| mesaj:', len(r.messages)); raise SystemExit(0 if r.valid and not r.messages else 1)" 2>/dev/null || fail=1
+  python3 ../verify_reflow.py "$W/$1.pdf" "$W/$1.epub" --ust-bilgi "$2" --izin-eksik "$3" >/dev/null 2>&1 || fail=1
+}
+echo "== kitap (tablo/grafik/foto metni gorsel olarak tasinir: 29 kelime izinli)"; check kitap "Aklında Kalsın — Test Kitabı" 29
+echo "== uzun (273 sayfa)"; check uzun "Aklında Kalsın — Test Kitabı" 0
+[ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }

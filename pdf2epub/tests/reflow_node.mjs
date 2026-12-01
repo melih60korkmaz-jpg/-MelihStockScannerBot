@@ -1,0 +1,17 @@
+// Akan metin dönüştürücüyü Node'da çalıştırır (tarayıcıdakiyle aynı kod): node reflow_node.mjs kitap.pdf cikti_klasoru
+import * as pdfjs from '../../docs/pdf2epub/lib/pdf.min.mjs';
+import { convertReflowable } from '../../docs/pdf2epub/reflow.mjs';
+import { createRequire } from 'node:module';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), lib = path.join(here, '../../docs/pdf2epub/lib');
+const { createCanvas } = createRequire(here + '/')('@napi-rs/canvas');
+pdfjs.GlobalWorkerOptions.workerSrc = path.join(lib, 'pdf.worker.min.mjs');
+const [,, pdfPath, outDir] = process.argv;
+const pdf = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), isEvalSupported: false, standardFontDataUrl: lib + '/standard_fonts/', verbosity: 0 }).promise;
+fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
+const env = { makeCanvas: (w, h) => { const canvas = createCanvas(w, h); return { canvas, ctx: canvas.getContext('2d') }; },
+  encode: async (c, kind, q) => new Uint8Array(kind === 'png' ? c.toBuffer('image/png') : c.toBuffer('image/jpeg', Math.round(q * 100))), uuid: () => crypto.randomUUID() };
+const addFile = async (p, d) => { const f = path.join(outDir, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, d); };
+const meta = await pdf.getMetadata().catch(() => ({}));
+const r = await convertReflowable({ pdf, pdfjs, env, addFile, title: (meta.info && meta.info.Title) || path.basename(pdfPath, '.pdf'), author: meta.info && meta.info.Author });
+console.log(JSON.stringify({ pages: r.n, chapters: r.chapters, figures: r.figures, scanPages: r.scanPages, droppedLines: r.droppedLines, failed: r.failed, errors: r.errors }));

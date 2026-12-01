@@ -1,6 +1,16 @@
 # pdf2epub
 
-PDF dosyalarını düzeni bozmadan EPUB3'e çevirir.
+PDF dosyalarını EPUB3'e çevirir. İki biçim vardır:
+
+- **Gerçek metin (akan)** — telefon uygulaması ve web sürümünde (`docs/pdf2epub/reflow.mjs`). Yazı gerçek metin olur: boyut, yazı tipi ve tema okuyucudan değiştirilir, dosya küçüktür (273 sayfa ≈ 0,7 MB).
+  Başlıklar, paragraflar, kalın/italik, üst simge, madde işaretleri, bağlantılar ve içindekiler korunur; üst bilgi, alt bilgi ve sayfa numaraları ayıklanır; satır sonu heceleme tireleri birleştirilir; iki sütunlu sayfalar doğru sırayla okunur.
+  **Resimler, tablolar ve grafikler resim olarak yerinde tutulur** (içlerindeki yazı metin olmaz). Metni olmayan (taranmış) sayfalar sayfa görüntüsü olarak eklenir; OCR yoktur.
+- **Sayfa görüntüsü (PDF gibi)** — tüm sürümlerde (aşağıdaki Python aracı yalnızca bunu üretir). Düzen birebir korunur ama yazı boyutu değişmez ve dosya büyüktür.
+
+Bilinen sınırlar (gerçek metin): metin-tabloları (çizgisiz) satır satır akar; dipnotlar sayfanın metninin sonunda yer alır; Chrome'un çizdiği vektör madde noktaları kaybolur; başlıklar yazı boyutundan tahmin edilir (yer imi varsa içindekiler yer iminden gelir); satır sonundaki gerçek bileşik tireler (ör. e-posta) birleştirilebilir.
+
+## Sayfa görüntüsü aracı (Python)
+
 
 ```
 pip install -r requirements.txt
@@ -21,7 +31,13 @@ Not: Sabit düzen, Kindle/Apple Books/Calibre gibi okuyucularda çalışır; anc
 `docs/pdf2epub/` altında tarayıcıda çalışan bir sürüm var (pdf.js + JSZip, internetsiz de çalışır, dosya telefondan çıkmaz).
 GitHub Pages ile yayınlanınca `https://<kullanici>.github.io/<repo>/pdf2epub/` adresinde açılır; "Ana ekrana ekle" ile uygulama gibi kullanılır.
 
-## Doğrulama
+## Doğrulama (gerçek metin)
+
+`pdf2epub/tests/run.sh` — test PDF'lerini üretir, dönüştürür, `epubcheck` ve kelime kaybı kontrolünden geçirir.
+`python verify_reflow.py kitap.pdf kitap.epub [--ust-bilgi "Kitap adı"] [--izin-eksik N] [--sirasiz]` — PDF'teki her kelimenin EPUB'da olup olmadığını (sıralı ve sırasız) raporlar.
+Denenen üreticiler: reportlab, LibreOffice (Word), Chrome yazdır, MuPDF; 20-273 sayfa; tarama, döndürülmüş sayfa, dev sayfa, bozuk sayfa.
+
+## Doğrulama (sayfa görüntüsü)
 
 `python verify.py kitap.pdf kitap.epub` çıktıyı kaynak PDF ile karşılaştırır: epubcheck, ZIP bütünlüğü, sayfa sayısı/boyutu,
 MuPDF ile görsel fark ve metin katmanının kelimelerle hizası.

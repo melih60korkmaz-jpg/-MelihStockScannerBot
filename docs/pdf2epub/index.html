@@ -46,6 +46,12 @@ progress{width:100%;height:10px;margin-top:12px}
       <span id="fname"><b>PDF seç</b></span>
       <input id="file" type="file" accept="application/pdf,.pdf">
     </label>
+    <label class="r">Biçim
+      <select id="mode">
+        <option value="reflow" selected>Gerçek metin (yazı boyutu ayarlanır)</option>
+        <option value="fixed">Sayfa görüntüsü (PDF gibi)</option>
+      </select>
+    </label>
     <label class="r">Kalite
       <select id="q">
         <option value="1400|0.85">Küçük dosya</option>
@@ -70,6 +76,7 @@ progress{width:100%;height:10px;margin-top:12px}
 const $ = id => document.getElementById(id);
 // Expo uygulamasinda kutuphaneler HTML'in icine base64 gomulur; webde dosyadan yuklenir.
 const b2u = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type })); };
+if (window.__REFLOW_B64__) window.__REFLOW_URL__ = b2u(window.__REFLOW_B64__, 'text/javascript');
 if (window.__PDFJS_B64__) { window.__PDFJS_URL__ = b2u(window.__PDFJS_B64__, 'text/javascript'); window.__WORKER_URL__ = b2u(window.__WORKER_B64__, 'text/javascript'); }
 const pdfjs = await import(window.__PDFJS_URL__ || './lib/pdf.min.mjs');
 pdfjs.GlobalWorkerOptions.workerSrc = window.__WORKER_URL__ || './lib/pdf.worker.min.mjs';
@@ -127,12 +134,13 @@ $('file').onchange = e => {
   $('fname').textContent = pdfFile ? pdfFile.name : 'PDF seç';
   $('go').disabled = !pdfFile; $('done').classList.add('hide'); $('warn').classList.add('hide'); setSt('');
 };
-$('q').onchange = () => {
-  if (!$('done').classList.contains('hide')) { $('done').classList.add('hide'); $('warn').classList.add('hide'); outBlob = null; setSt('Kalite değişti. Yeni kaliteyle üretmek için "EPUB\'a çevir"e dokun.'); }
+const invalidate = () => {
+  if (!$('done').classList.contains('hide')) { $('done').classList.add('hide'); $('warn').classList.add('hide'); outBlob = null; setSt('Ayar değişti. Yeni ayarla üretmek için "EPUB\'a çevir"e dokun.'); }
 };
+$('q').onchange = invalidate; $('mode').onchange = invalidate;
 function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
 
-async function convert(file, maxPx, jq, onProg) {
+async function convert(file, maxPx, jq, mode, onProg) {
   const data = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjs.getDocument({
     data, cMapUrl: './lib/cmaps/', cMapPacked: true, isEvalSupported: false,
@@ -155,6 +163,17 @@ async function convert(file, maxPx, jq, onProg) {
   const zip = new ZipWriter();
   await zip.add('mimetype', 'application/epub+zip');
   await zip.add('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  if (mode === 'reflow') {
+    const reflow = await import(window.__REFLOW_URL__ || './reflow.mjs');
+    const env = {
+      makeCanvas: (w, h) => { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; return { canvas, ctx: canvas.getContext('2d') }; },
+      encode: (c, kind, q) => new Promise((res, rej) => c.toBlob(async b => { try { if (!b) throw new Error('Görüntü oluşturulamadı (bellek yetersiz olabilir)'); res(new Uint8Array(await b.arrayBuffer())); } catch (e) { rej(e); } finally { c.width = c.height = 0; } }, kind === 'png' ? 'image/png' : 'image/jpeg', q)),
+      uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
+    };
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, onProgress: onProg, isCancelled: () => cancelled });
+    await pdf.destroy();
+    return { blob: zip.finish(), failed: r.failed, n: r.n, scanPages: r.scanPages, figures: r.figures, chapters: r.chapters };
+  }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
   const spine = [], failed = [];
@@ -232,17 +251,23 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {
-  cancelled = false; $('go').disabled = true; $('q').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
+  cancelled = false; $('go').disabled = true; $('q').disabled = true; $('mode').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
   $('cancel').classList.remove('hide'); $('pr').classList.remove('hide'); $('pr').value = 0;
   setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)'); await keepAwake();
   const [px, q] = $('q').value.split('|');
   try {
-    const r = await convert(pdfFile, +px, +q, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); });
+    const mode = $('mode').value;
+    const r = await convert(pdfFile, +px, +q, mode, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); });
     outBlob = r.blob; outName = pdfFile.name.replace(/\.pdf$/i, '') + '.epub';
     const ql = $('q').options[$('q').selectedIndex].text;
-    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ql})`;
+    const ml = mode === 'reflow' ? 'gerçek metin' : 'sayfa görüntüsü';
+    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, ${ql})`;
     $('done').classList.remove('hide'); setSt('Hazır ✓');
-    if (r.failed.length) { $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }
+    const notes = [];
+    if (mode === 'reflow' && r.scanPages) notes.push(`${r.scanPages} sayfa metin içermediği veya okunamadığı için resim olarak eklendi.`);
+    if (mode === 'reflow' && r.figures - (r.scanPages || 0) > 0) notes.push(`${r.figures - (r.scanPages || 0)} görsel/tablo/grafik resim olarak yerinde tutuldu.`);
+    if (notes.length) { $('warn').textContent = notes.join(' '); $('warn').style.color = 'var(--mut)'; $('warn').classList.remove('hide'); }
+    if (r.failed.length) { $('warn').style.color = 'var(--err)'; $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }
   } catch (e) {
     const nm = e && e.name, msg = e && e.message || String(e);
     const tr = nm === 'InvalidPDFException' || /Invalid PDF/i.test(msg) ? 'Bu dosya geçerli bir PDF değil ya da bozuk.'
@@ -251,7 +276,7 @@ $('go').onclick = async () => {
       : /memory|bellek|allocation/i.test(msg) ? 'Bellek yetmedi. Kaliteyi "Küçük dosya" yapıp tekrar dene.' : msg;
     setSt(cancelled ? 'İptal edildi.' : 'Hata: ' + tr, !cancelled);
   }
-  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false; $('q').disabled = false;
+  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false; $('q').disabled = false; $('mode').disabled = false;
 };
 // ---- Expo kabugu koprusu: EPUB parca parca yerel dosyaya yazilir, sonra paylasim menusu acilir ----
 let seq = 0; const pend = new Map();

@@ -1,0 +1,592 @@
+// PDF -> akan metinli (reflowable) EPUB3.
+// pdf.js ile metin, yazi tipi, resim ve cizim bilgisini okur; sutun sirasi, satir/paragraf, baslik, ust-alt bilgi,
+// heceleme, dipnot, baglanti ve resim/tablo (gorsel olarak) cozumler. Tarayicida ve Node'da ayni kodla calisir.
+//
+// Kullanim: await convertReflowable({ pdf, pdfjs, env, addFile, title, author, onProgress, isCancelled })
+//   env.makeCanvas(w,h) -> { canvas, ctx }      env.encode(canvas, 'jpeg'|'png', quality) -> Promise<Uint8Array>
+//   addFile(path, stringOrBytes) -> Promise      (EPUB icindeki dosyalari yazar; mimetype/container disarida)
+
+// ---------------------------------------------------------------- yardimcilar
+const BAD_XML = /[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu;
+export const clean = s => String(s ?? '').replace(BAD_XML, '');
+export const esc = s => clean(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LIG = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', 'ﬆ': 'st' };
+const PUA = { '\uF0B7': '•', '\uF0A7': '▪', '\uF0D8': '•', '\uF076': '•', '\uF0FC': '✓', '\uF0E0': '→', '\uF0A8': '◦', '\uF06E': '■', '\uF071': '□' };
+const normStr = s => clean(s).replace(/[\uE000-\uF8FF]/g, c => PUA[c] || (s.trim().length === 1 ? '•' : '')).replace(/[ﬀ-ﬆ]/g, c => LIG[c]).replace(/[­​-‍⁠﻿]/g, '')
+  .replace(/[‐‑]/g, '-').replace(/[   ]/g, ' ');
+const mul = (m1, m2) => [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3],
+  m1[1] * m2[2] + m1[3] * m2[3], m1[0] * m2[4] + m1[2] * m2[5] + m1[4], m1[1] * m2[4] + m1[3] * m2[5] + m1[5]];
+const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const bboxOfRect = (m, x0, y0, x1, y1) => {
+  const p = [apply(m, x0, y0), apply(m, x1, y0), apply(m, x1, y1), apply(m, x0, y1)];
+  return { x0: Math.min(...p.map(a => a[0])), y0: Math.min(...p.map(a => a[1])), x1: Math.max(...p.map(a => a[0])), y1: Math.max(...p.map(a => a[1])) };
+};
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const mode = (a, step = 1) => { const c = new Map(); let best = null, bn = 0; for (const v of a) { const k = Math.round(v / step) * step; const n = (c.get(k) || 0) + 1; c.set(k, n); if (n > bn) { bn = n; best = k; } } return best; };
+const pad4 = n => String(n).padStart(4, '0');
+const TERMINAL = /[.!?…:;»”"')\]]\s*$/u;
+const LOWER_START = /^[\s"“«(\[]*\p{Ll}/u;
+
+// ---------------------------------------------------------------- sayfa cikarimi
+async function extractPage(pdf, pdfjs, page, n, helpers) {
+  const O = pdfjs.OPS;
+  const vp = page.getViewport({ scale: 1 });
+  const W = vp.width, H = vp.height, V = vp.transform;
+  const ol = await page.getOperatorList(); // yazi tiplerini de yukler
+  const imgs = [], paths = [];
+  let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+  const unit = () => bboxOfRect(mul(V, ctm), 0, 0, 1, 1);
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) stack.push(ctm);
+    else if (fn === O.restore) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
+    else if (fn === O.transform) ctm = mul(ctm, a);
+    else if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (a && a[0]) ctm = mul(ctm, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
+    else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintImageMaskXObject ||
+             fn === O.paintImageXObjectRepeat || fn === O.paintSolidColorImageMask) imgs.push(unit());
+    else if (fn === O.constructPath) {
+      const next = ol.fnArray[i + 1];
+      if (next === O.clip || next === O.eoClip || next === O.endPath) continue; // yalniz kirpma yolu
+      let mm = a && a[2];
+      if (!mm || mm.length < 4) continue;
+      paths.push(bboxOfRect(mul(V, ctm), mm[0], mm[1], mm[2], mm[3]));
+    }
+  }
+  // yazi
+  const tc = await page.getTextContent();
+  const fontCache = new Map();
+  const fontFlags = id => {
+    if (fontCache.has(id)) return fontCache.get(id);
+    let nm = ''; try { const f = page.commonObjs.has(id) ? page.commonObjs.get(id) : null; nm = (f && f.name) || ''; } catch { /* yok say */ }
+    const r = { b: /bold|black|heavy|semibold|demi/i.test(nm), i: /italic|oblique|slanted/i.test(nm) };
+    fontCache.set(id, r); return r;
+  };
+  const items = []; let rawChars = 0, weirdChars = 0;
+  for (const it of tc.items) {
+    const raw = String(it.str ?? ''); rawChars += raw.replace(/\s/g, '').length;
+    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
+    const s = normStr(it.str); if (!s) continue;
+    const t = mul(V, it.transform);
+    const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
+    const ang = Math.atan2(t[1], t[0]);
+    const w = Math.max(0, it.width || 0), ff = fontFlags(it.fontName);
+    const o = { s, x: t[4], x1: t[4] + w, base: t[5], fs, top: t[5] - fs * 0.8, bottom: t[5] + fs * 0.2, b: ff.b, i: ff.i, rot: Math.abs(ang) > 0.2, link: null, kind: 't' };
+    if (o.rot) { // dikey/egik metin: kabaca kutu
+      const ex = t[4] + w * Math.cos(ang), ey = t[5] + w * Math.sin(ang);
+      o.x = Math.min(t[4], ex) - fs * 0.2; o.x1 = Math.max(t[4], ex) + fs * 0.2; o.top = Math.min(t[5], ey) - fs * 0.8; o.bottom = Math.max(t[5], ey) + fs * 0.2; o.base = o.bottom;
+    }
+    items.push(o);
+  }
+  // baglantilar
+  const links = [];
+  try {
+    for (const an of await page.getAnnotations({ intent: 'display' })) {
+      if (an.subtype !== 'Link' || !an.rect) continue;
+      const [x0, y0, x1, y1] = vp.convertToViewportRectangle(an.rect);
+      let target = null;
+      if (an.dest) { const p = await helpers.destPage(an.dest); if (p) target = { page: p }; }
+      else if (an.url && /^(https?:|mailto:)/i.test(an.url.trim())) target = { url: clean(an.url.trim()) };
+      if (target) links.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), ...target });
+    }
+  } catch { /* baglanti okunamazsa metin yine de gelir */ }
+  const linked = [];
+  for (const it of items) {
+    const cy = (it.top + it.bottom) / 2;
+    const cand = it.rot ? [] : links.filter(l => cy >= l.y0 - 2 && cy <= l.y1 + 2 && l.x1 > it.x + 0.5 && l.x0 < it.x1 - 0.5).sort((a, b) => a.x0 - b.x0);
+    if (!cand.length) { linked.push(it); continue; }
+    const w = it.x1 - it.x, len = it.s.length, S = it.s;
+    const isB = p => p <= 0 || p >= len || S[p - 1] === ' ' || S[p] === ' ';
+    const snap = i => { i = Math.max(0, Math.min(len, i)); for (let d = 0; d <= 14; d++) { if (isB(i - d)) return i - d; if (isB(i + d)) return i + d; } return i; };
+    const idx = x => snap(Math.round((x - it.x) / Math.max(w, 0.01) * len));
+    const piece = (a, b, link) => { if (b <= a) return; linked.push({ ...it, s: S.slice(a, b), x: it.x + w * a / len, x1: it.x + w * b / len, link }); };
+    let cur = 0;
+    for (const l of cand) {
+      const a = Math.max(cur, idx(l.x0)), b = Math.max(a, idx(l.x1));
+      if (b <= a) continue;
+      piece(cur, a, null); piece(a, b, l.page ? { page: l.page } : { url: l.url }); cur = b;
+    }
+    piece(cur, len, null);
+  }
+  items.length = 0; items.push(...linked);
+  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0 };
+}
+
+// ---------------------------------------------------------------- resim / cizim bolgeleri
+function buildRegions(pg) {
+  const { W, H } = pg, area = W * H;
+  const textChars = pg.items.reduce((a, i) => a + i.s.length, 0);
+  const big = r => (r.x1 - r.x0) * (r.y1 - r.y0) >= 0.7 * area || ((r.x1 - r.x0) >= 0.93 * W && (r.y1 - r.y0) >= 0.93 * H);
+  const cand = [];
+  for (const r of pg.imgs) {
+    const w = r.x1 - r.x0, h = r.y1 - r.y0;
+    if (w < 8 || h < 8 || w * h < 400) continue;
+    cand.push({ ...r, kind: 'img', big: big(r) });
+  }
+  // yollar: yakin olanlari kume yap
+  const P = pg.paths.filter(r => !big(r) && r.x1 > r.x0 - 0.01 && r.y1 > r.y0 - 0.01 && r.x1 - r.x0 < 0.97 * W + 1);
+  const G = 3; const comp = [];
+  for (const r of P) {
+    let merged = { ...r, n: 1 };
+    for (let k = comp.length - 1; k >= 0; k--) {
+      const c = comp[k];
+      if (merged.x0 <= c.x1 + G && merged.x1 >= c.x0 - G && merged.y0 <= c.y1 + G && merged.y1 >= c.y0 - G) {
+        merged = { x0: Math.min(c.x0, merged.x0), y0: Math.min(c.y0, merged.y0), x1: Math.max(c.x1, merged.x1), y1: Math.max(c.y1, merged.y1), n: c.n + merged.n };
+        comp.splice(k, 1);
+      }
+    }
+    comp.push(merged);
+  }
+  // birlesme zinciri kacmasin diye bir tur daha
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let a = 0; a < comp.length && !changed; a++) for (let b = a + 1; b < comp.length; b++) {
+      const c = comp[a], d = comp[b];
+      if (d.x0 <= c.x1 + G && d.x1 >= c.x0 - G && d.y0 <= c.y1 + G && d.y1 >= c.y0 - G) {
+        comp[a] = { x0: Math.min(c.x0, d.x0), y0: Math.min(c.y0, d.y0), x1: Math.max(c.x1, d.x1), y1: Math.max(c.y1, d.y1), n: c.n + d.n }; comp.splice(b, 1); changed = true; break;
+      }
+    }
+  }
+  for (const c of comp) {
+    const w = c.x1 - c.x0, h = c.y1 - c.y0;
+    if (w < 30 || h < 18) continue;                 // tek cizgi, alti cizili metin vb.
+    if (c.n < 3 && w * h < 2500) continue;          // kucuk sus (kutucuk, madde isareti)
+    cand.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, kind: 'vec', big: false });
+  }
+  // ortusen adaylari birlestir (resim ustune cizilen cerceve vb.)
+  const reg = [];
+  for (const c of cand.filter(c => !c.big)) {
+    let m = { ...c };
+    for (let k = reg.length - 1; k >= 0; k--) {
+      const d = reg[k];
+      if (m.x0 < d.x1 && m.x1 > d.x0 && m.y0 < d.y1 && m.y1 > d.y0) {
+        m = { x0: Math.min(m.x0, d.x0), y0: Math.min(m.y0, d.y0), x1: Math.max(m.x1, d.x1), y1: Math.max(m.y1, d.y1), kind: (m.kind === 'img' || d.kind === 'img') ? 'img' : 'vec', big: false };
+        reg.splice(k, 1);
+      }
+    }
+    reg.push(m);
+  }
+  const fullImg = cand.find(c => c.big && c.kind === 'img');
+  // yutulan metin: bolge icinde kalan metin figurun parcasi sayilir; cok metin varsa bolge degil metin kutusudur
+  if (pg.weird > 0.15 || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
+  const kept = [];
+  for (const r of reg) {
+    const inside = pg.items.filter(i => { const cx = (i.x + i.x1) / 2, cy = (i.top + i.bottom) / 2; return cx >= r.x0 - 1 && cx <= r.x1 + 1 && cy >= r.y0 - 1 && cy <= r.y1 + 1; });
+    const ch = inside.reduce((a, i) => a + i.s.length, 0);
+    if (r.kind === 'vec' && (ch > 420 || (textChars > 0 && ch > 0.6 * textChars && ch > 150))) continue;
+    r.inside = new Set(inside);
+    kept.push(r);
+  }
+  // sayfa neredeyse metinsiz ve buyuk bir resim/cizim kapliyorsa (tarama): tum sayfa tek gorsel
+  const keptArea = kept.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
+  if (textChars < 25 && (fullImg || keptArea > 0.45 * area)) {
+    return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
+  }
+  kept.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  return { regions: kept, scan: false };
+}
+
+// ---------------------------------------------------------------- okuma sirasi (sutunlar) ve satirlar
+function findGutter(items, W) {
+  const T = items.filter(i => i.kind === 't' && !i.rot && i.s.trim());
+  if (T.length < 12) return null;
+  const minX = Math.min(...T.map(i => i.x)), maxX = Math.max(...T.map(i => i.x1));
+  if (maxX - minX < 0.5 * W) return null;
+  const nb = Math.ceil(maxX - minX) + 1, cover = new Int32Array(nb);
+  for (const i of T) { const a = Math.max(0, Math.floor(i.x - minX)), b = Math.min(nb - 1, Math.ceil(i.x1 - minX)); for (let k = a; k <= b; k++) cover[k]++; }
+  const fs = median(T.map(i => i.fs)), thr = Math.max(1, Math.floor(0.04 * T.length)), minRun = Math.max(8, fs * 1.0);
+  let best = null;
+  for (let k = 0; k < nb;) {
+    if (cover[k] > thr) { k++; continue; }
+    let e = k; while (e + 1 < nb && cover[e + 1] <= thr) e++;
+    const g0 = minX + k, g1 = minX + e, mid = (g0 + g1) / 2;
+    if (e - k >= minRun && mid > minX + 0.25 * (maxX - minX) && mid < minX + 0.75 * (maxX - minX)) { if (!best || e - k > best.w) best = { g0, g1, w: e - k }; }
+    k = e + 1;
+  }
+  if (!best) return null;
+  const L = T.filter(i => i.x1 <= best.g0 + 1), R = T.filter(i => i.x >= best.g1 - 1);
+  const span = T.length - L.length - R.length;
+  if (L.length < 6 || R.length < 6 || span > 0.2 * T.length) return null;
+  const ly = [Math.min(...L.map(i => i.top)), Math.max(...L.map(i => i.bottom))], ry = [Math.min(...R.map(i => i.top)), Math.max(...R.map(i => i.bottom))];
+  const ov = Math.min(ly[1], ry[1]) - Math.max(ly[0], ry[0]);
+  if (ov < 0.4 * Math.min(ly[1] - ly[0], ry[1] - ry[0])) return null;
+  return best;
+}
+
+// Sutun bosluğu ogelerden bulunur; karar GORSEL SATIR duzeyinde verilir: bosluk bandina dokunan satir tam genislik, dokunmayan sutunludur.
+function orderGroups(items, W) {
+  const g = findGutter(items, W);
+  if (!g) return [items];
+  const cx = (g.g0 + g.g1) / 2;
+  const rows = [];
+  for (const it of [...items].sort((a, b) => a.base - b.base || a.x - b.x)) {
+    let R = null;
+    if (it.kind === 't' && !it.rot) for (let k = rows.length - 1; k >= Math.max(0, rows.length - 3); k--) { if (rows[k].t && sameLine(rows[k], it)) { R = rows[k]; break; } }
+    if (!R) { R = { items: [], top: it.top, bottom: it.bottom, t: it.kind === 't' && !it.rot }; rows.push(R); }
+    R.items.push(it); R.top = Math.min(R.top, it.top); R.bottom = Math.max(R.bottom, it.bottom);
+  }
+  const touches = R => R.items.some(i => i.x1 > g.g0 + 1 && i.x < g.g1 - 1);
+  const spanning = rows.filter(touches).sort((a, b) => a.top - b.top);
+  const colRows = rows.filter(r => !touches(r));
+  const groups = []; const taken = new Set();
+  const flush = limit => {
+    const part = colRows.filter(r => !taken.has(r) && (r.top + r.bottom) / 2 < limit);
+    part.forEach(r => taken.add(r));
+    const L = part.flatMap(r => r.items.filter(i => (i.x + i.x1) / 2 < cx)), R = part.flatMap(r => r.items.filter(i => (i.x + i.x1) / 2 >= cx));
+    if (L.length) groups.push(L); if (R.length) groups.push(R);
+  };
+  let spanGroup = null;
+  for (const sp of spanning) {
+    const before = groups.length; flush(sp.top);
+    if (groups.length === before && spanGroup) spanGroup.push(...sp.items); // arada sutun metni yok: ayni blok
+    else { spanGroup = [...sp.items]; groups.push(spanGroup); }
+  }
+  flush(Infinity);
+  return groups;
+}
+
+function sameLine(L, it) {
+  const ov = Math.min(L.bottom, it.bottom) - Math.max(L.top, it.top);
+  return ov >= 0.5 * Math.min(L.bottom - L.top, it.bottom - it.top);
+}
+
+function buildLines(items) {
+  const arr = items.filter(i => !i.rot).sort((a, b) => a.base - b.base || a.x - b.x);
+  const lines = [];
+  for (const it of arr) {
+    if (it.kind !== 't') { lines.push({ kind: it.kind, fig: it.fig, items: [it], top: it.top, bottom: it.bottom, base: it.bottom, fs: 0 }); continue; }
+    let L = null;
+    for (let k = lines.length - 1; k >= Math.max(0, lines.length - 3); k--) { if (lines[k].kind === 't' && sameLine(lines[k], it)) { L = lines[k]; break; } }
+    if (!L) { L = { kind: 't', items: [], top: it.top, bottom: it.bottom, base: it.base, fs: it.fs }; lines.push(L); }
+    L.items.push(it); L.top = Math.min(L.top, it.top); L.bottom = Math.max(L.bottom, it.bottom);
+    if (it.fs >= L.fs) { L.fs = it.fs; L.base = it.base; }
+  }
+  const out = [];
+  for (const L of lines) {
+    if (L.kind !== 't') { out.push(L); continue; }
+    L.items.sort((a, b) => a.x - b.x);
+    const runs = []; let prev = null, text = '';
+    const lineFs = L.fs;
+    for (const it of L.items) {
+      const small = it.fs <= lineFs * 0.88, sup = small && it.base < L.base - lineFs * 0.12, sub = small && it.base > L.base + lineFs * 0.12;
+      let s = it.s;
+      if (prev) {
+        const gap = it.x - prev.x1;
+        const need = gap > 0.14 * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0;
+        if (need && !(sup && gap < lineFs * 0.5) && !(prev._sup && gap < lineFs * 0.5)) s = ' ' + s;
+      }
+      const r = { t: s, b: it.b, i: it.i, sup, sub, link: it.link };
+      const last = runs[runs.length - 1];
+      if (last && last.b === r.b && last.i === r.i && last.sup === r.sup && last.sub === r.sub && JSON.stringify(last.link) === JSON.stringify(r.link)) last.t += r.t; else runs.push(r);
+      text += s; prev = it; prev._sup = sup;
+    }
+    // nokta cizgileri (icindekiler): uzun nokta dizisini sade bir ayiraca cevir
+    for (const r of runs) r.t = r.t.replace(/(?:\s*\.){4,}\s*/g, ' … ');
+    L.runs = runs; L.text = runs.map(r => r.t).join(''); L.x0 = Math.min(...L.items.map(i => i.x)); L.x1 = Math.max(...L.items.map(i => i.x1));
+    if (L.text.trim()) out.push(L);
+  }
+  return out;
+}
+
+export const _debug = { get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; } };
+
+// ---------------------------------------------------------------- belge duzeyi cozumleme
+function analyze(pages, ctx) {
+  const N = pages.length;
+  // govde yazi boyutu ve satir araligi (ust/alt bilgi kararlari icin once hesaplanir)
+  const sizeChars = new Map(); const pitches = [];
+  for (const pg of pages) {
+    for (const l of pg.lines) if (l.kind === 't') { const k = Math.round(l.fs * 2) / 2; sizeChars.set(k, (sizeChars.get(k) || 0) + l.text.length); }
+    for (let k = 1; k < pg.lines.length; k++) { const a = pg.lines[k - 1], b = pg.lines[k]; if (a.kind === 't' && b.kind === 't' && Math.abs(a.fs - b.fs) < 0.6) { const d = b.base - a.base; if (d > 0 && d < a.fs * 2.2) pitches.push(d / a.fs); } }
+  }
+  let body = 10, bn = -1; for (const [k, v] of sizeChars) if (v > bn) { bn = v; body = k; }
+  const pitch = (median(pitches) || 1.25) * body;
+  // ust/alt bilgi: kenar bolgede, govdeden ayrisan (farkli boyut ya da bosluklu) ve tekrar eden satirlar; yalniz sayi olan satirlar
+  const key = l => l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase();
+  const margin = (l, pg) => l.kind === 't' && (l.bottom < 0.09 * pg.H || l.top > 0.91 * pg.H);
+  const count = new Map();
+  for (const pg of pages) { const seen = new Set(); for (const l of pg.lines) if (margin(l, pg)) { const k = key(l); if (k && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); } } }
+  const minRep = N >= 6 ? 3 : 2;
+  const isPageNo = l => /^[\s\-–—•·.()]*(\d{1,4}|[ivxlcdm]{1,7})[\s\-–—•·.()]*$/i.test(l.text) && l.text.trim().length <= 12;
+  const isolated = (l, pg, idx) => {
+    const top = l.bottom < 0.5 * pg.H; const nb = top ? pg.lines.slice(idx + 1).find(x => x.kind === 't' && x.group === l.group) : [...pg.lines.slice(0, idx)].reverse().find(x => x.kind === 't' && x.group === l.group);
+    if (!nb) return true;
+    const styled = l.runs && l.runs.length && (l.runs.every(r => !r.t.trim() || r.i) || l.runs.every(r => !r.t.trim() || r.b));
+    return Math.abs(l.fs - body) > 0.6 || Math.abs(nb.base - l.base) >= 2.0 * pitch || styled;
+  };
+  let dropped = 0;
+  for (const pg of pages) {
+    pg.lines = pg.lines.filter((l, idx) => {
+      if (!margin(l, pg)) return true;
+      if (isPageNo(l) || (count.get(key(l)) >= minRep && key(l).length > 0 && isolated(l, pg, idx))) { dropped++; return false; }
+      return true;
+    });
+  }
+  // baslik boyutlari
+  const hsizes = [...new Set([...sizeChars.keys()].filter(k => k >= body * 1.18 && k >= body + 1.5))].sort((a, b) => b - a);
+  const level = fs => { const i = hsizes.findIndex(k => Math.abs(k - Math.round(fs * 2) / 2) < 0.5); return i < 0 ? 0 : Math.min(i + 1, 3); };
+  // paragraf kurma
+  const blocks = []; let cur = null, curFn = null, anchored = new Set();
+  const flush = () => { cur = null; curFn = null; };
+  const pushBlock = b => { blocks.push(b); return b; };
+  const marginsOf = group => {
+    const full = group.filter(l => l.kind === 't' && Math.abs(l.fs - body) < 0.8 && l.text.length > 25);
+    return full.length ? { left: mode(full.map(l => l.x0), 2), right: median(full.map(l => l.x1).sort((a, b) => a - b).slice(Math.floor(full.length * 0.6))) } : null;
+  };
+  let lastMargins = null;
+  for (const pg of pages) {
+    pushBlock({ type: 'anchor', page: pg.n });
+    const ms = marginsOf(pg.lines) || lastMargins || { left: 0, right: pg.W }; lastMargins = ms;
+    // sutunlu sayfalarda her sutunun kendi kenar boslugu olabilir
+    const colMs = new Map(); for (const l of pg.lines) if (l.group != null && !colMs.has(l.group)) { const m = marginsOf(pg.lines.filter(x => x.group === l.group)); colMs.set(l.group, m || ms); }
+    for (let li = 0; li < pg.lines.length; li++) {
+      const l = pg.lines[li], m = colMs.get(l.group) || ms;
+      if (l.kind !== 't') { flush(); pushBlock({ type: 'fig', fig: l.fig, page: pg.n }); continue; }
+      const prev = li > 0 && pg.lines[li - 1].kind === 't' && pg.lines[li - 1].group === l.group ? pg.lines[li - 1] : null;
+      const lvl = level(l.fs);
+      const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4;
+      // baslik
+      const tw = m.right - m.left, tlen = l.text.trim().length;
+      if (lvl && tlen >= 2 && tlen <= 160 && (tlen <= 60 || (l.x1 - l.x0) < 0.6 * tw)) {
+        if (cur && cur.type === 'h' && cur.lvl === lvl && prev && Math.abs(prev.fs - l.fs) < 0.6 && (l.base - prev.base) < l.fs * 1.7) { cur.runs.push(...[{ t: ' ' }, ...l.runs]); cur.text += ' ' + l.text; continue; }
+        flush(); cur = pushBlock({ type: 'h', lvl, runs: l.runs.map(r => ({ ...r })), text: l.text, page: pg.n }); continue;
+      }
+      if (cur && cur.type === 'h') flush();
+      // dipnot
+      if (isFn) {
+        if (curFn && prev && (l.base - prev.base) < l.fs * 1.6 && !/^\s*(\d{1,3}|[*†‡§])\s/.test(l.text)) { joinLine(curFn, l); }
+        else { curFn = pushBlock({ type: 'p', cls: 'fn', runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n }); }
+        continue;
+      }
+      curFn = null;
+      const bullet = /^\s*([•▪●◦■□‣∙·–—-]|\d{1,3}[.)])\s+\S/.test(l.text);
+      let cont = false;
+      if (cur && cur.type === 'p' && cur.cls !== 'fn') {
+        const lp = cur.last;
+        if (prev && prev === lp) {
+          const dy = l.base - lp.base;
+          const indented = l.x0 - m.left > 0.6 * body && l.x0 - m.left < 4 * body;
+          const shortPrev = lp.x1 < m.right - 2.2 * body;
+          cont = dy < pitch * 1.45 && !bullet && !(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text));
+        } else if (!prev) { // sayfa veya sutun gecisi
+          cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text);
+        }
+      }
+      if (cont) { joinLine(cur, l); cur.page = cur.page; }
+      else {
+        cur = pushBlock({ type: 'p', cls: bullet ? 'li' : '', runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n, nlines: 1, geo: [{ x0: l.x0, x1: l.x1 }], m, W: pg.W });
+      }
+    }
+  }
+  // paragraf siniflari: ortali / alinti / iki yana yasli (belge geneli)
+  let multi = 0, jusN = 0;
+  for (const b of blocks) {
+    if (b.type !== 'p' || !b.geo) continue;
+    const { m, geo, W } = b, tw = m.right - m.left;
+    if (b.cls === '') {
+      const centered = geo.every(g => Math.abs((g.x0 + g.x1) / 2 - (m.left + m.right) / 2) < 0.04 * W && (g.x1 - g.x0) < 0.75 * tw);
+      if (centered && b.text.trim().length < 200) b.cls = 'c';
+      else if (geo.length >= 2 ? geo[1].x0 - m.left >= 1.2 * body : geo[0].x0 - m.left >= 2.6 * body) b.cls = 'q';
+    }
+    if (b.cls === '' && geo.length >= 3) { multi++; const body_ = geo.slice(0, -1); if (body_.filter(g => Math.abs(g.x1 - m.right) < 2.5).length >= 0.7 * body_.length) jusN++; }
+  }
+  const justified = multi >= 5 && jusN >= 0.55 * multi;
+  // buyuk bas harf (drop cap) ve tek harfli paragraflari sonrakiyle birlestir
+  for (let k = 0; k < blocks.length - 1; k++) {
+    const b = blocks[k], n = blocks[k + 1];
+    if (b.type === 'p' && b.cls === '' && b.text.trim().length === 1 && n.type === 'p' && LOWER_START.test(n.text)) { n.runs = [...b.runs.map(r => ({ ...r, b: false })), ...n.runs]; n.text = b.text + n.text; blocks.splice(k, 1); k--; }
+  }
+  // kalin ve tek basina duran kisa satirlar: alt baslik
+  for (let k = 1; k < blocks.length - 1; k++) {
+    const b = blocks[k];
+    if (b.type === 'p' && b.cls === '' && b.nlines === 1 && b.text.trim().length <= 90 && !/[.,;:!?]$/.test(b.text.trim()) && b.runs.every(r => !r.t.trim() || r.b) && blocks[k - 1].type !== 'p' && blocks[k + 1].type === 'p') { b.type = 'h'; b.lvl = 4; }
+  }
+  return { blocks, body, pitch, dropped, justified };
+}
+function joinLine(p, l) {
+  const lastRun = p.runs[p.runs.length - 1];
+  const prevText = p.text;
+  const hyph = /\p{L}-$/u.test(prevText) && LOWER_START.test(l.text) && !/\s-$/.test(prevText);
+  if (hyph) { lastRun.t = lastRun.t.replace(/-$/, ''); p.text = prevText.slice(0, -1) + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
+  else { const sp = /\s$/.test(prevText) || /^\s/.test(l.text) ? '' : ' '; if (sp) lastRun.t += sp; p.text = prevText + sp + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
+  p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 });
+}
+
+// ---------------------------------------------------------------- XHTML uretimi
+function runsHtml(runs, hrefOf) {
+  // ardisik ayni stilleri birlestir
+  const m = []; for (const r of runs) { const l = m[m.length - 1]; if (l && !!l.b === !!r.b && !!l.i === !!r.i && !!l.sup === !!r.sup && !!l.sub === !!r.sub && JSON.stringify(l.link || null) === JSON.stringify(r.link || null)) l.t += r.t; else m.push({ ...r }); }
+  let out = '';
+  for (const r of m) {
+    if (!r.t) continue;
+    const ws = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/); const lead = ws[1] ? ' ' : '', trail = ws[3] ? ' ' : '';
+    if (!ws[2]) { out += ' '; continue; }
+    let h = esc(ws[2]);
+    if (r.b) h = `<b>${h}</b>`; if (r.i) h = `<i>${h}</i>`; if (r.sup) h = `<sup>${h}</sup>`; else if (r.sub) h = `<sub>${h}</sub>`;
+    const href = r.link ? hrefOf(r.link) : null;
+    if (href) h = `<a href="${esc(href)}">${h}</a>`;
+    out += lead + h + trail;
+  }
+  return out.trim();
+}
+
+const CSS = `body{line-height:1.5;margin:0;padding:0 .2em}
+h1,h2,h3,h4{font-weight:bold;line-height:1.25;text-align:start;hyphens:none;page-break-after:avoid;break-after:avoid}
+h1{font-size:1.6em;margin:1.4em 0 .7em;page-break-before:always;break-before:page}
+h2{font-size:1.3em;margin:1.2em 0 .5em}h3{font-size:1.12em;margin:1em 0 .4em}h4{font-size:1em;margin:.9em 0 .3em}
+p{margin:0;text-indent:1.2em;widows:2;orphans:2;hyphens:auto;-webkit-hyphens:auto}
+p.n,h1+p,h2+p,h3+p,h4+p,figure+p{text-indent:0}
+body.j p{text-align:justify}body.j p.c,body.j p.fn,body.j p.li{text-align:start}body.j p.c{text-align:center}
+p.c{text-align:center;text-indent:0;margin:.6em 0}
+p.q{margin:.6em 1.5em;text-indent:0;font-size:.95em}
+p.li{text-indent:-1em;margin:.25em 0 .25em 1.2em}
+p.fn{font-size:.8em;text-indent:0;margin:.35em 0}
+figure{margin:1em 0;padding:0;text-align:center;page-break-inside:avoid;break-inside:avoid}
+figure img{max-width:100%;height:auto}
+span.pg{display:block;height:0;width:0;overflow:hidden}
+`;
+
+// ---------------------------------------------------------------- ana akis
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, onProgress = () => {}, isCancelled = () => false }) {
+  const n = pdf.numPages;
+  const destPage = async dest => {
+    try {
+      let d = dest; if (typeof d === 'string') d = await pdf.getDestination(d);
+      if (!Array.isArray(d) || !d.length) return 0;
+      const r = d[0];
+      const idx = (typeof r === 'object' && r !== null) ? await pdf.getPageIndex(r) : (Number.isInteger(r) ? r : -1);
+      return idx >= 0 && idx < n ? idx + 1 : 0;
+    } catch { return 0; }
+  };
+  const pages = [], failed = [], errors = []; let figCount = 0, figures = [];
+  for (let i = 1; i <= n; i++) {
+    if (isCancelled()) throw new Error('İptal edildi');
+    const page = await pdf.getPage(i);
+    let pg;
+    try {
+      pg = await extractPage(pdf, pdfjs, page, i, { destPage });
+      const { regions, scan } = buildRegions(pg);
+      const swallowed = new Set(); regions.forEach(r => r.inside.forEach(it => swallowed.add(it)));
+      const els = [];
+      for (const it of pg.items) { if (!swallowed.has(it)) els.push(it); }
+      for (const r of regions) {
+        const name = `f${pad4(++figCount)}.${r.kind === 'vec' ? 'png' : 'jpg'}`;
+        const bytes = await cropRegion(page, pdfjs, r, env, imgMaxW, jpegQ);
+        await addFile(`OEBPS/images/${name}`, bytes);
+        figures.push({ name, mime: r.kind === 'vec' ? 'image/png' : 'image/jpeg' });
+        els.push({ kind: 'f', fig: name, x: r.x0, x1: r.x1, top: r.y0, bottom: r.y1, base: r.y1, fs: 0, s: '', rot: false });
+      }
+      // okuma sirasi
+      const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
+      const groups = orderGroups(main, pg.W);
+      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g)) { L.group = gi; lines.push(L); } });
+      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })))) { L.group = -1; lines.push(L); }
+      pg.lines = lines; pg.scan = scan;
+    } catch (err) {
+      failed.push(i); errors.push({ page: i, message: String((err && err.message) || err) });
+      pg = { n: i, W: 1, H: 1, lines: [], items: [] };
+    }
+    delete pg.items; delete pg.imgs; delete pg.paths;
+    pages.push(pg);
+    page.cleanup();
+    onProgress(i, n);
+  }
+  const { blocks, dropped, justified } = analyze(pages, {});
+  // ----- bolumlere ayir
+  const outline = await getOutline(pdf, destPage);
+  const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const headIdx = []; blocks.forEach((b, i) => { if (b.type === 'h') headIdx.push(i); });
+  const findBlockFor = (pageNo, titleText) => {
+    const t = norm(titleText), t2 = t.replace(/^\d+/, '');
+    for (const i of headIdx) { const b = blocks[i]; if (b.page === pageNo) { const bt = norm(b.text); if (t && bt && (bt.includes(t) || t.includes(bt) || (t2.length > 2 && (bt.includes(t2) || t2.includes(bt))))) return i; } }
+    return blocks.findIndex(b => b.type === 'anchor' && b.page === pageNo);
+  };
+  let starts = new Set([0]);
+  const outlineTargets = [];
+  if (outline.length) {
+    let lastBi = 0;
+    for (const o of outline) { let bi = findBlockFor(o.page, o.title); if (bi >= 0) { if (bi < lastBi) bi = lastBi; lastBi = bi; o.block = bi; outlineTargets.push(o); if (o.depth === 0) starts.add(bi); } }
+  }
+  if (starts.size < 2) { const h1 = Math.min(...blocks.filter(b => b.type === 'h').map(b => b.lvl), 9); blocks.forEach((b, i) => { if (b.type === 'h' && b.lvl === h1 && h1 <= 2) starts.add(i); }); }
+  // cok uzun bolumleri sayfa sinirinda bol (okuyucu performansi)
+  let st = [...starts].sort((a, b) => a - b); const MAXP = 40; const fin = [];
+  for (let k = 0; k < st.length; k++) {
+    fin.push(st[k]); const end = k + 1 < st.length ? st[k + 1] : blocks.length;
+    let lastPage = blocks[st[k]].page || 1;
+    for (let j = st[k] + 1; j < end; j++) if (blocks[j].type === 'anchor' && blocks[j].page - lastPage >= MAXP) { fin.push(j); lastPage = blocks[j].page; }
+  }
+  st = [...new Set(fin)].sort((a, b) => a - b);
+  const chapterOf = i => { let c = 0; for (let k = 0; k < st.length; k++) if (st[k] <= i) c = k; return c; };
+  const file = c => `c${pad4(c + 1)}.xhtml`;
+  // sayfa ve baslik hedefleri
+  const pageBlock = new Map(); blocks.forEach((b, i) => { if (b.type === 'anchor') pageBlock.set(b.page, i); });
+  const hrefOfLink = l => l.url ? l.url : (l.page && pageBlock.has(l.page) ? `${file(chapterOf(pageBlock.get(l.page)))}#pg${l.page}` : null);
+  // basliklara kimlik
+  let hid = 0; blocks.forEach(b => { if (b.type === 'h') b.id = `h${++hid}`; });
+  // ----- xhtml
+  const chapters = st.map(() => []);
+  blocks.forEach((b, i) => {
+    const c = chapterOf(i); let h = '';
+    if (b.type === 'anchor') h = `<span class="pg" id="pg${b.page}"></span>`;
+    else if (b.type === 'fig') h = `<figure><img src="images/${b.fig}" alt="Şekil (sayfa ${b.page})"/></figure>`;
+    else if (b.type === 'h') { const lv = Math.min(b.lvl, 4); h = `<h${lv} id="${b.id}">${runsHtml(b.runs.map(r => ({ ...r, b: false })), hrefOfLink)}</h${lv}>`; }
+    else if (b.type === 'p') { const body = runsHtml(b.runs, hrefOfLink); if (!body) return; h = `<p${b.cls ? ` class="${b.cls}"` : ''}>${body}</p>`; }
+    chapters[c].push(h);
+  });
+  const chTitle = c => { const b = blocks.slice(st[c], c + 1 < st.length ? st[c + 1] : blocks.length).find(x => x.type === 'h'); return b ? clean(b.text).trim() : `Bölüm ${c + 1}`; };
+  const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
+  const spine = [];
+  for (let c = 0; c < chapters.length; c++) {
+    const t = chTitle(c);
+    await addFile(`OEBPS/${file(c)}`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body${justified ? ' class="j"' : ''}>\n${chapters[c].join('\n')}\n</body></html>`);
+    manifest.push(`<item id="c${c + 1}" href="${file(c)}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="c${c + 1}"/>`);
+  }
+  figures.forEach((f, i) => manifest.push(`<item id="fig${i + 1}" href="images/${f.name}" media-type="${f.mime}"/>`));
+  // kapak: ilk sayfa
+  let coverOk = false;
+  try {
+    const p1 = await pdf.getPage(1); const vp1 = p1.getViewport({ scale: 1 });
+    const bytes = await cropRegion(p1, pdfjs, { x0: 0, y0: 0, x1: vp1.width, y1: vp1.height, kind: 'scan' }, env, 700, 0.8);
+    await addFile('OEBPS/images/cover.jpg', bytes); manifest.push('<item id="cover-img" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>'); coverOk = true;
+  } catch { /* kapak olmadan da gecerli */ }
+  // icindekiler
+  let navItems = '';
+  const navLink = (bi, p) => { const b = blocks[bi]; const f = file(chapterOf(bi)); return b && b.type === 'h' ? `${f}#${b.id}` : `${f}#pg${p}`; };
+  if (outlineTargets.length) {
+    const build = (list, depth) => { let h = ''; let i = 0; while (i < list.length) { const o = list[i]; if (o.depth !== depth) { i++; continue; } let j = i + 1; const kids = []; while (j < list.length && list[j].depth > depth) kids.push(list[j++]); h += `<li><a href="${navLink(o.block, o.page)}">${esc(o.title || '-')}</a>${kids.length ? `<ol>${build(kids, depth + 1)}</ol>` : ''}</li>`; i = j; } return h; };
+    const minD = Math.min(...outlineTargets.map(o => o.depth)); navItems = build(outlineTargets.map(o => ({ ...o, depth: o.depth - minD })), 0);
+  } else {
+    const hs = blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'h' && b.lvl <= 2);
+    navItems = hs.map(([b, i]) => `<li><a href="${file(chapterOf(i))}#${b.id}">${esc(clean(b.text).trim() || '-')}</a></li>`).join('');
+    if (!navItems) navItems = chapters.map((_, c) => `<li><a href="${file(c)}">${esc(chTitle(c))}</a></li>`).join('');
+  }
+  await addFile('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${navItems}</ol></nav></body></html>`);
+  await addFile('OEBPS/style.css', CSS);
+  const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
+  await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
+  const scanPages = pages.filter(p => p.scan).length;
+  return { n, failed, errors, scanPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
+}
+
+async function getOutline(pdf, destPage) {
+  const out = [];
+  try {
+    const walk = async (arr, depth) => { for (const o of arr || []) { const p = o.dest ? await destPage(o.dest) : 0; if (p) out.push({ title: clean(o.title || '').trim(), page: p, depth }); await walk(o.items, depth + 1); } };
+    await walk(await pdf.getOutline(), 0);
+  } catch { /* ana hat yoksa basliklardan uretilir */ }
+  return out;
+}
+
+async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
+  const pad = r.kind === 'scan' ? 0 : 2;
+  const x0 = Math.max(0, r.x0 - pad), y0 = Math.max(0, r.y0 - pad), w = r.x1 - x0 + pad, h = r.y1 - y0 + pad;
+  const scale = Math.min(3, maxW / w, Math.sqrt(9e6 / (w * h)));
+  const cw = Math.max(1, Math.ceil(w * scale)), ch = Math.max(1, Math.ceil(h * scale));
+  const { canvas, ctx } = env.makeCanvas(cw, ch);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
+  const vp = page.getViewport({ scale, offsetX: -x0 * scale, offsetY: -y0 * scale });
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const png = r.kind === 'vec';
+  return env.encode(canvas, png ? 'png' : 'jpeg', jq);
+}
