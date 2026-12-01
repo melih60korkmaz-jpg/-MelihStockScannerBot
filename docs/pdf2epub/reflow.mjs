@@ -468,7 +468,8 @@ function analyze(pages, ctx) {
           const indented = l.x0 - m.left > 0.6 * body && l.x0 - m.left < 4 * body;
           const shortPrev = lp.x1 < m.right - 2.2 * body;
           const dcCont = cur.dropcap && cur.capTextX != null && Math.abs(l.x0 - cur.capTextX) < 3 && cur.nlines <= 6;   // buyuk harfin yaninda ayni girintide devam eden satirlar
-          cont = dy < pitch * 1.45 && !bullet && (dcCont || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
+          const tocEnd = /…\s*\d{1,4}\s*$/.test(lp.text);                       // "Baslik … 295": icindekiler girisi, bir sonraki satir yeni giris
+          cont = dy < pitch * 1.45 && !bullet && !tocEnd && (dcCont || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
         } else if (!prev) { // sayfa veya sutun gecisi
           cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text);
         }
@@ -599,8 +600,25 @@ function correctChars(str, V, fix, st) {
     return out;
   });
 }
+// "DüşünceTarzı" -> "Düşünce Tarzı": Türkçe kelimede küçük harften sonra büyük harf gelmez (yutulmuş boşluk). "McDaniel", "iPhone" gibi (öncesi <3 harf) ve belgede 4+ kez aynı yazılan adlar korunur.
+function splitCamel(blocks, st) {
+  const exact = new Map();
+  for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) for (const m of r.t.matchAll(WORD_RE)) exact.set(m[0], (exact.get(m[0]) || 0) + 1); }
+  for (const b of blocks) {
+    if (b.type !== 'p' && b.type !== 'h') continue;
+    for (const r of b.runs) {
+      r.t = r.t.replace(/\p{L}+/gu, w => {
+        if (!/\p{Ll}{3,}\p{Lu}\p{Ll}{2,}/u.test(w) || (exact.get(w) || 0) >= 4) return w;
+        const out = w.replace(/(\p{Ll}{3,})(?=\p{Lu}\p{Ll}{2,})/gu, '$1 ');
+        st.camel++; if (st.samples.length < 24) st.samples.push(w + ' -> ' + out); return out;
+      });
+    }
+    b.text = b.runs.map(r => r.t).join('');
+  }
+}
 function repairBlocks(blocks, mode) {
-  const st = { merged: 0, corrected: 0, samples: [] };
+  const st = { merged: 0, corrected: 0, camel: 0, samples: [] };
+  splitCamel(blocks, st);
   const apply = (fn) => { for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) r.t = fn(r.t); b.text = b.runs.map(r => r.t).join(''); } };
   let V = vocabOf(blocks);
   apply(t => mergeSplits(t, V, st));
@@ -713,6 +731,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const ocrPages = pages.filter(p => p.ocr).length, ocrDoc = ocrPages >= Math.max(1, 0.3 * n);
   let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], ocrPages, splitsFound: 0 };
   if (repair === 'auto') { const c = countSplits(blocks); repairInfo.splitsFound = c.n; repairMode = (ocrDoc || c.n >= Math.max(25, 0.002 * c.total)) ? 'safe' : 'off'; }
+  if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [] }; splitCamel(blocks, st0); repairInfo = { ...repairInfo, camel: st0.camel, samples: st0.samples }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);

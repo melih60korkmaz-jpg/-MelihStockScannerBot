@@ -44,3 +44,11 @@ L = ["M. L. Gick ve K. J. Holyoak, Schema induction and analogical transfer, Cog
 for ln in L: c.setFont('S', BODY); c.drawString(X0, y, ln); y -= LEAD
 c.showPage(); c.save()
 open(f'{OUT}/numrange.pdf.txt', 'w', encoding='utf-8').write("M. L. Gick ve K. J. Holyoak, Schema induction and analogical transfer, Cognitive Psychology 15 (1983), 1-38. Öğrenenler belirli bir problemi çözmek için ya tek bir örnek incelediler ya da çözümlerine dair ortak öğeleri bulmak için iki farklı türde problemi karşılaştırdılar.\n39. Bu karşılaştırmalı yaklaşım örnekleri hatırlamaya daha az odaklanılmasını sağladı.\n40. Ayrıntılar için bkz. sayfa 12-15 ve ekler.")
+# ---- toc: noktali sag hizali sayfa numarali icindekiler (numarasiz girisler) + bir yutulmus bosluk
+c = canvas.Canvas(f'{OUT}/toc.pdf', pagesize=A5); y = H - 70
+c.setFont('SB', 16); c.drawString(X0, y, 'İçindekiler'); y -= 34
+entries = [("Bir DüşünceTarzı Çalışması", 295), ("Beyinoloji", 299), ("Değişim Hakkında Daha Fazlası", 301), ("İlk Adımı Atmak", 304), ("Değişmek İstemeyen İnsanlar", 306)]
+for t, pg in entries:
+    c.setFont('S', BODY); c.drawString(X0, y, t); w = c.stringWidth(t, 'S', BODY); dots = ' ' + '. ' * int((W - 2 * X0 - w - 40) / c.stringWidth('. ', 'S', BODY)); c.drawString(X0 + w, y, dots); c.drawRightString(W - X0, y, str(pg)); y -= LEAD * 1.4
+c.showPage(); c.save()
+open(f'{OUT}/toc.pdf.txt', 'w', encoding='utf-8').write('İçindekiler\n' + '\n'.join(f"{t} … {pg}" for t, pg in entries).replace("DüşünceTarzı", "Düşünce Tarzı"))

@@ -32,8 +32,8 @@ for f in "$W"/harf/L_*.pdf; do n=$(basename "$f" .pdf)
   case "$out" in *TAMAM*|*RESIM*) ;; *) case "$n" in L_lo_*_nfd) echo "   (bilinen sinir: LibreOffice ayrisik/NFD metinde kelime ici bosluk)";; *) fail=1;; esac;; esac
 done
 python3 mklayout.py "$W/lay" 2>/dev/null
-echo "== yerlesim (buyuk bas harf, 1-38 sayfa araligi)"
-for n in dropcap numrange; do node reflow_node.mjs "$W/lay/$n.pdf" "$W/lay/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/lay/$n" "$W/lay/$n.epub"; python3 layout_check.py "$W/lay/$n.pdf" "$W/lay/$n.epub" 2>/dev/null || fail=1; done
+echo "== yerlesim (buyuk bas harf, 1-38 sayfa araligi, icindekiler satirlari, yutulan bosluk)"
+for n in dropcap numrange toc; do node reflow_node.mjs "$W/lay/$n.pdf" "$W/lay/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/lay/$n" "$W/lay/$n.epub"; python3 layout_check.py "$W/lay/$n.pdf" "$W/lay/$n.epub" 2>/dev/null || fail=1; done
 python3 mkocr.py "$W/ocr" 40 2>/dev/null | tail -1
 echo "== OCR onarimi (tarama taklidi: gorunmez metin katmaninda bolunmus kelime / ın->m hatalari)"
 for m in off safe; do REPAIR=$m node reflow_node.mjs "$W/ocr/ocr.pdf" "$W/ocr/$m" 2>/dev/null >/dev/null; python3 zipepub.py "$W/ocr/$m" "$W/ocr/$m.epub"; done
