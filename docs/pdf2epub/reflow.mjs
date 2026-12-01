@@ -653,7 +653,7 @@ const CSS = `body{line-height:1.5;margin:0;padding:0 .2em}
 h1,h2,h3,h4{font-weight:bold;line-height:1.25;text-align:start;hyphens:none;page-break-after:avoid;break-after:avoid}
 h1{font-size:1.6em;margin:1.4em 0 .7em;page-break-before:always;break-before:page}
 h2{font-size:1.3em;margin:1.2em 0 .5em}h3{font-size:1.12em;margin:1em 0 .4em}h4{font-size:1em;margin:.9em 0 .3em}
-p{margin:0;text-indent:1.2em;widows:2;orphans:2;hyphens:auto;-webkit-hyphens:auto}
+p{margin:0;text-indent:1.2em;widows:2;orphans:2;hyphens:none;-webkit-hyphens:none;-epub-hyphens:none}
 p.n,h1+p,h2+p,h3+p,h4+p,figure+p{text-indent:0}
 body.j p{text-align:justify}body.j p.c,body.j p.fn,body.j p.li{text-align:start}body.j p.c{text-align:center}
 p.c{text-align:center;text-indent:0;margin:.6em 0}
