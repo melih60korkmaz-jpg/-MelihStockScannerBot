@@ -21,6 +21,9 @@ p.sub{color:var(--mut);margin:0 0 20px}
 .pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;border:2px dashed var(--bd);border-radius:14px;text-align:center;cursor:pointer}
 .pick b{color:var(--ac)}
 .pick input{display:none}
+.pick,.card{min-width:0;max-width:100%}
+#fname,#dname{display:block;max-width:100%;overflow-wrap:anywhere;word-break:break-word;text-align:center}
+#dname{text-align:left}
 button{width:100%;min-height:52px;font:600 1rem inherit;font-family:inherit;border:0;border-radius:12px;background:var(--ac);color:#fff;margin-top:12px}
 button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
 button:disabled{opacity:.5}
@@ -124,6 +127,9 @@ $('file').onchange = e => {
   $('fname').textContent = pdfFile ? pdfFile.name : 'PDF seç';
   $('go').disabled = !pdfFile; $('done').classList.add('hide'); $('warn').classList.add('hide'); setSt('');
 };
+$('q').onchange = () => {
+  if (!$('done').classList.contains('hide')) { $('done').classList.add('hide'); $('warn').classList.add('hide'); outBlob = null; setSt('Kalite değişti. Yeni kaliteyle üretmek için "EPUB\'a çevir"e dokun.'); }
+};
 function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
 
 async function convert(file, maxPx, jq, onProg) {
@@ -226,14 +232,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {
-  cancelled = false; $('go').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
+  cancelled = false; $('go').disabled = true; $('q').disabled = true; $('done').classList.add('hide'); $('warn').classList.add('hide');
   $('cancel').classList.remove('hide'); $('pr').classList.remove('hide'); $('pr').value = 0;
   setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)'); await keepAwake();
   const [px, q] = $('q').value.split('|');
   try {
     const r = await convert(pdfFile, +px, +q, (i, n) => { $('pr').value = i / n; setSt(`Sayfa ${i}/${n}`); });
     outBlob = r.blob; outName = pdfFile.name.replace(/\.pdf$/i, '') + '.epub';
-    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa)`;
+    const ql = $('q').options[$('q').selectedIndex].text;
+    $('dname').textContent = `${outName} (${(outBlob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ql})`;
     $('done').classList.remove('hide'); setSt('Hazır ✓');
     if (r.failed.length) { $('warn').textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; $('warn').classList.remove('hide'); }
   } catch (e) {
@@ -244,7 +251,7 @@ $('go').onclick = async () => {
       : /memory|bellek|allocation/i.test(msg) ? 'Bellek yetmedi. Kaliteyi "Küçük dosya" yapıp tekrar dene.' : msg;
     setSt(cancelled ? 'İptal edildi.' : 'Hata: ' + tr, !cancelled);
   }
-  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false;
+  stopAwake(); $('pr').classList.add('hide'); $('cancel').classList.add('hide'); $('go').disabled = false; $('q').disabled = false;
 };
 // ---- Expo kabugu koprusu: EPUB parca parca yerel dosyaya yazilir, sonra paylasim menusu acilir ----
 let seq = 0; const pend = new Map();
