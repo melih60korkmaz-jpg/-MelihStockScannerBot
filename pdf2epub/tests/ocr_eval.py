@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""OCR onarımını ölçer: EPUB'daki her sayfanın kelimelerini doğru metinle karşılaştırır.
+Kullanım: python ocr_eval.py ocr.pdf.txt ocr.epub   -> doğru kelime oranı + yanlış düzeltme (doğruyken bozulan) sayısı"""
+import difflib, re, sys, zipfile
+from html.parser import HTMLParser
+class P(HTMLParser):
+    def __init__(s): super().__init__(); s.pages = []; s.cur = []; s.head = False
+    def handle_starttag(s, t, a):
+        a = dict(a)
+        if t in ('head', 'title'): s.head = True
+        if t == 'span' and a.get('class') == 'pg': s.pages.append(s.cur); s.cur = []
+        if t in ('p', 'h1', 'h2', 'h3', 'h4', 'li', 'br'): s.cur.append(' ')
+    def handle_endtag(s, t):
+        if t in ('head', 'title'): s.head = False
+    def handle_data(s, d):
+        if not s.head: s.cur.append(d)
+def epub_pages(path):
+    z = zipfile.ZipFile(path); opf = z.read('OEBPS/content.opf').decode()
+    hrefs = dict(re.findall(r'<item id="([^"]+)" href="([^"]+\.xhtml)"', opf)); allp = []; carry = []
+    for i in re.findall(r'<itemref idref="([^"]+)"', opf):
+        p = P(); p.feed(z.read('OEBPS/' + hrefs[i]).decode()); pages = p.pages + [p.cur]
+        # ilk parca onceki sayfanin devamidir
+        if allp: allp[-1] += pages[0]
+        else: allp.append(pages[0])
+        allp += pages[1:]
+    return [''.join(x).split() for x in allp if ''.join(x).strip() or True]
+def matched(T, E):
+    sm = difflib.SequenceMatcher(None, T, E, autojunk=False); idx = set()
+    for b in sm.get_matching_blocks(): idx.update(range(b.a, b.a + b.size))
+    return idx
+def main(truth, epub, base=None):
+    T = [w for t in open(truth, encoding='utf-8').read().split('\f') for w in t.split()]
+    E = [w for pg in epub_pages(epub) for w in pg]; m = matched(T, E); ok, tot = len(m), len(T)
+    msg = f"dogru kelime: {ok}/{tot}  (%{100*ok/tot:.2f})   hatali/eksik: {tot-ok}"
+    if base:   # base = onarimsiz EPUB: onarimin BOZDUGU (base'de dogru, burada yanlis) kelimeleri say
+        mb = matched(T, [w for pg in epub_pages(base) for w in pg]); msg += f"   duzelttigi: {len(m - mb)}   BOZDUGU: {len(mb - m)}"
+    print(msg); return ok, tot
+if __name__ == '__main__': main(*sys.argv[1:4])
