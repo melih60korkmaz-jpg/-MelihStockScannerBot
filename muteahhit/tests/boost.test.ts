@@ -4,7 +4,7 @@ import { newGameState } from '../src/core/state';
 import { TL } from '../src/core/money';
 import { advanceDays } from '../src/sim/engine';
 import { checkInvariant } from '../src/sim/ledger';
-import { BOOST_DAYS, remainingDays } from '../src/sim/construction';
+import { BOOST_DAYS, remainingDays, remainingDaysEta } from '../src/sim/construction';
 import { pack, unpack } from '../src/save/serialize';
 import type { GameState, Parcel } from '../src/core/types';
 
@@ -49,6 +49,16 @@ describe('hızlandırma kartları', () => {
     expect(remainingDays(b.p)).toBeLessThan(remainingDays(a.p) - 3);          // yaklaşık yedi günün yarısı kadar öne geçti
     expect(checkInvariant(b.s)).toBe(true);
     advanceDays(a.s, 5); advanceDays(b.s, 5); expect(b.s.boost!.speedUntil[b.p.id]).toBeLessThanOrEqual(b.s.clock.day);
+  });
+  it('ekrandaki tahmini kalan süre hızlandırma anında düşer', () => {
+    const { s, p } = setup(); give(s, 1); const before = remainingDaysEta(s, p);
+    expect(dispatch(s, 'SpeedBuild', { projectId: p.id }).ok).toBe(true);
+    const after = remainingDaysEta(s, p); expect(after).toBeLessThanOrEqual(before - BOOST_DAYS + 0.01);
+    advanceDays(s, 3); const mid = remainingDaysEta(s, p); expect(mid).toBeLessThan(after - 2);   // gerçek ilerleme tahminle uyumlu
+  });
+  it('şantiye duruyorsa (nakit/malzeme) kart harcanmaz', () => {
+    const { s, p } = setup(); give(s, 1); p.build!.stalled = 'malzeme';
+    const r = dispatch(s, 'SpeedBuild', { projectId: p.id }); expect(r.ok).toBe(false); expect(s.boost!.cards).toBe(1);
   });
   it('sipariş hemen getir: kart harcanır, malzeme ertesi gün stokta', () => {
     const { s } = setup(); give(s, 2);

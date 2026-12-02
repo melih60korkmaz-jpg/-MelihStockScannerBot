@@ -4,7 +4,7 @@ import { dateOf, formatDate } from '../../core/calendar';
 import { formatMoney } from '../../core/money';
 import type { Speed } from '../../core/store';
 import { BUILDING_TYPES, STAGES, buildingType, quality } from '../../data';
-import { crewFactor, remainingDays } from '../../sim/construction';
+import { crewFactor, remainingDaysEta } from '../../sim/construction';
 import { openBoostShop } from '../boost';
 import { currentRevenue } from '../../sim/projects';
 import { SiteScene, type CamPreset, type SiteState } from '../../render3d/siteScene';
@@ -97,7 +97,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
     const overall = p.status === 'insaat' && b ? (STAGES.slice(1, b.stage).reduce((a, x) => a + x.cost, 0) + STAGES[b.stage]!.cost * b.progress) / 100 : p.status === 'taslak' ? 0 : 1;
     const bar = h('div', { class: 'bar', role: 'button', tabindex: 0, 'aria-expanded': String(sheetOpen), onclick: () => { press(app); sheetOpen = !sheetOpen; drawSheet(proj()!); } },
       h('b', {}, p.status === 'insaat' && b ? STAGES[b.stage]!.label : p.status === 'taslak' ? 'Taslak' : p.status === 'tamamlandi' ? 'Teslim edildi' : 'Satıldı'),
-      h('span', { class: 'grow' }, p.status === 'insaat' && b ? `Bütçe ilerlemesi ${pct(overall)} · kalan ~${Math.round(remainingDays(p))} gün` : p.status === 'taslak' ? 'İnşaat başlamadı' : `Kalite ${p.result?.qualityScore ?? '-'}`),
+      h('span', { class: 'grow' }, p.status === 'insaat' && b ? `Bütçe ilerlemesi ${pct(overall)} · kalan ~${Math.round(remainingDaysEta(s, p))} gün` : p.status === 'taslak' ? 'İnşaat başlamadı' : `Kalite ${p.result?.qualityScore ?? '-'}`),
       h('span', { style: 'color:var(--mute)' }, sheetOpen ? '▾' : '▴'));
     sheet.append(bar, h('div', { class: 'prog' }, h('i', { style: `width:${Math.round(overall * 100)}%` })));
     if (!sheetOpen) { sheet.style.height = ''; return; }
@@ -108,7 +108,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
       const rows: [string, string | Node, boolean?][] = [['Durum', p.status === 'insaat' ? 'İnşaat sürüyor' : p.status === 'taslak' ? 'Taslak' : p.status === 'tamamlandi' ? 'Tamamlandı' : 'Satıldı'], ['Planlanan süre', `~${p.expected.months} ay`]];
       if (b && p.status === 'insaat') {
         const st = STAGES[b.stage]!, f = st.office ? 1 : crewFactor(s, p, st.id);
-        rows.push(['Geçen süre', `${s.clock.day - b.startDay} gün`], ['Tahmini kalan', `~${Math.round(remainingDays(p))} gün`], ['Tahmini bitiş', formatDate(s.clock.day + Math.round(remainingDays(p)))], ['Ekip etkinliği', `×${f.toFixed(2)}${f < 0.6 ? ' (ekip yetersiz)' : f > 1.1 ? ' (güçlü ekip)' : ''}`], ['Durma günleri', String(b.stalledDays)]);
+        rows.push(['Geçen süre', `${s.clock.day - b.startDay} gün`], ['Tahmini kalan', `~${Math.round(remainingDaysEta(s, p))} gün`], ['Tahmini bitiş', formatDate(s.clock.day + Math.round(remainingDaysEta(s, p)))], ['Ekip etkinliği', `×${f.toFixed(2)}${f < 0.6 ? ' (ekip yetersiz)' : f > 1.1 ? ' (güçlü ekip)' : ''}`], ['Durma günleri', String(b.stalledDays)]);
       }
       if (p.status === 'tamamlandi' && p.result) rows.push(['Kalite puanı', String(p.result.qualityScore)], ['Süre', `${p.result.days} gün (plan ${p.result.plannedDays})`]);
       body.append(kv(rows));

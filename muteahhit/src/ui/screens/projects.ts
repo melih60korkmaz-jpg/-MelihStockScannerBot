@@ -7,7 +7,7 @@ import { colored, fmt, nf, ZONING_LABEL } from '../components';
 import type { App } from '../app';
 import { startConstructionUI } from '../startFlow';
 import { buildingArt, buildingPhoto, emptyArt, EMOJI } from '../art';
-import { remainingDays } from '../../sim/construction';
+import { remainingDaysEta } from '../../sim/construction';
 import { formatDate } from '../../core/calendar';
 import { openParcel } from './parcel';
 import { openManage } from '../manageUi';
@@ -28,7 +28,7 @@ export function projectsView(app: App, refresh: () => void): HTMLElement {
     const land = p?.costBasis ?? 0, profit = pr.status === 'satildi' ? (pr.result?.profit ?? 0) : pr.expected.revenue - (pr.contract ? 0 : Math.round(pr.expected.revenue * COMMISSION)) - pr.budget.total - land;
     const stage = pr.status === 'insaat' && b ? STAGES[b.stage]! : null;
     const prog = pr.status === 'insaat' && b ? (STAGES.slice(1, b.stage).reduce((a, x) => a + x.cost, 0) + STAGES[b.stage]!.cost * b.progress) / 100 : pr.status === 'taslak' ? 0 : 1;
-    const spent = b ? b.spent + (b.matCost ?? 0) + b.unpaid : 0, left = Math.max(0, pr.budget.total - spent), eta = pr.status === 'insaat' && b ? remainingDays(pr) : null;
+    const spent = b ? b.spent + (b.matCost ?? 0) + b.unpaid : 0, left = Math.max(0, pr.budget.total - spent), eta = pr.status === 'insaat' && b ? remainingDaysEta(app.store.state, pr) : null;
     projs.append(h('div', { class: `card pj st-${pr.status}`, style: 'margin-bottom:10px' }, h('div', { class: 'pcover', html: buildingPhoto(pr.type, pr.floors, pr.status === 'taslak' ? 0.02 : prog, pr.designSeed, pr.quality) }, h('span', { class: 'pjlogo', title: s.company!.name, html: emblemSvg(s.company!.emblem.shape, s.company!.emblem.color, 22) })), h('div', { class: 'pbody' },
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('h3', { style: 'font-size:22px;flex:1' }, pr.name), h('span', { class: 'chip' }, t.label), h('span', { class: 'chip' }, q.label), h('span', { class: `chip ${STATUS[pr.status]![1]}` }, STATUS[pr.status]![0]), b?.stalled ? h('span', { class: 'chip bad' }, 'Nakit yok') : null),
       h('div', { class: 'mute', style: 'font-size:12px;margin:4px 0 8px' }, `${pr.hood} · ${cityData(pr.cityId)?.label} · ${pr.floors} kat · brüt ${nf(pr.brut)} m² · satılabilir ${nf(pr.satilabilir)} m²`),

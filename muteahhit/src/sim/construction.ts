@@ -26,6 +26,13 @@ export const activeProjects = (s: GameState) => s.projects.filter((p) => p.statu
 export const BOOST_DAYS = 7, BOOST_MULT = 2;
 export const speedBoost = (s: GameState, p: Project): number => ((s.boost?.speedUntil[p.id] ?? 0) > s.clock.day ? BOOST_MULT : 1);
 
+/** Ekranda gösterilen tahmini kalan süre: hızlandırma sürüyorsa kazanılan günler hemen düşülür (kalan hızlandırma gününde ilerleme ×BOOST_MULT). */
+export function remainingDaysEta(s: GameState, p: Project): number {
+  const r = remainingDays(p), left = Math.max(0, (s.boost?.speedUntil[p.id] ?? 0) - s.clock.day);
+  if (!left || p.status !== 'insaat') return r;
+  return r > left * BOOST_MULT ? r - left * (BOOST_MULT - 1) : r / BOOST_MULT;
+}
+
 export function remainingDays(p: Project): number { const b = p.build; if (!b) return 0; const d = stageDays(p); let r = (1 - b.progress) * d[b.stage]!; for (let k = b.stage + 1; k < 18; k++) r += d[k]!; return r; }
 export function stageDays(p: Project): number[] {
   // Oyun hızı için süre sıkıştırması: uzun projeler yumuşakça kısalır; en büyük bina bile ≈240 planlı gün (≈2–2,5 dk gerçek süre) sürer.

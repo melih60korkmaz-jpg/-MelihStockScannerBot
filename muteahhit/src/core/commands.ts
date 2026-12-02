@@ -527,7 +527,7 @@ const claimDailyBoostCmd: CommandDef<{ date: string }> = {
   apply(s, p) { const b = boostOf(s); b.cards += 1; b.daily = p.date; return [ev(s, 'BOOST_DAILY', {})]; },
 };
 const speedBuildCmd: CommandDef<{ projectId: number }> = {
-  validate(s, p) { const pr = s.projects.find((x) => x.id === p.projectId); if (!pr || pr.status !== 'insaat') return 'Hızlandırılacak devam eden bir inşaat yok.'; const b = boostOf(s); if (b.cards < 1) return 'Hızlandırma kartın yok.'; if ((b.speedUntil[p.projectId] ?? 0) > s.clock.day) return 'Bu inşaat zaten hızlandırılıyor.'; return null; },
+  validate(s, p) { const pr = s.projects.find((x) => x.id === p.projectId); if (!pr || pr.status !== 'insaat') return 'Hızlandırılacak devam eden bir inşaat yok.'; const b = boostOf(s); if (b.cards < 1) return 'Hızlandırma kartın yok.'; if ((b.speedUntil[p.projectId] ?? 0) > s.clock.day) return 'Bu inşaat zaten hızlandırılıyor.'; const st = pr.build?.stalled; if (st) return `Şantiye şu an duruyor (${st === 'nakit' ? 'nakit yok' : st === 'malzeme' ? 'malzeme eksik' : 'kaza'}). Kart boşa gitmesin: önce sorunu çöz.`; return null; },
   apply(s, p) { const b = boostOf(s); b.cards--; b.speedUntil[p.projectId] = s.clock.day + BOOST_DAYS; return [ev(s, 'BUILD_BOOSTED', { projectId: p.projectId, until: s.clock.day + BOOST_DAYS })]; },
 };
 const rushOrderCmd: CommandDef<{ orderId: number }> = {
