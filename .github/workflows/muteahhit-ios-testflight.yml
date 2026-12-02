@@ -9,6 +9,10 @@ on:
         description: 'Xcode surumu (ornek: 26.2)'
         default: '26.2'
 
+  push:
+    branches: [claude/modest-archimedes-etn5kx]
+    paths: ['.github/workflows/muteahhit-ios-testflight.yml', 'muteahhit-expo/assets/game.html']
+
 jobs:
   ios:
     runs-on: macos-15
