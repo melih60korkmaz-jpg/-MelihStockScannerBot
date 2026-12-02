@@ -8,7 +8,7 @@ import { alerts, monthlyRows, netWorth, projectAssetValue, projectedMonthlyCost,
 import { machineAssetValue } from '../../sim/machines';
 import { advancesTotal, receivablesTotal } from '../../sim/sales';
 import { barChart, donut, hbars, lineChart, pairBars, sparkline } from '../charts';
-import { boostChip } from '../boost';
+import { boostChip, boostView } from '../boost';
 import { celebrate, countTo, flyDelta, h, inboxButton, openInbox, press, toast } from '../dom';
 import { emblemSvg } from '../emblem';
 import type { App } from '../app';
@@ -64,7 +64,7 @@ const ICON = {
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   hold: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18M11 13v2h2v-2"/></svg>',
 };
-type Tab = 'altyapi' | 'makine' | 'gayrimenkul' | 'tedarik' | 'yonetim' | 'sirket' | 'harita' | 'projeler' | 'operasyon' | 'ihale' | 'holding' | 'finans' | 'piyasa';
+type Tab = 'altyapi' | 'makine' | 'gayrimenkul' | 'tedarik' | 'yonetim' | 'sirket' | 'harita' | 'projeler' | 'operasyon' | 'ihale' | 'holding' | 'finans' | 'piyasa' | 'hizlandirma';
 const TABS: [Tab, string, keyof typeof ICON][] = [['sirket', 'Şirket', 'home'], ['harita', 'Harita', 'pin'], ['projeler', 'Projeler', 'build'], ['yonetim', 'Yönetim', 'team'], ['finans', 'Finans', 'chart']];
 
 const monthLabel = (key: string) => { const [y, m] = key.split('-'); return `${['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][Number(m) - 1]} ${y!.slice(2)}`; };
@@ -243,7 +243,7 @@ export function hubScreen(app: App, startTab: Tab = 'sirket'): HTMLElement {
   const drawView = () => {
     const vkey = `${tab}:${tab === 'harita' ? mapKey() : ''}`, keep = vkey === lastViewKey ? view.scrollTop : 0; lastViewKey = vkey; view.innerHTML = '';
     if (tab !== 'sirket') view.append(pageHead(app, tab));
-    view.append(tab === 'sirket' ? overview() : tab === 'harita' ? mapView(app, drawView) : tab === 'projeler' ? projectsView(app, drawView) : tab === 'operasyon' ? opsView(app, drawView) : tab === 'ihale' ? tendersView(app, drawView) : tab === 'holding' ? holdingView(app, drawView) : tab === 'yonetim' ? yonetimView(app, drawView) : tab === 'tedarik' ? tedarikView(app, drawView) : tab === 'gayrimenkul' ? gayrimenkulView(app, drawView) : tab === 'makine' ? makineView(app, drawView) : tab === 'altyapi' ? altyapiView(app, drawView) : tab === 'finans' ? finance() : marketView(app, drawView));
+    view.append(tab === 'hizlandirma' ? boostView(app) : tab === 'sirket' ? overview() : tab === 'harita' ? mapView(app, drawView) : tab === 'projeler' ? projectsView(app, drawView) : tab === 'operasyon' ? opsView(app, drawView) : tab === 'ihale' ? tendersView(app, drawView) : tab === 'holding' ? holdingView(app, drawView) : tab === 'yonetim' ? yonetimView(app, drawView) : tab === 'tedarik' ? tedarikView(app, drawView) : tab === 'gayrimenkul' ? gayrimenkulView(app, drawView) : tab === 'makine' ? makineView(app, drawView) : tab === 'altyapi' ? altyapiView(app, drawView) : tab === 'finans' ? finance() : marketView(app, drawView));
     view.scrollTop = keep;
   };
 

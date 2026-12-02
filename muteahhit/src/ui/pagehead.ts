@@ -4,7 +4,7 @@ import type { App } from './app';
 import { openGuide, TAB_TOPIC } from './guide';
 import { boostChip } from './boost';
 
-export type TabId = 'altyapi' | 'makine' | 'gayrimenkul' | 'tedarik' | 'yonetim' | 'sirket' | 'harita' | 'projeler' | 'operasyon' | 'ihale' | 'holding' | 'finans' | 'piyasa';
+export type TabId = 'altyapi' | 'makine' | 'gayrimenkul' | 'tedarik' | 'yonetim' | 'sirket' | 'harita' | 'projeler' | 'operasyon' | 'ihale' | 'holding' | 'finans' | 'piyasa' | 'hizlandirma';
 /** Her sekmenin tek satırlık tanıtımı ve "Ne yapılır?" yardımı. Oyuncu hangi ekranda ne bulacağını hep görsün. */
 export const TAB_INFO: Record<TabId, { ico: string; title: string; sub: string; help: string[] }> = {
   altyapi: { ico: '🛣️', title: 'Altyapı ve Taahhüt', sub: 'Yol, köprü, metro, liman gibi kamu işleri: ihale, yürütme ve kabul.', help: ['İhaleler: teklif verirken kazanma ihtimali ve kâr tahmini görünür.', 'Yürüyen işler: ilerleme makine, ekip ve malzemeye bağlı; maliyet aşımı, teknik sorun ve denetim çıkabilir.', 'Kabul: bitince geçici kabul, 180 gün garanti, sonra kesin kabul ve teminat iadesi.'] },
@@ -19,13 +19,14 @@ export const TAB_INFO: Record<TabId, { ico: string; title: string; sub: string; 
   ihale: { ico: EMOJI.ihale, title: 'İhale', sub: 'Kamu ve özel işlere teklif ver; kazanırsan sözleşmeli iş olur.', help: ['Açık ihalelerden birine dokun, teklif fiyatını seç.', 'Teklif düşük olursa kazanma şansı artar, kâr azalır.', 'Kazanılan işler "Sözleşmeli işler" altında görünür; süresinde teslim et.'] },
   holding: { ico: '🏛️', title: 'Holding', sub: 'Otel, AVM, enerji, altyapı işleri, borsa ve şirket satın alma.', help: ['Otel & AVM: bitmiş projeleri işletmeye al, aylık gelir kazan.', 'Enerji: güneş ve rüzgâr santrali kur; mevsime ve şehre göre üretir.', 'Altyapı: yol, köprü, tünel, baraj işleri; ihaleyi İhale sekmesinde kazanırsın.', 'Borsa: halka arz, hisse satışı/geri alımı ve rakip şirket satın alma.'] },
   finans: { ico: EMOJI.finans, title: 'Finans', sub: 'Paranın durumu: gelir-gider, nakit akışı, krediler, ortaklar.', help: ['Gelir-Gider: kasa, net varlık, borç ve sağlık göstergeleri.', 'Krediler: banka kredisi al, geri öde. Ortaklar: yatırımcı al.', 'Kasa eksiye düşerse oyun durur; nakit yeterliliğini izle.'] },
+  hizlandirma: { ico: '⚡', title: 'Hızlandırma', sub: 'Hızlandırma kartların: günlük hediye ve kart paketleri.', help: ['Kart, şantiyede bir inşaatı 7 gün boyunca iki kat hızlı ilerletir.', 'Tedarik ekranında yoldaki bir siparişi hemen getirir.', 'Her gün 1 kart bedava; paketler iPhone uygulamasında satın alınır.'] },
   piyasa: { ico: EMOJI.piyasa, title: 'Piyasa', sub: 'Dış dünya: faiz, enflasyon, malzeme fiyatı ve rakipler.', help: ['Ekonomik rejim (genişleme, kriz…) tüm fiyatları etkiler.', 'Yüksek faiz kredi maliyetini, enflasyon inşaat maliyetini artırır.', 'Rakipler aynı arsalar ve ihaleler için yarışır.'] },
 };
 
 export function pageHead(app: App, tab: TabId): HTMLElement {
   const i = TAB_INFO[tab];
   const el = h('div', { class: 'pghead' }, h('span', { class: 'pgico' }, i.ico), h('div', { class: 'pgtxt' }, h('b', {}, i.title), h('small', {}, i.sub)),
-    boostChip(app), h('button', { class: 'pghelp', 'aria-label': `${i.title} yardımı`, onclick: () => { app.audio.sfx('click'); openGuide(app, TAB_TOPIC[tab]); } }, '?'));
+    tab === 'hizlandirma' ? null : boostChip(app), h('button', { class: 'pghelp', 'aria-label': `${i.title} yardımı`, onclick: () => { app.audio.sfx('click'); openGuide(app, TAB_TOPIC[tab]); } }, '?'));
   return el;
 }
 
