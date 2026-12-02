@@ -296,7 +296,12 @@ export interface GameState {
   progress: Progress;
   /** Malzeme fiyat geçmişi (aylık etkin çarpan; en çok 36 ay). Eski kayıtlarda yoktur. */
   matHist?: Record<string, number[]>;
+  /** Hızlandırma kartları (uygulama içi satın alma / günlük hediye). Eski kayıtlarda yok. */
+  boost?: BoostState;
 }
+
+/** cards: eldeki kart; speedUntil: proje -> hızlandırmanın bittiği gün; granted: işlenmiş satın alma kimlikleri (aynı satın alma iki kez sayılmasın); daily: son günlük hediye tarihi. */
+export interface BoostState { cards: number; speedUntil: Record<number, number>; granted: string[]; daily?: string }
 
 export interface GameEvent {
   type: string;

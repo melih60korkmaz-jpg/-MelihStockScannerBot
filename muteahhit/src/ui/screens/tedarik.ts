@@ -10,6 +10,7 @@ import { fmt, nf } from '../components';
 import { askConfirm, h, press, toast } from '../dom';
 import { materials } from './ops';
 import type { App } from '../app';
+import { openBoostShop } from '../boost';
 
 type Sub = 'siparis' | 'stok' | 'sozlesme' | 'depo' | 'siparislerim' | 'hareket';
 const mem = { sub: 'siparis' as Sub, mat: 'demir', qty: 50, sup: '', term: 'pesin' as 'pesin' | 'vade30' | 'vade60', rush: false, tier: 1, dest: '', cqty: 30, cmonths: 6 as 6 | 12 };
@@ -89,7 +90,7 @@ export function tedarikView(app: App, refresh: () => void): HTMLElement {
   }
   else {
     body.append(h('div', { class: 'cols' },
-      h('div', { class: 'card' }, h('div', { class: 'lbl-s' }, `Yoldaki siparişler (${s.orders.length})`), ...(s.orders.length ? s.orders.slice().sort((a, b) => a.arriveDay - b.arriveDay).map((o) => h('div', { class: 'row', style: 'min-height:46px' }, h('div', { class: 'lbl' }, `${material(o.material)?.label} · ${nf(o.qty, 1)} ${material(o.material)?.unit}`, h('small', {}, `${SUPPLIERS.find((x) => x.id === o.supplier)?.label}${o.delayed ? ' · gecikmeli' : ''}${o.rush ? ' · ekspres' : ''}${o.contractId ? ' · sözleşme' : ''}`)), h('b', {}, formatDate(o.arriveDay)))) : [h('div', { class: 'empty' }, 'Yolda sipariş yok.')])),
+      h('div', { class: 'card' }, h('div', { class: 'lbl-s' }, `Yoldaki siparişler (${s.orders.length})`), ...(s.orders.length ? s.orders.slice().sort((a, b) => a.arriveDay - b.arriveDay).map((o) => h('div', { class: 'row', style: 'min-height:46px' }, h('div', { class: 'lbl' }, `${material(o.material)?.label} · ${nf(o.qty, 1)} ${material(o.material)?.unit}`, h('small', {}, `${SUPPLIERS.find((x) => x.id === o.supplier)?.label}${o.delayed ? ' · gecikmeli' : ''}${o.rush ? ' · ekspres' : ''}${o.contractId ? ' · sözleşme' : ''}`)), h('b', {}, formatDate(o.arriveDay)), o.arriveDay > s.clock.day ? h('button', { class: 'btn', style: 'margin-left:8px', onclick: () => { if ((s.boost?.cards ?? 0) < 1) { openBoostShop(app); return; } act('RushOrder', { orderId: o.id }, '⚡ Sipariş hemen teslim edilecek'); } }, '⚡ Hemen getir') : null)) : [h('div', { class: 'empty' }, 'Yolda sipariş yok.')])),
       h('div', { class: 'card' }, h('div', { class: 'lbl-s' }, `Vadeli ödemeler (${fmt(payablesTotal(s))})`), ...((s.payables ?? []).length ? s.payables!.slice().sort((a, b) => a.dueDay - b.dueDay).map((p) => h('div', { class: 'row', style: 'min-height:46px' }, h('div', { class: 'lbl' }, p.memo, h('small', {}, `Vade ${formatDate(p.dueDay)}${p.late ? ` · ${p.late}. gecikme` : ''}`)), h('b', {}, fmt(p.amount)))) : [h('div', { class: 'empty' }, 'Bekleyen vadeli ödeme yok.')]))));
   }
   return h('div', { style: 'display:flex;flex-direction:column' }, seg, body);

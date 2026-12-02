@@ -30,7 +30,7 @@ import { newDesignSeed, planProject, projectName } from '../sim/projects';
 import { bulkSellRemaining, promoActive, promoCost, unitsOf } from '../sim/sales';
 import { canTrade, openCity } from '../sim/land';
 import { ORDER_DAYS, FOCI, MANAGER_TYPES, activeOrder, canChangeFocus, decorCost, decorDef, hasDecor, logDecision, orderDef } from '../sim/control';
-import { startConstruction, settle, activeProjects } from '../sim/construction';
+import { startConstruction, settle, activeProjects, BOOST_DAYS } from '../sim/construction';
 import { placeOrder, unitPrice } from '../sim/materials';
 import { machineValue, SELL_FACTOR } from '../sim/machines';
 
@@ -514,7 +514,29 @@ const leaseCmd: CommandDef<{ type: string; months: number }> = { validate(s, p) 
 const endLeaseCmd: CommandDef<{ id: number }> = { validate(s, p) { const l = (s.leases ?? []).find((x) => x.id === p.id); if (!l) return 'Kiralama bulunamadı.'; return s.company!.cash < l.daily * 30 ? 'Fesih bedeli (1 aylık kira) için yeterli nakit yok.' : null; }, apply(s, p) { endLease(s, p.id); return [ev(s, 'MACHINE_CHANGED', {})]; } };
 const buyUsedCmd: CommandDef<{ offerId: number }> = { validate(s, p) { const o = (s.usedMarket ?? []).find((x) => x.id === p.offerId); if (!o) return 'İlan artık yok.'; if (!isUnlocked(s, 'makine')) return 'Makine Parkı henüz açılmadı.'; return s.company!.cash < o.price ? 'Satın alma için yeterli nakit yok.' : null; }, apply(s, p) { buyUsed(s, p.offerId); return [ev(s, 'MACHINE_CHANGED', {})]; } };
 
+
+/** Hızlandırma kartları: gerçek satın alma kabuğu (GrantBoost) ve günlük hediye ile dolar; oyun içinde harcanır. */
+export const BOOST_PACKS: Record<string, number> = { muteahhit_boost_5: 5, muteahhit_boost_15: 15, muteahhit_boost_40: 40 };
+const boostOf = (s: GameState) => (s.boost ??= { cards: 0, speedUntil: {}, granted: [] });
+const grantBoostCmd: CommandDef<{ txId: string; cards: number }> = {
+  validate(s, p) { if (!/^[\w.:-]{3,80}$/.test(p.txId)) return 'Geçersiz satın alma kimliği.'; if (!Number.isInteger(p.cards) || p.cards < 1 || p.cards > 100) return 'Geçersiz kart sayısı.'; if (boostOf(s).granted.includes(p.txId)) return 'Bu satın alma zaten işlendi.'; return null; },
+  apply(s, p) { const b = boostOf(s); b.cards += p.cards; b.granted.push(p.txId); if (b.granted.length > 200) b.granted.splice(0, b.granted.length - 200); return [ev(s, 'BOOST_GRANTED', { cards: p.cards })]; },
+};
+const claimDailyBoostCmd: CommandDef<{ date: string }> = {
+  validate(s, p) { if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date)) return 'Geçersiz tarih.'; if (boostOf(s).daily === p.date) return 'Bugünkü hediyeni zaten aldın.'; return null; },
+  apply(s, p) { const b = boostOf(s); b.cards += 1; b.daily = p.date; return [ev(s, 'BOOST_DAILY', {})]; },
+};
+const speedBuildCmd: CommandDef<{ projectId: number }> = {
+  validate(s, p) { const pr = s.projects.find((x) => x.id === p.projectId); if (!pr || pr.status !== 'insaat') return 'Hızlandırılacak devam eden bir inşaat yok.'; const b = boostOf(s); if (b.cards < 1) return 'Hızlandırma kartın yok.'; if ((b.speedUntil[p.projectId] ?? 0) > s.clock.day) return 'Bu inşaat zaten hızlandırılıyor.'; return null; },
+  apply(s, p) { const b = boostOf(s); b.cards--; b.speedUntil[p.projectId] = s.clock.day + BOOST_DAYS; return [ev(s, 'BUILD_BOOSTED', { projectId: p.projectId, until: s.clock.day + BOOST_DAYS })]; },
+};
+const rushOrderCmd: CommandDef<{ orderId: number }> = {
+  validate(s, p) { const o = s.orders.find((x) => x.id === p.orderId); if (!o) return 'Sipariş bulunamadı.'; if (o.arriveDay <= s.clock.day) return 'Sipariş zaten geldi.'; if (boostOf(s).cards < 1) return 'Hızlandırma kartın yok.'; return null; },
+  apply(s, p) { const o = s.orders.find((x) => x.id === p.orderId)!; boostOf(s).cards--; o.arriveDay = s.clock.day; return [ev(s, 'ORDER_RUSHED', { orderId: p.orderId })]; },
+};
+
 export const COMMANDS = {
+  GrantBoost: grantBoostCmd, ClaimDailyBoost: claimDailyBoostCmd, SpeedBuild: speedBuildCmd, RushOrder: rushOrderCmd,
   ServiceMachine: serviceMachineCmd, RentOutMachine: rentOutCmd, RecallMachine: recallCmd, LeaseMachine: leaseCmd, EndLease: endLeaseCmd, BuyUsed: buyUsedCmd,
   EvictTenant: evictCmd, MaintainBuilding: maintainCmd, RenovateBuilding: renovateCmd, SetRentPolicy: rentPolicyCmd, SetRentAdj: rentAdjCmd,
   SignContract: signContractCmd, CancelContract: cancelContractCmd, UpgradeWarehouse: upgradeWarehouseCmd,

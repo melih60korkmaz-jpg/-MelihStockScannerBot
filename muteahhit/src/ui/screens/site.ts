@@ -5,6 +5,7 @@ import { formatMoney } from '../../core/money';
 import type { Speed } from '../../core/store';
 import { BUILDING_TYPES, STAGES, buildingType, quality } from '../../data';
 import { crewFactor, remainingDays } from '../../sim/construction';
+import { openBoostShop } from '../boost';
 import { currentRevenue } from '../../sim/projects';
 import { SiteScene, type CamPreset, type SiteState } from '../../render3d/siteScene';
 import { h, inboxButton, openInbox, press, toast } from '../dom';
@@ -111,6 +112,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
       }
       if (p.status === 'tamamlandi' && p.result) rows.push(['Kalite puanı', String(p.result.qualityScore)], ['Süre', `${p.result.days} gün (plan ${p.result.plannedDays})`]);
       body.append(kv(rows));
+      if (b && p.status === 'insaat') { const left = Math.max(0, (s.boost?.speedUntil[p.id] ?? 0) - s.clock.day); body.append(left > 0 ? h('div', { class: 'row', style: 'margin-top:8px' }, `⚡ Hızlandırma sürüyor: ${left} gün kaldı`) : h('button', { class: 'btn gold block', style: 'margin-top:8px', onclick: () => { if ((s.boost?.cards ?? 0) < 1) { openBoostShop(app); return; } const r = app.store.run('SpeedBuild', { projectId: p.id }); if (r.ok) { app.audio.sfx('confirm'); toast('⚡ İnşaat hızlandırıldı'); } else toast(r.error); drawSheet(proj()!); } }, `⚡ İnşaatı hızlandır (1 kart · ${s.boost?.cards ?? 0} var)`)); }
       if (p.status === 'taslak') body.append(h('button', { class: 'btn gold block lg', style: 'margin-top:10px', onclick: () => { startConstructionUI(app, p.id); } }, 'İnşaatı başlat'));
       if (p.status === 'tamamlandi') body.append(saleBox(p));
     } else if (tab === 'asamalar') {

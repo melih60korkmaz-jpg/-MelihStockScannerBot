@@ -21,6 +21,8 @@ import { siteScreen } from './ui/screens/site';
 import { playIntro, tapGate } from './ui/screens/intro';
 import { openEventDecision } from './ui/screens/eventModal';
 import { siteIntro } from './ui/cinema';
+import { initIap, iapSync } from './platform/iap';
+import { toast } from './ui/dom';
 
 const settings = new SettingsStore();
 const audio = new AudioEngine(settings);
@@ -46,7 +48,7 @@ const app: App = {
     router.show(screen);
     if (mood !== 'none') scene?.setMood(mood as Mood);
   },
-  setStore(s) { this.store = s; watchStore(); },
+  setStore(s) { this.store = s; watchStore(); setTimeout(iapSync, 400); },
   menu() { this.go(menuScreen(app), 'menu'); },
   openSite(id) { saveView({ company: this.store.state.company!.name, tab: 'projeler', site: id }); const pr = this.store.state.projects.find((x) => x.id === id); if (pr) siteIntro(this, pr); this.go(siteScreen(app, id, () => { saveView({ company: this.store.state.company!.name, tab: 'projeler' }); this.go(hubScreen(app, 'projeler'), 'none'); }), 'none'); },
 };
@@ -113,6 +115,9 @@ addEventListener('orientationchange', () => setTimeout(() => scene?.resize(), 20
   try { await playIntro(app); } catch (e) { console.warn('açılış animasyonu atlandı', e); }
   clearTimeout(wd); await show();
 })();
+
+// Uygulama içi satın alma: kabuktan gelen kartı oyun durumuna ekle; ekleyemezsek (şirket yok) ack göndermeyiz, sonra yeniden iletilir.
+initIap((txId, cards) => { const st = app.store; if (!st.state.company) return false; const r = st.run('GrantBoost', { txId, cards }); if (r.ok) { app.audio.sfx('coin'); toast(`⚡ +${cards} hızlandırma kartı`); void saves.autosave(st.state).catch(() => {}); } return r.ok || r.error.includes('zaten işlendi'); }, (t) => toast(t));
 
 (window as any).__app = app; // test/hata ayıklama
 (window as any).__music = music;

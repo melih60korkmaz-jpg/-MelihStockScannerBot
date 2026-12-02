@@ -2,6 +2,7 @@ import { h } from './dom';
 import { EMOJI } from './art';
 import type { App } from './app';
 import { openGuide, TAB_TOPIC } from './guide';
+import { boostChip } from './boost';
 
 export type TabId = 'altyapi' | 'makine' | 'gayrimenkul' | 'tedarik' | 'yonetim' | 'sirket' | 'harita' | 'projeler' | 'operasyon' | 'ihale' | 'holding' | 'finans' | 'piyasa';
 /** Her sekmenin tek satırlık tanıtımı ve "Ne yapılır?" yardımı. Oyuncu hangi ekranda ne bulacağını hep görsün. */
@@ -24,7 +25,7 @@ export const TAB_INFO: Record<TabId, { ico: string; title: string; sub: string; 
 export function pageHead(app: App, tab: TabId): HTMLElement {
   const i = TAB_INFO[tab];
   const el = h('div', { class: 'pghead' }, h('span', { class: 'pgico' }, i.ico), h('div', { class: 'pgtxt' }, h('b', {}, i.title), h('small', {}, i.sub)),
-    h('button', { class: 'pghelp', 'aria-label': `${i.title} yardımı`, onclick: () => { app.audio.sfx('click'); openGuide(app, TAB_TOPIC[tab]); } }, '?'));
+    boostChip(app), h('button', { class: 'pghelp', 'aria-label': `${i.title} yardımı`, onclick: () => { app.audio.sfx('click'); openGuide(app, TAB_TOPIC[tab]); } }, '?'));
   return el;
 }
 
