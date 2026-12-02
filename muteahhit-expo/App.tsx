@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
+import { createIap } from './iap';
 
 /**
  * Müteahhit — Expo sarmalayıcı. Oyun (Vite ile tek dosyaya derlenmiş HTML) bir WebView içinde çalışır.
@@ -35,6 +36,9 @@ export default function App() {
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const web = useRef<{ injectJavaScript: (js: string) => void } | null>(null);
+  const iap = useRef<ReturnType<typeof createIap> | null>(null);
+  if (!iap.current) iap.current = createIap((m) => web.current?.injectJavaScript(`window.__iap && window.__iap.receive(${JSON.stringify(m)}); true;`));
+  useEffect(() => () => iap.current?.dispose(), []);
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
@@ -66,7 +70,10 @@ export default function App() {
 
   const onMessage = useCallback((e: WebViewMessageEvent) => {
     try {
-      const m = JSON.parse(e.nativeEvent.data) as { t: string; p?: number | number[]; url?: string };
+      const m = JSON.parse(e.nativeEvent.data) as { t: string; p?: number | number[]; url?: string; id?: string; txId?: string };
+      if (m.t === 'iap-ready') { void iap.current?.ready(); return; }
+      if (m.t === 'iap-buy' && typeof m.id === 'string') { void iap.current?.buy(m.id); return; }
+      if (m.t === 'iap-ack' && typeof m.txId === 'string') { void iap.current?.ack(m.txId); return; }
       if (m.t === 'mail') {
         const url = (m as { url?: string }).url ?? '';
         if (url.startsWith('mailto:mlhkrkmz6061@gmail.com?') && url.length < 4000) Linking.openURL(url).catch(() => {});
