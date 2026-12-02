@@ -11,7 +11,7 @@ on:
 
   push:
     branches: [claude/modest-archimedes-etn5kx]
-    paths: ['.github/workflows/muteahhit-ios-testflight.yml', 'muteahhit-expo/assets/game.html']
+    paths: ['.github/workflows/muteahhit-ios-testflight.yml', 'muteahhit-expo/assets/game.html', 'muteahhit-expo/app.json']
 
 jobs:
   ios:
