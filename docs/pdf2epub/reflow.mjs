@@ -793,8 +793,13 @@ const CSS_DENGELI = sub(sub(CSS_KLASIK,
 // paragraf alt boslugu .35em. Yazi boyutu, yazi tipi ve tema KILITLENMEZ (!important, sabit olcu ve yukseklik yok); serif yalniz "Orijinal" yazi tipinde gecerli olur.
 const CSS_SIKI = sub(sub(CSS_KLASIK,
   'body{line-height:1.5;margin:0;padding:0 .2em}',
-  'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}\nbody{box-sizing:border-box;font-family:Georgia,"Times New Roman",serif;line-height:1.35;margin:0 auto;padding:0 4%;max-width:50em}'),
-  'p{margin:0;text-indent:1.2em;', 'p{margin:0 0 .35em;text-indent:1.2em;') + `@media (max-width:430px){body{padding:0 3.5%;line-height:1.33}}
+  'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}\nbody{box-sizing:border-box;font-family:Georgia,Baskerville,"Times New Roman",serif;line-height:1.35;margin:0 auto;padding:0 4%;max-width:50em}'),
+  'p{margin:0;text-indent:1.2em;', 'p{margin:0;text-indent:1.5em;') + `/* klasik basili kitap gorunumu: iki yana yasli duzyazi, 1.5em girinti, ortali kalin serif basliklar; siir/alinti/liste/dipnot/ortali blok bozulmaz */
+h1,h2,h3,h4{text-align:center;font-family:Georgia,Baskerville,"Times New Roman",serif}
+p{text-align:justify;-webkit-hyphens:auto;-epub-hyphens:auto;hyphens:auto}
+p.c,p.fn,p.li,p.v,p.q{text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}
+p.c{text-align:center}
+@media (max-width:430px){body{padding:0 3.5%;line-height:1.33}}
 @media (min-width:431px) and (max-width:700px){body{padding:0 4.5%;line-height:1.35}}
 @media (min-width:701px){body{padding:0 6%;line-height:1.38}}
 `;
