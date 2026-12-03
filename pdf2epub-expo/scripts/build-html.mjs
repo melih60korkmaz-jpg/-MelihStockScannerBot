@@ -14,6 +14,7 @@ for (const f of readdirSync(fontsDir)) if (/\.(pfb|ttf)$/.test(f)) fonts[f] = b6
 const inject =
   `<script>window.__PDFJS_B64__="${b64(new URL('lib/pdf.min.mjs', root))}";` +
   `window.__REFLOW_B64__="${b64(new URL('reflow.mjs', root))}";` +
+  `window.__TRDICT_B64__="${b64(new URL('trdict.mjs', root))}";` +
   `window.__WORKER_B64__="${b64(new URL('lib/pdf.worker.min.mjs', root))}";` +
   `window.__SF__=${JSON.stringify(fonts)};</script>\n`;
 const marker = '<script type="module">';
