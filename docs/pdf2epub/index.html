@@ -72,6 +72,12 @@ progress{width:100%;height:10px;margin-top:12px}
         <option value="full">Gelişmiş (deneysel)</option>
       </select>
     </label>
+    <label class="r">Okuma düzeni
+      <select id="lay">
+        <option value="dengeli" selected>Dengeli yoğunluk (önerilen)</option>
+        <option value="klasik">Klasik (eski görünüm)</option>
+      </select>
+    </label>
     <button id="go" disabled>EPUB'a çevir</button>
     <button id="cancel" class="sec hide">İptal</button>
     <p id="st" role="status"></p>
@@ -173,7 +179,11 @@ const invalidate = () => {
   for (const it of items) if (it.state === 'done' || it.state === 'err') { it.blob = null; setItemState(it, 'wait', 'Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.'); any = true; }
   if (any) setSt('Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.');
 };
-$('q').onchange = invalidate; $('mode').onchange = invalidate; $('rep').onchange = invalidate;
+// Secilen ayarlar bir sonraki kitapta ve uygulama yeniden acildiginda korunur
+const PERSIST = ['mode', 'q', 'rep', 'lay'], PKEY = 'pdf2epub.ayarlar';
+try { const saved = JSON.parse(localStorage.getItem(PKEY) || '{}'); for (const id of PERSIST) if (saved[id] && [...$(id).options].some(o => o.value === saved[id])) $(id).value = saved[id]; } catch { /* kayit yoksa varsayilanlar */ }
+const savePrefs = () => { try { localStorage.setItem(PKEY, JSON.stringify(Object.fromEntries(PERSIST.map(id => [id, $(id).value])))); } catch { /* depolama kapaliysa sorun degil */ } };
+$('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); };
 
 async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -209,7 +219,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, onProgress: onProg, isCancelled: () => cancelled });
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'dengeli', onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
     return { blob, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };
@@ -301,7 +311,7 @@ async function runItem(it, k, total, cfg) {
   const q = s => it.el.querySelector(s), pr = q('.pr'); pr.value = 0; setItemState(it, 'run');
   const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
   try {
-    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep });
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
     // kalite kapisi: paket bozuksa ya da metin kaybi varsa basarili deme
     const qa = r.qa || { ok: true, errors: [], warnings: [] }, problems = [...qa.errors];
     if (r.src && r.src.l > 800 && r.src.o < 0.7 * r.src.l) problems.push(`Metin kaybı olabilir: PDF'te ${r.src.l} harf var, EPUB'da ${r.src.o} harf var.`);
@@ -325,7 +335,7 @@ async function runItem(it, k, total, cfg) {
     if (mode === 'reflow' && r.ocrPages) notes.push(`Bu PDF taranmış kitap gibi görünüyor (${r.ocrPages}/${r.n} sayfada görünmez OCR metni var). OCR metni "smıf", "sa hiptir" gibi harf ve boşluk hataları içerebilir; harfleri birebir istersen Biçim'i "Sayfa görüntüsü" yap.`);
     if (mode === 'reflow' && rp && rp.camel) notes.push(`${rp.camel} yutulmuş boşluk eklendi (ör. "DüşünceTarzı" → "Düşünce Tarzı").`);
     if (mode === 'reflow' && rp && (rp.merged || rp.corrected)) notes.push(`${rp.merged} bölünmüş kelime birleştirildi${rp.corrected ? `, ${rp.corrected} kelime düzeltildi (deneysel)` : ''}.`);
-    q('.dgt').value = [`PDF→EPUB tanı raporu`, `dosya=${it.file.name}`, `biçim=${mode} kalite=${cfg.qLabel} onarım=${cfg.rep}`, `sayfa=${r.n} bölüm=${r.chapters || '-'} görsel=${r.figures || 0} resim_sayfa=${r.scanPages || 0} bozuk_harfli=${lossy.join(',') || '-'}`, `OCR_sayfa=${r.ocrPages || 0} cop_OCR_resim_sayfa=${(r.junkPages || []).join(',') || '-'}`, r.spacing ? `boşluk_eşiği=${r.spacing.thr.toFixed(3)} işaret=${r.spacing.markers}` : '', rp ? `onarım: kip=${rp.mode} birleştirilen=${rp.merged} düzeltilen=${rp.corrected} yutulan_boşluk=${rp.camel || 0} bulunan_bölünme=${rp.splitsFound}` : '', rp && rp.samples && rp.samples.length ? 'örnekler: ' + rp.samples.join(' | ') : '', rp && rp.report && rp.report.length ? 'kelime raporu (sayfa: yazılan → öneri, işlem):\n' + rp.report.slice(0, 120).map(x => `  s.${x.page}: ${x.from} → ${x.to} (${x.act})`).join('\n') : '', rp && rp.nfdMarks ? `ayrışık_harf_işareti=${rp.nfdMarks}` : '', `doğrulama=TAMAM dosya=${qa.stats ? qa.stats.files : '-'} bölüm=${qa.stats ? qa.stats.chapters : '-'} kapak=${qa.stats && qa.stats.cover ? 'var' : 'yok'} harf=${r.src ? r.src.o + '/' + r.src.l : '-'}`, `tarayıcı=${navigator.userAgent.slice(0, 90)}`].filter(Boolean).join('\n');
+    q('.dgt').value = [`PDF→EPUB tanı raporu`, `dosya=${it.file.name}`, `biçim=${mode} kalite=${cfg.qLabel} onarım=${cfg.rep} düzen=${mode === 'reflow' ? cfg.lay : '-'}`, `sayfa=${r.n} bölüm=${r.chapters || '-'} görsel=${r.figures || 0} resim_sayfa=${r.scanPages || 0} bozuk_harfli=${lossy.join(',') || '-'}`, `OCR_sayfa=${r.ocrPages || 0} cop_OCR_resim_sayfa=${(r.junkPages || []).join(',') || '-'}`, r.spacing ? `boşluk_eşiği=${r.spacing.thr.toFixed(3)} işaret=${r.spacing.markers}` : '', rp ? `onarım: kip=${rp.mode} birleştirilen=${rp.merged} düzeltilen=${rp.corrected} yutulan_boşluk=${rp.camel || 0} bulunan_bölünme=${rp.splitsFound}` : '', rp && rp.samples && rp.samples.length ? 'örnekler: ' + rp.samples.join(' | ') : '', rp && rp.report && rp.report.length ? 'kelime raporu (sayfa: yazılan → öneri, işlem):\n' + rp.report.slice(0, 120).map(x => `  s.${x.page}: ${x.from} → ${x.to} (${x.act})`).join('\n') : '', rp && rp.nfdMarks ? `ayrışık_harf_işareti=${rp.nfdMarks}` : '', `doğrulama=TAMAM dosya=${qa.stats ? qa.stats.files : '-'} bölüm=${qa.stats ? qa.stats.chapters : '-'} kapak=${qa.stats && qa.stats.cover ? 'var' : 'yok'} harf=${r.src ? r.src.o + '/' + r.src.l : '-'}`, `tarayıcı=${navigator.userAgent.slice(0, 90)}`].filter(Boolean).join('\n');
     const w = q('.iw'); w.style.color = 'var(--mut)';
     if (r.failed.length) { w.style.color = 'var(--err)'; w.textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; w.classList.remove('hide'); }
     else if (notes.length) { w.textContent = notes.join(' '); w.classList.remove('hide'); } else w.classList.add('hide');
@@ -338,7 +348,7 @@ async function runItem(it, k, total, cfg) {
 $('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {
   cancelled = false; lockUi(true); await keepAwake();
-  const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, qLabel: $('q').options[$('q').selectedIndex].text };
+  const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, lay: $('lay').value, qLabel: $('q').options[$('q').selectedIndex].text };
   const todo = items.filter(it => it.state !== 'done');
   setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)');
   for (let k = 0; k < todo.length; k++) {

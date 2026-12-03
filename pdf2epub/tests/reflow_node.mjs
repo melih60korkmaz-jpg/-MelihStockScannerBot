@@ -14,5 +14,5 @@ const env = { makeCanvas: (w, h) => { const canvas = createCanvas(w, h); return 
   encode: async (c, kind, q) => new Uint8Array(kind === 'png' ? c.toBuffer('image/png') : c.toBuffer('image/jpeg', Math.round(q * 100))), uuid: () => crypto.randomUUID() };
 const addFile = async (p, d) => { const f = path.join(outDir, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, d); };
 const meta = await pdf.getMetadata().catch(() => ({}));
-const r = await convertReflowable({ pdf, pdfjs, env, addFile, repair: process.env.REPAIR || 'auto', dict: process.env.NODICT ? null : await loadTrDict(), title: (meta.info && meta.info.Title) || path.basename(pdfPath, '.pdf'), author: meta.info && meta.info.Author });
+const r = await convertReflowable({ pdf, pdfjs, env, addFile, repair: process.env.REPAIR || 'auto', dict: process.env.NODICT ? null : await loadTrDict(), layout: process.env.LAYOUT || 'dengeli', title: (meta.info && meta.info.Title) || path.basename(pdfPath, '.pdf'), author: meta.info && meta.info.Author });
 console.log(JSON.stringify({ pages: r.n, chapters: r.chapters, figures: r.figures, scanPages: r.scanPages, droppedLines: r.droppedLines, failed: r.failed, errors: r.errors, repair: { mode: r.repair.mode, merged: r.repair.merged, corrected: r.repair.corrected, nfd: r.repair.nfdMarks } }));

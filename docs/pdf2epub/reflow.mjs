@@ -729,7 +729,7 @@ function runsHtml(runs, hrefOf) {
   return out.trim();
 }
 
-const CSS = `body{line-height:1.5;margin:0;padding:0 .2em}
+const CSS_KLASIK = `body{line-height:1.5;margin:0;padding:0 .2em}
 h1,h2,h3,h4{font-weight:bold;line-height:1.25;text-align:start;hyphens:none;page-break-after:avoid;break-after:avoid}
 h1{font-size:1.6em;margin:1.4em 0 .7em;page-break-before:always;break-before:page}
 h2{font-size:1.3em;margin:1.2em 0 .5em}h3{font-size:1.12em;margin:1em 0 .4em}h4{font-size:1em;margin:.9em 0 .3em}
@@ -746,9 +746,20 @@ figure{margin:1em 0;padding:0;text-align:center;page-break-inside:avoid;break-in
 figure img{max-width:100%;height:auto}
 span.pg{display:block;height:0;width:0;overflow:hidden}
 `;
+// "Dengeli yogunluk" okuma duzeni (varsayilan): yazi boyutunu KENDISI BELIRLEMEZ (okuyucunun yazi boyutu ayari gecerli kalir);
+// satir araligi 1.45-1.55, yan bosluk %5-7 (ekran genisligine gore), harf araligi .01em, paragraflar arasinda ince bosluk, uzun satirlar sinirli.
+const sub = (str, a, b) => { if (!str.includes(a)) throw new Error('CSS kalibi bulunamadi: ' + a); return str.replace(a, b); };
+const CSS_DENGELI = sub(sub(CSS_KLASIK,
+  'body{line-height:1.5;margin:0;padding:0 .2em}',
+  'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}\nbody{box-sizing:border-box;line-height:1.5;margin:0 auto;padding:0 6%;max-width:50em;letter-spacing:.01em}'),
+  'p{margin:0;text-indent:1.2em;', 'p{margin:0 0 .4em;text-indent:1.2em;') + `@media (max-width:430px){body{padding:0 5%;line-height:1.46}}
+@media (min-width:431px) and (max-width:700px){body{padding:0 6%;line-height:1.5}}
+@media (min-width:701px){body{padding:0 7%;line-height:1.54}}
+`;
+export const cssFor = layout => layout === 'klasik' ? CSS_KLASIK : CSS_DENGELI;
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'dengeli', onProgress = () => {}, isCancelled = () => false }) {
   const n = pdf.numPages; NFD_COUNT = 0;
   const destPage = async dest => {
     try {
@@ -814,7 +825,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const srcLetters = pages.reduce((a, pg) => a + pg.lines.reduce((b, l) => b + (l.kind === 't' ? (l.text.match(/\p{L}/gu) || []).length : 0), 0), 0);
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
   const ocrPages = pages.filter(p => p.ocr).length, ocrDoc = ocrPages >= Math.max(1, 0.3 * n);
-  let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], report: [], ocrPages, splitsFound: 0, nfdMarks, dict: !!dict };
+  let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], report: [], ocrPages, splitsFound: 0, nfdMarks, dict: !!dict, layout };
   if (repair === 'auto') { const c = countSplits(blocks); repairInfo.splitsFound = c.n; repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total)) ? 'safe' : 'off'; }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [] }; splitCamel(blocks, st0); repairInfo = { ...repairInfo, camel: st0.camel, samples: st0.samples }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
@@ -889,7 +900,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     if (!navItems) navItems = chapters.map((_, c) => `<li><a href="${file(c)}">${esc(chTitle(c))}</a></li>`).join('');
   }
   await addFile('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${navItems}</ol></nav></body></html>`);
-  await addFile('OEBPS/style.css', CSS);
+  await addFile('OEBPS/style.css', cssFor(layout));
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
