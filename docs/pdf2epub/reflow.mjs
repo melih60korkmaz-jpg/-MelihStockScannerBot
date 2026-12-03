@@ -496,7 +496,8 @@ function analyze(pages, ctx) {
   const earlyBreaks = b => {
     const rightEdge = Math.max(b.m.right, ...b.lines.map(l => l.x1)); let n = 0;
     for (let i = 0; i < b.lines.length - 1; i++) {
-      const l = b.lines[i], nx = b.lines[i + 1], w1 = (nx.text.trim().match(/^\S+(?:\s+\S+)?/) || [''])[0].split(/\s+/).reduce((x, t) => x.length > 2 ? x : x + t, ''), cw = (nx.x1 - nx.x0) / Math.max(nx.text.length, 1);
+      const l = b.lines[i], nx = b.lines[i + 1]; if (/[-–—]\s*$/.test(l.text)) continue;   // tire ile biten satir (12-\n15 aralik, kelime tiresi) erken kirilma kaniti degildir
+      const w1 = (nx.text.trim().match(/^\S+(?:\s+\S+)?/) || [''])[0].split(/\s+/).reduce((x, t) => x.length > 2 ? x : x + t, ''), cw = (nx.x1 - nx.x0) / Math.max(nx.text.length, 1);
       if (rightEdge - l.x1 > Math.max((w1.length + 1) * cw * 2, 5 * l.fs)) n++;
     }
     return n;
@@ -700,7 +701,7 @@ function dictMerge(str, V, dict, st, page) {
       if (CLITIC.has(lb)) return m;
       if (!accentSingle) {
         if (ab.length < 4) return m;
-        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && morphKnown(ab, dict))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
+        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && !known(la) && !known(lb) && morphKnown(ab, dict))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
         if (known(la) && known(lb)) return m;                                    // "ev de", "bir kac": ikisi de gercek kelime
         if ((V.BG.get(la + ' ' + lb) || 0) >= 2) return m;                       // kitap bu ikiliyi tutarli olarak ayri yaziyor
       }
