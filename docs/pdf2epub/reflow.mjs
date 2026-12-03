@@ -492,12 +492,12 @@ function analyze(pages, ctx) {
     }
   }
   // duzyazida satir ancak sonraki kelime SIGMADIGI icin biter; dizede ise sigdigi halde erken biter. Satir sonunda bos kalan genislik
-  // sonraki satirin ilk kelimesinden belirgin genisse (olcu tahmini payi %25) "erken kirilma" sayilir.
+  // sonraki satirin ilk kelimesinden belirgin genisse (olcu tahmini payi 2 kat, en az 5 punto) "erken kirilma" sayilir.
   const earlyBreaks = b => {
     const rightEdge = Math.max(b.m.right, ...b.lines.map(l => l.x1)); let n = 0;
     for (let i = 0; i < b.lines.length - 1; i++) {
-      const l = b.lines[i], nx = b.lines[i + 1], w1 = (nx.text.trim().match(/^\S+/) || [''])[0], cw = (nx.x1 - nx.x0) / Math.max(nx.text.length, 1);
-      if (rightEdge - l.x1 > (w1.length + 1) * cw * 1.25 + 1) n++;
+      const l = b.lines[i], nx = b.lines[i + 1], w1 = (nx.text.trim().match(/^\S+(?:\s+\S+)?/) || [''])[0].split(/\s+/).reduce((x, t) => x.length > 2 ? x : x + t, ''), cw = (nx.x1 - nx.x0) / Math.max(nx.text.length, 1);
+      if (rightEdge - l.x1 > Math.max((w1.length + 1) * cw * 2, 5 * l.fs)) n++;
     }
     return n;
   };
@@ -515,7 +515,7 @@ function analyze(pages, ctx) {
     const minX0 = Math.min(...b.lines.slice(1).map(l => l.x0));
     // kucuk harfle baslayan uzun dizeler (erken satir sonu kaniti: bkz. earlyBreaks)
     const early = earlyBreaks(b);
-    if (!wordHyph && plainLines && b.lines.length >= 3 && early >= Math.max(1, Math.ceil(0.5 * body_.length)) && spread > 2.5 && b.lines[0].x0 - minX0 < 0.6 * b.lines[0].fs && b.lines.every(l => !/…\s*\d{1,4}\s*$/.test(l.text))) { b.verse = true; b.cls = 'v'; verseN++; continue; }
+    if (!wordHyph && plainLines && b.lines.length >= 3 && early >= 1 && spread > 0.08 * ref && b.lines[0].x0 - minX0 < 0.6 * b.lines[0].fs && b.lines.every(l => !/…\s*\d{1,4}\s*$/.test(l.text))) { b.verse = true; b.cls = 'v'; verseN++; continue; }
     if (!wordHyph && plainLines && b.lines.length >= 3 && b.lines.every(startsCap) && spread > 2.5 && b.lines[0].x0 - minX0 < 0.6 * b.lines[0].fs && body_.every(l => !/[.!?…]$/.test(l.text.trimEnd()) || true)) { b.verse = true; b.cls = 'v'; verseN++; }
   }
   // beyit / 2 satirlik kita: ayni sayfada baska siir blogu varsa, iki satirin ikisi de buyuk harfle basliyor ve girintisizse dize sayilir
@@ -700,7 +700,7 @@ function dictMerge(str, V, dict, st, page) {
       if (CLITIC.has(lb)) return m;
       if (!accentSingle) {
         if (ab.length < 4) return m;
-        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !morphKnown(ab, dict)) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
+        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && morphKnown(ab, dict))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
         if (known(la) && known(lb)) return m;                                    // "ev de", "bir kac": ikisi de gercek kelime
         if ((V.BG.get(la + ' ' + lb) || 0) >= 2) return m;                       // kitap bu ikiliyi tutarli olarak ayri yaziyor
       }
@@ -911,7 +911,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     if (b.type === 'anchor') h = `<span class="pg" id="pg${b.page}"></span>`;
     else if (b.type === 'fig') h = `<figure><img src="images/${b.fig}" alt="Şekil (sayfa ${b.page})"/></figure>`;
     else if (b.type === 'h') { const lv = Math.min(b.lvl, 4); h = `<h${lv} id="${b.id}">${runsHtml(b.runs.map(r => ({ ...r, b: false })), hrefOfLink)}</h${lv}>`; }
-    else if (b.type === 'p' && b.verse) { const body = b.lines.map(l => runsHtml(l.runs.map(r => ({ ...r })), hrefOfLink)).filter(Boolean).map(x => `<span class="vl">${x}</span>`).join(''); if (!body) return; h = `<p class="v">${body}</p>`; }
+    else if (b.type === 'p' && b.verse) { const body = b.lines.map(l => runsHtml(l.runs.map(r => ({ ...r })), hrefOfLink)).filter(Boolean).map(x => `<span class="vl">${x}</span>`).join('\n'); if (!body) return; h = `<p class="v">${body}</p>`; }
     else if (b.type === 'p') { const body = runsHtml(b.runs, hrefOfLink); if (!body) return; h = `<p${b.cls ? ` class="${b.cls}"` : ''}>${body}</p>`; }
     chapters[c].push(h);
   });
