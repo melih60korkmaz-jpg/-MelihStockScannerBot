@@ -365,7 +365,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; } };
+export const _debug = { get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -460,10 +460,10 @@ function analyze(pages, ctx) {
       }
       curFn = null;
       // madde isareti: simgeler her zaman; "38." gibi numaralar yalniz onceki satir cumleyi bitirmisse / kisaysa / bosluk varsa (1-38 gibi aralik ya da cumle ortasi degil)
-      const symBullet = /^\s*[•▪●◦■□‣∙·–—-]\s+\S/.test(l.text), numBullet = /^\s*\d{1,3}[.)]\s+\S/.test(l.text);
+      const symBullet = /^\s*[•▪●◦■□‣∙·–—-]\s+\S/.test(l.text), numBullet = /^\s*(\d{1,3}[.)]|\(\d{1,3}\)|\(?[A-Za-zÇĞİÖŞÜçğıöşü]\)|\([ivxIVX]{1,4}\))\s+\S/.test(l.text);
       const numOk = numBullet && (!prev || (!/[-–—]\s*$/.test(prev.text) && (TERMINAL.test(prev.text) || prev.x1 < m.right - 2.2 * body || (l.base - prev.base) > pitch * 1.35)));
       const bullet = symBullet || numOk;
-      let cont = false;
+      let cont = false, crossed = false;
       if (cur && cur.type === 'p' && cur.cls !== 'fn') {
         const lp = cur.last;
         if (prev && prev === lp) {
@@ -475,17 +475,32 @@ function analyze(pages, ctx) {
           const isCue = t => { const x = t.trim(); return x.length <= 30 && /\p{Lu}/u.test(x) && !/\p{Ll}/u.test(x) && !/[.!?…]$/.test(x); };   // oyun metni: KARAKTER ADI satiri
           const stage = t => /^\s*\(.{2,}\)\s*$/.test(t);                                                                                    // (sahne yonergesi)
           const roleBreak = isCue(lp.text) || stage(lp.text) || stage(l.text) || (isCue(l.text) && TERMINAL.test(lp.text));
-          cont = dy < pitch * 1.45 && !bullet && !tocEnd && !roleBreak && (dcCont || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
+          const hangLi = cur.cls === 'li' && indented;   // madde metni asili girintiyle devam eder
+          cont = dy < pitch * 1.45 && !bullet && !tocEnd && !roleBreak && (dcCont || hangLi || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
         } else if (!prev) { // sayfa veya sutun gecisi
-          cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text);
+          cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text); crossed = cont;
         }
       }
-      if (cont) { joinLine(cur, l, HY); cur.page = cur.page; }
+      if (cont) {
+        joinLine(cur, l, HY);
+        // sayfa gecisinde devam eden paragrafta bu sayfanin isareti (dipnot/bolum bloklarinin ardinda kalmasin) paragrafin basina alinir
+        if (crossed) { const ai = blocks.findIndex(b => b.type === 'anchor' && b.page === pg.n), ci = blocks.indexOf(cur); if (ai > ci && ci >= 0) { const [ab] = blocks.splice(ai, 1); blocks.splice(ci, 0, ab); } }
+      }
       else {
         cur = pushBlock({ type: 'p', cls: bullet ? 'li' : '', dropcap: l.dropcap, capTextX: l.capTextX, runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n, nlines: 1, geo: [{ x0: l.x0, x1: l.x1 }], m, W: pg.W, lines: [l], ng: pg.ngroups || 1 });
       }
     }
   }
+  // duzyazida satir ancak sonraki kelime SIGMADIGI icin biter; dizede ise sigdigi halde erken biter. Satir sonunda bos kalan genislik
+  // sonraki satirin ilk kelimesinden belirgin genisse (olcu tahmini payi %25) "erken kirilma" sayilir.
+  const earlyBreaks = b => {
+    const rightEdge = Math.max(b.m.right, ...b.lines.map(l => l.x1)); let n = 0;
+    for (let i = 0; i < b.lines.length - 1; i++) {
+      const l = b.lines[i], nx = b.lines[i + 1], w1 = (nx.text.trim().match(/^\S+/) || [''])[0], cw = (nx.x1 - nx.x0) / Math.max(nx.text.length, 1);
+      if (rightEdge - l.x1 > (w1.length + 1) * cw * 1.25 + 1) n++;
+    }
+    return n;
+  };
   // siir / dize: kisa, duzensiz uzunlukta satirlar tek paragrafa akitilmaz, her satir korunur
   let verseN = 0;
   for (const b of blocks) {
@@ -498,6 +513,9 @@ function analyze(pages, ctx) {
     // uzun dizeler: her satir buyuk harfle baslar, satir sonu kelime tiresi yok, sag kenar duzensiz, ilk satirda paragraf girintisi yok
     const startsCap = l => /^[\s"“‘'«(—–-]*\p{Lu}/u.test(l.text);
     const minX0 = Math.min(...b.lines.slice(1).map(l => l.x0));
+    // kucuk harfle baslayan uzun dizeler (erken satir sonu kaniti: bkz. earlyBreaks)
+    const early = earlyBreaks(b);
+    if (!wordHyph && plainLines && b.lines.length >= 3 && early >= Math.max(1, Math.ceil(0.5 * body_.length)) && spread > 2.5 && b.lines[0].x0 - minX0 < 0.6 * b.lines[0].fs && b.lines.every(l => !/…\s*\d{1,4}\s*$/.test(l.text))) { b.verse = true; b.cls = 'v'; verseN++; continue; }
     if (!wordHyph && plainLines && b.lines.length >= 3 && b.lines.every(startsCap) && spread > 2.5 && b.lines[0].x0 - minX0 < 0.6 * b.lines[0].fs && body_.every(l => !/[.!?…]$/.test(l.text.trimEnd()) || true)) { b.verse = true; b.cls = 'v'; verseN++; }
   }
   // beyit / 2 satirlik kita: ayni sayfada baska siir blogu varsa, iki satirin ikisi de buyuk harfle basliyor ve girintisizse dize sayilir
@@ -505,7 +523,7 @@ function analyze(pages, ctx) {
   for (const b of blocks) {
     if (b.type !== 'p' || b.cls !== '' || b.verse || !b.lines || b.lines.length !== 2 || b.dropcap || b.ng > 1 || !verseOnPage.has(b.page)) continue;
     const [l1, l2] = b.lines;
-    if (b.lines.every(l => l.kind === 't' && /^[\s"“‘'«(—–-]*\p{Lu}/u.test(l.text)) && !/\p{L}-$/u.test(l1.text.trimEnd()) && l1.x0 - l2.x0 < 0.6 * l1.fs) { b.verse = true; b.cls = 'v'; }
+    if (b.lines.every(l => l.kind === 't') && !/\p{L}-$/u.test(l1.text.trimEnd()) && l1.x0 - l2.x0 < 0.6 * l1.fs && !/…\s*\d{1,4}\s*$/.test(l2.text) && (b.lines.every(l => /^[\s"“‘'«(—–-]*\p{Lu}/u.test(l.text)) || earlyBreaks(b) >= 1)) { b.verse = true; b.cls = 'v'; }
   }
   // girinti yuzunden bolunmus ayni kita: ardisik dize bloklari (satir araligi normal) tek kita olur
   for (let k = blocks.length - 1; k > 0; k--) {
@@ -653,6 +671,20 @@ function splitCamel(blocks, st) {
 const MULTI = [['m', 'ın'], ['m', 'in'], ['m', 'rn'], ['ü', 'ii'], ['h', 'li'], ['d', 'cl'], ['ı', 'll'], ['n', 'ıı']];   // OCR: tek harf okunmus, gercekte iki harf
 const FOLD = [['u', 'ü'], ['o', 'ö'], ['s', 'ş'], ['c', 'ç'], ['g', 'ğ'], ['i', 'ı'], ['ı', 'i']];                       // diakritik dusmus / ı-i karismis
 function oneEdit(w, pairs) { const out = new Set(); for (let i = 0; i < w.length; i++) for (const [a, b] of pairs) if (w[i] === a) out.add(w.slice(0, i) + b + w.slice(i + 1)); out.delete(w); return out; }
+// Sozluk cekimli/turemis her kelimeyi icermez (kapsam ~%80). Kok sozlukte (>=4 harf, saglam) ve geri kalan kapali bir ek zinciriyse kelime "gercek olabilir" sayilir.
+// Yalniz: (1) dictFix'in gecerli kelimeyi degistirmemesi, (2) dictMerge'in birlesik halin gercekligini kanitlamasi icin kullanilir; hicbir kelime eklenmez.
+const SFX = ['lar', 'ler', 'da', 'de', 'ta', 'te', 'dan', 'den', 'tan', 'ten', 'ın', 'in', 'un', 'ün', 'nın', 'nin', 'nun', 'nün', 'ı', 'i', 'u', 'ü', 'sı', 'si', 'su', 'sü', 'yı', 'yi', 'yu', 'yü', 'a', 'e', 'ya', 'ye', 'na', 'ne', 'la', 'le', 'yla', 'yle', 'ca', 'ce', 'ça', 'çe', 'lık', 'lik', 'luk', 'lük', 'lı', 'li', 'lu', 'lü', 'sız', 'siz', 'suz', 'süz', 'cı', 'ci', 'cu', 'cü', 'çı', 'çi', 'çu', 'çü', 'dır', 'dir', 'dur', 'dür', 'tır', 'tir', 'tur', 'tür', 'ım', 'im', 'um', 'üm', 'ımız', 'imiz', 'umuz', 'ümüz', 'ınız', 'iniz', 'unuz', 'ünüz', 'ları', 'leri', 'ların', 'lerin', 'ki', 'ndan', 'nden', 'nda', 'nde', 'yla', 'ını', 'ini', 'unu', 'ünü', 'ıyla', 'iyle', 'ğı', 'ği', 'ğu', 'ğü', 'ğa', 'ğe', 'ğın', 'ğin'];
+const SFXSET = new Set(SFX), SFXMAX = Math.max(...SFX.map(x => x.length));
+function morphKnown(w, dict, depth = 0) {
+  if (w.length < 6 || depth > 2) return false;
+  for (let k = Math.min(SFXMAX, w.length - 4); k >= 1; k--) {
+    if (!SFXSET.has(w.slice(w.length - k))) continue;
+    const stem = w.slice(0, w.length - k), r = dict.get(stem);
+    if (r !== undefined && stem.length >= 4 && (stem.length > 4 || r < 20000)) return true;
+    if (morphKnown(stem, dict, depth + 1)) return true;
+  }
+  return false;
+}
 function uniqueIn(cands, dict) { const hit = [...cands].filter(c => dict.has(c)); return hit.length === 1 ? hit[0] : null; }
 // ayrisik (NFD) ya da OCR kaynakli bolunme: "ş airlerin" -> "şairlerin". Birlesik hali sozlukte/kitapta var, iki parca birden bilinen kelime degilse birlestir.
 function dictMerge(str, V, dict, st, page) {
@@ -668,7 +700,7 @@ function dictMerge(str, V, dict, st, page) {
       if (CLITIC.has(lb)) return m;
       if (!accentSingle) {
         if (ab.length < 4) return m;
-        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1) return m;                   // birlesik hali kanitlanmali
+        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !morphKnown(ab, dict)) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
         if (known(la) && known(lb)) return m;                                    // "ev de", "bir kac": ikisi de gercek kelime
         if ((V.BG.get(la + ' ' + lb) || 0) >= 2) return m;                       // kitap bu ikiliyi tutarli olarak ayri yaziyor
       }
@@ -686,11 +718,13 @@ function dictMerge(str, V, dict, st, page) {
 function dictFix(str, V, dict, st, page) {
   return str.replace(/\p{L}+/gu, w => {
     if (w.length < 5 || !/^\p{Ll}/u.test(w) || /\p{Lu}/u.test(w)) return w;
-    const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2) return w;
+    const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2 || morphKnown(lw, dict)) return w;
     const multi = new Set(); for (let i = 0; i < lw.length; i++) for (const [one, two] of MULTI) if (lw[i] === one) multi.add(lw.slice(0, i) + two + lw.slice(i + 1));
     const c = uniqueIn(multi, dict);
     if (c) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c, act: 'düzeltildi' }); return c; }
     const sug = uniqueIn(oneEdit(lw, FOLD), dict);
+    // aksan dusmesi / ı-i: yalniz KITABIN KENDISINDE dogru yazilisi en az 2 kez geciyor, bu bicim <=1 kezse duzeltilir (kitap kendi kendini yanlislar)
+    if (sug && (V.T.get(sug) || 0) >= 2 && (V.T.get(lw) || 0) <= 1) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + sug); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'düzeltildi (kitapta doğru yazılışı var)' }); return sug; }
     if (sug && st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'şüpheli (değiştirilmedi)' });
     return w;
   });

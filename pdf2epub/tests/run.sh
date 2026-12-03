@@ -63,6 +63,11 @@ python3 poem_check.py "$W/p" || fail=1
 nv=$(for f in "$W/kitap" "$W/uzun"; do cat "$f"/OEBPS/c*.xhtml; done | grep -c '<p class="v">' || true); [ "$nv" = 0 ] && echo "  duzyazi kitaplarda yanlis siir: 0" || { echo "  HATA: duzyazi kitapta $nv paragraf siir sanildi"; fail=1; }
 echo "== OCR sozluk guvenligi (gecerli kelimeler degismemeli, \"smif\" tipi hatalar duzelmeli)"
 node dict_safety.mjs || fail=1
+node dict_safety2.mjs || fail=1
+echo "== onceden acik kalan sorunlar: kucuk harfli uzun dizeler, (a)/(b) maddeleri, sayfa isareti yeri, duzyazi yanlis pozitifi"
+mkdir -p "$W/acik"; python3 mkopen.py "$W/acik" || fail=1
+for n in kucuk_siir ragged justified maddeler dipnot; do node reflow_node.mjs "$W/acik/$n.pdf" "$W/acik/$n" >/dev/null 2>&1 || fail=1; done
+python3 open_check.py "$W/acik" || fail=1
 echo "== kalite kapisi: bilerek bozulmus paketler yakalanmali"
 python3 qa_negative.py "$W/p/siir.epub" "$W/neg" || fail=1
 echo "== gercek tarayici (Chromium): arayuz, kalite kapisi, bozuk dosyalar, kapak, epubcheck"
