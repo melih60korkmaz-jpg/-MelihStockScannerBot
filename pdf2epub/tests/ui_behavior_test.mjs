@@ -36,7 +36,7 @@ if (!pcts.every(x => Math.abs(+x.t.replace('%', '') - Math.round(100 * x.p)) <= 
 if (new Set(nums).size < 3) bad.push('ilerleme adimlari gozlenemedi: ' + nums.join(','));
 const fr = await pg.evaluate(() => window.__fr.slice(5)); info.push(`ilerleme ${nums.slice(0, 4).join(',')}...${nums.slice(-2).join(',')}; kare ${fr.length}, ort ${(fr.reduce((a, b) => a + b, 0) / fr.length).toFixed(1)} ms, 100 ms ustu: ${fr.filter(x => x > 100).length}; animasyon ozellikleri: ${[...animProps].join(',')}`);
 await pg.waitForFunction(() => document.querySelector('.item.done'), null, { timeout: 200000 }); await pg.waitForTimeout(500);
-if (await pg.isHidden('.item .okill') || await pg.isHidden('.item .share')) bad.push('basari ekrani/paylasim dugmesi gorunmuyor');
+if (await pg.isHidden('.item .burst') || await pg.isHidden('.item .share')) bad.push('basari ekrani/paylasim dugmesi gorunmuyor');
 const heavy = [...animProps].filter(p => !['opacity', 'transform', 'strokeDashoffset', 'visibility', 'offset', 'rotate', 'scale', 'translate'].includes(p)); if (heavy.length) bad.push('transform/opacity disi animasyon ozellikleri: ' + heavy.join(','));
 // 4) kitaplik: kayit, yeniden acilista kalir, detay, silme
 await pg.click('#tab-lib'); await pg.waitForSelector('.bcard'); if ((await pg.$$('.bcard')).length !== 1) bad.push('kitaplikta 1 kitap beklenir');

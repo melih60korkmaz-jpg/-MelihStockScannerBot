@@ -149,11 +149,92 @@ details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:point
 .tab[aria-current=page]{background:var(--soft);color:var(--pri-ink)}
 .tab[aria-current=page] svg{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 #splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;animation:splashOut .5s ease 1.25s forwards}
-#splash svg{width:190px;height:auto;animation:splashBook .9s cubic-bezier(.22,.9,.3,1) both}
+#splash svg{width:230px;height:auto;animation:splashBook .9s cubic-bezier(.22,.9,.3,1) both}
 #splash b{font:700 1.5rem ui-serif,Georgia,serif;color:var(--pri-ink);animation:rise .6s .35s both}
 #splash i{font-style:normal;color:var(--mut-t);font-size:.9rem;animation:rise .6s .55s both}
 @keyframes splashBook{from{opacity:0;transform:translateY(18px) scale(.85) rotate(-3deg)}to{opacity:1;transform:none}}
 @keyframes splashOut{to{opacity:0;visibility:hidden}}
+/* ===== v2: premium iyilestirmeler ===== */
+.card{margin-bottom:12px}
+.hero{padding:16px 0 10px 18px;margin:6px 0 12px;gap:0;background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--gold) 24%,transparent),transparent 55%),linear-gradient(135deg,var(--hero1),var(--hero2))}
+.hero h1{font-size:1.5rem}
+.hero-ill{width:58%;max-width:250px;aspect-ratio:300/210;margin:-6px -14px -10px 0;filter:drop-shadow(0 10px 14px rgba(15,44,37,.18))}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--bd);color:var(--mut-t);font-size:.78rem;font-weight:600}
+.pill svg{width:14px;height:14px;color:var(--gold)}
+.up{background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--pri2),var(--gold)) border-box;border:1.5px solid transparent;padding:14px}
+.pick{padding:20px 12px 16px;gap:4px;background:radial-gradient(90% 90% at 50% 0%,color-mix(in srgb,var(--gold) 14%,var(--soft)),var(--soft));border-width:1.5px}
+.pbadge{position:relative;width:78px;height:78px;display:grid;place-items:center;margin-bottom:4px}
+.pbadge::before{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--card) 80%,transparent);box-shadow:0 6px 18px rgba(23,63,53,.16)}
+.pbadge::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.85);opacity:.55}100%{transform:scale(1.25);opacity:0}}
+.pbadge .pi{position:relative;width:38px;height:48px}
+.pbadge .plus{position:absolute;right:2px;bottom:4px;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#173F35;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pbadge .plus svg{width:14px;height:14px}
+#fname{font-size:1.08rem}
+#fname b{font-family:ui-serif,"New York",Georgia,serif;font-size:1.2rem}
+.up.picked .pbadge::after{animation-duration:1.4s}
+.up.picked .plus{background:var(--pri2);color:#fff}
+.flow{padding:10px 12px}
+.flow .st{font-size:.74rem}
+.flow .st svg{width:28px;height:35px}
+/* dönüşüm sahnesi */
+.stage{position:relative;height:112px;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;padding:0 14px;border-radius:var(--r-sm);overflow:hidden;background:radial-gradient(80% 120% at 50% 100%,color-mix(in srgb,var(--gold) 18%,var(--soft)),var(--soft))}
+.stage .s-pdf{width:46px;height:58px;justify-self:start;animation:lift 1.8s ease-in-out infinite}
+@keyframes lift{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+.stage .s-bk{position:relative;justify-self:end;width:50px;height:62px}
+.stage .s-bk svg{position:absolute;inset:0;width:100%;height:100%}
+.stage .s-ghost{opacity:.22;filter:grayscale(1)}
+.stage .s-epub{opacity:calc(.35 + .65*var(--p,0));transform:scale(calc(.9 + .14*var(--p,0)));transform-origin:50% 100%;transition:opacity .3s,transform .3s}
+.stage .s-fill{position:absolute;left:0;right:0;bottom:-8px;height:4px;border-radius:4px;background:var(--gold);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform .3s}
+.stage .s-pg{position:absolute;left:62px;top:50%;width:26px;height:34px;margin-top:-17px;border-radius:5px;background:#fff;border:1px solid #CFDACF;box-shadow:0 3px 8px rgba(23,63,53,.18);opacity:0;animation:fly2 1.9s cubic-bezier(.45,0,.3,1) infinite;animation-delay:calc(var(--k)*.38s);will-change:transform,opacity}
+.stage .s-pg::after{content:"";position:absolute;left:5px;right:5px;top:9px;height:3px;border-radius:2px;background:#B7C9BA;box-shadow:0 7px 0 #B7C9BA,0 14px 0 #B7C9BA}
+@keyframes fly2{0%{opacity:0;transform:translate(0,0) scale(.7) rotateY(0)}12%{opacity:1}50%{transform:translate(calc(var(--fx,140px)*.5),-26px) scale(1.05) rotateY(90deg)}85%{opacity:1}100%{opacity:0;transform:translate(var(--fx,140px),2px) scale(.55) rotateY(180deg)}}
+.pmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;color:var(--mut-t);font-size:.85rem}
+.pmeta .cx{width:auto;min-height:44px;margin:0;padding:0 16px;font-size:.88rem;border-radius:12px}
+.item.run{border-color:color-mix(in srgb,var(--gold) 60%,var(--bd))}
+.item.run label.r,.item.done label.r{display:none}
+/* başarı */
+.burst{position:relative;width:76px;height:76px;flex:none}
+.burst svg.okc{position:absolute;inset:8px;width:60px;height:60px}
+.okc .ring{fill:var(--ok);transform-origin:50% 50%;animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.okc .tick{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:44;stroke-dashoffset:44;animation:draw .5s .35s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--gold);opacity:0;animation:spark .9s .3s ease-out forwards}
+.burst i:nth-child(odd){background:var(--pri2);width:5px;height:5px}
+@keyframes spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.5)}100%{opacity:0;transform:rotate(var(--a)) translateY(-40px) scale(1)}}
+.res .okrow{gap:14px}
+.res .okrow b{font-size:1.2rem}
+.bk{position:relative;justify-content:center;gap:18px;padding:18px 14px;background:radial-gradient(70% 90% at 30% 20%,color-mix(in srgb,var(--gold) 20%,var(--soft)),var(--soft));overflow:hidden}
+.bk .cov{width:92px;animation:coverIn .7s .15s cubic-bezier(.25,1.4,.4,1) both}
+@keyframes coverIn{from{opacity:0;transform:translateY(28px) scale(.86) rotate(-4deg)}to{opacity:1;transform:none}}
+.bk .cov::before,.detail .cov::before{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-120%);animation:shine 1.1s .8s ease-out 1 forwards;pointer-events:none}
+@keyframes shine{to{transform:translateX(120%)}}
+.bk .bt{font-family:ui-serif,Georgia,serif;font-size:1.05rem;max-width:11em}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.acts button{margin:0}
+.acts.one{grid-template-columns:1fr}
+button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in srgb,var(--pri) 35%,transparent)}
+/* kapaklar */
+.cov{--c1:#2E7A63;--c2:#173F35;background:linear-gradient(135deg,var(--c1),var(--c2));container-type:inline-size;box-shadow:0 10px 22px rgba(15,44,37,.28),0 2px 4px rgba(15,44,37,.2)}
+.cov img{object-fit:cover}
+.cov .dc{position:absolute;inset:7% 8% 7% 12%;border:1px solid rgba(214,168,95,.75);border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10% 6% 7%;text-align:center;color:#F7F2E4}
+.cov .dc::before{content:"";width:28%;height:2px;background:var(--gold);border-radius:2px;opacity:.9}
+.cov .dc b{font:700 .72rem/1.2 ui-serif,Georgia,serif;font-size:max(.62rem,11.5cqw);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;letter-spacing:.01em}
+.cov .dc i{font-style:normal;font:700 .5rem system-ui,sans-serif;font-size:max(.45rem,6.5cqw);letter-spacing:.18em;color:var(--gold)}
+/* kitaplık */
+.libhero{display:flex;align-items:center;gap:6px;padding:12px 14px 12px 18px;overflow:hidden;background:linear-gradient(135deg,var(--hero1),var(--hero2))}
+.libhero svg{width:42%;max-width:170px;height:auto;margin:-8px -6px -12px auto;flex:none}
+.libhero b{font:700 2rem ui-serif,Georgia,serif;display:block;line-height:1}
+.libhero span{color:var(--mut-t);font-size:.88rem}
+.grid{gap:16px 14px}
+.bcard{border:0;background:transparent;box-shadow:none;padding:0}
+.bcard .cov{box-shadow:0 14px 26px rgba(15,44,37,.3),0 3px 6px rgba(15,44,37,.2);transition:transform .22s cubic-bezier(.3,1.4,.5,1)}
+.bcard:active{transform:none}.bcard:active .cov{transform:translateY(-3px) scale(1.04) rotate(-1deg)}
+.bcard .bt{margin-top:12px;text-align:left}
+.bcard::after{content:"";display:block;height:6px;margin-top:10px;border-radius:6px;background:linear-gradient(var(--bd),transparent)}
+.detail .cov{width:52%;max-width:210px;margin:6px auto 20px;box-shadow:0 22px 34px rgba(15,44,37,.35),0 4px 8px rgba(15,44,37,.2)}
+.detail .acts{margin-top:14px;text-align:left}
+@media(max-width:360px){.hero-ill{width:52%}.hero h1{font-size:1.3rem}.acts{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   #splash{display:none}.cv .pg{display:none}.hero-ill{animation:none}
@@ -187,12 +268,52 @@ details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:point
   <!-- illustrasyonlar: ayni dil (yuvarlak, orman yesili + altin, yumusak gradyan) -->
   <symbol id="ill-pdf" viewBox="0 0 64 80"><path d="M10 6a6 6 0 0 1 6-6h24l18 18v56a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="url(#gDoc)" stroke="#CFDACF" stroke-width="1.5"/><path d="M40 0v12a6 6 0 0 0 6 6h12z" fill="#D6E3D6"/><rect x="17" y="30" width="30" height="3.4" rx="1.7" fill="#B7C9BA"/><rect x="17" y="38" width="22" height="3.4" rx="1.7" fill="#B7C9BA"/><rect x="9" y="50" width="46" height="19" rx="6" fill="#173F35"/><text x="32" y="64" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#D6A85F" letter-spacing="1">PDF</text></symbol>
   <symbol id="ill-epub" viewBox="0 0 64 80"><path d="M14 4h38a4 4 0 0 1 4 4v64a4 4 0 0 1-4 4H14a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#gCover)"/><path d="M14 4h6v72h-6a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#0F2C25" opacity=".55"/><path d="M42 4h8v26l-4-4-4 4z" fill="url(#gGold)"/><rect x="26" y="40" width="22" height="3" rx="1.5" fill="#E9F0E9" opacity=".85"/><rect x="26" y="47" width="15" height="3" rx="1.5" fill="#E9F0E9" opacity=".55"/><rect x="21" y="60" width="31" height="11" rx="5.5" fill="#D6A85F"/><text x="36.5" y="68.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="8" fill="#173F35" letter-spacing=".6">EPUB</text></symbol>
-  <symbol id="ill-book3d" viewBox="0 0 240 170"><ellipse cx="120" cy="150" rx="92" ry="12" fill="#173F35" opacity=".16"/><path d="M120 44C96 28 58 26 22 36v92c36-10 74-8 98 8z" fill="#0F2C25" opacity=".5" transform="translate(0 6)"/><path d="M120 40C96 24 56 22 18 34v96c38-10 78-8 102 8z" fill="url(#gCover)"/><path d="M120 40c24-16 64-18 102-6v96c-38-10-78-8-102 8z" fill="url(#gCover)"/><path d="M120 34C98 20 62 18 28 28v92c34-9 72-7 92 7z" fill="url(#gPage)"/><path d="M120 34c22-14 58-16 92-6v92c-34-9-72-7-92 7z" fill="url(#gPageR)"/><path d="M120 34v93" stroke="#CFC9B6" stroke-width="1.5"/><g fill="none" stroke="#C9D4C9" stroke-width="3" stroke-linecap="round"><path d="M40 52c20-5 44-5 64 4M40 66c20-5 44-5 64 4M40 80c20-5 44-5 64 4M40 94c14-3 30-3 44 2"/><path d="M136 56c20-9 44-9 64-4M136 70c20-9 44-9 64-4M136 84c20-9 44-9 64-4"/></g><path d="M158 34v34l8-7 8 7V30c-5-1-11-1-16 4z" fill="url(#gGold)"/><circle cx="196" cy="24" r="3" fill="#D6A85F"/><circle cx="34" cy="20" r="2" fill="#D6A85F" opacity=".7"/><path d="M206 38l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D6A85F" opacity=".85"/></symbol>
+  <symbol id="ill-book3d" viewBox="0 0 300 210">
+  <defs>
+    <radialGradient id="gGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#D6A85F" stop-opacity=".35"/><stop offset="1" stop-color="#D6A85F" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gShadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#0F2C25" stop-opacity=".38"/><stop offset="1" stop-color="#0F2C25" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gPl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EFE9D8"/><stop offset=".72" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D2BC"/></linearGradient>
+    <linearGradient id="gPr" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#EFE9D8"/><stop offset=".72" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D2BC"/></linearGradient>
+    <linearGradient id="gCv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F7D65"/><stop offset="1" stop-color="#123329"/></linearGradient>
+    <linearGradient id="gEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF8EE"/><stop offset="1" stop-color="#D8D1BA"/></linearGradient>
+  </defs>
+  <circle cx="226" cy="58" r="70" fill="url(#gGlow)"/>
+  <ellipse cx="150" cy="184" rx="124" ry="14" fill="url(#gShadow)"/>
+  <!-- kapak (alt katman) -->
+  <path d="M150 76C116 56 58 52 12 66v92c46-14 104-10 138 18z" fill="url(#gCv)"/>
+  <path d="M150 76c34-20 92-24 138-10v92c-46-14-104-10-138 18z" fill="url(#gCv)"/>
+  <path d="M150 76c34-20 92-24 138-10v92c-46-14-104-10-138 18z" fill="#0F2C25" opacity=".22"/>
+  <path d="M12 66v92c46-14 104-10 138 18v8C116 156 58 152 12 166z" fill="#0F2C25"/>
+  <path d="M288 66v92c-46-14-104-10-138 18v8c34-22 92-26 138-10z" fill="#0B221B"/>
+  <!-- sayfa kalinligi -->
+  <path d="M22 140c44-13 98-8 128 16v10c-30-24-84-29-128-16z" fill="url(#gEdge)"/>
+  <path d="M278 140c-44-13-98-8-128 16v10c30-24 84-29 128-16z" fill="url(#gEdge)"/>
+  <g stroke="#C9C1A6" stroke-width=".9" fill="none" opacity=".8"><path d="M22 144c44-13 98-8 128 16M22 148c44-13 98-8 128 16M278 144c-44-13-98-8-128 16M278 148c-44-13-98-8-128 16"/></g>
+  <!-- sayfalar -->
+  <path d="M150 68C118 46 64 42 22 56v86c42-14 96-9 128 16z" fill="url(#gPl)"/>
+  <path d="M150 68c32-22 86-26 128-12v86c-42-14-96-9-128 16z" fill="url(#gPr)"/>
+  <path d="M150 68v90" stroke="#BDB59B" stroke-width="1.4"/>
+  <path d="M146 70v86c-4-3-4-3-8-6V66z" fill="#000" opacity=".05"/>
+  <!-- yazi cizgileri (sayfa egrisini izler) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M40 74c28-8 62-6 94 8" stroke="#D6A85F" stroke-width="4.5"/>
+    <g stroke="#C7D2C8" stroke-width="3"><path d="M40 90c28-8 62-6 94 8M40 102c28-8 62-6 94 8M40 114c28-8 62-6 94 8"/><path d="M40 126c20-5 44-4 66 3"/></g>
+    <g stroke="#C7D2C8" stroke-width="3"><path d="M166 82c32-14 66-14 98-6M166 94c32-14 66-14 98-6M166 106c32-14 66-14 98-6"/></g>
+  </g>
+  <path d="M168 114c30-12 62-12 94-4v22c-32-8-64-8-94 4z" fill="#E4ECE4"/>
+  <path d="M176 128l18-12 14 8 16-12 26 12c-26-4-48-4-74 4z" fill="#8DB5A3" opacity=".75"/><circle cx="246" cy="119" r="5" fill="#D6A85F"/>
+  <!-- ayrac -->
+  <path d="M196 56c8-2 16-3 24-2v52l-12-10-12 10z" fill="#D6A85F"/><path d="M196 56c8-2 16-3 24-2v6c-8-1-16 0-24 2z" fill="#fff" opacity=".25"/>
+  <!-- ucan sayfalar ve parilti -->
+  <g><rect x="38" y="14" width="34" height="44" rx="5" fill="#fff" stroke="#CFDACF" transform="rotate(-14 55 36)"/><g stroke="#B7C9BA" stroke-width="3" stroke-linecap="round" transform="rotate(-14 55 36)"><path d="M46 28h18M46 36h18M46 44h11"/></g></g>
+  <g><rect x="244" y="10" width="28" height="36" rx="5" fill="#fff" stroke="#CFDACF" transform="rotate(12 258 28)"/><g stroke="#B7C9BA" stroke-width="2.6" stroke-linecap="round" transform="rotate(12 258 28)"><path d="M250 21h15M250 28h15M250 35h9"/></g></g>
+  <g fill="#D6A85F"><path d="M120 22l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z"/><path d="M280 84l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" opacity=".9"/><circle cx="20" cy="40" r="3"/><circle cx="212" cy="20" r="2.4" opacity=".8"/></g>
+</symbol>
   <symbol id="ill-shelf" viewBox="0 0 220 150"><ellipse cx="110" cy="132" rx="86" ry="9" fill="#173F35" opacity=".13"/><rect x="26" y="116" width="168" height="10" rx="5" fill="#245C4B"/><g><rect x="40" y="46" width="26" height="70" rx="5" fill="url(#gCover)"/><rect x="40" y="58" width="26" height="5" fill="#D6A85F" opacity=".9"/><rect x="70" y="30" width="24" height="86" rx="5" fill="#D6A85F"/><rect x="70" y="44" width="24" height="5" fill="#173F35" opacity=".5"/><rect x="98" y="52" width="28" height="64" rx="5" fill="#245C4B"/><rect x="98" y="64" width="28" height="5" fill="#E9F0E9" opacity=".7"/><path d="m136 116 6-70 22 3-6 70z" fill="url(#gCover)" transform="rotate(8 150 116)"/><rect x="168" y="40" width="22" height="76" rx="5" fill="#E9F0E9" stroke="#CFDACF"/><rect x="168" y="54" width="22" height="5" fill="#245C4B" opacity=".6"/></g><circle cx="196" cy="30" r="3" fill="#D6A85F"/><path d="M26 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D6A85F" opacity=".8"/></symbol>
   <symbol id="ill-ok" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#E9F0E9"/><circle cx="60" cy="60" r="34" fill="#245C4B"/><path d="m44 61 11 11 22-24" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g fill="#D6A85F"><circle cx="18" cy="38" r="4"/><circle cx="104" cy="30" r="3"/><circle cx="98" cy="96" r="4.5"/><path d="M20 92l2.2 5.4 5.4 2.2-5.4 2.2L20 107l-2.2-5.2-5.4-2.2 5.4-2.2z"/></g></symbol>
   <symbol id="ill-err" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#F6E9E4"/><circle cx="60" cy="60" r="34" fill="#B4533F"/><path d="M60 42v22M60 76v.5" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></symbol>
 </svg>
-<div id="splash" aria-hidden="true"><svg class="ill" viewBox="0 0 240 170"><use href="#ill-book3d"/></svg><b>PDF → EPUB</b><i>Kitabın hazır olsun</i></div>
+<div id="splash" aria-hidden="true"><svg class="ill" viewBox="0 0 300 210"><use href="#ill-book3d"/></svg><b>PDF → EPUB</b><i>Kitabın hazır olsun</i></div>
 <div class="app">
   <header class="top rise">
     <div class="brand"><span class="mark"><svg viewBox="0 0 64 80"><use href="#ill-epub"/></svg></span><span class="wm">PDF → EPUB</span></div>
@@ -202,12 +323,12 @@ details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:point
     <!-- Ana ekran -->
     <section id="v-home" class="view" aria-label="Ana ekran">
       <div class="hero rise" style="--d:.08s">
-        <div class="hero-txt"><p class="hi">Merhaba 👋</p><h1>PDF'ini kitaba çevirelim</h1><p class="sub">Dosyan telefonundan çıkmaz.</p></div>
-        <svg class="ill hero-ill" viewBox="0 0 240 170" aria-hidden="true"><use href="#ill-book3d"/></svg>
+        <div class="hero-txt"><p class="hi">Merhaba 👋</p><h1>PDF'ini kitaba çevirelim</h1><span class="pill" style="white-space:nowrap;font-size:11.5px;padding:7px 11px"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>Cihazından çıkmaz</span></div>
+        <svg class="ill hero-ill" viewBox="0 0 300 210" aria-hidden="true"><use href="#ill-book3d"/></svg>
       </div>
       <div class="card up rise" style="--d:.16s" id="upcard">
         <label class="pick">
-          <svg class="ill pi" viewBox="0 0 64 80" aria-hidden="true"><use href="#ill-pdf"/></svg>
+          <span class="pbadge"><svg class="ill pi" viewBox="0 0 64 80" aria-hidden="true"><use href="#ill-pdf"/></svg><span class="plus"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></span></span>
           <span id="fname"><b>PDF seç</b></span>
           <small id="fhint">En fazla 5 dosya</small>
           <input id="file" type="file" accept="application/pdf,.pdf" multiple>
@@ -217,7 +338,7 @@ details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:point
         <p id="st" role="status"></p>
       </div>
       <div id="list"></div>
-      <div class="card flow rise" style="--d:.24s" aria-hidden="true">
+      <div class="card flow rise" id="flow" style="--d:.24s" aria-hidden="true">
         <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-pdf"/></svg>PDF seç</div>
         <svg class="ar" viewBox="0 0 26 14"><path d="M1 7h20M16 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-epub"/></svg>Dönüştür</div>
@@ -232,6 +353,7 @@ details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:point
     <!-- Kitaplik -->
     <section id="v-lib" class="view hide" aria-label="Kitaplık">
       <div class="sech"><h1 style="margin:0">Kitaplığım</h1><button id="libAdd"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>PDF</button></div>
+      <div class="card libhero hide" id="libHero"><div><b id="libCount">0</b><span id="libSize"></span></div><svg viewBox="0 0 220 150" aria-hidden="true"><use href="#ill-shelf"/></svg></div>
       <div class="grid" id="libGrid"></div>
       <div class="card empty hide" id="libEmpty"><svg class="ill" viewBox="0 0 220 150" aria-hidden="true"><use href="#ill-shelf"/></svg><h2>Henüz kitap yok</h2><p>Çevirdiğin kitaplar burada, bu cihazda saklanır.</p><button id="libEmptyGo">PDF seç</button></div>
     </section>
@@ -351,23 +473,27 @@ function setItemState(it, state, msg) {
   q('.ist').textContent = msg ?? ({ wait: 'Sırada', run: 'Çevriliyor…', done: 'Hazır ✓', cancel: 'İptal edildi.', err: '' }[state] || '');
   q('.ist').className = 'ist' + (state === 'err' ? ' err' : '');
   q('.ico use').setAttribute('href', state === 'done' ? '#ill-epub' : '#ill-pdf');
-  if (state === 'run') { const cv = q('.cv'); cv.style.setProperty('--fx', Math.max(60, cv.clientWidth - 56 - 44 - 26 - 24) + 'px'); cv.style.setProperty('--p', 0); q('.pct').textContent = '%0'; }
+  if (state === 'run') { const cv = q('.stage'); cv.style.setProperty('--fx', Math.max(60, cv.clientWidth - 62 - 64 - 26 - 4) + 'px'); cv.style.setProperty('--p', 0); q('.pct').textContent = '%0'; q('.pcount').textContent = 'Hazırlanıyor…'; }
 }
 function buildItem(it, i) {
   const el = document.createElement('div'); el.className = 'card item'; el.dataset.i = i;
   el.innerHTML = '<div class="ihead"><span class="ico"><svg viewBox="0 0 64 80" aria-hidden="true"><use href="#ill-pdf"/></svg></span><div class="imeta"><b class="nm"></b><p class="ist"></p></div></div>' +
     '<label class="r">Kitap adı <input class="ti" type="text" autocomplete="off"></label>' +
-    '<div class="conv hide"><div class="cv" aria-hidden="true"><svg viewBox="0 0 64 80"><use href="#ill-pdf"/></svg><i class="pg" style="--k:0"></i><i class="pg" style="--k:1"></i><i class="pg" style="--k:2"></i><i class="pg" style="--k:3"></i><svg class="cv-epub" viewBox="0 0 64 80"><use href="#ill-epub"/></svg></div>' +
-    '<div class="pbar"><progress class="pr" value="0" max="1" aria-label="İlerleme"></progress><b class="pct">%0</b></div></div>' +
+    '<div class="conv hide"><div class="stage" aria-hidden="true"><svg class="s-pdf" viewBox="0 0 64 80"><use href="#ill-pdf"/></svg><span></span><div class="s-bk"><svg class="s-ghost" viewBox="0 0 64 80"><use href="#ill-epub"/></svg><svg class="s-epub" viewBox="0 0 64 80"><use href="#ill-epub"/></svg><span class="s-fill"></span></div>' +
+    '<i class="s-pg" style="--k:0"></i><i class="s-pg" style="--k:1"></i><i class="s-pg" style="--k:2"></i><i class="s-pg" style="--k:3"></i><i class="s-pg" style="--k:4"></i></div>' +
+    '<div class="pbar"><progress class="pr" value="0" max="1" aria-label="İlerleme"></progress><b class="pct">%0</b></div>' +
+    '<div class="pmeta"><span class="pcount">Hazırlanıyor…</span><button class="cx sec">İptal</button></div></div>' +
     '<p class="iw hide"></p>' +
-    '<div class="res hide"><div class="okrow"><svg class="okill" viewBox="0 0 120 120" aria-hidden="true"><use href="#ill-ok"/></svg><div><b>Kitabın hazır</b><span class="dname"></span></div></div>' +
+    '<div class="res hide"><div class="okrow"><div class="burst" aria-hidden="true"><svg class="okc" viewBox="0 0 60 60"><circle class="ring" cx="30" cy="30" r="28"/><path class="tick" d="M17 31l9 9 17-19"/></svg>' + [0,45,90,135,180,225,270,315].map(a => `<i style="--a:${a}deg"></i>`).join('') + '</div><div><b>Kitabın hazır</b><span class="dname"></span></div></div>' +
     '<div class="bk"><div class="cov"></div><div class="bt"></div></div>' +
-    '<details><summary>Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9"></textarea><p style="color:var(--mut-t);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details>' +
-    '<button class="share"></button><button class="dl sec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg>İndir</button></div>';
+    '<div class="acts one"><button class="share big"></button></div><div class="acts"><button class="sh2 sec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Paylaş</button><button class="dl sec"></button></div>' +
+    '<details><summary>Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9"></textarea><p style="color:var(--mut-t);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details></div>';
   el.querySelector('.nm').textContent = it.file.name;
   const ti = el.querySelector('.ti'); ti.value = it.title; ti.oninput = () => { it.title = ti.value; };
-  const sh = el.querySelector('.share'); sh.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Kitaplarda aç / Paylaş</span>'; sh.onclick = () => shareItem(it);
-  const dl = el.querySelector('.dl'); dl.onclick = () => downloadItem(it); if (NATIVE) dl.classList.add('hide');
+  const sh = el.querySelector('.share'); sh.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Kitaplarda aç</span>'; sh.onclick = () => shareItem(it);
+  el.querySelector('.sh2').onclick = () => shareItem(it);
+  const dl = el.querySelector('.dl'); dl.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg>' + (NATIVE ? 'Dosyalara kaydet' : 'İndir'); dl.onclick = () => NATIVE ? shareItem(it) : downloadItem(it);
+  el.querySelector('.cx').onclick = () => $('cancel').click();
   it.el = el; setItemState(it, 'wait'); return el;
 }
 $('file').onchange = e => {
@@ -375,7 +501,7 @@ $('file').onchange = e => {
   items = fs.slice(0, MAX).map(file => ({ file, title: tidyT(file.name.replace(/\.pdf$/i, '')), state: 'wait', blob: null, name: file.name.replace(/\.pdf$/i, '') + '.epub' }));
   $('fname').textContent = items.length === 1 ? items[0].file.name : `${items.length} PDF seçildi`;
   $('fhint').textContent = items.length === 1 ? fmtMB(items[0].file.size) : fmtMB(items.reduce((a, x) => a + x.file.size, 0)) + ' toplam';
-  const fnm = $('fname'); fnm.classList.remove('fin'); void fnm.offsetWidth; fnm.classList.add('fin'); $('upcard').classList.remove('picked'); void $('upcard').offsetWidth; $('upcard').classList.add('picked'); show('home');
+  const fnm = $('fname'); fnm.classList.remove('fin'); void fnm.offsetWidth; fnm.classList.add('fin'); $('upcard').classList.remove('picked'); void $('upcard').offsetWidth; $('upcard').classList.add('picked'); $('flow').classList.add('hide'); show('home');
   const list = $('list'); list.textContent = ''; items.forEach((it, i) => list.appendChild(buildItem(it, i)));
   $('go').disabled = false; $('go').textContent = items.length > 1 ? `${items.length} kitabı EPUB'a çevir` : "EPUB'a çevir";
   setSt(fs.length > MAX ? `En fazla ${MAX} PDF seçilebilir; ilk ${MAX} alındı.` : '');
@@ -519,7 +645,7 @@ async function runItem(it, k, total, cfg) {
   try { it.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); } catch { /* eski tarayici */ }
   const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
   try {
-    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.cv').style.setProperty('--p', (i / n).toFixed(3)); setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.stage').style.setProperty('--p', (i / n).toFixed(3)); q('.pcount').textContent = `Sayfa ${i} / ${n}`; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
     // kalite kapisi: paket bozuksa ya da metin kaybi varsa basarili deme
     const qa = r.qa || { ok: true, errors: [], warnings: [] }, problems = [...qa.errors];
     if (r.src && r.src.l > 800 && r.src.o < 0.7 * r.src.l) problems.push(`Metin kaybı olabilir: PDF'te ${r.src.l} harf var, EPUB'da ${r.src.o} harf var.`);
@@ -587,10 +713,10 @@ function downloadItem(it) {
 async function shareItem(it) {
   if (!it.blob || saving) return;
   if (NATIVE) {
-    saving = true; document.querySelectorAll('.item .share').forEach(b => { b.disabled = true; }); setSt(`Kaydediliyor: ${it.name}`);
+    saving = true; document.querySelectorAll('.item .share,.item .sh2,.item .dl').forEach(b => { b.disabled = true; }); setSt(`Kaydediliyor: ${it.name}`);
     try { await nativeSave(it.blob, it.name); setSt('Hazır ✓'); }
     catch (e) { setSt('Kaydedilemedi: ' + (e && e.message || e), true); }
-    saving = false; document.querySelectorAll('.item .share').forEach(b => { b.disabled = false; }); return;
+    saving = false; document.querySelectorAll('.item .share,.item .sh2,.item .dl').forEach(b => { b.disabled = false; }); return;
   }
   const f = new File([it.blob], it.name, { type: 'application/epub+zip' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: it.name }); } catch {} }
@@ -645,19 +771,23 @@ async function libPut(b) {
 async function libDel(id) { memLib.delete(id); try { await idbReq('readwrite', s => s.delete(id)); } catch { /* yok say */ } }
 async function libClear() { memLib.clear(); try { await idbReq('readwrite', s => s.clear()); } catch { /* yok say */ } }
 const initial = t => (String(t || '?').trim()[0] || '?').toLocaleUpperCase('tr');
+const COVERS = [['#2F7D65', '#123329'], ['#245C4B', '#0F2C25'], ['#3E6F5C', '#1A3A2F'], ['#6B5A2C', '#2B2411'], ['#2D5F6B', '#12303A'], ['#4C5F3A', '#1E2917']];
+const hashOf = t => { let h = 7; for (const c of String(t)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
 function fillCover(el, b) {
   el.textContent = '';
-  if (b.cover) { const im = new Image(); im.alt = ''; im.src = b.cover; el.appendChild(im); if (b.cr) el.style.aspectRatio = String(b.cr); } else el.textContent = initial(b.title);
+  if (b.cover) { const im = new Image(); im.alt = ''; im.src = b.cover; el.appendChild(im); if (b.cr) el.style.aspectRatio = String(b.cr); el.style.removeProperty('--c1'); return; }
+  const [c1, c2] = COVERS[hashOf(b.title || b.name || '') % COVERS.length]; el.style.setProperty('--c1', c1); el.style.setProperty('--c2', c2);
+  const d = document.createElement('span'); d.className = 'dc'; const t = document.createElement('b'); t.textContent = b.title || b.name || ''; const e = document.createElement('i'); e.textContent = 'EPUB'; d.append(t, e); el.appendChild(d);
 }
 const dateTr = d => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 function bookCard(b, k) {
   const c = document.createElement('button'); c.className = 'bcard'; c.style.setProperty('--k', k); c.setAttribute('aria-label', b.title);
   c.innerHTML = '<div class="cov"></div><div class="bt"></div><span class="bm"></span>';
-  fillCover(c.querySelector('.cov'), { ...b, cr: 0 }); c.querySelector('.bt').textContent = b.title; c.querySelector('.bm').textContent = `${fmtMB(b.size)}${b.pages ? ' · ' + b.pages + ' sayfa' : ''}`;
+  fillCover(c.querySelector('.cov'), b); c.querySelector('.bt').textContent = b.title; c.querySelector('.bm').textContent = `${fmtMB(b.size)}${b.pages ? ' · ' + b.pages + ' sayfa' : ''}`;
   c.onclick = () => openBook(b.id); return c;
 }
 async function renderRecent() { const all = await libAll(), g = $('recent'); g.textContent = ''; all.slice(0, 4).forEach((b, k) => g.appendChild(bookCard(b, k))); $('recentBox').classList.toggle('hide', !all.length); }
-async function renderLib() { const all = await libAll(), g = $('libGrid'); g.textContent = ''; all.forEach((b, k) => g.appendChild(bookCard(b, k))); $('libEmpty').classList.toggle('hide', all.length > 0); }
+async function renderLib() { const all = await libAll(), g = $('libGrid'); g.textContent = ''; $('libHero').classList.toggle('hide', !all.length); $('libCount').textContent = all.length + (all.length === 1 ? ' kitap' : ' kitap'); $('libSize').textContent = fmtMB(all.reduce((a, b) => a + b.size, 0)) + ' · bu cihazda'; all.forEach((b, k) => g.appendChild(bookCard(b, k))); $('libEmpty').classList.toggle('hide', all.length > 0); }
 async function renderLibInfo() { const all = await libAll(); $('libInfo').textContent = all.length ? `${all.length} kitap · ${fmtMB(all.reduce((a, b) => a + b.size, 0))}` : 'Kitaplık boş.'; }
 let openId = null;
 function twoStep(btn, label, act) { let t = null; const orig = btn.querySelector('span').textContent; btn.onclick = () => { if (t) { clearTimeout(t); t = null; btn.querySelector('span').textContent = orig; act(); } else { btn.querySelector('span').textContent = label; t = setTimeout(() => { t = null; btn.querySelector('span').textContent = orig; }, 3500); } }; }

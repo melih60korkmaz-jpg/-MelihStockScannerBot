@@ -676,13 +676,13 @@ function oneEdit(w, pairs) { const out = new Set(); for (let i = 0; i < w.length
 // Yalniz: (1) dictFix'in gecerli kelimeyi degistirmemesi, (2) dictMerge'in birlesik halin gercekligini kanitlamasi icin kullanilir; hicbir kelime eklenmez.
 const SFX = ['lar', 'ler', 'da', 'de', 'ta', 'te', 'dan', 'den', 'tan', 'ten', 'ın', 'in', 'un', 'ün', 'nın', 'nin', 'nun', 'nün', 'ı', 'i', 'u', 'ü', 'sı', 'si', 'su', 'sü', 'yı', 'yi', 'yu', 'yü', 'a', 'e', 'ya', 'ye', 'na', 'ne', 'la', 'le', 'yla', 'yle', 'ca', 'ce', 'ça', 'çe', 'lık', 'lik', 'luk', 'lük', 'lı', 'li', 'lu', 'lü', 'sız', 'siz', 'suz', 'süz', 'cı', 'ci', 'cu', 'cü', 'çı', 'çi', 'çu', 'çü', 'dır', 'dir', 'dur', 'dür', 'tır', 'tir', 'tur', 'tür', 'ım', 'im', 'um', 'üm', 'ımız', 'imiz', 'umuz', 'ümüz', 'ınız', 'iniz', 'unuz', 'ünüz', 'ları', 'leri', 'ların', 'lerin', 'ki', 'ndan', 'nden', 'nda', 'nde', 'yla', 'ını', 'ini', 'unu', 'ünü', 'ıyla', 'iyle', 'ğı', 'ği', 'ğu', 'ğü', 'ğa', 'ğe', 'ğın', 'ğin'];
 const SFXSET = new Set(SFX), SFXMAX = Math.max(...SFX.map(x => x.length));
-function morphKnown(w, dict, depth = 0) {
-  if (w.length < 6 || depth > 2) return false;
+function morphKnown(w, dict, max = 2, depth = 0) {
+  if (w.length < 6 || depth > max) return false;
   for (let k = Math.min(SFXMAX, w.length - 4); k >= 1; k--) {
     if (!SFXSET.has(w.slice(w.length - k))) continue;
     const stem = w.slice(0, w.length - k), r = dict.get(stem);
     if (r !== undefined && stem.length >= 4 && (stem.length > 4 || r < 20000)) return true;
-    if (morphKnown(stem, dict, depth + 1)) return true;
+    if (morphKnown(stem, dict, max, depth + 1)) return true;
   }
   return false;
 }
@@ -701,7 +701,7 @@ function dictMerge(str, V, dict, st, page) {
       if (CLITIC.has(lb)) return m;
       if (!accentSingle) {
         if (ab.length < 4) return m;
-        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && !known(la) && !known(lb) && morphKnown(ab, dict))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
+        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && !known(la) && !known(lb) && morphKnown(ab, dict, 0))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
         if (known(la) && known(lb)) return m;                                    // "ev de", "bir kac": ikisi de gercek kelime
         if ((V.BG.get(la + ' ' + lb) || 0) >= 2) return m;                       // kitap bu ikiliyi tutarli olarak ayri yaziyor
       }
@@ -724,8 +724,6 @@ function dictFix(str, V, dict, st, page) {
     const c = uniqueIn(multi, dict);
     if (c) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c, act: 'düzeltildi' }); return c; }
     const sug = uniqueIn(oneEdit(lw, FOLD), dict);
-    // aksan dusmesi / ı-i: yalniz KITABIN KENDISINDE dogru yazilisi en az 2 kez geciyor, bu bicim <=1 kezse duzeltilir (kitap kendi kendini yanlislar)
-    if (sug && (V.T.get(sug) || 0) >= 2 && (V.T.get(lw) || 0) <= 1) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + sug); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'düzeltildi (kitapta doğru yazılışı var)' }); return sug; }
     if (sug && st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'şüpheli (değiştirilmedi)' });
     return w;
   });
