@@ -469,16 +469,33 @@ function analyze(pages, ctx) {
           const shortPrev = lp.x1 < m.right - 2.2 * body;
           const dcCont = cur.dropcap && cur.capTextX != null && Math.abs(l.x0 - cur.capTextX) < 3 && cur.nlines <= 6;   // buyuk harfin yaninda ayni girintide devam eden satirlar
           const tocEnd = /…\s*\d{1,4}\s*$/.test(lp.text);                       // "Baslik … 295": icindekiler girisi, bir sonraki satir yeni giris
-          cont = dy < pitch * 1.45 && !bullet && !tocEnd && (dcCont || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
+          const isCue = t => { const x = t.trim(); return x.length <= 30 && /\p{Lu}/u.test(x) && !/\p{Ll}/u.test(x) && !/[.!?…]$/.test(x); };   // oyun metni: KARAKTER ADI satiri
+          const stage = t => /^\s*\(.{2,}\)\s*$/.test(t);                                                                                    // (sahne yonergesi)
+          const roleBreak = isCue(lp.text) || stage(lp.text) || stage(l.text) || (isCue(l.text) && TERMINAL.test(lp.text));
+          cont = dy < pitch * 1.45 && !bullet && !tocEnd && !roleBreak && (dcCont || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
         } else if (!prev) { // sayfa veya sutun gecisi
           cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text);
         }
       }
       if (cont) { joinLine(cur, l, HY); cur.page = cur.page; }
       else {
-        cur = pushBlock({ type: 'p', cls: bullet ? 'li' : '', dropcap: l.dropcap, capTextX: l.capTextX, runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n, nlines: 1, geo: [{ x0: l.x0, x1: l.x1 }], m, W: pg.W });
+        cur = pushBlock({ type: 'p', cls: bullet ? 'li' : '', dropcap: l.dropcap, capTextX: l.capTextX, runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n, nlines: 1, geo: [{ x0: l.x0, x1: l.x1 }], m, W: pg.W, lines: [l], ng: pg.ngroups || 1 });
       }
     }
+  }
+  // siir / dize: kisa, duzensiz uzunlukta satirlar tek paragrafa akitilmaz, her satir korunur
+  let verseN = 0;
+  for (const b of blocks) {
+    if (b.type !== 'p' || b.cls !== '' || !b.lines || b.lines.length < 2 || b.dropcap || b.ng > 1) continue;
+    const ref = Math.max(b.m.right - b.m.left, 0.7 * b.W), body_ = b.lines.slice(0, -1);
+    const wid = body_.map(l => l.x1 - l.x0), rights = body_.map(l => l.x1), spread = Math.max(...rights) - Math.min(...rights);
+    const meanW = wid.reduce((x, y) => x + y, 0) / wid.length, wordHyph = body_.some(l => /\p{L}-$/u.test(l.text.trimEnd()));   // satir sonu kelime tiresi yalniz duzyazida olur
+    if (!wordHyph && meanW < 0.62 * ref && wid.every(w => w < 0.72 * ref) && (body_.length < 2 || spread > 2.5) && !b.lines.some(l => /…\s*\d{1,4}\s*$/.test(l.text)) && b.lines.every(l => l.kind === 't')) { b.verse = true; b.cls = 'v'; verseN++; }
+  }
+  // girinti yuzunden bolunmus ayni kita: ardisik dize bloklari (satir araligi normal) tek kita olur
+  for (let k = blocks.length - 1; k > 0; k--) {
+    const b = blocks[k], a = blocks[k - 1];
+    if (b.verse && a.verse && a.page === b.page && b.lines[0].base - a.last.base < pitch * 1.45 && b.lines[0].base > a.last.base) { a.lines.push(...b.lines); a.runs.push({ t: ' ' }, ...b.runs); a.text += ' ' + b.text; a.last = b.last; a.nlines += b.nlines; blocks.splice(k, 1); }
   }
   // paragraf siniflari: ortali / alinti / iki yana yasli (belge geneli)
   let multi = 0, jusN = 0;
@@ -516,7 +533,7 @@ function joinLine(p, l, HY) {
   else { const range = /\d[-–]$/.test(prevText) && /^\d/.test(l.text);   // 12-\n15 -> 12-15
     const compound = /\p{L}-$/u.test(prevText) && !/\s-$/.test(prevText) && /^[\s"“«(]*\p{Lu}/u.test(l.text);   // Türk-\nAlman -> Türk-Alman
     const sp = range || compound || /\s$/.test(prevText) || /^\s/.test(l.text) ? '' : ' '; if (sp) lastRun.t += sp; p.text = prevText + sp + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
-  p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 });
+  p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 }); if (p.lines) p.lines.push(l);
 }
 
 
@@ -656,9 +673,10 @@ h1{font-size:1.6em;margin:1.4em 0 .7em;page-break-before:always;break-before:pag
 h2{font-size:1.3em;margin:1.2em 0 .5em}h3{font-size:1.12em;margin:1em 0 .4em}h4{font-size:1em;margin:.9em 0 .3em}
 p{margin:0;text-indent:1.2em;widows:2;orphans:2;hyphens:none;-webkit-hyphens:none;-epub-hyphens:none}
 p.n,h1+p,h2+p,h3+p,h4+p,figure+p{text-indent:0}
-body.j p{text-align:justify}body.j p.c,body.j p.fn,body.j p.li{text-align:start}body.j p.c{text-align:center}
+body.j p{text-align:justify}body.j p.c,body.j p.fn,body.j p.li,body.j p.v{text-align:start}body.j p.c{text-align:center}
 p.c{text-align:center;text-indent:0;margin:.6em 0}
 p.q{margin:.6em 1.5em;text-indent:0;font-size:.95em}
+p.v{margin:0 0 1em 1em;text-indent:0;text-align:start;page-break-inside:avoid;break-inside:avoid}
 p.li{text-indent:-1em;margin:.25em 0 .25em 1.2em}
 p.fn{font-size:.8em;text-indent:0;margin:.35em 0}
 figure{margin:1em 0;padding:0;text-align:center;page-break-inside:avoid;break-inside:avoid}
@@ -701,6 +719,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       // okuma sirasi
       const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
       const groups = orderGroups(main, pg.W);
+      pg.ngroups = groups.length;
       const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr)) { L.group = gi; lines.push(L); } });
       for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr)) { L.group = -1; lines.push(L); }
       // OCR'li sayfada tek basina kalan simge satirlari ("/'", "(", "••") dekoratif harflerin cop kalintisidir
@@ -728,6 +747,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     } catch { /* goruntu alinamazsa metin kalir */ }
   }
   const { blocks, dropped, justified } = analyze(pages, {});
+  const srcLetters = pages.reduce((a, pg) => a + pg.lines.reduce((b, l) => b + (l.kind === 't' ? (l.text.match(/\p{L}/gu) || []).length : 0), 0), 0);
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
   const ocrPages = pages.filter(p => p.ocr).length, ocrDoc = ocrPages >= Math.max(1, 0.3 * n);
   let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], ocrPages, splitsFound: 0 };
@@ -773,6 +793,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     if (b.type === 'anchor') h = `<span class="pg" id="pg${b.page}"></span>`;
     else if (b.type === 'fig') h = `<figure><img src="images/${b.fig}" alt="Şekil (sayfa ${b.page})"/></figure>`;
     else if (b.type === 'h') { const lv = Math.min(b.lvl, 4); h = `<h${lv} id="${b.id}">${runsHtml(b.runs.map(r => ({ ...r, b: false })), hrefOfLink)}</h${lv}>`; }
+    else if (b.type === 'p' && b.verse) { const body = b.lines.map(l => runsHtml(l.runs.map(r => ({ ...r })), hrefOfLink)).filter(Boolean).join('<br/>'); if (!body) return; h = `<p class="v">${body}</p>`; }
     else if (b.type === 'p') { const body = runsHtml(b.runs, hrefOfLink); if (!body) return; h = `<p${b.cls ? ` class="${b.cls}"` : ''}>${body}</p>`; }
     chapters[c].push(h);
   });
@@ -789,7 +810,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   let coverOk = false;
   try {
     const p1 = await pdf.getPage(1); const vp1 = p1.getViewport({ scale: 1 });
-    const bytes = await cropRegion(p1, pdfjs, { x0: 0, y0: 0, x1: vp1.width, y1: vp1.height, kind: 'scan' }, env, 700, 0.8);
+    const bytes = await cropRegion(p1, pdfjs, { x0: 0, y0: 0, x1: vp1.width, y1: vp1.height, kind: 'scan' }, env, 1400, 0.9);
     await addFile('OEBPS/images/cover.jpg', bytes); manifest.push('<item id="cover-img" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>'); coverOk = true;
   } catch { /* kapak olmadan da gecerli */ }
   // icindekiler
@@ -808,7 +829,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
-  return { n, failed, errors, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {
@@ -831,4 +852,104 @@ async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   const png = r.kind === 'vec';
   return env.encode(canvas, png ? 'png' : 'jpeg', jq);
+}
+
+// ---------------------------------------------------------------- Uretilen EPUB'un kalite kapisi
+// Zip'i bitmis haliyle yeniden okur: paket sagligi, OPF/nav/bolum yapisi, XHTML gecerliligi, UTF-8, Turkce harfler, kapak, baglantilar.
+const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crcOf = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRCT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+export async function verifyEpub(blob, opts = {}) {
+  const errors = [], warnings = [], st = { files: 0, chapters: 0, textChars: 0, trChars: 0, images: 0, cover: false, nav: false };
+  const done = () => ({ ok: errors.length === 0, errors, warnings, stats: st });
+  if (!blob || !blob.size) { errors.push('EPUB dosyası boş (0 bayt).'); return done(); }
+  const dec = new TextDecoder('utf-8', { fatal: true });
+  const size = blob.size, tailLen = Math.min(size, 65557);
+  const tail = new DataView(await blob.slice(size - tailLen).arrayBuffer());
+  let e = -1; for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) { errors.push('EPUB (zip) paketi açılamıyor: dosya sonu kaydı yok.'); return done(); }
+  const count = tail.getUint16(e + 10, true), csize = tail.getUint32(e + 12, true), coff = tail.getUint32(e + 16, true);
+  if (coff + csize > size) { errors.push('EPUB paketi bozuk: dizin dosya dışında.'); return done(); }
+  const cd = new Uint8Array(await blob.slice(coff, coff + csize).arrayBuffer()), cv = new DataView(cd.buffer);
+  const ents = new Map(), order = []; let p = 0;
+  for (let k = 0; k < count; k++) {
+    if (p + 46 > cd.length || cv.getUint32(p, true) !== 0x02014b50) { errors.push('EPUB paketi bozuk: dizin kaydı okunamadı.'); return done(); }
+    const nlen = cv.getUint16(p + 28, true), elen = cv.getUint16(p + 30, true), clen = cv.getUint16(p + 32, true);
+    const name = new TextDecoder().decode(cd.subarray(p + 46, p + 46 + nlen));
+    ents.set(name, { method: cv.getUint16(p + 10, true), crc: cv.getUint32(p + 16, true), csz: cv.getUint32(p + 20, true), usz: cv.getUint32(p + 24, true), off: cv.getUint32(p + 42, true) }); order.push(name);
+    p += 46 + nlen + elen + clen;
+  }
+  st.files = ents.size;
+  const read = async name => {
+    const en = ents.get(name); if (!en) return null;
+    const lh = new DataView(await blob.slice(en.off, en.off + 30).arrayBuffer());
+    if (lh.getUint32(0, true) !== 0x04034b50) { errors.push(`Paket bozuk: ${name} başlığı geçersiz.`); return null; }
+    const start = en.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+    const u8 = new Uint8Array(await blob.slice(start, start + en.csz).arrayBuffer());
+    let out = u8;
+    if (en.method === 8) {
+      if (typeof DecompressionStream === 'undefined') return u8.subarray(0, 0);
+      try { out = new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+      catch { errors.push(`Paket bozuk: ${name} açılamıyor.`); return null; }
+    } else if (en.method !== 0) { errors.push(`${name}: desteklenmeyen sıkıştırma türü.`); return null; }
+    if (crcOf(out) !== en.crc) { errors.push(`Paket bozuk: ${name} sağlama toplamı (CRC) tutmuyor.`); return null; }
+    return out;
+  };
+  const text = async name => { const u8 = await read(name); if (!u8) return null; try { return dec.decode(u8); } catch { errors.push(`${name} geçerli UTF-8 değil.`); return null; } };
+  // mimetype: ilk girdi, sikistirilmamis
+  if (order[0] !== 'mimetype' || ents.get('mimetype').method !== 0) errors.push('"mimetype" dosyası pakette ilk ve sıkıştırılmamış olmalı.');
+  else if ((await text('mimetype')) !== 'application/epub+zip') errors.push('"mimetype" içeriği yanlış.');
+  const cont = await text('META-INF/container.xml'), opfPath = cont && (cont.match(/full-path="([^"]+)"/) || [])[1];
+  if (!opfPath || !ents.has(opfPath)) { errors.push('container.xml geçerli bir paket (OPF) dosyasına işaret etmiyor.'); return done(); }
+  const opf = await text(opfPath); if (opf == null) return done();
+  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+  const dp = opts.DOMParser;
+  const wellFormed = (name, src, mime) => { if (!dp) return true; const d = new dp().parseFromString(src, mime); const bad = d.getElementsByTagName('parsererror').length > 0; if (bad) errors.push(`${name} geçerli XML/XHTML değil.`); return !bad; };
+  wellFormed(opfPath, opf, 'application/xml');
+  const manifest = new Map(); for (const m of opf.matchAll(/<item\b([^>]*)\/?>/g)) { const a = m[1], g = k => (a.match(new RegExp('\\b' + k + '="([^"]*)"')) || [])[1]; if (g('id')) manifest.set(g('id'), { href: decodeURIComponent(g('href') || ''), type: g('media-type'), props: g('properties') || '' }); }
+  const title = (opf.match(/<dc:title[^>]*>([^<]*)</) || [])[1], lang = (opf.match(/<dc:language[^>]*>([^<]*)</) || [])[1];
+  if (!title || !title.trim()) errors.push('Kitap adı (dc:title) boş.'); if (!lang) errors.push('Dil (dc:language) tanımlı değil.'); else if (!/^tr/i.test(lang)) warnings.push(`Dil "${lang}" (Türkçe kitap için "tr" beklenir).`);
+  if (!/<meta[^>]*property="dcterms:modified"/.test(opf)) errors.push('dcterms:modified eksik (EPUB 3 için zorunlu).');
+  for (const [id, it] of manifest) { const en = ents.get(base + it.href); if (!en) errors.push(`Eksik dosya: ${it.href} (paket listesinde var, pakette yok).`); else if (!en.usz && !/xhtml|css/.test(it.type || '')) errors.push(`Boş dosya: ${it.href}.`); }
+  const nav = [...manifest.values()].find(i => /\bnav\b/.test(i.props)); st.nav = !!nav;
+  if (!nav) errors.push('İçindekiler belgesi (nav) tanımlı değil.');
+  const cov = [...manifest.values()].find(i => /cover-image/.test(i.props)); st.cover = !!(cov && ents.has(base + cov.href) && ents.get(base + cov.href).usz > 500);
+  if (!st.cover) warnings.push('Kapak görseli bulunamadı.');
+  const spine = [...opf.matchAll(/<itemref\b[^>]*idref="([^"]+)"/g)].map(m => m[1]);
+  if (!spine.length) { errors.push('Okuma sırası (spine) boş.'); return done(); }
+  // bolumler
+  const ids = new Map(), links = [];
+  for (const idr of spine) {
+    const it = manifest.get(idr); if (!it) { errors.push(`Okuma sırasında tanımsız öğe: ${idr}.`); continue; }
+    const full = base + it.href, x = await text(full); if (x == null) continue;
+    st.chapters++;
+    if (!/^<\?xml[^>]*encoding="UTF-8"/i.test(x) && !/<meta charset="utf-8"/i.test(x)) errors.push(`${it.href}: UTF-8 bildirimi yok.`);
+    wellFormed(it.href, x, 'application/xhtml+xml');
+    const bi = x.indexOf('<body'), bodyHtml = bi < 0 ? '' : x.slice(bi);
+    const plain = bodyHtml.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;|&gt;|&quot;|&#?\w+;/g, ' ').replace(/\s+/g, ' ').trim();
+    const imgs = [...bodyHtml.matchAll(/<img\b[^>]*src="([^"]+)"/g)].map(m => m[1]);
+    st.textChars += plain.length; st.images += imgs.length; st.trChars += (plain.match(/[çğıöşüÇĞİÖŞÜ]/g) || []).length;
+    if (!plain.length && !imgs.length) errors.push(`${it.href}: bölüm boş (ne metin ne görsel var).`);
+    if (/�/.test(plain)) errors.push(`${it.href}: bozuk karakter (\\uFFFD) var.`);
+    if (/[﷐-﷯￾￿]/.test(plain)) errors.push(`${it.href}: dönüştürücü işaret karakterleri metne sızmış.`);
+    if (/[-]/.test(plain)) warnings.push(`${it.href}: özel kullanım alanı karakterleri var (PDF fontu eşlenemedi).`);
+    if (/[̀-ͯ]/.test(plain)) warnings.push(`${it.href}: ayrı duran aksan işareti var (birleşik harf bozulmuş olabilir).`);
+    for (const s of imgs) { const t = base + decodeURIComponent(s.replace(/#.*/, '')); if (!ents.has(t)) errors.push(`${it.href}: görsel bulunamadı (${s}).`); else if (!ents.get(t).usz) errors.push(`${it.href}: görsel boş (${s}).`); }
+    ids.set(it.href, new Set([...x.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])));
+    for (const m of bodyHtml.matchAll(/<a\b[^>]*href="([^"#]*)(#[^"]*)?"/g)) if (m[1] && !/^[a-z]+:/i.test(m[1])) links.push([it.href, m[1], m[2] && m[2].slice(1)]);
+  }
+  if (!st.textChars && !st.images) errors.push('EPUB içinde hiç metin ya da görsel yok.');
+  else if (!st.textChars) warnings.push('EPUB metin içermiyor, yalnızca sayfa görselleri var.');
+  if (st.textChars > 3000 && !st.trChars) warnings.push('Metinde hiç Türkçe harf (ç ğ ı ö ş ü) yok; kitap Türkçe değilse sorun değil.');
+  // nav
+  if (nav) {
+    const nx = await text(base + nav.href); if (nx != null) {
+      wellFormed(nav.href, nx, 'application/xhtml+xml');
+      const nl = [...nx.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m => m[1]);
+      if (!nl.length) errors.push('İçindekiler boş.');
+      for (const h of nl) { const [f, fr] = h.split('#'); if (!ids.has(f)) errors.push(`İçindekiler bozuk bağlantı: ${h} (bölüm yok).`); else if (fr && !ids.get(f).has(fr)) errors.push(`İçindekiler bozuk bağlantı: ${h} (hedef yok).`); }
+    }
+  }
+  let bl = 0; for (const [from, f, fr] of links) { if (ids.has(f) ? (fr && !ids.get(f).has(fr)) : !ents.has(base + f)) bl++; }
+  if (bl) warnings.push(`${bl} iç bağlantı geçersiz bir yere gidiyor.`);
+  return done();
 }
