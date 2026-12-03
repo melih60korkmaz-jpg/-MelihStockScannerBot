@@ -23,7 +23,7 @@ for (const [name, w, h] of SCREENS) for (const sc of SCALES) {
     const bs = body.getBoundingClientRect(), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.marginLeft || 0);
     const ps = [...document.querySelectorAll('p')].slice(0, 6).map(p => ({ mb: parseFloat(getComputedStyle(p).marginBottom), ti: parseFloat(getComputedStyle(p).textIndent) }));
     const sideLeft = bs.left + parseFloat(cs.paddingLeft);
-    return { lines: lines.size, fontPx: fs, lineHeightRatio: +(lh / fs).toFixed(2), sidePct: +(100 * sideLeft / w).toFixed(1), textWidthPx: Math.round(textW), charsPerLine: Math.round(textW / (fs * 0.5)), letterSpacing: cs.letterSpacing, overflowX: document.documentElement.scrollWidth > w * 40, paraGap: ps.length ? Math.max(...ps.map(p => p.mb)) : 0 };
+    return { lines: lines.size, fontPx: fs, lineHeightRatio: +(lh / fs).toFixed(2), sidePct: +(100 * sideLeft / w).toFixed(1), textWidthPx: Math.round(textW), charsPerLine: Math.round(textW / (fs * 0.5)), letterSpacing: cs.letterSpacing, overflowX: document.documentElement.scrollWidth > w * 40, paraGap: ps.length ? Math.max(...ps.map(p => p.mb)) : 0, paraIndent: ps.length ? Math.max(...ps.map(p => p.ti)) : 0 };
   }, { w, h, CHROME });
   rows.push({ ekran: name, w, h, yaziOlcegi: sc, ...r }); await pg.close();
 }
@@ -40,7 +40,7 @@ if (process.argv.includes('--check')) {
     if (r.lineHeightRatio < LH[0] || r.lineHeightRatio > LH[1]) bad.push(`${tag}: satir araligi ${r.lineHeightRatio} (${LH.join('-')} disinda)`);
     if (r.w < 1000 && (r.sidePct < SIDE[0] || r.sidePct > SIDE[1])) bad.push(`${tag}: yan bosluk %${r.sidePct} (%${SIDE.join('-')} disinda)`);
     if (!/^(normal|0px|0\.\d+px)$/.test(r.letterSpacing)) { const px = parseFloat(r.letterSpacing); if (!(px / r.fontPx <= 0.0205)) bad.push(`${tag}: harf araligi ${r.letterSpacing} (>0.02em)`); }
-    if (r.paraGap <= 0) bad.push(`${tag}: paragraflar arasi bosluk yok`);
+    if (r.paraGap <= 0 && !(PR === 'siki' && r.paraIndent >= 1.4 * r.fontPx)) bad.push(`${tag}: paragraflar arasi bosluk ya da girinti yok`);
     if (Math.abs(r.fontPx - 17 * r.yaziOlcegi) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
     if (r.charsPerLine > 100) bad.push(`${tag}: satir cok uzun (${r.charsPerLine} karakter)`);
     if (r.lines < 4) bad.push(`${tag}: sayfada neredeyse hic satir yok`);
