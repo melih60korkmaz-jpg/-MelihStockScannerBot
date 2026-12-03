@@ -756,10 +756,19 @@ const CSS_DENGELI = sub(sub(CSS_KLASIK,
 @media (min-width:431px) and (max-width:700px){body{padding:0 6%;line-height:1.5}}
 @media (min-width:701px){body{padding:0 7%;line-height:1.54}}
 `;
-export const cssFor = layout => layout === 'klasik' ? CSS_KLASIK : CSS_DENGELI;
+// "Siki" okuma duzeni (varsayilan): ekrana daha cok satir; satir araligi 1.35, dar yan bosluk (%3.5-5), harf/kelime araligi normal,
+// paragraf alt boslugu .35em. Yazi boyutu, yazi tipi ve tema KILITLENMEZ (!important, sabit olcu ve yukseklik yok); serif yalniz "Orijinal" yazi tipinde gecerli olur.
+const CSS_SIKI = sub(sub(CSS_KLASIK,
+  'body{line-height:1.5;margin:0;padding:0 .2em}',
+  'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}\nbody{box-sizing:border-box;font-family:Georgia,"Times New Roman",serif;line-height:1.35;margin:0 auto;padding:0 4%;max-width:50em}'),
+  'p{margin:0;text-indent:1.2em;', 'p{margin:0 0 .35em;text-indent:1.2em;') + `@media (max-width:430px){body{padding:0 3.5%;line-height:1.33}}
+@media (min-width:431px) and (max-width:700px){body{padding:0 4.5%;line-height:1.35}}
+@media (min-width:701px){body{padding:0 6%;line-height:1.38}}
+`;
+export const cssFor = layout => layout === 'klasik' ? CSS_KLASIK : layout === 'dengeli' ? CSS_DENGELI : CSS_SIKI;
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'dengeli', onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', onProgress = () => {}, isCancelled = () => false }) {
   const n = pdf.numPages; NFD_COUNT = 0;
   const destPage = async dest => {
     try {

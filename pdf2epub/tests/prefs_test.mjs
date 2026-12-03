@@ -10,8 +10,9 @@ const run = async pg => { await pg.setInputFiles('#file', pdf); await pg.waitFor
 const br = await chromium.launch(); const ctx = await br.newContext(); let pg = await ctx.newPage();
 await pg.goto(url); await pg.waitForFunction(() => window.__ready === true);
 const def = await pg.evaluate(() => ({ lay: document.getElementById('lay').value, opts: [...document.getElementById('lay').options].map(o => o.value) }));
-if (def.lay !== 'dengeli' || !def.opts.includes('klasik')) bad.push('varsayilan dengeli degil ya da klasik secenegi yok: ' + JSON.stringify(def));
-await run(pg); let c = await css(pg); if (!c.includes('letter-spacing:.01em') || !c.includes('@media (max-width:430px)')) bad.push('varsayilan EPUB dengeli CSS icermiyor');
+if (def.lay !== 'siki' || !def.opts.includes('klasik') || !def.opts.includes('dengeli')) bad.push('varsayilan siki degil ya da dengeli/klasik secenegi yok: ' + JSON.stringify(def));
+await run(pg); let c = await css(pg); if (!c.includes('line-height:1.35') || c.includes('letter-spacing')) bad.push('varsayilan EPUB siki CSS icermiyor');
+await pg.selectOption('#lay', 'dengeli'); await run(pg); c = await css(pg); if (!c.includes('letter-spacing:.01em')) bad.push('dengeli secimi CSS\'e yansimadi');
 await pg.selectOption('#lay', 'klasik'); await pg.selectOption('#q', { index: 0 }); await pg.selectOption('#rep', 'off');
 await pg.reload(); await pg.waitForFunction(() => window.__ready === true);
 const kept = await pg.evaluate(() => ({ lay: lay.value, q: q.selectedIndex, rep: rep.value }));
@@ -19,6 +20,6 @@ if (kept.lay !== 'klasik' || kept.q !== 0 || kept.rep !== 'off') bad.push('ayarl
 await run(pg); c = await css(pg); if (c.includes('letter-spacing:.01em') || !c.includes('body{line-height:1.5;margin:0;padding:0 .2em}')) bad.push('klasik secimi EPUB CSS\'ine yansimadi');
 // yeni (temiz) tarayici profili varsayilana doner
 const pg2 = await (await br.newContext()).newPage(); await pg2.goto(url); await pg2.waitForFunction(() => window.__ready === true);
-if ((await pg2.evaluate(() => lay.value)) !== 'dengeli') bad.push('temiz profilde varsayilan dengeli degil');
+if ((await pg2.evaluate(() => lay.value)) !== 'siki') bad.push('temiz profilde varsayilan siki degil');
 await br.close(); srv.close();
-console.log(bad.length ? 'AYAR KALICILIGI / DUZEN SECIMI: FARK VAR\n  ' + bad.join('\n  ') : 'AYAR KALICILIGI / DUZEN SECIMI: TAMAM (varsayilan dengeli, klasik secilebilir, ayarlar korunuyor, EPUB CSS\'i secime uyuyor)'); process.exit(bad.length ? 1 : 0);
+console.log(bad.length ? 'AYAR KALICILIGI / DUZEN SECIMI: FARK VAR\n  ' + bad.join('\n  ') : 'AYAR KALICILIGI / DUZEN SECIMI: TAMAM (varsayilan siki, dengeli ve klasik secilebilir, ayarlar korunuyor, EPUB CSS\'i secime uyuyor)'); process.exit(bad.length ? 1 : 0);

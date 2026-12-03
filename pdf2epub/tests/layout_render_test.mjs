@@ -32,18 +32,20 @@ for (const r of rows) console.log(`${r.ekran.padEnd(15)} ${String(r.w).padStart(
 if (process.argv.includes('--json')) fs.writeFileSync('/tmp/layout_rows.json', JSON.stringify(rows));
 // --- olcute dayali kontroller (yalniz --check ile): okuma duzeni hedefleri
 if (process.argv.includes('--check')) {
+  const PR = (process.argv.find(a => a.startsWith('--profil=')) || '--profil=dengeli').slice(9);
+  const LH = PR === 'siki' ? [1.3, 1.4] : [1.45, 1.55], SIDE = PR === 'siki' ? [3, 6.5] : [4.5, 7.5];
   const bad = [];
   for (const r of rows) {
     const ph = r.w < 700, tag = `${r.ekran} %${r.yaziOlcegi * 100}`;
-    if (r.lineHeightRatio < 1.45 || r.lineHeightRatio > 1.55) bad.push(`${tag}: satir araligi ${r.lineHeightRatio} (1.45-1.55 disinda)`);
-    if (r.w < 1000 && (r.sidePct < 4.5 || r.sidePct > 7.5)) bad.push(`${tag}: yan bosluk %${r.sidePct} (%5-7 disinda)`);
+    if (r.lineHeightRatio < LH[0] || r.lineHeightRatio > LH[1]) bad.push(`${tag}: satir araligi ${r.lineHeightRatio} (${LH.join('-')} disinda)`);
+    if (r.w < 1000 && (r.sidePct < SIDE[0] || r.sidePct > SIDE[1])) bad.push(`${tag}: yan bosluk %${r.sidePct} (%${SIDE.join('-')} disinda)`);
     if (!/^(normal|0px|0\.\d+px)$/.test(r.letterSpacing)) { const px = parseFloat(r.letterSpacing); if (!(px / r.fontPx <= 0.0205)) bad.push(`${tag}: harf araligi ${r.letterSpacing} (>0.02em)`); }
     if (r.paraGap <= 0) bad.push(`${tag}: paragraflar arasi bosluk yok`);
     if (Math.abs(r.fontPx - 17 * r.yaziOlcegi) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
     if (r.charsPerLine > 100) bad.push(`${tag}: satir cok uzun (${r.charsPerLine} karakter)`);
     if (r.lines < 4) bad.push(`${tag}: sayfada neredeyse hic satir yok`);
   }
-  console.log(bad.length ? 'OKUMA DUZENI: FARK VAR\n  ' + bad.join('\n  ') : 'OKUMA DUZENI: TAMAM (' + rows.length + ' ekran/yazi boyutu birlesimi)');
+  console.log(bad.length ? 'OKUMA DUZENI: FARK VAR\n  ' + bad.join('\n  ') : 'OKUMA DUZENI (' + PR + '): TAMAM (' + rows.length + ' ekran/yazi boyutu birlesimi)');
   process.exit(bad.length ? 1 : 0);
 }
 process.exit(0);

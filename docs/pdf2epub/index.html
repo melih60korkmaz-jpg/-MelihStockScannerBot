@@ -74,7 +74,8 @@ progress{width:100%;height:10px;margin-top:12px}
     </label>
     <label class="r">Okuma düzeni
       <select id="lay">
-        <option value="dengeli" selected>Dengeli yoğunluk (önerilen)</option>
+        <option value="siki" selected>Sıkı – daha çok satır (önerilen)</option>
+        <option value="dengeli">Dengeli yoğunluk</option>
         <option value="klasik">Klasik (eski görünüm)</option>
       </select>
     </label>
@@ -219,7 +220,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'dengeli', onProgress: onProg, isCancelled: () => cancelled });
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
     return { blob, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };

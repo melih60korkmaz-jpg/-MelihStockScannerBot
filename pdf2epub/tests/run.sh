@@ -76,10 +76,13 @@ from epubcheck import EpubCheck; r=EpubCheck('$W/br/$n.epub'); print('  epubchec
 done
 mkdir -p "$W/q"; cp "$W/br/siir.epub" "$W/br/tiyatro.epub" "$W/p/siir.json" "$W/p/duzyazi.epub" "$W/q/"; python3 poem_check.py "$W/q" | sed 's/^/  (tarayici ciktisi) /' || fail=1
 echo "== okuma duzeni (Dengeli/Klasik): ekran ve yazi boyutlari, icerik degismezligi, ayar kaliciligi, siir gorunumu"
-mkdir -p "$W/lay"; LAYOUT=dengeli node reflow_node.mjs "$W/kitap.pdf" "$W/lay/d" >/dev/null 2>&1 || fail=1; LAYOUT=klasik node reflow_node.mjs "$W/kitap.pdf" "$W/lay/k" >/dev/null 2>&1 || fail=1
-NODE_PATH="$(npm root -g):$NODE_PATH" node layout_render_test.mjs "$W/lay/d" --check || fail=1
+mkdir -p "$W/lay"; LAYOUT=dengeli node reflow_node.mjs "$W/kitap.pdf" "$W/lay/d" >/dev/null 2>&1 || fail=1; LAYOUT=siki node reflow_node.mjs "$W/kitap.pdf" "$W/lay/sk" >/dev/null 2>&1 || fail=1; LAYOUT=klasik node reflow_node.mjs "$W/kitap.pdf" "$W/lay/k" >/dev/null 2>&1 || fail=1
+NODE_PATH="$(npm root -g):$NODE_PATH" node layout_render_test.mjs "$W/lay/d" --check --profil=dengeli || fail=1
+NODE_PATH="$(npm root -g):$NODE_PATH" node layout_render_test.mjs "$W/lay/sk" --check --profil=siki || fail=1
+python3 css_lint.py "$W/lay/sk/OEBPS/style.css" "$W/lay/d/OEBPS/style.css" "$W/lay/k/OEBPS/style.css" || fail=1
 python3 layout_content_check.py "$W/lay/d" "$W/lay/k" || fail=1
+python3 layout_content_check.py "$W/lay/sk" "$W/lay/k" || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node prefs_test.mjs "$W/real.pdf" || fail=1
-LAYOUT=dengeli node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
+LAYOUT=siki node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node verse_render_test.mjs "$W/lay/s" || fail=1
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }
