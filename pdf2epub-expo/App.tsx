@@ -57,7 +57,8 @@ export default function App() {
   const [key, setKey] = useState(0);          // WebView'i yeniden kurmak icin
   const [notice, setNotice] = useState<string | null>(null);
   const web = useRef<{ injectJavaScript: (js: string) => void } | null>(null);
-  const dark = Appearance.getColorScheme() === 'dark';
+  const [webDark, setWebDark] = useState<boolean | null>(null);   // sayfanin sectigi tema (Ayarlar > Gorunum)
+  const dark = webDark ?? Appearance.getColorScheme() === 'dark';
 
   useEffect(() => {
     (async () => {
@@ -86,6 +87,7 @@ export default function App() {
   const onMessage = useCallback((e: WebViewMessageEvent) => {
     let m: Msg;
     try { m = JSON.parse(e.nativeEvent.data) as Msg; } catch { return; }
+    if (m.t === 'theme') { setWebDark(!!(m as { dark?: boolean }).dark); return; }
     if (m.t === 'busy') {
       if (m.v) activateKeepAwakeAsync('convert').catch(() => {}); else deactivateKeepAwake('convert').catch(() => {});
       return;
@@ -103,11 +105,11 @@ export default function App() {
     setKey(k => k + 1);
   }, []);
 
-  const bg = dark ? '#0f172a' : '#f8fafc';
+  const bg = dark ? '#0B1713' : '#FAF9F5';
   if (error) {
     return (
       <View style={[styles.center, { backgroundColor: bg }]}>
-        <Text style={[styles.err, { color: dark ? '#f87171' : '#dc2626' }]}>Uygulama yüklenemedi</Text>
+        <Text style={[styles.err, { color: dark ? '#E58B76' : '#B4533F' }]}>Uygulama yüklenemedi</Text>
         <Text style={styles.errSub}>{error}</Text>
       </View>
     );
@@ -115,13 +117,13 @@ export default function App() {
   if (!html) {
     return (
       <View style={[styles.center, { backgroundColor: bg }]}>
-        <ActivityIndicator size="large" color="#2563eb" />
+        <ActivityIndicator size="large" color={dark ? '#D6A85F' : '#173F35'} />
       </View>
     );
   }
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: bg, paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight ?? 0 : 0 }]}>
-      <StatusBar style="auto" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       {notice ? (
         <Text style={styles.notice} onPress={() => setNotice(null)}>{notice}  (kapatmak için dokun)</Text>
       ) : null}
@@ -154,6 +156,6 @@ const styles = StyleSheet.create({
   web: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   err: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  errSub: { color: '#64748b', textAlign: 'center' },
-  notice: { backgroundColor: '#fef3c7', color: '#92400e', padding: 12, fontSize: 13 },
+  errSub: { color: '#78847B', textAlign: 'center' },
+  notice: { backgroundColor: '#F3E6CB', color: '#5A4216', padding: 12, fontSize: 13 },
 });

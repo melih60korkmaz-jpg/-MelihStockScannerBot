@@ -11,7 +11,6 @@ let fail = 0;
 for (const f of files) {
   const name = path.basename(f), expectBad = name.startsWith('bozuk_');
   await pg.goto(`http://localhost:${port}/index.html`); await pg.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
-  await pg.selectOption('#mode', 'reflow').catch(() => {});
   await pg.setInputFiles('#file', f); await pg.waitForSelector('.item');
   await pg.click('#go');
   await pg.waitForFunction(() => { const it = document.querySelector('.item'); return it && (it.classList.contains('done') || it.classList.contains('err')); }, null, { timeout: 280000 });

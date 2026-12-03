@@ -90,4 +90,8 @@ python3 layout_content_check.py "$W/lay/sk" "$W/lay/k" || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node prefs_test.mjs "$W/real.pdf" || fail=1
 LAYOUT=siki node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node verse_render_test.mjs "$W/lay/s" || fail=1
+echo "== arayuz (Forest Green): kontrast, davranis (tema, kitaplik, ilerleme, hareket azaltma), tum ekranlar x acik/koyu x 4 ekran boyutu"
+python3 contrast_check.py || fail=1
+NODE_PATH="$(npm root -g):$NODE_PATH" node ui_behavior_test.mjs "$W/kitap.pdf" || fail=1
+NODE_PATH="$(npm root -g):$NODE_PATH" node ui_shots.mjs "$W/shots" "$W/kitap.pdf" "$W/bozuk_metin.pdf" || fail=1
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }

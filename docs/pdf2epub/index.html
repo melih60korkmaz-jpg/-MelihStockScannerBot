@@ -3,88 +3,283 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
+<script>try{var t=localStorage.getItem("pdf2epub.tema");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<meta name="theme-color" content="#173F35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>PDF → EPUB</title>
 <style>
-:root{--bg:#f8fafc;--fg:#0f172a;--mut:#64748b;--card:#fff;--ac:#2563eb;--bd:#e2e8f0;--err:#dc2626}
-@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--mut:#94a3b8;--card:#1e293b;--ac:#60a5fa;--bd:#334155;--err:#f87171}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-main{max-width:480px;margin:0 auto}
-h1{font-size:1.5rem;margin:8px 0 4px}
-p.sub{color:var(--mut);margin:0 0 20px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:16px}
-.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;border:2px dashed var(--bd);border-radius:14px;text-align:center;cursor:pointer}
-.pick b{color:var(--ac)}
+/* ===== Forest Green tasarim sistemi: tum renkler burada (merkezi tema) ===== */
+:root{
+  --pri:#173F35;--pri2:#245C4B;--soft:#E9F0E9;--bg:#FAF9F5;--gold:#D6A85F;--fg:#202923;--mut:#78847B;--mut-t:#5F6C64;--card:#FFFFFF;--bd:#E4EAE4;
+  --pri-ink:#173F35;--on-pri:#FFFFFF;--err:#9E3F2B;--err-soft:#F6E9E4;--ok:#245C4B;--shadow:0 1px 2px rgba(23,63,53,.06),0 8px 24px rgba(23,63,53,.08);--tab:#FFFFFF;--hero1:#E9F0E9;--hero2:#F4F1E3;
+  --r:20px;--r-sm:14px;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --pri:#2A6F59;--pri2:#3A8A71;--soft:#173229;--bg:#0B1713;--gold:#D6A85F;--fg:#EEF3EE;--mut:#8FA196;--mut-t:#A5B5AB;--card:#122520;--bd:#223A31;
+  --pri-ink:#BFE3D3;--on-pri:#FFFFFF;--err:#E58B76;--err-soft:#3A211C;--ok:#7FD0AE;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);--tab:#0F201B;--hero1:#173229;--hero2:#122520;color-scheme:dark}}
+:root[data-theme=dark]{
+  --pri:#2A6F59;--pri2:#3A8A71;--soft:#173229;--bg:#0B1713;--gold:#D6A85F;--fg:#EEF3EE;--mut:#8FA196;--mut-t:#A5B5AB;--card:#122520;--bd:#223A31;
+  --pri-ink:#BFE3D3;--on-pri:#FFFFFF;--err:#E58B76;--err-soft:#3A211C;--ok:#7FD0AE;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);--tab:#0F201B;--hero1:#173229;--hero2:#122520;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html.tt *,html.tt *::before,html.tt *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,fill .35s ease,box-shadow .35s ease!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 0;min-height:100vh;overflow-x:hidden}
+.app{max-width:560px;margin:0 auto;padding:0 18px calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3,.wm{font-family:ui-serif,"New York",Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+h1{font-size:1.65rem;line-height:1.2;margin:0 0 6px;font-weight:700}
+h2{font-size:1.25rem;margin:0;font-weight:700}
+.hide{display:none!important}
+svg.i{width:22px;height:22px;flex:none;display:block}
+svg.ill{display:block}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:42px;display:grid;place-items:center}.mark svg{width:30px;height:38px}
+.wm{font-size:1.15rem;font-weight:700;color:var(--pri-ink)}
+.icb{width:44px;height:44px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--pri-ink);display:grid;place-items:center;padding:0;margin:0;min-height:0;box-shadow:var(--shadow)}
+.view{animation:viewIn .38s cubic-bezier(.22,.8,.3,1) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.rise{animation:rise .55s cubic-bezier(.22,.8,.3,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero{position:relative;display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--hero1),var(--hero2));border:1px solid var(--bd);border-radius:26px;padding:20px 8px 14px 20px;margin:10px 0 16px;overflow:hidden;box-shadow:var(--shadow)}
+.hero-txt{flex:1;min-width:0;z-index:1}
+.hi{margin:0 0 4px;color:var(--mut-t);font-size:.92rem;font-weight:600}
+.hero .sub{margin:6px 0 0;color:var(--mut-t);font-size:.92rem}
+.hero-ill{width:46%;max-width:210px;height:auto;aspect-ratio:240/170;flex:none;animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow);min-width:0;max-width:100%}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 12px;border:2px dashed color-mix(in srgb,var(--pri2) 45%,var(--bd));border-radius:var(--r-sm);text-align:center;cursor:pointer;background:var(--soft);transition:transform .18s ease,border-color .2s}
+.pick:active{transform:scale(.985)}
 .pick input{display:none}
-.pick,.card{min-width:0;max-width:100%}
-#fname,#dname{display:block;max-width:100%;overflow-wrap:anywhere;word-break:break-word;text-align:center}
-#dname{text-align:left}
-button{width:100%;min-height:52px;font:600 1rem inherit;font-family:inherit;border:0;border-radius:12px;background:var(--ac);color:#fff;margin-top:12px}
-button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
-button:disabled{opacity:.5}
-label.r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 0;color:var(--mut);font-size:.9rem}
-input[type=text]{flex:1;min-width:0;min-height:44px;font-size:1rem;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:0 10px;text-align:right}
-select{flex:1;min-width:0;max-width:62%;min-height:44px;font-size:1rem;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:0 8px}
-progress{width:100%;height:10px;margin-top:12px}
-#st{margin:8px 0 0;color:var(--mut);font-size:.9rem}
-.item .nm{display:block;overflow-wrap:anywhere;word-break:break-word}
-.ist{margin:8px 0 0;color:var(--mut);font-size:.9rem}
-.ist.err{color:var(--err)}
-.iw{margin:8px 0 0;font-size:.85rem;color:var(--mut)}
-.item.done{border-color:var(--ac)}
-#st.err{color:var(--err)}
-.hide{display:none}
+.pick .pi{width:44px;height:55px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.up.picked .pick{border-style:solid;border-color:var(--pri2);animation:nudge .5s ease}
+.up.picked .pick .pi{transform:scale(1.12) rotate(-3deg)}
+@keyframes nudge{0%{transform:scale(1)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
+#fname{display:block;max-width:100%;overflow-wrap:anywhere;word-break:break-word;text-align:center;font-weight:700;color:var(--pri-ink)}
+#fname.fin{animation:rise .4s ease both}
+.pick small{color:var(--mut-t);font-size:.82rem}
+button{width:100%;min-height:54px;font:600 1rem inherit;font-family:inherit;border:0;border-radius:16px;background:var(--pri);color:var(--on-pri);margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;transition:transform .14s ease,opacity .2s,background-color .2s;cursor:pointer}
+button:active{transform:scale(.97)}
+button.sec{background:var(--soft);color:var(--pri-ink)}
+button.dgr{background:transparent;color:var(--err);border:1.5px solid color-mix(in srgb,var(--err) 55%,transparent)}
+button:disabled{opacity:.45;cursor:default}
+button:disabled:active{transform:none}
+button:focus-visible,select:focus-visible,input:focus-visible,.tab:focus-visible,.pick:focus-within{outline:3px solid color-mix(in srgb,var(--gold) 70%,transparent);outline-offset:2px}
+.flow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 14px}
+.flow .st{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.78rem;color:var(--mut-t);font-weight:600;flex:1;min-width:0;text-align:center}
+.flow .st svg{width:34px;height:42px}
+.flow .ar{width:26px;height:14px;color:var(--gold);flex:none}
+.flow .ar path{stroke-dasharray:3 4;animation:dash 1.4s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-14}}
+#st{margin:10px 2px 0;color:var(--mut-t);font-size:.9rem}
+#st:empty{margin:0}#st.err{color:var(--err);font-weight:600}
+label.r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:12px 0;color:var(--fg);font-size:.95rem;border-top:1px solid var(--bd)}
+label.r.first{border-top:0}
+.item label.r{padding:10px 0 0;border-top:0;color:var(--mut-t);font-size:.88rem}
+input[type=text]{flex:1;min-width:0;min-height:44px;font-size:1rem;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);padding:0 12px;text-align:right}
+select{flex:1;min-width:0;max-width:60%;min-height:44px;font-size:.95rem;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);padding:0 10px}
+.item{animation:rise .45s cubic-bezier(.22,.8,.3,1) both}
+.item.done{border-color:color-mix(in srgb,var(--pri2) 55%,var(--bd))}
+.item.err{border-color:color-mix(in srgb,var(--err) 50%,var(--bd))}
+.ihead{display:flex;gap:12px;align-items:center}
+.ico{width:40px;height:50px;flex:none}.ico svg{width:100%;height:100%}
+.imeta{min-width:0;flex:1}
+.nm{display:block;overflow-wrap:anywhere;word-break:break-word;font-weight:700;line-height:1.3}
+.ist{display:inline-block;margin:4px 0 0;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--pri-ink);font-size:.8rem;font-weight:600}
+.item.run .ist{background:color-mix(in srgb,var(--gold) 28%,var(--card));color:var(--fg)}
+.item.done .ist{background:color-mix(in srgb,var(--ok) 22%,var(--card));color:var(--ok)}
+.ist.err,.item.err .ist{background:var(--err-soft);color:var(--err);display:block;border-radius:12px;padding:8px 12px;font-weight:500;line-height:1.4}
+.ist:empty{display:none}
+.iw{margin:10px 0 0;font-size:.85rem;color:var(--mut-t);line-height:1.45}
+.conv{margin-top:14px}
+.cv{position:relative;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--soft);border-radius:var(--r-sm);overflow:hidden}
+.cv svg{width:44px;height:55px;flex:none;z-index:1}
+.cv .cv-epub{opacity:calc(.45 + .55*var(--p,0));transform:scale(calc(.92 + .12*var(--p,0)));transition:opacity .3s,transform .3s}
+.cv .pg{position:absolute;left:56px;top:50%;width:26px;height:34px;margin-top:-17px;border-radius:5px;background:#fff;border:1px solid #CFDACF;box-shadow:0 2px 6px rgba(23,63,53,.15);opacity:0;animation:fly 1.8s cubic-bezier(.4,0,.4,1) infinite;animation-delay:calc(var(--k)*.45s);will-change:transform,opacity}
+.cv .pg::after{content:"";position:absolute;left:5px;right:5px;top:9px;height:3px;border-radius:2px;background:#B7C9BA;box-shadow:0 7px 0 #B7C9BA,0 14px 0 #B7C9BA}
+@keyframes fly{0%{opacity:0;transform:translateX(0) scale(.8) rotateY(0)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateX(var(--fx,150px)) scale(.9) rotateY(180deg)}}
+.pbar{display:flex;align-items:center;gap:12px;margin-top:12px}
+progress{flex:1;height:10px;appearance:none;-webkit-appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--soft)}
+progress::-webkit-progress-bar{background:var(--soft);border-radius:99px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--pri2),var(--gold));border-radius:99px;transition:width .25s ease}
+progress::-moz-progress-bar{background:linear-gradient(90deg,var(--pri2),var(--gold));border-radius:99px}
+.pct{min-width:3.2em;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;color:var(--pri-ink)}
+.res{margin-top:14px;animation:rise .5s cubic-bezier(.22,.8,.3,1) both}
+.okrow{display:flex;align-items:center;gap:12px}
+.okill{width:64px;height:64px;flex:none;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.okrow b{display:block;font-family:ui-serif,Georgia,serif;font-size:1.1rem}
+.dname{display:block;overflow-wrap:anywhere;word-break:break-word;color:var(--mut-t);font-size:.85rem;font-weight:400;margin-top:2px}
+.bk{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:var(--r-sm);padding:12px;margin-top:12px;animation:rise .55s .12s cubic-bezier(.22,.8,.3,1) both}
+.cov{position:relative;width:64px;aspect-ratio:2/3;flex:none;border-radius:6px 10px 10px 6px;overflow:hidden;background:linear-gradient(135deg,#2E7A63,#173F35);box-shadow:0 6px 14px rgba(23,63,53,.28);display:grid;place-items:center;color:var(--gold);font:700 1.6rem ui-serif,Georgia,serif}
+.cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.cov::after{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(90deg,rgba(0,0,0,.25),transparent)}
+.bt{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+details{margin-top:12px}summary{color:var(--mut-t);font-size:.85rem;cursor:pointer;padding:6px 0}
+.dgt{width:100%;margin-top:8px;font:12px/1.35 ui-monospace,monospace;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);padding:8px}
+.sech{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 10px}
+.sech button{width:auto;min-height:44px;margin:0;padding:0 14px;font-size:.88rem;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bcard{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);cursor:pointer;margin:0;display:block;text-align:left;font-weight:400;color:var(--fg);min-height:0;height:auto;width:100%;transition:transform .18s cubic-bezier(.3,1.4,.5,1);animation:rise .5s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--k,0)*.05s)}
+.bcard:active{transform:scale(1.035)}
+.bcard .cov{width:100%;border-radius:6px 12px 12px 6px;font-size:2.2rem}
+.bcard .bt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:10px;font-size:.92rem}
+.bcard .bm{display:block;margin-top:2px;color:var(--mut-t);font-size:.78rem}
+.empty{text-align:center;padding:26px 14px}
+.empty svg{width:200px;max-width:70%;height:auto;margin:0 auto 6px}
+.empty h2{margin:6px 0}.empty p{color:var(--mut-t);margin:0 0 6px}
+.back{width:auto;min-height:44px;margin:8px 0 0;padding:0 14px 0 8px;background:transparent;color:var(--pri-ink);font-weight:600}
+.detail{text-align:center;padding-top:6px}
+.detail .cov{width:46%;max-width:190px;margin:8px auto 18px;font-size:3rem;animation:pop .55s cubic-bezier(.3,1.5,.5,1) both}
+.detail h1{margin:0 0 4px;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.chip{padding:4px 12px;border-radius:99px;background:var(--soft);color:var(--pri-ink);font-size:.82rem;font-weight:600}
+.group{margin:18px 2px 8px;color:var(--mut-t);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:16px}
+.seg button{margin:0;min-height:44px;border-radius:12px;background:transparent;color:var(--pri-ink);font-size:.92rem}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(23,63,53,.18);font-weight:700}
+.note{display:flex;gap:10px;align-items:flex-start;color:var(--mut-t);font-size:.85rem;line-height:1.45}
+.note svg{width:20px;height:20px;color:var(--gold);margin-top:2px;flex:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--tab);border-top:1px solid var(--bd);display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+.tabs .in{display:flex;gap:6px;width:100%;max-width:520px}
+.tab{flex:1;margin:0;min-height:54px;flex-direction:column;gap:2px;background:transparent;color:var(--mut-t);font-size:.74rem;font-weight:600;border-radius:16px;padding:6px 4px}
+.tab[aria-current=page]{background:var(--soft);color:var(--pri-ink)}
+.tab[aria-current=page] svg{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;animation:splashOut .5s ease 1.25s forwards}
+#splash svg{width:190px;height:auto;animation:splashBook .9s cubic-bezier(.22,.9,.3,1) both}
+#splash b{font:700 1.5rem ui-serif,Georgia,serif;color:var(--pri-ink);animation:rise .6s .35s both}
+#splash i{font-style:normal;color:var(--mut-t);font-size:.9rem;animation:rise .6s .55s both}
+@keyframes splashBook{from{opacity:0;transform:translateY(18px) scale(.85) rotate(-3deg)}to{opacity:1;transform:none}}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  #splash{display:none}.cv .pg{display:none}.hero-ill{animation:none}
+}
 </style>
 </head>
 <body>
-<main>
-  <h1>PDF → EPUB</h1>
-  <p class="sub">PDF'i EPUB'a çevirir. Dosyan telefonundan çıkmaz.</p>
-
-  <div class="card">
-    <label class="pick">
-      <span style="font-size:2rem">📄</span>
-      <span id="fname"><b>PDF seç (en fazla 5)</b></span>
-      <input id="file" type="file" accept="application/pdf,.pdf" multiple>
-    </label>
-    <label class="r">Biçim
-      <select id="mode">
-        <option value="reflow" selected>Gerçek metin</option>
-        <option value="fixed">Sayfa görüntüsü (PDF gibi)</option>
-      </select>
-    </label>
-    <label class="r">Kalite
-      <select id="q">
-        <option value="1400|0.85">Küçük dosya</option>
-        <option value="2000|0.9" selected>Dengeli</option>
-        <option value="2600|0.93">Yüksek kalite</option>
-      </select>
-    </label>
-    <label class="r">Hata onarımı
-      <select id="rep">
-        <option value="auto" selected>Otomatik</option>
-        <option value="off">Kapalı</option>
-        <option value="full">Gelişmiş (deneysel)</option>
-      </select>
-    </label>
-    <label class="r">Okuma düzeni
-      <select id="lay">
-        <option value="siki" selected>Sıkı – daha çok satır (önerilen)</option>
-        <option value="dengeli">Dengeli yoğunluk</option>
-        <option value="klasik">Klasik (eski görünüm)</option>
-      </select>
-    </label>
-    <button id="go" disabled>EPUB'a çevir</button>
-    <button id="cancel" class="sec hide">İptal</button>
-    <p id="st" role="status"></p>
-  </div>
-  <div id="list"></div>
-</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gCover" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E7A63"/><stop offset="1" stop-color="#173F35"/></linearGradient>
+    <linearGradient id="gPage" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F1E7"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EFEBDD"/></linearGradient>
+    <linearGradient id="gPageR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#F4F1E7"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EFEBDD"/></linearGradient>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7BE7A"/><stop offset="1" stop-color="#C99440"/></linearGradient>
+    <linearGradient id="gDoc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9F0E9"/></linearGradient>
+  </defs>
+  <!-- ikonlar: 24px, 1.8 cizgi, yuvarlak uclar -->
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-3.2V14.6H8.7v5.9H5.5A1.5 1.5 0 0 1 4 19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="4.2" height="16" rx="1.2"/><rect x="9.8" y="4" width="4.2" height="16" rx="1.2"/><path d="m16.2 6.2 3.7-1 3 12.9-3.7 1z" transform="translate(-1.6 .2)"/></g></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.6 12 4l4 3.6"/><path d="M6 11.5H5.5A1.5 1.5 0 0 0 4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5H18"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.3 5.2 8 4.7 4.5 4.8v13c3.5-.1 5.8.4 7.5 1.7 1.7-1.3 4-1.8 7.5-1.7v-13c-3.5-.1-5.8.4-7.5 1.7zM12 6.5v13"/></g></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11.6l4 3.6 4-3.6M5 19.5h14"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.8 4.4 4.4L19 7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2 21 19.5H3z"/><path d="M12 10v4.2M12 16.9v.2"/></g></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 11v6M14 11v6"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></g></symbol>
+  <!-- illustrasyonlar: ayni dil (yuvarlak, orman yesili + altin, yumusak gradyan) -->
+  <symbol id="ill-pdf" viewBox="0 0 64 80"><path d="M10 6a6 6 0 0 1 6-6h24l18 18v56a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z" fill="url(#gDoc)" stroke="#CFDACF" stroke-width="1.5"/><path d="M40 0v12a6 6 0 0 0 6 6h12z" fill="#D6E3D6"/><rect x="17" y="30" width="30" height="3.4" rx="1.7" fill="#B7C9BA"/><rect x="17" y="38" width="22" height="3.4" rx="1.7" fill="#B7C9BA"/><rect x="9" y="50" width="46" height="19" rx="6" fill="#173F35"/><text x="32" y="64" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#D6A85F" letter-spacing="1">PDF</text></symbol>
+  <symbol id="ill-epub" viewBox="0 0 64 80"><path d="M14 4h38a4 4 0 0 1 4 4v64a4 4 0 0 1-4 4H14a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#gCover)"/><path d="M14 4h6v72h-6a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#0F2C25" opacity=".55"/><path d="M42 4h8v26l-4-4-4 4z" fill="url(#gGold)"/><rect x="26" y="40" width="22" height="3" rx="1.5" fill="#E9F0E9" opacity=".85"/><rect x="26" y="47" width="15" height="3" rx="1.5" fill="#E9F0E9" opacity=".55"/><rect x="21" y="60" width="31" height="11" rx="5.5" fill="#D6A85F"/><text x="36.5" y="68.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="8" fill="#173F35" letter-spacing=".6">EPUB</text></symbol>
+  <symbol id="ill-book3d" viewBox="0 0 240 170"><ellipse cx="120" cy="150" rx="92" ry="12" fill="#173F35" opacity=".16"/><path d="M120 44C96 28 58 26 22 36v92c36-10 74-8 98 8z" fill="#0F2C25" opacity=".5" transform="translate(0 6)"/><path d="M120 40C96 24 56 22 18 34v96c38-10 78-8 102 8z" fill="url(#gCover)"/><path d="M120 40c24-16 64-18 102-6v96c-38-10-78-8-102 8z" fill="url(#gCover)"/><path d="M120 34C98 20 62 18 28 28v92c34-9 72-7 92 7z" fill="url(#gPage)"/><path d="M120 34c22-14 58-16 92-6v92c-34-9-72-7-92 7z" fill="url(#gPageR)"/><path d="M120 34v93" stroke="#CFC9B6" stroke-width="1.5"/><g fill="none" stroke="#C9D4C9" stroke-width="3" stroke-linecap="round"><path d="M40 52c20-5 44-5 64 4M40 66c20-5 44-5 64 4M40 80c20-5 44-5 64 4M40 94c14-3 30-3 44 2"/><path d="M136 56c20-9 44-9 64-4M136 70c20-9 44-9 64-4M136 84c20-9 44-9 64-4"/></g><path d="M158 34v34l8-7 8 7V30c-5-1-11-1-16 4z" fill="url(#gGold)"/><circle cx="196" cy="24" r="3" fill="#D6A85F"/><circle cx="34" cy="20" r="2" fill="#D6A85F" opacity=".7"/><path d="M206 38l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D6A85F" opacity=".85"/></symbol>
+  <symbol id="ill-shelf" viewBox="0 0 220 150"><ellipse cx="110" cy="132" rx="86" ry="9" fill="#173F35" opacity=".13"/><rect x="26" y="116" width="168" height="10" rx="5" fill="#245C4B"/><g><rect x="40" y="46" width="26" height="70" rx="5" fill="url(#gCover)"/><rect x="40" y="58" width="26" height="5" fill="#D6A85F" opacity=".9"/><rect x="70" y="30" width="24" height="86" rx="5" fill="#D6A85F"/><rect x="70" y="44" width="24" height="5" fill="#173F35" opacity=".5"/><rect x="98" y="52" width="28" height="64" rx="5" fill="#245C4B"/><rect x="98" y="64" width="28" height="5" fill="#E9F0E9" opacity=".7"/><path d="m136 116 6-70 22 3-6 70z" fill="url(#gCover)" transform="rotate(8 150 116)"/><rect x="168" y="40" width="22" height="76" rx="5" fill="#E9F0E9" stroke="#CFDACF"/><rect x="168" y="54" width="22" height="5" fill="#245C4B" opacity=".6"/></g><circle cx="196" cy="30" r="3" fill="#D6A85F"/><path d="M26 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D6A85F" opacity=".8"/></symbol>
+  <symbol id="ill-ok" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#E9F0E9"/><circle cx="60" cy="60" r="34" fill="#245C4B"/><path d="m44 61 11 11 22-24" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g fill="#D6A85F"><circle cx="18" cy="38" r="4"/><circle cx="104" cy="30" r="3"/><circle cx="98" cy="96" r="4.5"/><path d="M20 92l2.2 5.4 5.4 2.2-5.4 2.2L20 107l-2.2-5.2-5.4-2.2 5.4-2.2z"/></g></symbol>
+  <symbol id="ill-err" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#F6E9E4"/><circle cx="60" cy="60" r="34" fill="#B4533F"/><path d="M60 42v22M60 76v.5" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></symbol>
+</svg>
+<div id="splash" aria-hidden="true"><svg class="ill" viewBox="0 0 240 170"><use href="#ill-book3d"/></svg><b>PDF → EPUB</b><i>Kitabın hazır olsun</i></div>
+<div class="app">
+  <header class="top rise">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 64 80"><use href="#ill-epub"/></svg></span><span class="wm">PDF → EPUB</span></div>
+    <button class="icb" id="themeBtn" aria-label="Açık / koyu tema"><svg class="i" id="themeIco" viewBox="0 0 24 24"><use href="#i-moon"/></svg></button>
+  </header>
+  <main>
+    <!-- Ana ekran -->
+    <section id="v-home" class="view" aria-label="Ana ekran">
+      <div class="hero rise" style="--d:.08s">
+        <div class="hero-txt"><p class="hi">Merhaba 👋</p><h1>PDF'ini kitaba çevirelim</h1><p class="sub">Dosyan telefonundan çıkmaz.</p></div>
+        <svg class="ill hero-ill" viewBox="0 0 240 170" aria-hidden="true"><use href="#ill-book3d"/></svg>
+      </div>
+      <div class="card up rise" style="--d:.16s" id="upcard">
+        <label class="pick">
+          <svg class="ill pi" viewBox="0 0 64 80" aria-hidden="true"><use href="#ill-pdf"/></svg>
+          <span id="fname"><b>PDF seç</b></span>
+          <small id="fhint">En fazla 5 dosya</small>
+          <input id="file" type="file" accept="application/pdf,.pdf" multiple>
+        </label>
+        <button id="go" disabled>EPUB'a çevir</button>
+        <button id="cancel" class="sec hide">İptal</button>
+        <p id="st" role="status"></p>
+      </div>
+      <div id="list"></div>
+      <div class="card flow rise" style="--d:.24s" aria-hidden="true">
+        <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-pdf"/></svg>PDF seç</div>
+        <svg class="ar" viewBox="0 0 26 14"><path d="M1 7h20M16 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-epub"/></svg>Dönüştür</div>
+        <svg class="ar" viewBox="0 0 26 14"><path d="M1 7h20M16 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-epub"/></svg>Kitaplarda aç</div>
+      </div>
+      <div id="recentBox" class="hide">
+        <div class="sech"><h2>Son kitaplar</h2><button class="sec" id="seeAll">Tümü</button></div>
+        <div class="grid" id="recent"></div>
+      </div>
+    </section>
+    <!-- Kitaplik -->
+    <section id="v-lib" class="view hide" aria-label="Kitaplık">
+      <div class="sech"><h1 style="margin:0">Kitaplığım</h1><button id="libAdd"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>PDF</button></div>
+      <div class="grid" id="libGrid"></div>
+      <div class="card empty hide" id="libEmpty"><svg class="ill" viewBox="0 0 220 150" aria-hidden="true"><use href="#ill-shelf"/></svg><h2>Henüz kitap yok</h2><p>Çevirdiğin kitaplar burada, bu cihazda saklanır.</p><button id="libEmptyGo">PDF seç</button></div>
+    </section>
+    <!-- Kitap detayi -->
+    <section id="v-book" class="view hide" aria-label="Kitap detayı">
+      <button class="back" id="bookBack"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg>Kitaplık</button>
+      <div class="detail">
+        <div class="cov" id="bkCover"></div>
+        <h1 id="bkTitle"></h1>
+        <div class="meta" id="bkMeta"></div>
+        <button id="bkOpen"><svg class="i" viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Kitaplarda aç / Paylaş</span></button>
+        <button class="sec" id="bkDl"><svg class="i" viewBox="0 0 24 24"><use href="#i-down"/></svg>İndir</button>
+        <button class="dgr" id="bkDel"><svg class="i" viewBox="0 0 24 24"><use href="#i-trash"/></svg><span>Kitaplıktan sil</span></button>
+        <p id="bkSt" role="status" style="color:var(--mut-t);font-size:.9rem"></p>
+      </div>
+    </section>
+    <!-- Ayarlar -->
+    <section id="v-set" class="view hide" aria-label="Ayarlar">
+      <h1 style="margin-top:8px">Ayarlar</h1>
+      <p class="group">Görünüm</p>
+      <div class="card"><div class="seg" role="group" aria-label="Tema">
+        <button data-th="auto" aria-pressed="true">Otomatik</button><button data-th="light" aria-pressed="false">Açık</button><button data-th="dark" aria-pressed="false">Koyu</button></div></div>
+      <p class="group">Dönüştürme</p>
+      <div class="card">
+        <label class="r first">Biçim
+          <select id="mode"><option value="reflow" selected>Gerçek metin</option><option value="fixed">Sayfa görüntüsü (PDF gibi)</option></select>
+        </label>
+        <label class="r">Kalite
+          <select id="q"><option value="1400|0.85">Küçük dosya</option><option value="2000|0.9" selected>Dengeli</option><option value="2600|0.93">Yüksek kalite</option></select>
+        </label>
+        <label class="r">Hata onarımı
+          <select id="rep"><option value="auto" selected>Otomatik</option><option value="off">Kapalı</option><option value="full">Gelişmiş (deneysel)</option></select>
+        </label>
+        <label class="r">Okuma düzeni
+          <select id="lay"><option value="siki" selected>Sıkı (önerilen)</option><option value="dengeli">Dengeli</option><option value="klasik">Klasik (eski)</option></select>
+        </label>
+      </div>
+      <p class="group">Kitaplık</p>
+      <div class="card"><button class="dgr" id="libClear" style="margin-top:0"><svg class="i" viewBox="0 0 24 24"><use href="#i-trash"/></svg><span>Kitaplığı temizle</span></button><p id="libInfo" style="color:var(--mut-t);font-size:.85rem;margin:10px 2px 0"></p></div>
+      <div class="card note"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg><span>PDF dosyaların telefonundan çıkmaz; dönüştürme bu cihazda yapılır. Kitaplık da yalnızca bu cihazda saklanır.</span></div>
+    </section>
+  </main>
+</div>
+<nav class="tabs" aria-label="Gezinme"><div class="in">
+  <button class="tab" id="tab-home" data-v="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Ana sayfa</button>
+  <button class="tab" id="tab-lib" data-v="lib"><svg class="i" viewBox="0 0 24 24"><use href="#i-lib"/></svg>Kitaplık</button>
+  <button class="tab" id="tab-set" data-v="set"><svg class="i" viewBox="0 0 24 24"><use href="#i-set"/></svg>Ayarlar</button>
+</div></nav>
 <script type="module">
 const $ = id => document.getElementById(id);
 // Expo uygulamasinda kutuphaneler HTML'in icine base64 gomulur; webde dosyadan yuklenir.
@@ -145,25 +340,33 @@ class ZipWriter {
   }
 }
 
+const fmtMB = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 const tidyT = t => clean(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
 function setSt(t, err) { $('st').textContent = t; $('st').className = err ? 'err' : ''; }
 const lockUi = on => { for (const id of ['go', 'q', 'mode', 'rep', 'file']) $(id).disabled = on || (id === 'go' && !items.length); $('cancel').classList.toggle('hide', !on); };
 function setItemState(it, state, msg) {
   it.state = state; const q = s => it.el.querySelector(s);
   it.el.classList.toggle('done', state === 'done'); it.el.classList.toggle('run', state === 'run'); it.el.classList.toggle('err', state === 'err');
-  q('.pr').classList.toggle('hide', state !== 'run'); q('.res').classList.toggle('hide', state !== 'done'); q('.ti').disabled = state === 'run';
+  q('.conv').classList.toggle('hide', state !== 'run'); q('.res').classList.toggle('hide', state !== 'done'); q('.ti').disabled = state === 'run';
   q('.ist').textContent = msg ?? ({ wait: 'Sırada', run: 'Çevriliyor…', done: 'Hazır ✓', cancel: 'İptal edildi.', err: '' }[state] || '');
   q('.ist').className = 'ist' + (state === 'err' ? ' err' : '');
+  q('.ico use').setAttribute('href', state === 'done' ? '#ill-epub' : '#ill-pdf');
+  if (state === 'run') { const cv = q('.cv'); cv.style.setProperty('--fx', Math.max(60, cv.clientWidth - 56 - 44 - 26 - 24) + 'px'); cv.style.setProperty('--p', 0); q('.pct').textContent = '%0'; }
 }
 function buildItem(it, i) {
   const el = document.createElement('div'); el.className = 'card item'; el.dataset.i = i;
-  el.innerHTML = '<b class="nm"></b><label class="r">Kitap adı <input class="ti" type="text" autocomplete="off"></label><progress class="pr hide" value="0" max="1"></progress><p class="ist"></p><p class="iw hide"></p>' +
-    '<div class="res hide"><b class="dname" style="display:block;overflow-wrap:anywhere"></b>' +
-    '<details style="margin-top:10px"><summary style="color:var(--mut);font-size:.9rem">Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9" style="width:100%;margin-top:8px;font:12px/1.35 ui-monospace,monospace;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);padding:8px"></textarea><p style="color:var(--mut);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details>' +
-    '<button class="share"></button><button class="dl sec">İndir</button></div>';
+  el.innerHTML = '<div class="ihead"><span class="ico"><svg viewBox="0 0 64 80" aria-hidden="true"><use href="#ill-pdf"/></svg></span><div class="imeta"><b class="nm"></b><p class="ist"></p></div></div>' +
+    '<label class="r">Kitap adı <input class="ti" type="text" autocomplete="off"></label>' +
+    '<div class="conv hide"><div class="cv" aria-hidden="true"><svg viewBox="0 0 64 80"><use href="#ill-pdf"/></svg><i class="pg" style="--k:0"></i><i class="pg" style="--k:1"></i><i class="pg" style="--k:2"></i><i class="pg" style="--k:3"></i><svg class="cv-epub" viewBox="0 0 64 80"><use href="#ill-epub"/></svg></div>' +
+    '<div class="pbar"><progress class="pr" value="0" max="1" aria-label="İlerleme"></progress><b class="pct">%0</b></div></div>' +
+    '<p class="iw hide"></p>' +
+    '<div class="res hide"><div class="okrow"><svg class="okill" viewBox="0 0 120 120" aria-hidden="true"><use href="#ill-ok"/></svg><div><b>Kitabın hazır</b><span class="dname"></span></div></div>' +
+    '<div class="bk"><div class="cov"></div><div class="bt"></div></div>' +
+    '<details><summary>Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9"></textarea><p style="color:var(--mut-t);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details>' +
+    '<button class="share"></button><button class="dl sec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg>İndir</button></div>';
   el.querySelector('.nm').textContent = it.file.name;
   const ti = el.querySelector('.ti'); ti.value = it.title; ti.oninput = () => { it.title = ti.value; };
-  const sh = el.querySelector('.share'); sh.textContent = NATIVE ? 'Kaydet / Paylaş' : 'Paylaş / Kitaplara aç'; sh.onclick = () => shareItem(it);
+  const sh = el.querySelector('.share'); sh.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Kitaplarda aç / Paylaş</span>'; sh.onclick = () => shareItem(it);
   const dl = el.querySelector('.dl'); dl.onclick = () => downloadItem(it); if (NATIVE) dl.classList.add('hide');
   it.el = el; setItemState(it, 'wait'); return el;
 }
@@ -171,6 +374,8 @@ $('file').onchange = e => {
   const fs = [...e.target.files]; if (!fs.length) return;
   items = fs.slice(0, MAX).map(file => ({ file, title: tidyT(file.name.replace(/\.pdf$/i, '')), state: 'wait', blob: null, name: file.name.replace(/\.pdf$/i, '') + '.epub' }));
   $('fname').textContent = items.length === 1 ? items[0].file.name : `${items.length} PDF seçildi`;
+  $('fhint').textContent = items.length === 1 ? fmtMB(items[0].file.size) : fmtMB(items.reduce((a, x) => a + x.file.size, 0)) + ' toplam';
+  const fnm = $('fname'); fnm.classList.remove('fin'); void fnm.offsetWidth; fnm.classList.add('fin'); $('upcard').classList.remove('picked'); void $('upcard').offsetWidth; $('upcard').classList.add('picked'); show('home');
   const list = $('list'); list.textContent = ''; items.forEach((it, i) => list.appendChild(buildItem(it, i)));
   $('go').disabled = false; $('go').textContent = items.length > 1 ? `${items.length} kitabı EPUB'a çevir` : "EPUB'a çevir";
   setSt(fs.length > MAX ? `En fazla ${MAX} PDF seçilebilir; ilk ${MAX} alındı.` : '');
@@ -212,6 +417,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const zip = new ZipWriter();
   await zip.add('mimetype', 'application/epub+zip');
   await zip.add('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  let coverBytes = null;
   if (mode === 'reflow') {
     const reflow = await import(window.__REFLOW_URL__ || './reflow.mjs');
     const env = {
@@ -220,10 +426,10 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => zip.add(p, d), title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', onProgress: onProg, isCancelled: () => cancelled });
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
-    return { blob, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };
+    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -310,9 +516,10 @@ function explain(e) {
 }
 async function runItem(it, k, total, cfg) {
   const q = s => it.el.querySelector(s), pr = q('.pr'); pr.value = 0; setItemState(it, 'run');
+  try { it.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); } catch { /* eski tarayici */ }
   const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
   try {
-    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.cv').style.setProperty('--p', (i / n).toFixed(3)); setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
     // kalite kapisi: paket bozuksa ya da metin kaybi varsa basarili deme
     const qa = r.qa || { ok: true, errors: [], warnings: [] }, problems = [...qa.errors];
     if (r.src && r.src.l > 800 && r.src.o < 0.7 * r.src.l) problems.push(`Metin kaybı olabilir: PDF'te ${r.src.l} harf var, EPUB'da ${r.src.o} harf var.`);
@@ -341,6 +548,7 @@ async function runItem(it, k, total, cfg) {
     if (r.failed.length) { w.style.color = 'var(--err)'; w.textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; w.classList.remove('hide'); }
     else if (notes.length) { w.textContent = notes.join(' '); w.classList.remove('hide'); } else w.classList.add('hide');
     setItemState(it, 'done');
+    await finishItem(it, r).catch(() => {});
   } catch (e) {
     it.blob = null;
     if (cancelled) setItemState(it, 'cancel'); else setItemState(it, 'err', 'Hata: ' + explain(e));
@@ -388,6 +596,98 @@ async function shareItem(it) {
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: it.name }); } catch {} }
   else downloadItem(it);
 }
+// ===================== Arayuz katmani: tema, ekranlar, kitaplik (donusturme motoruna dokunmaz) =====================
+const root = document.documentElement;
+const VIEWS = ['home', 'lib', 'book', 'set'];
+const THKEY = 'pdf2epub.tema';
+const getTheme = () => { try { return localStorage.getItem(THKEY) || 'auto'; } catch { return 'auto'; } };
+const isDark = () => { const t = root.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function syncTheme() {
+  const t = getTheme();
+  document.querySelectorAll('.seg [data-th]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === t)));
+  $('themeIco').firstElementChild.setAttribute('href', isDark() ? '#i-sun' : '#i-moon');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = isDark() ? '#0B1713' : '#173F35';
+  if (NATIVE) NATIVE.postMessage(JSON.stringify({ t: 'theme', dark: isDark() }));
+}
+function setTheme(t, animate = true) {
+  if (animate) { root.classList.add('tt'); setTimeout(() => root.classList.remove('tt'), 450); }
+  if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+  try { localStorage.setItem(THKEY, t); } catch { /* kayit yoksa oturum boyunca gecerli */ }
+  syncTheme();
+}
+$('themeBtn').onclick = () => setTheme(isDark() ? 'light' : 'dark');
+document.querySelectorAll('.seg [data-th]').forEach(b => { b.onclick = () => setTheme(b.dataset.th); });
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncTheme); } catch { /* eski tarayici */ }
+syncTheme();
+
+// ---- ekranlar ----
+function show(v) {
+  for (const n of VIEWS) $('v-' + n).classList.toggle('hide', n !== v);
+  const tv = v === 'book' ? 'lib' : v;
+  document.querySelectorAll('.tab').forEach(t => { if (t.dataset.v === tv) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+  const el = $('v-' + v); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  window.scrollTo(0, 0);
+  if (v === 'lib') renderLib(); else if (v === 'home') renderRecent(); else if (v === 'set') renderLibInfo();
+}
+document.querySelectorAll('.tab').forEach(t => { t.onclick = () => show(t.dataset.v); });
+$('seeAll').onclick = () => show('lib'); $('bookBack').onclick = () => show('lib');
+$('libAdd').onclick = $('libEmptyGo').onclick = () => $('file').click();
+
+// ---- kitaplik: IndexedDB (kullanilamazsa oturum boyunca bellekte) ----
+const memLib = new Map(); let dbp = null, libCache = [];
+const idb = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open('pdf2epub-lib', 1); r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+const idbReq = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('books', mode), r = fn(t.objectStore('books')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+async function libAll() { let rows; try { rows = (await idbReq('readonly', s => s.getAll())) || []; } catch { rows = [...memLib.values()]; } libCache = rows.sort((a, b) => b.date - a.date); return libCache; }
+async function libPut(b) {
+  memLib.set(b.id, b);
+  try { await idbReq('readwrite', s => s.put(b)); const all = (await idbReq('readonly', s => s.getAll())).sort((x, y) => y.date - x.date); for (const old of all.slice(20)) { await idbReq('readwrite', s => s.delete(old.id)); memLib.delete(old.id); } } catch { /* bellekte kalir */ }
+}
+async function libDel(id) { memLib.delete(id); try { await idbReq('readwrite', s => s.delete(id)); } catch { /* yok say */ } }
+async function libClear() { memLib.clear(); try { await idbReq('readwrite', s => s.clear()); } catch { /* yok say */ } }
+const initial = t => (String(t || '?').trim()[0] || '?').toLocaleUpperCase('tr');
+function fillCover(el, b) {
+  el.textContent = '';
+  if (b.cover) { const im = new Image(); im.alt = ''; im.src = b.cover; el.appendChild(im); if (b.cr) el.style.aspectRatio = String(b.cr); } else el.textContent = initial(b.title);
+}
+const dateTr = d => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+function bookCard(b, k) {
+  const c = document.createElement('button'); c.className = 'bcard'; c.style.setProperty('--k', k); c.setAttribute('aria-label', b.title);
+  c.innerHTML = '<div class="cov"></div><div class="bt"></div><span class="bm"></span>';
+  fillCover(c.querySelector('.cov'), { ...b, cr: 0 }); c.querySelector('.bt').textContent = b.title; c.querySelector('.bm').textContent = `${fmtMB(b.size)}${b.pages ? ' · ' + b.pages + ' sayfa' : ''}`;
+  c.onclick = () => openBook(b.id); return c;
+}
+async function renderRecent() { const all = await libAll(), g = $('recent'); g.textContent = ''; all.slice(0, 4).forEach((b, k) => g.appendChild(bookCard(b, k))); $('recentBox').classList.toggle('hide', !all.length); }
+async function renderLib() { const all = await libAll(), g = $('libGrid'); g.textContent = ''; all.forEach((b, k) => g.appendChild(bookCard(b, k))); $('libEmpty').classList.toggle('hide', all.length > 0); }
+async function renderLibInfo() { const all = await libAll(); $('libInfo').textContent = all.length ? `${all.length} kitap · ${fmtMB(all.reduce((a, b) => a + b.size, 0))}` : 'Kitaplık boş.'; }
+let openId = null;
+function twoStep(btn, label, act) { let t = null; const orig = btn.querySelector('span').textContent; btn.onclick = () => { if (t) { clearTimeout(t); t = null; btn.querySelector('span').textContent = orig; act(); } else { btn.querySelector('span').textContent = label; t = setTimeout(() => { t = null; btn.querySelector('span').textContent = orig; }, 3500); } }; }
+function openBook(id) {
+  const b = libCache.find(x => x.id === id); if (!b) return; openId = id;
+  fillCover($('bkCover'), b); $('bkTitle').textContent = b.title; $('bkSt').textContent = '';
+  $('bkMeta').textContent = ''; for (const t of [fmtMB(b.size), b.pages ? b.pages + ' sayfa' : '', dateTr(b.date)]) if (t) { const s = document.createElement('span'); s.className = 'chip'; s.textContent = t; $('bkMeta').appendChild(s); }
+  $('bkDl').classList.toggle('hide', !!NATIVE); show('book');
+}
+$('bkOpen').onclick = async () => { const b = libCache.find(x => x.id === openId); if (!b) return; await shareItem({ blob: b.blob, name: b.name }); $('bkSt').textContent = $('st').textContent; $('bkSt').className = $('st').className; };
+$('bkDl').onclick = () => { const b = libCache.find(x => x.id === openId); if (b) downloadItem({ blob: b.blob, name: b.name }); };
+twoStep($('bkDel'), 'Silmek için tekrar dokun', async () => { await libDel(openId); show('lib'); });
+twoStep($('libClear'), 'Emin misin? Tekrar dokun', async () => { await libClear(); renderLibInfo(); });
+
+// donusturme bitince: kapak kucuk resmi + kitaplik kaydi (motor ciktisina dokunmaz)
+async function thumbOf(bytes) {
+  if (!bytes) return null;
+  try {
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })), w = Math.min(240, bmp.width), h = Math.round(bmp.height * w / bmp.width);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h); const url = c.toDataURL('image/jpeg', 0.8); bmp.close && bmp.close(); c.width = c.height = 0;
+    return { url, cr: Math.min(0.9, Math.max(0.55, w / h)) };
+  } catch { return null; }
+}
+async function finishItem(it, r) {
+  const q = s => it.el.querySelector(s), t = await thumbOf(r.coverBytes);
+  const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: it.title || it.name, name: it.name, size: it.blob.size, pages: r.n, date: Date.now(), cover: t && t.url, cr: t && t.cr, blob: it.blob };
+  fillCover(q('.cov'), rec); q('.bt').textContent = rec.title;
+  await libPut(rec);
+}
+setTimeout(() => { const sp = $('splash'); sp && sp.remove(); }, 2000);
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__ready = true;
 </script>
