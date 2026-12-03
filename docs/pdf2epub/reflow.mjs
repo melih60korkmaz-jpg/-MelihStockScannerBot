@@ -514,7 +514,8 @@ function joinLine(p, l, HY) {
   if (hyph && realHyphen) { p.text = prevText + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
   else if (hyph) { lastRun.t = lastRun.t.replace(/-$/, ''); p.text = prevText.slice(0, -1) + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
   else { const range = /\d[-–]$/.test(prevText) && /^\d/.test(l.text);   // 12-\n15 -> 12-15
-    const sp = range || /\s$/.test(prevText) || /^\s/.test(l.text) ? '' : ' '; if (sp) lastRun.t += sp; p.text = prevText + sp + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
+    const compound = /\p{L}-$/u.test(prevText) && !/\s-$/.test(prevText) && /^[\s"“«(]*\p{Lu}/u.test(l.text);   // Türk-\nAlman -> Türk-Alman
+    const sp = range || compound || /\s$/.test(prevText) || /^\s/.test(l.text) ? '' : ' '; if (sp) lastRun.t += sp; p.text = prevText + sp + l.text; p.runs.push(...l.runs.map(r => ({ ...r }))); }
   p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 });
 }
 
@@ -757,6 +758,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     for (let j = st[k] + 1; j < end; j++) if (blocks[j].type === 'anchor' && blocks[j].page - lastPage >= MAXP) { fin.push(j); lastPage = blocks[j].page; }
   }
   st = [...new Set(fin)].sort((a, b) => a - b);
+  if (st.length > 1 && st[0] === 0 && blocks.slice(0, st[1]).every(b => b.type === 'anchor')) st.splice(1, 1);   // yalniz sayfa isareti olan bos ilk bolum olusmasin
   const chapterOf = i => { let c = 0; for (let k = 0; k < st.length; k++) if (st[k] <= i) c = k; return c; };
   const file = c => `c${pad4(c + 1)}.xhtml`;
   // sayfa ve baslik hedefleri
