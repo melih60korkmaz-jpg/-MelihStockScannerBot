@@ -29,5 +29,5 @@ c.setFont('S',8); c.line(L,90,L+80,90); c.drawString(L,78,"1 Ayrıntılı kaynak
 page([("Gün ağarırken dağlar",'SI',11,15),("Uykudan uyanır yavaşça",'SI',11,15),("Bir kuş öter uzaklarda",'SI',11,15),("Işık düşer ovaya",'SI',11,30),
 ("1. Önce planını yap.",),("2. Sonra uygula.",),("3. En sonunda değerlendir.",),("(a) Birinci alt madde ve devamı",),("%25 oranında artış, 3,5 puan, 12.000 kişi, 14:30 saatinde.",)])
 # 5: harf avi (buyuk/kucuk i-I, noktali/noktasiz)
-page([("ığdır ılık İSTANBUL ISPARTA ışık İZMİR ığ ÖĞRENCİ çığ ÇIĞ",),("ŞEKER şeker GÜÇ güç ÖZ öz ĞÜŞÇÖİ ğüşçöı",),("iI İı ıİ i̇",)])
+page([("ığdır ılık İSTANBUL ISPARTA ışık İZMİR ığ ÖĞRENCİ çığ ÇIĞ",),("ŞEKER şeker GÜÇ güç ÖZ öz ĞÜŞÇÖİ ğüşçöı",),("iI İı ıİ",)])
 c.save()

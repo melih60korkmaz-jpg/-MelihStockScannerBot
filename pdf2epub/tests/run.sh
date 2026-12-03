@@ -29,8 +29,11 @@ echo "== harf duzeyi (Turkce harfler, tirnaklar, aksanlar; farkli uretici/font; 
 for f in "$W"/harf/L_*.pdf; do n=$(basename "$f" .pdf)
   node reflow_node.mjs "$f" "$W/harf/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/harf/$n" "$W/harf/$n.epub"
   out=$( (python3 letters_check.py "$f" "$W/harf/$n.epub" 2>/dev/null || true) | head -1); echo "$out" | cut -c1-120
-  case "$out" in *TAMAM*|*RESIM*) ;; *) case "$n" in L_lo_*_nfd) echo "   (bilinen sinir: LibreOffice ayrisik/NFD metinde kelime ici bosluk)";; *) fail=1;; esac;; esac
+  case "$out" in *TAMAM*|*RESIM*) ;; *) fail=1;; esac
 done
+python3 mknfd.py "$W/nfd" >/dev/null 2>&1
+echo "== ayrisik (NFD) Unicode: uzun metin, LibreOffice; NFC ciktisi ve kelime sinirlari"
+for n in nfd_uzun nfd_uzun_nfd; do node reflow_node.mjs "$W/nfd/$n.pdf" "$W/nfd/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/nfd/$n" "$W/nfd/$n.epub"; python3 nfd_check.py "$W/nfd/$n.epub" "$W/nfd/nfd_truth.txt" || fail=1; done
 python3 mklayout.py "$W/lay" 2>/dev/null
 echo "== yerlesim (buyuk bas harf, 1-38 sayfa araligi, icindekiler satirlari, yutulan bosluk)"
 for n in dropcap numrange toc; do node reflow_node.mjs "$W/lay/$n.pdf" "$W/lay/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/lay/$n" "$W/lay/$n.epub"; python3 layout_check.py "$W/lay/$n.pdf" "$W/lay/$n.epub" 2>/dev/null || fail=1; done
@@ -57,6 +60,9 @@ python3 mkpoem.py "$W/p" 2>/dev/null
 echo "== siir / duzyazi (yanlis pozitif yok) / tiyatro"
 for n in siir duzyazi tiyatro; do node reflow_node.mjs "$W/p/$n.pdf" "$W/p/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/p/$n" "$W/p/$n.epub"; done
 python3 poem_check.py "$W/p" || fail=1
+nv=$(for f in "$W/kitap" "$W/uzun"; do cat "$f"/OEBPS/c*.xhtml; done | grep -c '<p class="v">' || true); [ "$nv" = 0 ] && echo "  duzyazi kitaplarda yanlis siir: 0" || { echo "  HATA: duzyazi kitapta $nv paragraf siir sanildi"; fail=1; }
+echo "== OCR sozluk guvenligi (gecerli kelimeler degismemeli, \"smif\" tipi hatalar duzelmeli)"
+node dict_safety.mjs || fail=1
 echo "== kalite kapisi: bilerek bozulmus paketler yakalanmali"
 python3 qa_negative.py "$W/p/siir.epub" "$W/neg" || fail=1
 echo "== gercek tarayici (Chromium): arayuz, kalite kapisi, bozuk dosyalar, kapak, epubcheck"

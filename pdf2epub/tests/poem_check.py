@@ -4,11 +4,11 @@ def paras(epub):
     z=zipfile.ZipFile(epub); h=''.join(z.read(x).decode() for x in sorted(z.namelist()) if re.match(r'OEBPS/c\d+\.xhtml',x)); h=h[h.index('<body'):]
     return h
 h=paras(d+'/siir.epub'); want=json.load(open(d+'/siir.json',encoding='utf-8'))['poems']
-verses=[[re.sub(r'<[^>]+>','',x).strip() for x in m.split('<br/>')] for m in re.findall(r'<p class="v">(.*?)</p>',h,re.S)]
+verses=[[re.sub(r'<[^>]+>','',x).strip() for x in re.findall(r'<span class="vl">(.*?)</span>',m,re.S)] for m in re.findall(r'<p class="v">(.*?)</p>',h,re.S)]
 for st in want:
     if st not in verses: bad.append(f"SIIR: kita korunmadi: {st[:2]}")
 txt=re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',h))
-for t in ["Deniz Türküsü","Şükrü’nün Evi","Ihlamur","Çığlık çığlığa","Ortalı Dizeler"]:
+for t in ["Orta Dizeler","Uzun Dizeler","Deniz Türküsü","Şükrü’nün Evi","Ihlamur","Çığlık çığlığa","Ortalı Dizeler"]:
     if t not in txt: bad.append(f"EKSIK: {t}")
 if len(re.findall(r'<h\d',h))<3: bad.append("baslik sayisi az (siir basliklari)")
 z=zipfile.ZipFile(d+'/siir.epub'); 

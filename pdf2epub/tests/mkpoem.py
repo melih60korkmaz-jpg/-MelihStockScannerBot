@@ -11,6 +11,8 @@ for n,f in [('S','Regular'),('SB','Bold'),('SI','Italic')]: pdfmetrics.registerF
 out=sys.argv[1]; os.makedirs(out,exist_ok=True); W,H=A5; random.seed(3)
 POEMS=[("Deniz Türküsü",[["Gözlerin bir deniz gibi","Baktıkça kayboluyorum","Sessizliğin içinde","Adını fısıldıyorum"],["Ağaçlar eğilir yele","Kuşlar göçer güneye","Ben kalırım bu şehirde","Seni anarak geceye"]]),
 ("Şükrü’nün Evi",[["Çocukluğum o sokakta kaldı","Ihlamur kokan akşamlarda","İncecik bir ses çağırdı","Öğrendim ayrılığı: ğ ş ı"],["Üşüyen ellerim cebimde","Çığlık çığlığa bir kış","Güneş doğmadan yürüdüm","Küllenmiş düşlerin peşinde"],["Son kıta tek başına","Dört satır olmasa da","Kalır"]]),
+("Orta Dizeler",[["Akşam inerken şehrin üstüne yavaşça","Sokak lambaları birer birer yanardı","Çocuklar eve dönerdi ellerinde ekmek","Annem pencereden bize el sallardı"],["Eski mahallenin taş döşeli yolunda","Rüzgârla savrulan yaprakları saydım","Geçmişin kokusu sindi her köşeye","Ben o günlere yeniden döndüm"]]),
+("Uzun Dizeler",[["Dağların ardında ağaran sabahın ilk ışığı, ovanın üstüne usulca yayılırken","Çiftçinin ağır adımları toprağa karışır, kuşların şarkısı rüzgâra eşlik eder","Ben de kalkarım, ellerimde dünün yorgunluğu, gözlerimde yarının umudu","Köyün çeşmesinden akan serin su, çocukluğumun tüm özlemini yüzüme çarpar"],["Öğle olunca gölgeler kısalır, çınarın altında yaşlılar sessizce çay yudumlar","Akşam yaklaştıkça şehrin gürültüsü uzaklaşır, yüreğime tuhaf bir huzur dolar"]]),
 ("Yağmur",[["yağmur yağıyor","küçük harfle başlayan","modern bir şiir","noktasız ve virgülsüz"],["sokaklar ıslak","pencereler buğulu","ben içeride","sen hiçbir yerde"]])]
 c=canvas.Canvas(out+'/siir.pdf',pagesize=A5); c.setTitle("Deniz Türküsü ve Diğer Şiirler"); c.setAuthor("Test Şair")
 c.setFillColorRGB(.1,.2,.5); c.rect(0,0,W,H,fill=1); c.setFillColorRGB(1,1,1); c.setFont('SB',26); c.drawCentredString(W/2,H/2+20,"DENİZ TÜRKÜSÜ"); c.setFont('SI',14); c.drawCentredString(W/2,H/2-10,"Şiirler — Test Şair"); c.showPage()
@@ -19,7 +21,7 @@ for ti,(title,stanzas) in enumerate(POEMS):
     for st in stanzas:
         for k,ln in enumerate(st):
             x=40+(14 if (ti==0 and k%2==1) else 0)
-            c.setFont('S',12); c.drawString(x,y,ln); y-=17
+            c.setFont('S',10.5 if ti==4 else 12); c.drawString(x,y,ln); y-=17
         y-=16
     c.setFont('S',9); c.drawCentredString(W/2,22,str(c.getPageNumber())); c.showPage()
 # ortali siir
