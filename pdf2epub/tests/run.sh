@@ -61,7 +61,7 @@ echo "== kalite kapisi: bilerek bozulmus paketler yakalanmali"
 python3 qa_negative.py "$W/p/siir.epub" "$W/neg" || fail=1
 echo "== gercek tarayici (Chromium): arayuz, kalite kapisi, bozuk dosyalar, kapak, epubcheck"
 printf '' > "$W/bozuk_bos.pdf"; printf 'bu bir pdf degil' > "$W/bozuk_metin.pdf"; head -c 1500 "$W/real.pdf" > "$W/bozuk_kesik.pdf"
-node browser_test.mjs "$W/br" "$W/real.pdf" "$W/p/siir.pdf" "$W/p/duzyazi.pdf" "$W/p/tiyatro.pdf" "$W/kitap.pdf" "$W/ocr/ocr.pdf" "$W/bozuk_bos.pdf" "$W/bozuk_metin.pdf" "$W/bozuk_kesik.pdf" 2>&1 | cut -c1-200 || fail=1
+NODE_PATH="$(npm root -g):$NODE_PATH" node browser_test.mjs "$W/br" "$W/real.pdf" "$W/p/siir.pdf" "$W/p/duzyazi.pdf" "$W/p/tiyatro.pdf" "$W/kitap.pdf" "$W/ocr/ocr.pdf" "$W/bozuk_bos.pdf" "$W/bozuk_metin.pdf" "$W/bozuk_kesik.pdf" > "$W/br.log" 2>&1 || fail=1; cut -c1-200 "$W/br.log"
 for n in real siir tiyatro kitap; do
   src="$W/$n.pdf"; [ -f "$src" ] || src="$W/p/$n.pdf"
   python3 cover_check.py "$src" "$W/br/$n.epub" 2>/dev/null || fail=1
