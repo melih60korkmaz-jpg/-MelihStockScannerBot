@@ -53,4 +53,20 @@ figs = re.findall(r'<figure><img src="images/', h)
 ok = not bad and len(figs) >= 2
 print(f"  kapak: {'TAMAM' if ok else 'FARK VAR'} (kalan cop: {bad or 'yok'}, resim sayfasi: {len(figs)})"); sys.exit(0 if ok else 1)
 PYT
+python3 mkpoem.py "$W/p" 2>/dev/null
+echo "== siir / duzyazi (yanlis pozitif yok) / tiyatro"
+for n in siir duzyazi tiyatro; do node reflow_node.mjs "$W/p/$n.pdf" "$W/p/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/p/$n" "$W/p/$n.epub"; done
+python3 poem_check.py "$W/p" || fail=1
+echo "== kalite kapisi: bilerek bozulmus paketler yakalanmali"
+python3 qa_negative.py "$W/p/siir.epub" "$W/neg" || fail=1
+echo "== gercek tarayici (Chromium): arayuz, kalite kapisi, bozuk dosyalar, kapak, epubcheck"
+printf '' > "$W/bozuk_bos.pdf"; printf 'bu bir pdf degil' > "$W/bozuk_metin.pdf"; head -c 1500 "$W/real.pdf" > "$W/bozuk_kesik.pdf"
+node browser_test.mjs "$W/br" "$W/real.pdf" "$W/p/siir.pdf" "$W/p/duzyazi.pdf" "$W/p/tiyatro.pdf" "$W/kitap.pdf" "$W/ocr/ocr.pdf" "$W/bozuk_bos.pdf" "$W/bozuk_metin.pdf" "$W/bozuk_kesik.pdf" 2>&1 | cut -c1-200 || fail=1
+for n in real siir tiyatro kitap; do
+  src="$W/$n.pdf"; [ -f "$src" ] || src="$W/p/$n.pdf"
+  python3 cover_check.py "$src" "$W/br/$n.epub" 2>/dev/null || fail=1
+  python3 -c "
+from epubcheck import EpubCheck; r=EpubCheck('$W/br/$n.epub'); print('  epubcheck $n:', 'gecerli' if r.valid and not r.messages else 'HATALI '+str([str(m) for m in r.messages][:2])); raise SystemExit(0 if r.valid and not r.messages else 1)" 2>/dev/null || fail=1
+done
+mkdir -p "$W/q"; cp "$W/br/siir.epub" "$W/br/tiyatro.epub" "$W/p/siir.json" "$W/p/duzyazi.epub" "$W/q/"; python3 poem_check.py "$W/q" | sed 's/^/  (tarayici ciktisi) /' || fail=1
 [ $fail = 0 ] && echo "TUM TESTLER GECTI" || { echo "BAZI TESTLER BASARISIZ"; exit 1; }
