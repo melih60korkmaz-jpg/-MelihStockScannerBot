@@ -401,8 +401,8 @@ function analyze(pages, ctx) {
   let body = 10, bn = -1; for (const [k, v] of sizeChars) if (v > bn) { bn = v; body = k; }
   const pitch = (median(pitches) || 1.25) * body;
   // ust/alt bilgi: kenar bolgede, govdeden ayrisan (farkli boyut ya da bosluklu) ve tekrar eden satirlar; yalniz sayi olan satirlar
-  const key = l => l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase();
-  const margin = (l, pg) => l.kind === 't' && (l.bottom < 0.09 * pg.H || l.top > 0.91 * pg.H);
+  const key = l => (ctx.ocr ? l.text.replace(/[^\p{L}\d]+/gu, '').replace(/[ıİiI]/g, 'i').toLowerCase().replace(/\d+/g, '#') : l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase());   // OCR'li belgede harf araligi/bosluk/ı-i farklari ayni ust bilgiyi ayirmaz
+  const band = ctx.ocr ? 0.14 : 0.09, margin = (l, pg) => l.kind === 't' && (l.bottom < band * pg.H || l.top > (1 - band) * pg.H);
   const count = new Map();
   for (const pg of pages) { const seen = new Set(); for (const l of pg.lines) if (margin(l, pg)) { const k = key(l); if (k && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); } } }
   const minRep = N >= 6 ? 3 : 2;
@@ -446,7 +446,7 @@ function analyze(pages, ctx) {
       if (l.kind !== 't') { flush(); pushBlock({ type: 'fig', fig: l.fig, page: pg.n }); continue; }
       const prev = li > 0 && pg.lines[li - 1].kind === 't' && pg.lines[li - 1].group === l.group ? pg.lines[li - 1] : null;
       const lvl = level(l.fs);
-      const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4;
+      const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4 && (!ctx.ocr || /^\s*(\d{1,3}|[*†‡§])\s/.test(l.text));   // OCR'li belgede gorunmez metin yuksekligi dalgalidir: kucuk satir yalniz dipnot numarasi varsa dipnottur
       // baslik
       const tw = m.right - m.left, tlen = l.text.trim().length;
       if (lvl && tlen >= 2 && tlen <= 160 && (tlen <= 60 || (l.x1 - l.x0) < 0.6 * tw)) {
@@ -690,7 +690,7 @@ function morphKnown(w, dict, max = 2, depth = 0) {
   for (let k = Math.min(SFXMAX, w.length - 4); k >= 1; k--) {
     if (!SFXSET.has(w.slice(w.length - k))) continue;
     const stem = w.slice(0, w.length - k), r = dict.get(stem);
-    if (r !== undefined && stem.length >= 4 && (stem.length > 4 || r < 20000)) return true;
+    if (r !== undefined && ((stem.length >= 4 && (stem.length > 4 || r < 20000)) || (stem.length === 3 && r < 3000))) return true;
     if (morphKnown(stem, dict, max, depth + 1)) return true;
   }
   return false;
@@ -725,8 +725,31 @@ function dictMerge(str, V, dict, st, page) {
 }
 // OCR harf hatasi: yalniz "tek harf okunmus, gercekte iki harf" kaliplari (smıf -> sınıf) ve tek aday varsa; olcum: yanlis degisiklik < %0.05.
 // Diger olasi hatalar (aksan dusmesi, ı/i) otomatik degistirilmez, yalniz rapora yazilir.
+// Yutulmus bosluk: "kadarbüyükbirproje..." -> sozluk kelimelerine en olasi bolunme (en dusuk maliyetli yol). Tum parcalar sozlukte ya da kok+ek olarak taninmali; kisa parcalar yalniz sik kelimeler olabilir.
+const SHORT_OK = new Set(['ve', 'bu', 'şu', 'bir', 'her', 'çok', 'daha', 'için', 'ile', 'gibi']);
+function segmentGlued(lw, dict, V) {
+  const n = lw.length, INF = 1e9, best = new Array(n + 1).fill(INF), prev = new Array(n + 1).fill(-1); best[0] = 0;
+  const ok = seg => { if (seg.length < 5 && !SHORT_OK.has(seg)) return false; const r = dict.get(seg); return r !== undefined ? (seg.length > 3 || r < 20000) : morphKnown(seg, dict, 2); };
+  for (let i = 0; i < n; i++) { if (best[i] >= INF) continue; for (let j = i + 2; j <= Math.min(n, i + 24); j++) { const seg = lw.slice(i, j); if (!ok(seg)) continue; const r = dict.get(seg), c = best[i] + 3 + Math.log((r === undefined ? 60000 : r) + 30); if (c < best[j]) { best[j] = c; prev[j] = i; } } }
+  if (best[n] >= INF) return null; const parts = []; for (let k = n; k > 0; k = prev[k]) parts.unshift(lw.slice(prev[k], k));
+  if (parts.length >= 3 && parts.length <= 8) return parts;
+  // iki parca: ikisi de sozlukte, siradan degil cok sik (ya da kitapta sik) kelime olmali ("çalışmak için", "gelişimimde önemli")
+  const common = p => { const r = dict.get(p); return r !== undefined && (r < 2500 || ((V && V.T.get(p)) || 0) >= 3); };
+  return parts.length === 2 && lw.length >= 11 && parts.every(p => p.length >= 4 && common(p)) ? parts : null;
+}
+// OCR'da iki harf tek harf okunmus (rn -> m) ya da tek harf baska harf okunmus (damşan: nı -> m); yalniz sozluk disi kelimede, tek sozluk adayi varsa
+const REV = [['rn', 'm'], ['ii', 'ü'], ['li', 'h'], ['cl', 'd'], ['ıı', 'n']];
+const SWAP = [['i', 'l'], ['l', 'i']];
 function dictFix(str, V, dict, st, page) {
   return str.replace(/\p{L}+/gu, w => {
+    if (w.length >= 22 && /^\p{Ll}+$/u.test(w) && !dict.has(trLower(w)) && st.report && st.report.length < 300) st.report.push({ page, from: w, to: '?', act: 'şüpheli (bitişik yazılmış olabilir, değiştirilmedi)' });
+    if (w.length >= 11 && /^\p{Ll}+$/u.test(w)) {
+      const lw0 = trLower(w);
+      if (!dict.has(lw0) && (V.T.get(lw0) || 0) <= 2 && !morphKnown(lw0, dict)) {
+        const parts = segmentGlued(lw0, dict, V);
+        if (parts) { const out = parts.join(' '); st.merged = st.merged; st.spaced = (st.spaced || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + out); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi' }); return out; }
+      }
+    }
     // Turkce'de olmayan unsuz kumesi (sonda unsuz+n, ya da ardisik 3+ unsuz) OCR hatasinin guclu kanitidir ("sabrı" -> "sabn"):
     // 4+ harfli sozluk disi kelimede n -> rı/ri/ru/rü denenir; tek sozluk adayi varsa duzeltilir, yoksa "supheli" olarak raporlanir.
     if (w.length >= 4 && /^\p{Ll}+$/u.test(w)) {
@@ -744,7 +767,10 @@ function dictFix(str, V, dict, st, page) {
     if (w.length < 5 || !/^\p{Ll}/u.test(w) || /\p{Lu}/u.test(w)) return w;
     const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2 || morphKnown(lw, dict)) return w;
     const multi = new Set(); for (let i = 0; i < lw.length; i++) for (const [one, two] of MULTI) if (lw[i] === one) multi.add(lw.slice(0, i) + two + lw.slice(i + 1));
-    const c = uniqueIn(multi, dict);
+    const multi2 = new Set(), swap = new Set();
+    if (w.length >= 6) { for (const [two, one] of REV) { let k = lw.indexOf(two); while (k >= 0) { (two === 'rn' ? multi2 : swap).add(lw.slice(0, k) + one + lw.slice(k + two.length)); k = lw.indexOf(two, k + 1); } }
+      for (const [x, y] of SWAP) for (let i = 0; i < lw.length; i++) if (lw.startsWith(x, i)) swap.add(lw.slice(0, i) + y + lw.slice(i + x.length)); }
+    const c = uniqueIn(multi, dict) || uniqueIn(swap, dict) || (w.length >= 7 ? (() => { const h = [...multi2].filter(x => dict.has(x) || morphKnown(x, dict, 2)); return h.length === 1 ? h[0] : null; })() : null);
     if (c) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c, act: 'düzeltildi' }); return c; }
     const sug = uniqueIn(oneEdit(lw, FOLD), dict);
     if (sug && st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'şüpheli (değiştirilmedi)' });
@@ -901,7 +927,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       pg.lines = [{ kind: 'f', fig: name, items: [], top: 0, bottom: pg.H, base: pg.H, fs: 0, group: 0 }]; pg.junk = true; pg.scan = true; page.cleanup();
     } catch { /* goruntu alinamazsa metin kalir */ }
   }
-  const { blocks, dropped, justified } = analyze(pages, {});
+  const { blocks, dropped, justified } = analyze(pages, { ocr: ocrDoc0 });
   const nfdMarks = NFD_COUNT, nfdDoc = nfdMarks >= 8;   // ayrisik (NFD) metin: ayri harf+isaret
   const srcLetters = pages.reduce((a, pg) => a + pg.lines.reduce((b, l) => b + (l.kind === 't' ? (l.text.match(/\p{L}/gu) || []).length : 0), 0), 0);
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
