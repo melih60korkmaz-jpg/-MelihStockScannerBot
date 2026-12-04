@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Akan metin dönüştürücünün uçtan uca testi: PDF üret -> dönüştür -> epubcheck -> kelime kaybı kontrolü.
-# Gerekenler: node 22+, python3 (pymupdf reportlab pillow epubcheck), npm
+# Gerekenler: node 22+, python3 (pymupdf reportlab pillow epubcheck fonttools), npm
 set -euo pipefail
 cd "$(dirname "$0")"; W=$(mktemp -d)
 [ -d node_modules ] || npm install --no-audit --no-fund >/dev/null
@@ -101,6 +101,8 @@ if x.count("gövde metnidir")!=230: bad.append("govde satirlari %d (230 olmali)"
 print("BOZUK UST BILGI: "+("FARK VAR "+str(bad) if bad else "TAMAM (OCR hatali 'Gl ri ş' dahil tum ust bilgiler silindi, govde 230/230 satir)")); sys.exit(1 if bad else 0)
 PY
 python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf" "$W/yapiout" >/dev/null 2>&1 && python3 yapi_check.py "$W/yapiout" || fail=1
+python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
+APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"

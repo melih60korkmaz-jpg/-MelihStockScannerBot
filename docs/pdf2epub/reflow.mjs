@@ -1038,9 +1038,10 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled) {
     const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && !dict.has(w) && !morphKnown(w, dict, 2)) sus.push(w); }
     if (sus.length) { if (!byPage.has(b.page)) byPage.set(b.page, []); byPage.get(b.page).push(b); } }
   const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
+  let pk = 0;
   for (const [pg, bl] of byPage) {
     if (isCancelled()) break;
-    let txt = null; try { txt = await imageText(pg); } catch { txt = null; }
+    let txt = null; try { txt = await imageText(pg, ++pk, byPage.size); } catch { txt = null; }
     if (txt == null) { info.failedPages++; continue; }
     info.pages++;
     const toks = [...String(txt).matchAll(WORDS)].map(m => trLower(m[0])), tw = new Set(toks), cand = [], bg = new Set();
@@ -1232,7 +1233,9 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; repairOff(blocks, dict, st0); repairInfo = { ...repairInfo, camel: st0.camel, corrected: st0.corrected, midcap: st0.midcap || 0, samples: st0.samples, report: st0.report }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st };
-    if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, isCancelled); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; } }
+    }
+  // sayfa goruntusuyle dogrulama (kullanici actiysa onarim kipinden bagimsiz calisir; yalniz goruntude de dogrulanan kelimeler degisir)
+  if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, isCancelled); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; repairInfo.report = stI.report; }
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');

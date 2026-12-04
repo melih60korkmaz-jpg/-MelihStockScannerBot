@@ -16,7 +16,8 @@ const inject =
   `window.__REFLOW_B64__="${b64(new URL('reflow.mjs', root))}";` +
   `window.__TRDICT_B64__="${b64(new URL('trdict.mjs', root))}";` +
   `window.__WORKER_B64__="${b64(new URL('lib/pdf.worker.min.mjs', root))}";` +
-  `window.__SF__=${JSON.stringify(fonts)};</script>\n`;
+  `window.__SF__=${JSON.stringify(fonts)};` +
+  `window.__OCR_B64__=${JSON.stringify({ lib: b64(new URL('lib/ocr/tesseract.min.js', root)), worker: b64(new URL('lib/ocr/worker.min.js', root)), core: b64(new URL('lib/ocr/core.wasm.js', root)), lang: b64(new URL('lib/ocr/tur.traineddata.gz', root)) })};</script>\n`;
 const marker = '<script type="module">';
 if (!html.includes(marker)) throw new Error('index.html icinde module script bulunamadi');
 html = html.replace(marker, inject + marker);
