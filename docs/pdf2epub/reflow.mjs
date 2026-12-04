@@ -19,7 +19,7 @@ const normStr = s => { const m = s.match(/[\u0300-\u036F]/g); if (m) NFD_COUNT +
 const normStr0 = s => clean(s).replace(/[\u02BC\u02EE\u0218\u0219]/g, c => WRONG[c])
   .replace(/[\uE000-\uF8FF]/g, c => PUA[c] || (s.trim().length === 1 ? '\u2022' : ''))
   .replace(/[\uFB00-\uFB06]/g, c => LIG[c])
-  .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+  .replace(/\u00AD(?!\s*$)/g, '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')   // satir sonundaki yumusak tire kalir: satir birlestirmede kelime birlestirilir
   .replace(/[\u2010\u2011]/g, '-')
   .replace(/[\u00A0\u2007\u202F]/g, ' ')
   .normalize('NFC');
@@ -89,10 +89,18 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   const ol = await page.getOperatorList(); // yazi tiplerini de yukler
   const imgs = [], paths = []; let glyphTot = 0, glyphBad = 0, invGlyphs = 0, visGlyphs = 0, tmode = 0; const tstack = [];
   let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+  // yumusak tire: pdf.js yazi icerigi satir sonu U+00AD'yi dusuruyor; glifin kendisi islem listesinde var. Satir (taban cizgisi) konumu izlenir.
+  let tm = [1, 0, 0, 1, 0, 0], lm = tm, lead = 0; const shy = [];
   const unit = () => bboxOfRect(mul(V, ctm), 0, 0, 1, 1);
   for (let i = 0; i < ol.fnArray.length; i++) {
     const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.beginText) { tm = lm = [1, 0, 0, 1, 0, 0]; }
+    else if (fn === O.setTextMatrix && a && a.length >= 6) { tm = lm = [a[0], a[1], a[2], a[3], a[4], a[5]]; }
+    else if ((fn === O.moveText || fn === O.setLeadingMoveText) && a) { if (fn === O.setLeadingMoveText) lead = -a[1]; lm = mul(lm, [1, 0, 0, 1, a[0], a[1]]); tm = lm; }
+    else if (fn === O.setLeading && a) lead = a[0];
+    else if (fn === O.nextLine) { lm = mul(lm, [1, 0, 0, 1, 0, -lead]); tm = lm; }
     if (fn === O.showText && a && a[0]) {
+      { let last = null; for (const g of a[0]) if (g && typeof g === 'object' && !g.isSpace && g.unicode !== undefined && g.unicode !== '') last = g; if (last && last.unicode === '\u00AD') shy.push(mul(V, mul(ctm, tm))[5]); }
       for (const g of a[0]) {
         if (!g || typeof g !== 'object' || g.isSpace) continue;
         glyphTot++; if (tmode === 3) invGlyphs++; else visGlyphs++; const u = g.unicode;
@@ -140,6 +148,10 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
       o.x = Math.min(t[4], ex) - fs * 0.2; o.x1 = Math.max(t[4], ex) + fs * 0.2; o.top = Math.min(t[5], ey) - fs * 0.8; o.bottom = Math.max(t[5], ey) + fs * 0.2; o.base = o.bottom;
     }
     items.push(o);
+  }
+  for (const y of shy) {   // satir sonu yumusak tire: satirin son ogesine isaret konur
+    let best = null; for (const o of items) if (!o.rot && Math.abs(o.base - y) < 0.4 * o.fs && o.s.trim() && (!best || o.x1 > best.x1)) best = o;
+    if (best && !best.s.endsWith('\u00AD')) best.s += '\u00AD';
   }
   // baglantilar
   const links = [];
@@ -480,7 +492,7 @@ function analyze(pages, ctx) {
       if (l.kind !== 't') { flush(); pushBlock({ type: 'fig', fig: l.fig, page: pg.n }); continue; }
       const prev = li > 0 && pg.lines[li - 1].kind === 't' && pg.lines[li - 1].group === l.group ? pg.lines[li - 1] : null;
       const lvl = level(l.fs);
-      const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4 && (!ctx.ocr || /^\s*(\d{1,3}|[*†‡§])\s/.test(l.text));   // OCR'li belgede gorunmez metin yuksekligi dalgalidir: kucuk satir yalniz dipnot numarasi varsa dipnottur
+      const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4 && (/^\s*([\d⁰¹²³⁴-⁹]{1,3}|[*†‡§])\s/.test(l.text) || (!ctx.ocr && curFn && prev));   // OCR'li belgede gorunmez metin yuksekligi dalgalidir: kucuk satir yalniz dipnot numarasi varsa dipnottur
       // baslik
       const tw = m.right - m.left, tlen = l.text.trim().length;
       if (lvl && tlen >= 2 && tlen <= 160 && (tlen <= 60 || (l.x1 - l.x0) < 0.6 * tw)) {
@@ -490,7 +502,7 @@ function analyze(pages, ctx) {
       if (cur && cur.type === 'h') flush();
       // dipnot
       if (isFn) {
-        if (curFn && prev && (l.base - prev.base) < l.fs * 1.6 && !/^\s*(\d{1,3}|[*†‡§])\s/.test(l.text)) { joinLine(curFn, l, HY); }
+        if (curFn && prev && (l.base - prev.base) < l.fs * 1.6 && !/^\s*([\d⁰¹²³⁴-⁹]{1,3}|[*†‡§])\s/.test(l.text)) { joinLine(curFn, l, HY); }
         else { curFn = pushBlock({ type: 'p', cls: 'fn', runs: l.runs.map(r => ({ ...r })), text: l.text, last: l, page: pg.n }); }
         continue;
       }
@@ -513,8 +525,9 @@ function analyze(pages, ctx) {
           const roleBreak = isCue(lp.text) || stage(lp.text) || stage(l.text) || (isCue(l.text) && TERMINAL.test(lp.text));
           const hangLi = cur.cls === 'li' && indented;   // madde metni asili girintiyle devam eder
           cont = dy < pitch * 1.45 && !bullet && !tocEnd && !roleBreak && (dcCont || hangLi || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
+          if (!cont && !bullet && dy > 0 && dy < pitch * 2.2 && /\p{L}\u00AD\s*$/u.test(lp.text) && LOWER_START.test(l.text)) cont = true;   // satir sonu yumusak tire: kelime ayni paragrafta devam eder
         } else if (!prev) { // sayfa veya sutun gecisi
-          cont = !bullet && !TERMINAL.test(lp.text) && LOWER_START.test(l.text); crossed = cont;
+          cont = !bullet && (!TERMINAL.test(lp.text) || /\p{L}\u00AD\s*$/u.test(lp.text)) && LOWER_START.test(l.text); crossed = cont;
         }
       }
       if (cont) {
@@ -544,7 +557,7 @@ function analyze(pages, ctx) {
     if (b.type !== 'p' || b.cls !== '' || !b.lines || b.lines.length < 2 || b.dropcap || b.ng > 1) continue;
     const ref = Math.max(b.m.right - b.m.left, 0.7 * b.W), body_ = b.lines.slice(0, -1);
     const wid = body_.map(l => l.x1 - l.x0), rights = body_.map(l => l.x1), spread = Math.max(...rights) - Math.min(...rights);
-    const meanW = wid.reduce((x, y) => x + y, 0) / wid.length, wordHyph = body_.some(l => /\p{L}-$/u.test(l.text.trimEnd()));   // satir sonu kelime tiresi yalniz duzyazida olur
+    const meanW = wid.reduce((x, y) => x + y, 0) / wid.length, wordHyph = body_.some(l => /\p{L}[-\u00AD]$/u.test(l.text.trimEnd()));   // satir sonu kelime tiresi yalniz duzyazida olur
     const plainLines = !b.lines.some(l => /…\s*\d{1,4}\s*$/.test(l.text)) && b.lines.every(l => l.kind === 't');
     if (!wordHyph && meanW < 0.62 * ref && wid.every(w => w < 0.72 * ref) && (body_.length < 2 || spread > 2.5) && plainLines) { b.verse = true; b.cls = 'v'; verseN++; continue; }
     // uzun dizeler: her satir buyuk harfle baslar, satir sonu kelime tiresi yok, sag kenar duzensiz, ilk satirda paragraf girintisi yok
@@ -602,6 +615,10 @@ function analyze(pages, ctx) {
 function joinLine(p, l, HY) {
   const lastRun = p.runs[p.runs.length - 1];
   const prevText = p.text;
+  if (/\p{L}\u00AD\s*$/u.test(prevText) && /^[\s"“«(]*\p{L}/u.test(l.text)) {   // yumusak tire (satir sonu): kelime her zaman birlesir, tire yazilmaz
+    lastRun.t = lastRun.t.replace(/\u00AD\s*$/, ''); p.text = prevText.replace(/\u00AD\s*$/, '') + l.text.replace(/^\s+/, ''); p.runs.push(...l.runs.map(r => ({ ...r })));
+    p.last = l; p.nlines = (p.nlines || 1) + 1; if (p.geo) p.geo.push({ x0: l.x0, x1: l.x1 }); if (p.lines) p.lines.push(l); return;
+  }
   const hyph = /\p{L}-$/u.test(prevText) && LOWER_START.test(l.text) && !/\s-$/.test(prevText);
   const left = (prevText.match(/[\p{L}\d]+-$/u) || [''])[0], right = (l.text.match(/^[\s"“«(]*([\p{L}\d]+)/u) || [])[1] || '';
   const realHyphen = hyph && HY && HY.has((left + right).toLowerCase());      // belgede bu kelime tireli de geciyor: gercek tire
@@ -868,12 +885,14 @@ function dictFix(str, V, dict, st, page) {
 // Font eslemesi hatasi: kucuk harfler arasinda tek basina buyuk harf ("düşündüOünüz": ğ yerine O, "eleştİren": i yerine İ).
 // Kitap genelinde, harf bu sekilde degistirildiginde kelime sozlukte/kitapta taninan bir kelimeye donusuyorsa eslesme kanitlanmis sayilir ve yalniz taninan sonuclar uygulanir.
 function fixMidCaps(blocks, dict, st, dry) {
-  const MAPS = { 'O': 'ğ', 'İ': 'i', 'I': 'ı' }, known = w => dict.has(w) || morphKnown(w, dict, 2), stat = {};
+  const MAPS = { 'O': ['ğ'], 'İ': ['i', 'ı'], 'I': ['ı', 'i'] }, known = w => dict.has(w) || morphKnown(w, dict, 2), stat = {};
+  // ince/kalin ayrimi: "tarafİnı" -> "tarafınlı" degil "tarafını"; aday birden cok taninirsa once tam sozluk eslesmesi, yoksa degistirme
+  const pick = (w, i, L) => { const c = MAPS[L].map(x => w.slice(0, i) + x + w.slice(i + 1)).filter(x => known(trLower(x))); if (c.length <= 1) return c[0] || null; const e = c.filter(x => dict.has(trLower(x))); return e.length === 1 ? e[0] : null; };
   for (const L of Object.keys(MAPS)) stat[L] = { good: 0, bad: 0 };
   const RE = /\p{Ll}+[OİI]\p{Ll}+/gu, cands = [];
   for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) for (const m of r.t.matchAll(/\p{L}+/gu)) { const w = m[0]; if (!/\p{Ll}[OİI]\p{Ll}/u.test(w) || /\p{Lu}.*\p{Lu}.*\p{Lu}/u.test(w.slice(1))) continue;
     const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1) continue;   // tek eslesme
-    const L = ms[0][0], fixed = w.slice(0, ms[0].index) + MAPS[L] + w.slice(ms[0].index + 1); if (known(trLower(fixed))) stat[L].good++; else stat[L].bad++; } }
+    const L = ms[0][0]; if (pick(w, ms[0].index, L)) stat[L].good++; else stat[L].bad++; } }
   const ok = {}; for (const L of Object.keys(MAPS)) ok[L] = stat[L].good >= 6 && stat[L].good >= 0.6 * (stat[L].good + stat[L].bad);
   let n = 0;
   for (const b of blocks) {
@@ -881,7 +900,7 @@ function fixMidCaps(blocks, dict, st, dry) {
     for (const r of b.runs) r.t = r.t.replace(/\p{L}+/gu, w => {
       if (!/\p{Ll}[OİI]\p{Ll}/u.test(w)) return w;
       const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1 || !ok[ms[0][0]]) return w;
-      const fixed = w.slice(0, ms[0].index) + MAPS[ms[0][0]] + w.slice(ms[0].index + 1); if (!known(trLower(fixed))) return w;
+      const fixed = pick(w, ms[0].index, ms[0][0]); if (!fixed) return w;
       n++; if (dry) return w; st.midcap = (st.midcap || 0) + 1; st.corrected++; if (st.samples.length < 24) st.samples.push(w + ' -> ' + fixed); if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w, to: fixed, act: 'düzeltildi', seviye: 'yüksek' }); return fixed;
     });
     if (!dry) b.text = b.runs.map(r => r.t).join('');
@@ -1112,6 +1131,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const { blocks, dropped, justified } = analyze(pages, { ocr: ocrDoc0 });
   const nfdMarks = NFD_COUNT, nfdDoc = nfdMarks >= 8;   // ayrisik (NFD) metin: ayri harf+isaret
   const srcLetters = pages.reduce((a, pg) => a + pg.lines.reduce((b, l) => b + (l.kind === 't' ? (l.text.match(/\p{L}/gu) || []).length : 0), 0), 0);
+  for (const b of blocks) if (b.runs) { for (const r of b.runs) if (r.t && r.t.includes('\u00AD')) r.t = r.t.replace(/\u00AD/g, ''); if (b.text && b.text.includes('\u00AD')) b.text = b.text.replace(/\u00AD/g, ''); }   // artakalan yumusak tire (birlesmeyen satir sonu) silinir
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
   const ocrPages = pages.filter(p => p.ocr).length, ocrDoc = ocrPages >= Math.max(1, 0.3 * n);
   let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], report: [], ocrPages, splitsFound: 0, nfdMarks, dict: !!dict, layout };

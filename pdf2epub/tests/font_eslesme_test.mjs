@@ -21,4 +21,11 @@ const sent = ['Bunu bulduOunuz zaman bize söyleyin.', 'Onu gördüOünüz yerde
 // 3) gercek buyuk-harf kelimeler (ozel isim, kisaltma) dokunulmaz
 { const blocks = [mk('Oktay ve ONUR ile OCR hakkında konuştuk, DüşünceTarzı değil.')], st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] };
   _debug.repairOff(blocks, dict, st); ok(/Oktay ve ONUR ile OCR/.test(blocks[0].text), 'ozel isim/kisaltma bozuldu: ' + blocks[0].text); }
+// 4) ince/kalin unlu uyumu: "tarafİnı" -> "tarafını" (i degil), "hissettiğİnizi" -> "hissettiğinizi", "eleştİren" -> "eleştiren"
+{ const t = ['Bunu hissettiğİnizi söyleyin.', 'Onu hissettiğİnize bağlayın.', 'Sizi hissettiğİnizde arayın.', 'Bu eleştİren kişi geldi.', 'Her eleştİren kişi haklı değil.', 'Bir eleştİren ses duydum.', 'Bu tarafİnı seçtim.', 'O tarafİnı bildi.', 'Bir tarafİnı gördü.', 'Bu karİyer iyi.', 'Her karİyer güzel.', 'Bir karİyer seçti.'];
+  const blocks = t.map(mk), st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; _debug.repairOff(blocks, dict, st);
+  const all = blocks.map(b => b.text).join(' ');
+  ok(!/tarafinı/.test(all), 'tarafİnı -> tarafinı (yanlis unlu): ' + all.match(/taraf\p{L}+/u));
+  ok(/hissettiğinizi/.test(all) && /eleştiren/.test(all), 'ince unlu duzeltmesi yok: ' + all.slice(0, 100));
+  console.log('  unlu uyumu:', all.match(/taraf\p{L}+/gu)); }
 console.log(fail ? 'FONT ESLEME: BASARISIZ' : 'FONT ESLEME: TAMAM (kapali yolda bolme yok, kanitli duzeltme + seviye, supheli isaretleme, ozel isimler duruyor)'); process.exit(fail);
