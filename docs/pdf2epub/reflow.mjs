@@ -401,7 +401,7 @@ function analyze(pages, ctx) {
   let body = 10, bn = -1; for (const [k, v] of sizeChars) if (v > bn) { bn = v; body = k; }
   const pitch = (median(pitches) || 1.25) * body;
   // ust/alt bilgi: kenar bolgede, govdeden ayrisan (farkli boyut ya da bosluklu) ve tekrar eden satirlar; yalniz sayi olan satirlar
-  const key = l => (ctx.ocr ? l.text.replace(/[^\p{L}\d]+/gu, '').replace(/[ıİiI]/g, 'i').toLowerCase().replace(/\d+/g, '#') : l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase());   // OCR'li belgede harf araligi/bosluk/ı-i farklari ayni ust bilgiyi ayirmaz
+  const key = l => { const t = l.text.replace(/[^\p{L}\d]+/gu, ''); return (ctx.ocr || t.length >= 8) ? t.replace(/[ıİiI]/g, 'i').toLowerCase().replace(/\d+/g, '#') : l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase(); };   // OCR'li belgede harf araligi/bosluk/ı-i farklari ayni ust bilgiyi ayirmaz
   const band = ctx.ocr ? 0.14 : 0.09, margin = (l, pg) => l.kind === 't' && (l.bottom < band * pg.H || l.top > (1 - band) * pg.H);
   const count = new Map();
   for (const pg of pages) { const seen = new Set(); for (const l of pg.lines) if (margin(l, pg)) { const k = key(l); if (k && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); } } }
@@ -933,7 +933,13 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   // OCR'li (taranmis + gorunmez metin katmani) kitap mi? Oyleyse bolunmus kelimeleri onar.
   const ocrPages = pages.filter(p => p.ocr).length, ocrDoc = ocrPages >= Math.max(1, 0.3 * n);
   let repairMode = repair, repairInfo = { mode: 'off', merged: 0, corrected: 0, samples: [], report: [], ocrPages, splitsFound: 0, nfdMarks, dict: !!dict, layout };
-  if (repair === 'auto') { const c = countSplits(blocks); repairInfo.splitsFound = c.n; repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total)) ? 'safe' : 'off'; }
+  if (repair === 'auto') {
+    const c = countSplits(blocks); repairInfo.splitsFound = c.n;
+    // OCR'li olarak algilanmasa da metin OCR hatasi doluysa (sozlukle sinanir: duzeltilebilir kelime sayisi) onarim acilir
+    let probe = 0; if (dict && !(ocrDoc || nfdDoc)) { const V0 = vocabOf(blocks), st0 = { corrected: 0, merged: 0, samples: [], report: [] }; for (const b of blocks) if (b.type === 'p') dictFix(b.text, V0, dict, st0, b.page); probe = st0.corrected + (st0.spaced || 0); }
+    repairInfo.probe = probe;
+    repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total) || probe >= 15) ? 'safe' : 'off';
+  }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [] }; splitCamel(blocks, st0); repairInfo = { ...repairInfo, camel: st0.camel, samples: st0.samples }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
   // ----- bolumlere ayir
