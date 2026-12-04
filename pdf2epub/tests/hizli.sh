@@ -13,6 +13,7 @@ print("BOZUK UST BILGI: "+("FARK VAR "+str(bad) if bad else "TAMAM (OCR hatali '
 PY
 python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf" "$W/yapiout" >/dev/null 2>&1 && python3 yapi_check.py "$W/yapiout" || fail=1
 python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
+python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node tarama_ui_test.mjs "$W/tar.pdf" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node dict_safety.mjs | tail -1 || fail=1

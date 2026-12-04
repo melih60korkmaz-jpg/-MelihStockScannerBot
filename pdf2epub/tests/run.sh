@@ -103,6 +103,7 @@ PY
 python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf" "$W/yapiout" >/dev/null 2>&1 && python3 yapi_check.py "$W/yapiout" || fail=1
 python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
+python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node tarama_ui_test.mjs "$W/tar.pdf" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"

@@ -512,6 +512,7 @@ function analyze(pages, ctx) {
     const colMs = new Map(); for (const l of pg.lines) if (l.group != null && !colMs.has(l.group)) { const m = marginsOf(pg.lines.filter(x => x.group === l.group)); colMs.set(l.group, m || ms); }
     for (let li = 0; li < pg.lines.length; li++) {
       const l = pg.lines[li], m = colMs.get(l.group) || ms;
+      if (l.kind === 'o') { flush(); for (const t of l.paras) pushBlock({ type: 'p', cls: '', runs: [{ t }], text: t, page: pg.n, nlines: 1 }); continue; }   // goruntuden okunan metin
       if (l.kind !== 't') { flush(); pushBlock({ type: 'fig', fig: l.fig, page: pg.n }); continue; }
       const prev = li > 0 && pg.lines[li - 1].kind === 't' && pg.lines[li - 1].group === l.group ? pg.lines[li - 1] : null;
       const lvl = level(l.fs);
@@ -1030,6 +1031,22 @@ function repairBlocks(blocks, mode, dict, nfd, title) {
 // ---- Goruntu dogrulama: metin katmani bozuksa sayfa GORUNTUSUNDEN (bagimsiz bir OCR okuyucusu) okunan kelimeyle karsilastirilir.
 // Kural: kelime sozlukte/kitapta taninmiyor VE goruntu okumasinda hic gecmiyor VE goruntu okumasinda ona cok benzeyen, taninan TEK bir kelime var -> degistir ("goruntuyle dogrulandi").
 // Her iki okuyucu da gecerli ama farkli kelime veriyorsa degistirmez, supheli olarak raporlar.
+// Goruntuden okunan sayfa metni guvenilir mi? En az 25 kelime ve kelimelerin >=%80'i sozlukte taninmali; degilse sayfa resim olarak kalir (tahmin yok).
+function recoverScanText(txt, dict) {
+  const known = w => dict.has(trLower(w)) || morphKnown(trLower(w), dict, 2);
+  const words = [...String(txt).matchAll(/\p{L}{3,}/gu)].map(m => m[0]); if (words.length < 25) return null;
+  if (words.filter(known).length < 0.8 * words.length) return null;
+  const paras = []; let cur = '';
+  const flushP = () => { const t = cur.replace(/\s+/g, ' ').trim(); if (t) paras.push(t); cur = ''; };
+  for (const raw of String(txt).split('\n')) {
+    const line = raw.trim(); if (!line) { flushP(); continue; }
+    if (cur && /\p{L}-$/u.test(cur)) { const m = (cur.match(/(\p{L}+)-$/u) || [])[1], nx = (line.match(/^\p{L}+/u) || [''])[0];
+      if (m && nx && /^\p{Ll}/u.test(nx) && known(m + nx)) { cur = cur.slice(0, -1) + line; continue; }   // satir sonu tiresi: birlesik kelime taninirsa birlestir
+      cur += line; continue; }
+    cur += (cur ? ' ' : '') + line;
+  }
+  flushP(); return paras.length ? paras : null;
+}
 async function imageVerify(blocks, dict, imageText, st, isCancelled) {
   const info = st.imageVerify = { pages: 0, fixed: 0, differ: 0, unresolved: 0, failedPages: 0, log: [], open: [] };
   const V = vocabOf(blocks), known = w => dict.has(w) || morphKnown(w, dict, 2) || (V.T.get(w) || 0) >= 3;
@@ -1176,6 +1193,11 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     try {
       pg = await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thr, resolve: dict ? fffdResolve : null });
       const { regions, scan } = buildRegions(pg);
+      // metin katmani olmayan / bozuk harfli sayfa: kullanici goruntu dogrulamayi actiysa sayfa cihazda okunur; okuma guvenilirse (cok sayida taninan kelime) metin olarak eklenir, degilse sayfa resmi kalir
+      let rec = null;
+      if (scan && imageText && dict && !isCancelled()) { let txt = null; try { txt = await imageText(i, 0, 0); } catch { txt = null; } rec = txt ? recoverScanText(txt, dict) : null; }
+      if (rec) { pg.lines = [{ kind: 'o', paras: rec, group: 0, top: 0, bottom: pg.H, base: pg.H, fs: 0 }]; pg.scan = false; pg.lossy = false; pg.ocrText = true; }
+      else {
       const swallowed = new Set(); regions.forEach(r => r.inside.forEach(it => swallowed.add(it)));
       const els = [];
       for (const it of pg.items) { if (!swallowed.has(it)) els.push(it); }
@@ -1197,6 +1219,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       if (pg.ocr) pg.lines = lines.filter(l => l.kind !== 't' || !/^[^\p{L}\p{N}]{1,3}$/u.test(l.text.trim()) || /^(.)\1*$/u.test(l.text.trim()));
       else pg.lines = lines;
       pg.scan = scan;
+      }
     } catch (err) {
       failed.push(i); errors.push({ page: i, message: String((err && err.message) || err) });
       pg = { n: i, W: 1, H: 1, lines: [], items: [] };
@@ -1321,6 +1344,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       let lv = 'yuksek';
       if (p.lossy) { lv = 'cok_dusuk'; why.push('harfler güvenle okunamadı, sayfa resim'); }
       else if (junkSet.has(p.n)) { lv = 'cok_dusuk'; why.push('OCR metni anlamsız, sayfa resim'); }
+      else if (p.ocrText) { lv = 'orta'; why.push('metin sayfa görüntüsünden okundu (OCR), kontrol et'); }
       else if (p.scan) { lv = 'resim'; why.push('metin katmanı yok, sayfa resim'); }
       else {
         if (sup >= 4) { lv = 'dusuk'; why.push(sup + ' şüpheli kelime'); } else if (sup >= 1) { lv = 'orta'; why.push(sup + ' şüpheli kelime'); }
@@ -1332,7 +1356,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const sev = { cok_dusuk: 0, dusuk: 1, orta: 2 }; review.sort((a, b) => sev[a.level] - sev[b.level] || a.page - b.page);
     return { counts, review: review.slice(0, 200), reviewTotal: review.length };
   })();
-  return { n, failed, errors, sanitizedChars, spacing, pageQuality: pq, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, spacing, pageQuality: pq, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

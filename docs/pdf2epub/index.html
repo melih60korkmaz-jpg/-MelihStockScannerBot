@@ -611,7 +611,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
     if (opts.imgVerify) await closeOcr();
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
-    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, ai: r.ai || null };
+    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, ocrTextPages: r.ocrTextPages || 0, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, ai: r.ai || null };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -725,6 +725,7 @@ async function runItem(it, k, total, cfg) {
     notes.unshift(qsum + (verdict === 'YÜKSEK KALİTE' ? '. Bu yalnızca tespit edilebilen hataları kapsar; PDF ile karşılaştırılmadı.' : '. Aşağıdaki listelerden kontrol gereken sayfa ve kelimelere bak.'));
     const srcWarn = qa.warnings.slice(0, 3); if (r.src && r.src.l > 800 && r.src.o < 0.88 * r.src.l) srcWarn.push(`PDF'teki harflerin %${Math.round(100 * r.src.o / r.src.l)}'i metinde (üst bilgi/alt bilgi atıldı; fazla düşükse kontrol et).`);
     notes.push(...srcWarn);
+    if (cfg.iv && r.ocrTextPages) notes.push(`${r.ocrTextPages} taranmış/okunamayan sayfa görüntüden okunup metne çevrildi; bu sayfalar "kontrol gerektiren" sayılır, kontrol edin. Okuma güvenilir olmayan sayfalar resim olarak kaldı.`);
     if (cfg.iv) { const iv = r.repair && r.repair.imageVerify;
       if (!iv) notes.push('Görüntü doğrulama istendi ama çalıştırılamadı; metin değiştirilmedi.' + (ocrFail ? ' (' + ocrFail + ')' : ''));
       else if (iv.error) notes.push('Görüntü doğrulama hata verdi: ' + iv.error);
