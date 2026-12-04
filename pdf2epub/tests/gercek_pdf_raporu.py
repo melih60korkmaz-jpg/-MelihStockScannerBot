@@ -50,7 +50,7 @@ def main():
         for j,l in enumerate(L):
             if j in edge and (key(l) in hdr or re.fullmatch(r'\s*\d{1,4}\s*',l)): nhdr+=1; continue
             keep.append(l)
-        raw='\n'.join(keep); rawall.append(raw); raw2=re.sub(r"(?<=\w)[-‐‑]\s*\n\s*(?=[a-zçğıöşü])","",norm(re.sub('\u00ad[ \t]*\n[ \t]*','',raw)))   # yumusak tire + satir sonu: kelime birlesir
+        raw='\n'.join(keep); rawall.append(raw); raw2=re.sub(r"(?<=\w)[-‐‑]\s*\n\s*(?=[a-zçğıöşü])","",norm(re.sub(r'(?<=\w)·[ \t]*\n[ \t]*(?=[a-zçğıöşü])','',re.sub('\u00ad[ \t]*\n[ \t]*','',raw))))   # yumusak tire + satir sonu: kelime birlesir
         t=toks(raw2); src+=t; pg+=[i+1]*len(t)
     sm=difflib.SequenceMatcher(None,src,ep,autojunk=False); cls=collections.defaultdict(list); bypg=collections.Counter()
     for op,i1,i2,j1,j2 in sm.get_opcodes():

@@ -100,7 +100,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     else if (fn === O.setLeading && a) lead = a[0];
     else if (fn === O.nextLine) { lm = mul(lm, [1, 0, 0, 1, 0, -lead]); tm = lm; }
     if (fn === O.showText && a && a[0]) {
-      { let last = null; for (const g of a[0]) if (g && typeof g === 'object' && !g.isSpace && g.unicode !== undefined && g.unicode !== '') last = g; if (last && last.unicode === '\u00AD') shy.push(mul(V, mul(ctm, tm))[5]); }
+      { let last = null; for (const g of a[0]) if (g && typeof g === 'object' && !g.isSpace && g.unicode !== undefined && g.unicode.trim() !== '') last = g; if (last && (last.unicode === '\u00AD' || last.unicode === '\u00B7')) shy.push(mul(V, mul(ctm, tm))[5]); }
       for (const g of a[0]) {
         if (!g || typeof g !== 'object' || g.isSpace) continue;
         glyphTot++; if (tmode === 3) invGlyphs++; else visGlyphs++; const u = g.unicode;
@@ -151,7 +151,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   }
   for (const y of shy) {   // satir sonu yumusak tire: satirin son ogesine isaret konur
     let best = null; for (const o of items) if (!o.rot && Math.abs(o.base - y) < 0.4 * o.fs && o.s.trim() && (!best || o.x1 > best.x1)) best = o;
-    if (best && !best.s.endsWith('\u00AD')) best.s += '\u00AD';
+    if (best) { if (/\p{L}\u00B7\s*$/u.test(best.s)) best.s = best.s.replace(/\u00B7(\s*)$/, '\u00AD'); else if (!best.s.endsWith('\u00AD') && !/\u00B7\s*$/.test(best.s)) best.s += '\u00AD'; }   // satir sonu "·" da tire glifidir ("hisset· tim")
   }
   // baglantilar
   const links = [];
