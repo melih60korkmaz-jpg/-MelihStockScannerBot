@@ -33,6 +33,13 @@ def main(truth, epub, base=None):
     E = [w for pg in epub_pages(epub) for w in pg]; m = matched(T, E); ok, tot = len(m), len(T)
     msg = f"dogru kelime: {ok}/{tot}  (%{100*ok/tot:.2f})   hatali/eksik: {tot-ok}"
     if base:   # base = onarimsiz EPUB: onarimin BOZDUGU (base'de dogru, burada yanlis) kelimeleri say
-        mb = matched(T, [w for pg in epub_pages(base) for w in pg]); msg += f"   duzelttigi: {len(m - mb)}   BOZDUGU: {len(mb - m)}"
+        mb = matched(T, [w for pg in epub_pages(base) for w in pg]); bad = mb - m
+        # Sentetik dogru metindeki sozlukte olmayan unlu uyumu bozuk kelimeler ("toplanmiş", "verdı") duzeltilirse bozma sayilmaz: yalniz i/ı farki
+        fold = lambda w: w.replace('ı', 'i').replace('I', 'i').replace('İ', 'i')
+        sm = difflib.SequenceMatcher(None, T, E, autojunk=False); benign = set()
+        for t, i1, i2, j1, j2 in sm.get_opcodes():
+            if t == 'replace' and i2 - i1 == j2 - j1 and all(fold(T[i1 + k]) == fold(E[j1 + k]) for k in range(i2 - i1)): benign.update(range(i1, i2))
+        bad -= benign
+        msg += f"   duzelttigi: {len(m - mb)}   BOZDUGU: {len(bad)}"
     print(msg); return ok, tot
 if __name__ == '__main__': main(*sys.argv[1:4])

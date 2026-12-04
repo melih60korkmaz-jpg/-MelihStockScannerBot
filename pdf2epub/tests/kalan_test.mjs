@@ -18,4 +18,7 @@ const mk = (...t) => [{ type: 'p', page: 1, text: t.join(''), runs: t.map(x => (
   chk('final İ', b[0].text.split(' ')[0], 'iyileştirici'); }
 // 5) harf yerine rakam
 { const b = mk('YAŞAM TUZAĞINA D0ŞM0Ş. b1ldi A4 H2O 3M.'); const st = { corrected: 0, report: [] }; _debug.fixDigitInWord(b, dict, st); chk('rakam', b[0].text, 'YAŞAM TUZAĞINA DÜŞMÜŞ. bildi A4 H2O 3M.'); }
+// 6) karisan harf sinifi (9->ğ/g, 1->ş, qeç->geç); gecerli kelimelere ve ozel isimlere dokunulmaz
+{ const T = 'bir di9er şey, olmadı9ını söyledi. ba1ladınız. qeçlldl. kav9a. Patrick geldi. küçültmekle ve misilleme tetikleniyor.'; const b = mk(T); const st = { corrected: 0, report: [] }; _debug.fixConfusableClass(b, dict, st);
+  chk('sinif', b[0].text, 'bir diğer şey, olmadığını söyledi. başladınız. geçildi. kavga. Patrick geldi. küçültmekle ve misilleme tetikleniyor.'); }
 console.log(bad ? 'KALAN SINIFLAR: BASARISIZ' : 'KALAN SINIFLAR: TAMAM (rn->m, parcalanmis kelime, bitisik yazim guvenligi, kelime sonu İ)'); process.exit(bad ? 1 : 0);

@@ -437,7 +437,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; } };
+export const _debug = { get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -1073,6 +1073,29 @@ function fixDigitInWord(blocks, dict, st) {
     if (ch) b.text = b.runs.map(r => r.t).join(''); }
   return n;
 }
+// Karisan harf sinifi (ClearScan/OCR yazi tipi hatasi): i-ı-l-1-I ve g-q-ğ-9. Sozlukte olmayan kelimede bu siniflardaki harfler birbirinin yerine konunca SOZLUKTE TANINAN TEK kelime cikiyorsa duzeltilir ("qeçtlnlz" -> "geçtiniz" degil, tek aday yoksa dokunulmaz). Ozel isim (buyuk harfle baslayan) ve kisa kelimeler hari.
+function fixConfusableClass(blocks, dict, st) {
+  const CLS = { i: 'iıl1', 'ı': 'iıl1', l: 'iıl1', '1': 'iıl1şç', I: 'iıl1', 'İ': 'iıl1', g: 'gqğ9', q: 'gqğ9', 'ğ': 'gqğ9', '9': 'gqğ9', '8': 'ğ8g', '6': 'ğ6g' };
+  const V = vocabOf(blocks), hiat = x => (x.match(/[aeıioöuüâî]{2}/g) || []).length, known = w => dict.has(w), knownV = (x, w) => dict.has(x) || (/[\d|]/.test(w) && (V.T.get(x) || 0) >= 1) || (/[\d]/.test(w) && x.length >= 6 && morphKnown(x, dict, 3, 0, true)) ; let n = 0;   // yalniz tam sozluk kelimesi ya da kitapta >=2 kez dogru yazilmis kelime; yeni 'ie/ia' gibi unlu yigilmasi yok
+  const memo = new Map();
+  const solve = w0 => {
+    const w = trLower(w0); if (memo.has(w0)) return memo.get(w0);
+    let out = null;
+    if (w.length >= (/\d/.test(w0) ? 4 : 5) && (!/^\p{Lu}/u.test(w0) || /[\d|]/.test(w0)) && !known(w) && (/[\d|]/.test(w0) || ((V.T.get(w) || 0) < 3 && !morphKnown(w, dict, 3, 0, true)))) {
+      const pos = []; for (let k = 0; k < w.length; k++) if (CLS[w[k]]) pos.push(k);
+      if (pos.length && pos.length <= 7) { let cands = [w.split('')];
+        for (const k of pos) { const nx = []; for (const c of cands) for (const alt of CLS[w[k]]) { { const d = c.slice(); d[k] = alt; nx.push(d); } } cands = nx; if (cands.length > 6000) { cands = []; break; } }
+        const ok = [...new Set(cands.map(c => c.join('')))].filter(x => x !== w && knownV(x, w) && !/[1968q]/.test(x) && hiat(x) <= hiat(w) && (w.length >= 6 || !/\d/.test(w) || (dict.get(x) ?? 1e9) < 8000)); if (ok.length === 1) out = ok[0]; else if (ok.length > 1 && /\d/.test(w)) { const rk = ok.map(x => [x, dict.get(x)]).filter(p => p[1] !== undefined).sort((p, q) => p[1] - q[1]); if (rk.length && (rk.length === 1 || rk[1][1] >= 5 * rk[0][1])) out = rk[0][0]; } }
+    }
+    memo.set(w0, out); return out;
+  };
+  for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
+    const joined = b.runs.map(r => r.t).join(''), edits = [];
+    joined.replace(/[\p{L}\d|]+/gu, (w0, off) => { if (!/\p{L}/u.test(w0) || /^\d+$/.test(w0)) return w0; const t = solve(w0); if (!t) return w0;
+      const up = w0.length > 1 && w0.replace(/[\d|]/g, '') === w0.replace(/[\d|]/g, '').toLocaleUpperCase('tr'), o = up ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t; edits.push([off, off + w0.length, o]); n++; st.corrected = (st.corrected || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w0, to: o, act: 'düzeltildi (karışan harf sınıfı, tek sözlük karşılığı)', seviye: 'yüksek' }); return w0; });
+    if (edits.length) { applyEdits(b.runs, edits); b.text = b.runs.map(r => r.t).join(''); } }
+  return n;
+}
 // kelime birden fazla stil parcasina (run) bolunmus olabilir ("şerna|sı"): duzeltme birlesik metinde bulunur, parcalara geri yazilir (yeni metin ilk parcaya, kalan parcalardan yalniz eski harfler silinir)
 function applyEdits(runs, edits) {
   if (!edits.length) return;
@@ -1303,6 +1326,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (dict && repairMode !== 'off') { const stD = { corrected: 0, report: repairInfo.report || [] }; const nd = fixDigitInWord(blocks, dict, stD); if (nd) { repairInfo.corrected = (repairInfo.corrected || 0) + stD.corrected; repairInfo.report = stD.report; repairInfo.digitFixed = nd; } }
   // sayfa goruntusuyle dogrulama (kullanici actiysa onarim kipinden bagimsiz calisir; yalniz goruntude de dogrulanan kelimeler degisir)
   if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, isCancelled); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; repairInfo.report = stI.report; }
+  if (dict && repairMode !== 'off') { const stC = { corrected: 0, report: repairInfo.report || [] }; const nc = fixConfusableClass(blocks, dict, stC); if (nc) { repairInfo.corrected = (repairInfo.corrected || 0) + stC.corrected; repairInfo.report = stC.report; repairInfo.classFixed = nc; } }
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
