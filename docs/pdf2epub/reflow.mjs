@@ -825,6 +825,8 @@ export const cssFor = (layout, density = 'normal') => {
 
 // ---------------------------------------------------------------- ana akis
 export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', onProgress = () => {}, isCancelled = () => false }) {
+  // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
+  let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
   const n = pdf.numPages; NFD_COUNT = 0;
   const destPage = async dest => {
     try {
@@ -942,7 +944,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const spine = [];
   for (let c = 0; c < chapters.length; c++) {
     const t = chTitle(c);
-    await addFile(`OEBPS/${file(c)}`, `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body${justified ? ' class="j"' : ''}>\n${chapters[c].join('\n')}\n</body></html>`);
+    await addFile(`OEBPS/${file(c)}`, sanitize(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body${justified ? ' class="j"' : ''}>\n${chapters[c].join('\n')}\n</body></html>`));
     manifest.push(`<item id="c${c + 1}" href="${file(c)}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="c${c + 1}"/>`);
   }
   figures.forEach((f, i) => manifest.push(`<item id="fig${i + 1}" href="images/${f.name}" media-type="${f.mime}"/>`));
@@ -969,7 +971,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
-  return { n, failed, errors, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

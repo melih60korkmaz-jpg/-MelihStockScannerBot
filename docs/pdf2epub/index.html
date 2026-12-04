@@ -574,7 +574,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
     const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
-    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };
+    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0 };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -680,6 +680,7 @@ async function runItem(it, k, total, cfg) {
     const notes = [], mode = cfg.mode, lossy = r.lossyPages || [], rp = r.repair;
     const srcWarn = qa.warnings.slice(0, 3); if (r.src && r.src.l > 800 && r.src.o < 0.88 * r.src.l) srcWarn.push(`PDF'teki harflerin %${Math.round(100 * r.src.o / r.src.l)}'i metinde (üst bilgi/alt bilgi atıldı; fazla düşükse kontrol et).`);
     notes.push(...srcWarn);
+    if (r.sanitized) notes.push(`PDF'te okunamayan ${r.sanitized} karakter otomatik olarak atıldı (kitap yine de üretildi; ilgili yerleri kontrol et).`);
     if (mode === 'reflow' && lossy.length) notes.push(`Harfler güvenle okunamadığı için ${lossy.length} sayfa resim olarak eklendi (sayfa ${lossy.slice(0, 12).join(', ')}${lossy.length > 12 ? '…' : ''}); bu sayfalarda yazı görselde birebir görünür ama metin olarak seçilemez.`);
     const junk = r.junkPages || [];
     if (mode === 'reflow' && junk.length) notes.push(`OCR metni anlamsız çıkan ${junk.length} sayfa (kapak, başlık gibi süslü sayfalar) resim olarak eklendi (sayfa ${junk.slice(0, 12).join(', ')}${junk.length > 12 ? '…' : ''}).`);
