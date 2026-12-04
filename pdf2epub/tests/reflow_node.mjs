@@ -16,3 +16,5 @@ const addFile = async (p, d) => { const f = path.join(outDir, p); fs.mkdirSync(p
 const meta = await pdf.getMetadata().catch(() => ({}));
 const r = await convertReflowable({ pdf, pdfjs, env, addFile, repair: process.env.REPAIR || 'auto', dict: process.env.NODICT ? null : await loadTrDict(), layout: process.env.LAYOUT || 'siki', title: (meta.info && meta.info.Title) || path.basename(pdfPath, '.pdf'), author: meta.info && meta.info.Author });
 console.log(JSON.stringify({ pages: r.n, chapters: r.chapters, figures: r.figures, scanPages: r.scanPages, droppedLines: r.droppedLines, failed: r.failed, errors: r.errors, repair: { mode: r.repair.mode, merged: r.repair.merged, corrected: r.repair.corrected, nfd: r.repair.nfdMarks } }));
+
+fs.writeFileSync(path.join(outDir,'_rapor.json'),JSON.stringify({pages:r.n,scanPages:r.scanPages,lossyPages:r.lossyPages||[],junkPages:r.junkPages||[],ocrPages:r.ocrPages||0,failed:r.failed,sanitized:r.sanitizedChars||0,spacing:r.spacing||null,repair:{mode:r.repair.mode,merged:r.repair.merged,corrected:r.repair.corrected,camel:r.repair.camel||0,spaced:r.repair.spaced||0,dictFixed:r.repair.dictFixed||0,report:(r.repair.report||[])}}));
