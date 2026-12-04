@@ -89,6 +89,15 @@ python3 layout_content_check.py "$W/lay/d" "$W/lay/k" || fail=1
 python3 layout_content_check.py "$W/lay/sk" "$W/lay/k" || fail=1
 echo "== icindekiler listesi ve alt baslik tanima"
 python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "$W/tocout" >/dev/null 2>&1 && python3 toc_check.py "$W/tocout" || fail=1
+echo "== okunamayan karakter (U+FFFD): tek basina simge atilir, kelime ici bozuksa sayfa resim olur; EPUB dogrulamasi reddetmez"
+python3 mkfffd.py "$W/fffd.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd.pdf" "$W/fffdout" >/dev/null 2>&1; python3 - "$W/fffdout" <<'PY' || fail=1
+import sys,glob
+x="".join(open(f,encoding="utf-8").read() for f in sorted(glob.glob(sys.argv[1]+"/OEBPS/c*.xhtml")))
+bad=[]
+if "\ufffd" in x: bad.append("EPUB metninde U+FFFD kaldi")
+if "Madde birinci kisim burada yer alir." not in x: bad.append("simge atilirken metin kayboldu")
+print("U+FFFD: "+("FARK VAR "+str(bad) if bad else "TAMAM (tek basina simge atildi, metin korundu, EPUB temiz)")); sys.exit(1 if bad else 0)
+PY
 NODE_PATH="$(npm root -g):$NODE_PATH" node prefs_test.mjs "$W/real.pdf" || fail=1
 LAYOUT=siki node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node verse_render_test.mjs "$W/lay/s" || fail=1

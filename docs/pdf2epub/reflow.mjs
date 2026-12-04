@@ -108,11 +108,13 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     const r = { b: /bold|black|heavy|semibold|demi/i.test(nm), i: /italic|oblique|slanted/i.test(nm) };
     fontCache.set(id, r); return r;
   };
-  const items = []; let rawChars = 0, weirdChars = 0;
+  const items = []; let rawChars = 0, weirdChars = 0, damaged = 0;
   for (const it of tc.items) {
     const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uFDD0-\uFDEF]/g, '').length;
     for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
-    const s = normStr(fixMarkers(String(it.str ?? ''), helpers.thr ?? 0.17)); if (!s) continue;
+    // okunamayan karakter (U+FFFD): harfin/rakamin yaninda ise kelime bozulmustur (sayfa resim olur); tek basina simge ise (madde isareti vb.) atilir
+    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { if (/[\p{L}\p{N}]\uFFFD|\uFFFD[\p{L}\p{N}]/u.test(rawS)) damaged++; rawS = rawS.replace(/\uFFFD/g, ''); }
+    const s = normStr(fixMarkers(rawS, helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
     const ang = Math.atan2(t[1], t[0]);
@@ -155,7 +157,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     piece(cur, len, null);
   }
   items.length = 0; items.push(...linked);
-  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
+  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
 }
 
 // ---------------------------------------------------------------- resim / cizim bolgeleri
@@ -216,7 +218,7 @@ function buildRegions(pg) {
   const fullImg = cand.find(c => c.big && c.kind === 'img');
   // yutulan metin: bolge icinde kalan metin figurun parcasi sayilir; cok metin varsa bolge degil metin kutusudur
   const bad = pg.glyphBad || 0, badRatio = pg.glyphTot ? bad / pg.glyphTot : 0, wc = Math.round((pg.weird || 0) * textChars);
-  const lossy = (bad >= 3 && badRatio >= 0.005) || badRatio >= 0.1 || (wc >= 3 && pg.weird >= 0.005) || pg.weird >= 0.1;
+  const lossy = (bad >= 3 && badRatio >= 0.005) || badRatio >= 0.1 || (wc >= 3 && pg.weird >= 0.005) || pg.weird >= 0.1 || (pg.damaged || 0) > 0;
   if (lossy) pg.lossy = true;
   if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
   const kept = [];
