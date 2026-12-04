@@ -367,7 +367,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
+export const _debug = { get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -818,6 +818,45 @@ function fixMidCaps(blocks, dict, st, dry) {
   }
   return n;
 }
+// ---- Yapay zeka denetimi (istege bagli): yalniz sozlukte taninmayan kelime iceren cumleler gonderilir; donen duzeltme siki kurallarla dogrulanir.
+const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+// donen cumle kabul edilir mi? harf/bosluk duzeltmesi ve en fazla 1 eksik kelime; yeniden yazma, ceviri, ekleme reddedilir
+function aiValid(orig, fixed) {
+  if (typeof fixed !== 'string') return { ok: false, why: 'gecersiz' };
+  const o = orig.trim(), f = fixed.trim(); if (!f || o === f) return { ok: false, why: 'ayni' };
+  if (f.length < 0.75 * o.length || f.length > 1.3 * o.length) return { ok: false, why: 'uzunluk' };
+  const wo = o.split(/\s+/).length, wf = f.split(/\s+/).length; if (wf - wo > 1 || wo - wf > 4) return { ok: false, why: 'kelime sayisi' };
+  if ((o.match(/\d+/g) || []).join(',') !== (f.match(/\d+/g) || []).join(',')) return { ok: false, why: 'sayi degisti' };
+  const no = o.replace(/\s+/g, '').toLowerCase(), nf = f.replace(/\s+/g, '').toLowerCase();
+  if (lev(no, nf) > 0.2 * no.length + 3) return { ok: false, why: 'cok degisti' };
+  if (/[.!?…]$/.test(o) !== /[.!?…]$/.test(f)) return { ok: false, why: 'noktalama' };
+  return { ok: true, added: Math.max(0, wf - wo) };
+}
+async function aiApply(blocks, dict, V, aiFix, st) {
+  const sus = w => { const lw = trLower(w); return w.length >= 4 && !/^\p{Lu}{2,}$/u.test(w) && !dict.has(lw) && (V.T.get(lw) || 0) <= 2 && !morphKnown(lw, dict, 2); };
+  const items = [];
+  blocks.forEach((b, bi) => { if (b.type !== 'p' || b.cls === 'fn') return; b.runs.forEach((r, ri) => { for (const m of r.t.matchAll(/[^.!?…]+[.!?…]*\s*/g)) { const seg = m[0].trim(); if (seg.length < 20 || seg.length > 400) continue; const n = (seg.match(/\p{L}+/gu) || []).filter(sus).length; if (n) items.push({ bi, ri, start: m.index, len: m[0].length, text: seg, n }); } }); });
+  items.sort((a, b) => b.n - a.n); const cap = 800, sel = items.slice(0, cap);
+  st.aiInfo = { suspects: items.length, sent: sel.length, changed: 0, added: 0, rejected: 0, samples: [], failed: 0, truncated: items.length > cap };
+  if (!sel.length) return;
+  const out = await aiFix(sel.map(x => x.text));
+  const byRun = new Map();
+  sel.forEach((it, k) => {
+    const fx = out && out[k]; if (fx == null) { st.aiInfo.failed++; return; }
+    const v = aiValid(it.text, fx); if (!v.ok) { if (v.why !== 'ayni') st.aiInfo.rejected++; return; }
+    const key = it.bi + ':' + it.ri; if (!byRun.has(key)) byRun.set(key, []); byRun.get(key).push({ ...it, fixed: fx.trim(), added: v.added });
+  });
+  for (const [key, arr] of byRun) {
+    const [bi, ri] = key.split(':').map(Number), r = blocks[bi].runs[ri]; arr.sort((a, b) => b.start - a.start);
+    for (const it of arr) {
+      const seg = r.t.slice(it.start, it.start + it.len), lead = seg.match(/^\s*/)[0], trail = seg.match(/\s*$/)[0];
+      if (seg.trim() !== it.text) continue;
+      r.t = r.t.slice(0, it.start) + lead + it.fixed + trail + r.t.slice(it.start + it.len);
+      st.aiInfo.changed++; st.aiInfo.added += it.added; if (st.aiInfo.samples.length < 40) st.aiInfo.samples.push({ page: blocks[bi].page, from: it.text, to: it.fixed, added: it.added });
+    }
+    blocks[bi].text = blocks[bi].runs.map(x => x.t).join('');
+  }
+}
 function repairBlocks(blocks, mode, dict, nfd) {
   const st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [], nfd: !!nfd };
   if (dict) fixMidCaps(blocks, dict, st, false);
@@ -906,7 +945,7 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', aiFix = null, onProgress = () => {}, isCancelled = () => false }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
@@ -985,6 +1024,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [] }; splitCamel(blocks, st0); repairInfo = { ...repairInfo, camel: st0.camel, samples: st0.samples }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
+  let aiInfo = null;
+  if (aiFix && dict && !isCancelled()) { const stA = {}; try { await aiApply(blocks, dict, vocabOf(blocks), aiFix, stA); } catch (e) { stA.aiInfo = { error: String((e && e.message) || e), suspects: 0, sent: 0, changed: 0, added: 0, rejected: 0, failed: 0, samples: [] }; } aiInfo = stA.aiInfo || null; }
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -1060,7 +1101,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);
-  return { n, failed, errors, sanitizedChars, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, ai: aiInfo, spacing, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {
