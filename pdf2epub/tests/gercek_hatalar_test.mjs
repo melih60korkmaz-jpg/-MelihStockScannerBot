@@ -25,6 +25,13 @@ const CASES = [   // [girdi parcasi, beklenen parca | null = degismemeli | 'S' =
  ['bulduOunuz zaman', 'S'], ['Kuriloffve Arthur', 'S'], ['yatmtŞttr', 'S'],
  ['Pennsylvania Üniversitesi\'nde', null], ['Rogerian terapi', null], ['Philadelphia\'da', null], ['J.K. Rowling ve Dr. Ahmet', null], ['3,5 ve 1.000 ile www.ornek.com', null],
 ];
+// kitap adi italik/kalin parcalara bolunmus ve noktayla bozulmus olabilir (gercek ekran goruntusu: "Hayatı Ymidm Kqfldin", "Yeniden .Kqfedin'de")
+{ const mk = (...parts) => ({ type: 'p', page: 1, text: parts.join(''), runs: parts.map(t => ({ t })) });
+  const bl = [...CLEAN.map(t => ({ type: 'p', page: 1, text: t, runs: [{ t }] })), mk('Bu kitap Hayatı ', 'Ymidm Kqfldin', ', bu kronik'), mk("Bu listede 'Hayatı Yeniden .Kqfedin'de tanımlanan")];
+  _debug.repairBlocks(bl, 'safe', dict, false, 'Jeffrey E Young • Janet S Klosko Hayatı Yeniden Keşfedin');
+  const a = bl[bl.length - 2].text, b2 = bl[bl.length - 1].text;
+  if (!/Hayatı Yeniden Keşfedin, bu/.test(a)) { console.log('HATA: parcali kitap adi duzelmedi:', a); process.exitCode = 1; }
+  if (!/Hayatı Yeniden Keşfedin'de/.test(b2)) { console.log('HATA: noktali kitap adi duzelmedi:', b2); process.exitCode = 1; } }
 let fail = 0, bad = [], okN = 0; const known = [];
 for (const [inp, exp] of CASES) {
   const blocks = [...CLEAN, ...Array(2).fill('Kişisel gelişim ve bilişsel terapi hakkında bu kitap çok iyi.'), inp].map(t => ({ type: 'p', page: 1, text: t, runs: [{ t }] }));

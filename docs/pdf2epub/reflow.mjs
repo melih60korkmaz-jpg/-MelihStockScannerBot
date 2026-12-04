@@ -992,14 +992,21 @@ function fixBookTitle(blocks, title, dict, V, st) {
   for (let i = 0; i + 2 < words.length; i++) {
     const [w1, w2, w3] = [words[i], words[i + 1], words[i + 2]]; if (w2.length < 5 || w3.length < 5) continue;
     for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue;
-      for (const r of b.runs) r.t = r.t.replace(/(\p{L}+)(\s+)(\p{L}+)(\s+)(\p{L}+)/gu, (m, a, s1, c, s2, d) => {
-        if (!(trLower(a) === trLower(w1) || (w1.length >= 4 && trLower(a).startsWith(trLower(w1)) && a.length <= w1.length + 2)) || trLower(c) === trLower(w2) && trLower(d) === trLower(w3)) return m;
+      // metin biclim (italik/kalin) parcalarina bolunmus olabilir: eslesme birlesik metinde aranir, degisiklik ilgili parcaya yazilir
+      const full = b.runs.map(r => r.t).join(''), edits = [];
+      const tk = [...full.matchAll(/\p{L}+/gu)];
+      for (let q = 0; q + 2 < tk.length; q++) { const m = null, a = tk[q][0], c = tk[q + 1][0], d = tk[q + 2][0], off = tk[q].index;
+        const s1 = full.slice(off + a.length, tk[q + 1].index), s2 = full.slice(tk[q + 1].index + c.length, tk[q + 2].index);
+        if (!/^\s+$/.test(s1) || !/^[\s.·,]+$/.test(s2)) continue;
+        if (!(trLower(a) === trLower(w1) || (w1.length >= 4 && trLower(a).startsWith(trLower(w1)) && a.length <= w1.length + 2)) || trLower(c) === trLower(w2) && trLower(d) === trLower(w3)) continue;
         const unk = x => !dict.has(trLower(x)) && (V.T.get(trLower(x)) || 0) <= 3 && !morphKnown(trLower(x), dict, 2);
         const s2v = sim(c, w2), s3v = sim(d, w3);
         const cOk = trLower(c) === trLower(w2);   // ikinci kelime dogru okunmus, ucuncu bozuk ("Yeniden Ketedin")
-        if (!(cOk ? (unk(d) && s3v >= 0.55) : (unk(c) && unk(d) && s2v >= 0.4 && s3v >= 0.4 && (s2v + s3v) / 2 >= 0.5))) return m;   // ilk kelime aynen + iki bilinmeyen, ada yeterince benzer
+        if (!(cOk ? (unk(d) && s3v >= 0.55) : (unk(c) && unk(d) && s2v >= 0.4 && s3v >= 0.4 && (s2v + s3v) / 2 >= 0.5))) continue;   // ilk kelime aynen + iki bilinmeyen, ada yeterince benzer
         n++; st.corrected++; st.titleFixed = (st.titleFixed || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: c + ' ' + d, to: w2 + ' ' + w3, act: 'düzeltildi (kitap adı)', seviye: 'yüksek' });
-        return a + s1 + w2 + s2 + w3; });
+        const cs = off + a.length + s1.length, ds = cs + c.length + s2.length; edits.push({ s: ds, e: ds + d.length, t: w3 }, { s: cs, e: cs + c.length, t: w2 }); if (/[.·,]/.test(s2) && s2.trim().length === 1 && /^\s+[.·,]$|^[.·,]\s+$/.test(s2)) edits.push({ s: cs + c.length, e: ds, t: ' ' }); }
+      if (edits.length) { const starts = []; let acc = 0; for (const r of b.runs) { starts.push(acc); acc += r.t.length; }
+        for (const e of edits.sort((x, y) => y.s - x.s)) { const k = starts.findLastIndex(z => z <= e.s); const r = b.runs[k]; if (r && e.e <= starts[k] + r.t.length) r.t = r.t.slice(0, e.s - starts[k]) + e.t + r.t.slice(e.e - starts[k]); else n--; } }
       b.text = b.runs.map(r => r.t).join(''); } }
   return n;
 }
