@@ -727,9 +727,19 @@ function dictMerge(str, V, dict, st, page) {
 // Diger olasi hatalar (aksan dusmesi, ı/i) otomatik degistirilmez, yalniz rapora yazilir.
 function dictFix(str, V, dict, st, page) {
   return str.replace(/\p{L}+/gu, w => {
-    // "sabrı" -> "sabn": sonda unsuz+n (Turkce'de olmayan kume) ve 4 harfli kelime; yalniz n -> rı denenir, tek sozluk adayi sart
-    if (w.length === 4 && /^\p{Ll}+$/u.test(w) && /[bcçdfgğhjklmpsştvyz]n$/.test(trLower(w)) && !dict.has(trLower(w))) {
-      const c4 = trLower(w).slice(0, -1) + 'rı'; if (dict.has(c4)) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c4); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c4, act: 'düzeltildi' }); return c4; }
+    // Turkce'de olmayan unsuz kumesi (sonda unsuz+n, ya da ardisik 3+ unsuz) OCR hatasinin guclu kanitidir ("sabrı" -> "sabn"):
+    // 4+ harfli sozluk disi kelimede n -> rı/ri/ru/rü denenir; tek sozluk adayi varsa duzeltilir, yoksa "supheli" olarak raporlanir.
+    if (w.length >= 4 && /^\p{Ll}+$/u.test(w)) {
+      const lw4 = trLower(w), impossible = /[bcçdfgğhjklpsştvyz]n$/.test(lw4) || /[bcçdfgğhjklmnprsştvyz]{4,}/.test(lw4);
+      if (impossible && !dict.has(lw4) && (V.T.get(lw4) || 0) <= 2) {
+        let c4 = null;
+        for (const r of ['rı', 'ri', 'ru', 'rü']) {   // once "rı" (en sik), sonra digerleri; her biri icin tek sozluk adayi
+          const cs = new Set(); for (let k = 0; k < lw4.length; k++) if (lw4[k] === 'n') cs.add(lw4.slice(0, k) + r + lw4.slice(k + 1));
+          const h = uniqueIn(cs, dict); if (h) { c4 = h; break; }
+        }
+        if (c4) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c4); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c4, act: 'düzeltildi' }); return c4; }
+        if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: '?', act: 'şüpheli (aday yok, değiştirilmedi)' });
+      }
     }
     if (w.length < 5 || !/^\p{Ll}/u.test(w) || /\p{Lu}/u.test(w)) return w;
     const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2 || morphKnown(lw, dict)) return w;
