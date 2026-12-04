@@ -534,7 +534,7 @@ prevLay();
 const PERSIST = ['mode', 'q', 'rep', 'lay', 'dens'], PKEY = 'pdf2epub.ayarlar';
 try { const saved = JSON.parse(localStorage.getItem(PKEY) || '{}'); for (const id of PERSIST) if (saved[id] && [...$(id).options].some(o => o.value === saved[id])) $(id).value = saved[id]; } catch { /* kayit yoksa varsayilanlar */ }
 const savePrefs = () => { try { localStorage.setItem(PKEY, JSON.stringify(Object.fromEntries(PERSIST.map(id => [id, $(id).value])))); } catch { /* depolama kapaliysa sorun degil */ } };
-$('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); prevLay(); }; $('dens').onchange = () => { savePrefs(); invalidate(); prevLay(); }; $('ai').onchange = () => { savePrefs(); invalidate(); }; $('aimodel').onchange = () => { savePrefs(); invalidate(); };
+$('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); prevLay(); }; $('dens').onchange = () => { savePrefs(); invalidate(); prevLay(); };
 
 async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const data = new Uint8Array(await file.arrayBuffer());
