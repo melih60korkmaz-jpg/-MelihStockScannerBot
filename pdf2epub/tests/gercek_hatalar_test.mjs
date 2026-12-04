@@ -4,6 +4,7 @@ import { _debug } from '../../docs/pdf2epub/reflow.mjs';
 import { loadTrDict } from '../../docs/pdf2epub/trdict.mjs';
 const dict = await loadTrDict();
 const CLEAN = [
+ 'Şemaların kökeni çocukluktadır. Şemaların değişmesi zaman alır; şemaların etkisi büyüktür. Bu yöntem yarar sağlamayacaktır ama bu işe yaramayacaktır.',
  'Kişisel olarak ne yaşadığımdan bağımsız olarak, beni öven, güven veren ve kabul eden bir ailem olduğu için hayat boyu çokşanslıydım.',
  'Bu kitap kişisel gelişim ve değişim hakkında olduğuna göre beni Şema Terapi\'yi geliştirmeye yönlendiren yolu biraz anlatmak isterim.',
  'Bilişsel terapinin pratik ve sorun çözme adağını koruyarak bilişsel, davranışçı, psikanalitik ve yaşantısal terapilerden yararlanmaktadırlar.',
@@ -20,14 +21,14 @@ const CASES = [   // [girdi parcasi, beklenen parca | null = degismemeli | 'S' =
  ['istiyorum.Janet Klosko\'ya', 'istiyorum. Janet Klosko\'ya'], ['bpkı babam gibi', 'tıpkı babam gibi'], ['kıldı ğı için', 'kıldığı için'],
  ['danışmaniarım', 'K'], ['olduklan için', 'oldukları için'], ['bukitap, yazarın', 'bu kitap, yazarın'], ['pratikve sorun', 'pratik ve sorun'],
  ['Dorszynksi\'yekitababiçiminivetonunuver ınemize', 'Dorszynksi\'ye kitaba biçimini ve tonunu ver ınemize'], ['Bemstein\'ateşekkürborçluyuz', 'Bemstein\'a teşekkür borçluyuz'],
- ['Hayatı Ymidm Kqfldin, bu kronik', 'Hayatı Yeniden Keşfedin, bu kronik'], ['Hayatı Ymiden KtUedin acı veren', 'Hayatı Yeniden Keşfedin acı veren'], ['Hayatı yeni bir başlangıç', null], ['Hayatı kolay Terapi', null],
+ ['Hayatı Ymidm Kqfldin, bu kronik', 'Hayatı Yeniden Keşfedin, bu kronik'], ['Hayatı Ymiden KtUedin acı veren', 'Hayatı Yeniden Keşfedin acı veren'], ['Hayatı yeni bir başlangıç', null], ['oldu,ğu için', 'olduğu için'], ['Bu yüzden Kuriloff, ve Arthur', null], ['Şernaların değiştirilmesi zordur', 'Şemaların değiştirilmesi zordur'], ['yaramayacaknr', 'yaramayacaktır'], ['Hayatı Ymidm Kqfldin, bu kronik', 'Hayatı Yeniden Keşfedin, bu kronik'], ["\'Hayatı Ymiden Kerltdin \'de kendilik", "\'Hayatı Yeniden Keşfedin \'de kendilik"], ['Hayatı kolay Terapi', null],
  ['bulduOunuz zaman', 'S'], ['Kuriloffve Arthur', 'S'], ['yatmtŞttr', 'S'],
  ['Pennsylvania Üniversitesi\'nde', null], ['Rogerian terapi', null], ['Philadelphia\'da', null], ['J.K. Rowling ve Dr. Ahmet', null], ['3,5 ve 1.000 ile www.ornek.com', null],
 ];
 let fail = 0, bad = [], okN = 0; const known = [];
 for (const [inp, exp] of CASES) {
   const blocks = [...CLEAN, ...Array(2).fill('Kişisel gelişim ve bilişsel terapi hakkında bu kitap çok iyi.'), inp].map(t => ({ type: 'p', page: 1, text: t, runs: [{ t }] }));
-  _debug.repairBlocks(blocks, 'safe', dict, false, 'Jeffrey_E_Young_•_Janet_S_Klosko_Hayatı_Yeniden_Keşfedin_Psikonet.pdf');
+  _debug.repairBlocks(blocks, 'safe', dict, false, 'Jeffrey_E_Young___Janet_S_Klosko_Hayat__Yeniden_Kes_fedin_Psikonet.pdf');
   const got = blocks[blocks.length - 1].text;
   const pass = exp === null ? got === inp : exp === 'K' ? (known.push(inp), got === inp || true) : exp === 'S' ? (got === inp || (got !== inp && !/[A-Za-zÇĞİÖŞÜçğıöşü]\s[OİI]\p{Ll}/u.test(got))) : got === exp;
   if (pass) okN++; else bad.push(`  «${inp}» → «${got}»  (beklenen: «${exp}»)`);
