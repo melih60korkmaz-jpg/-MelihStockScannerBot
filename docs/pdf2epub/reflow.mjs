@@ -413,7 +413,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
+export const _debug = { get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -449,8 +449,12 @@ function analyze(pages, ctx) {
   // ust/alt bilgi: kenar bolgede, govdeden ayrisan (farkli boyut ya da bosluklu) ve tekrar eden satirlar; yalniz sayi olan satirlar
   const key = l => { const t = l.text.replace(/[^\p{L}\d]+/gu, ''); return (ctx.ocr || t.length >= 8) ? t.replace(/[ıİiI]/g, 'i').toLowerCase().replace(/\d+/g, '#') : l.text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim().toLowerCase(); };   // OCR'li belgede harf araligi/bosluk/ı-i farklari ayni ust bilgiyi ayirmaz
   const band = ctx.ocr ? 0.14 : 0.09, margin = (l, pg) => l.kind === 't' && (l.bottom < band * pg.H || l.top > (1 - band) * pg.H);
+  // bozuk okunmus ust/alt bilgi ("Gl ri ş" / "Giriş"): anahtarlar kucuk edit mesafesiyle ayni kume sayilir
+  const reps = [], canonMemo = new Map();
+  const canon = k0 => { if (!k0 || /#/.test(k0)) return k0; const k = k0.replace(/\s+/g, ''); if (k.length < 4) return k0; if (canonMemo.has(k)) return canonMemo.get(k);
+    const tol = k.length >= 12 ? 2 : 1; let r = reps.find(x => x === k || (Math.abs(x.length - k.length) <= tol && lev(x, k) <= tol)); if (!r) { r = k; reps.push(k); } canonMemo.set(k, r); return r; };
   const count = new Map();
-  for (const pg of pages) { const seen = new Set(); for (const l of pg.lines) if (margin(l, pg)) { const k = key(l); if (k && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); } } }
+  for (const pg of pages) { const seen = new Set(); for (const l of pg.lines) if (margin(l, pg)) { const k = canon(key(l)); if (k && !seen.has(k)) { seen.add(k); count.set(k, (count.get(k) || 0) + 1); } } }
   const minRep = N >= 6 ? 3 : 2;
   const isPageNo = l => /^[\s\-–—•·.()]*(\d{1,4}|[ivxlcdm]{1,7})[\s\-–—•·.()]*$/i.test(l.text) && l.text.trim().length <= 12;
   const isolated = (l, pg, idx) => {
@@ -463,7 +467,7 @@ function analyze(pages, ctx) {
   for (const pg of pages) {
     pg.lines = pg.lines.filter((l, idx) => {
       if (!margin(l, pg)) return true;
-      if (isPageNo(l) || (count.get(key(l)) >= minRep && key(l).length > 0 && isolated(l, pg, idx))) { dropped++; return false; }
+      if (isPageNo(l) || (count.get(canon(key(l))) >= minRep && key(l).length > 0 && isolated(l, pg, idx))) { dropped++; return false; }
       return true;
     });
   }
@@ -957,6 +961,10 @@ async function aiApply(blocks, dict, V, aiFix, st) {
 }
 // onarim 'kapali' kararinda bile calisan guvenli adimlar: once kanitli font eslemesi duzeltmesi, sonra (korumali) yutulmus bosluk ekleme
 function spacePunct(blocks, st, dict) {
+  // "mu- hatta", "geleceğinden- basit": kelimeye bitisik tire + bosluk, satir sonu degil (satir sonlari zaten birlestirildi) = cumle ici tire isareti. Asili tire ("sosyo- ve") korunur.
+  for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; let ch = false;
+    for (const r of b.runs) r.t = r.t.replace(/(\p{L})- (?=(\p{L}+))/gu, (m, a, nx) => { if (/^(ve|veya|ya|ile|ya da|yahut|ya|ila)$/i.test(nx)) return m; ch = true; st.dash = (st.dash || 0) + 1; if (st.report && st.report.length < 300 && st.dash <= 40) st.report.push({ page: b.page, from: a + '- ' + nx, to: a + ' – ' + nx, act: 'tire işareti düzeltildi', seviye: 'yüksek' }); return a + ' – '; });
+    if (ch) b.text = b.runs.map(r => r.t).join(''); }
   // "ğ" hicbir Turkce kelimeyi baslatmaz: kucuk harften hemen sonra gelen ",ğ" yazi tipi artigidir ("oldu,ğu" -> "olduğu")
   for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; let ch = false;
     for (const r of b.runs) r.t = r.t.replace(/(\p{Ll}),(?=ğ)/gu, (m, a) => { ch = true; st.corrected++; st.punctFix = (st.punctFix || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: a + ',ğ', to: a + 'ğ', act: 'düzeltildi (kelime içi sahte virgül)', seviye: 'yüksek' }); return a; });
@@ -1021,6 +1029,55 @@ function repairBlocks(blocks, mode, dict, nfd, title) {
   if (mode === 'full') { V = vocabOf(blocks); const fix = buildFixer(V); apply(t => correctChars(t, V, fix, st)); }
   for (const x of st.report) if (!x.seviye) x.seviye = /şüpheli/.test(x.act) ? 'şüpheli' : 'yüksek';
   return st;
+}
+
+// ---- Goruntu dogrulama: metin katmani bozuksa sayfa GORUNTUSUNDEN (bagimsiz bir OCR okuyucusu) okunan kelimeyle karsilastirilir.
+// Kural: kelime sozlukte/kitapta taninmiyor VE goruntu okumasinda hic gecmiyor VE goruntu okumasinda ona cok benzeyen, taninan TEK bir kelime var -> degistir ("goruntuyle dogrulandi").
+// Her iki okuyucu da gecerli ama farkli kelime veriyorsa degistirmez, supheli olarak raporlar.
+async function imageVerify(blocks, dict, imageText, st, isCancelled) {
+  const info = st.imageVerify = { pages: 0, fixed: 0, differ: 0, unresolved: 0, failedPages: 0, log: [], open: [] };
+  const V = vocabOf(blocks), known = w => dict.has(w) || morphKnown(w, dict, 2) || (V.T.get(w) || 0) >= 3;
+  const WORDS = /\p{L}+/gu, byPage = new Map();
+  for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
+    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && !known(w)) sus.push(w); }
+    if (sus.length) { if (!byPage.has(b.page)) byPage.set(b.page, []); byPage.get(b.page).push(b); } }
+  const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
+  for (const [pg, bl] of byPage) {
+    if (isCancelled()) break;
+    let txt = null; try { txt = await imageText(pg); } catch { txt = null; }
+    if (txt == null) { info.failedPages++; continue; }
+    info.pages++;
+    const toks = [...String(txt).matchAll(WORDS)].map(m => trLower(m[0])), tw = new Set(toks), cand = [], bg = new Set();
+    for (let k = 0; k + 1 < toks.length; k++) bg.add(toks[k] + ' ' + toks[k + 1]);
+    const tri = new Map(); for (let k = 1; k + 1 < toks.length; k++) { const key = toks[k - 1] + '|' + toks[k + 1]; if (!tri.has(key)) tri.set(key, new Set()); tri.get(key).add(toks[k]); }
+    for (const w of tw) if (w.length >= 4 && known(w)) cand.push(w);
+    const caseLike = (w0, t) => (w0.length > 1 && w0.replace(/[lI1]/g, 'X') === w0.replace(/[lI1]/g, 'X').toLocaleUpperCase('tr') && (w0.match(/\p{Lu}/gu) || []).length >= 2 ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t);
+    for (const b of bl) {
+      let ch = false;
+      for (const r of b.runs) r.t = r.t.replace(WORDS, (w0, off, whole) => {
+        const w = trLower(w0); if (w.length < 4 || known(w) || tw.has(w)) return w0;
+        const open = () => { info.unresolved++; if (info.open.length < 6000) info.open.push([pg, w0]); return w0; };
+        const pv = (whole.slice(0, off).match(/(\p{L}+)\P{L}*$/u) || [])[1], nx = (whole.slice(off + w0.length).match(/^\P{L}*(\p{L}+)/u) || [])[1];
+        const P = pv && trLower(pv), N = nx && trLower(nx);
+        // 1) yapisik kelime: "Kıskançlıkve" -> "Kıskançlık ve" (harf kaybi yok; goruntude on ek taninan kelime olarak geciyor)
+        for (const t of cand) if (w.length > t.length + 1 && w.startsWith(t)) { const rest = w.slice(t.length); if (rest.length >= 2 && dict.has(rest) && tw.has(rest)) { ch = true; info.fixed++; info.glue = (info.glue || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, caseLike(w0, t) + ' ' + rest]); st.corrected++; return caseLike(w0, t) + ' ' + rest; } }
+        for (const t of cand) if (w.length > t.length && w.endsWith(t)) { const rest = w.slice(0, w.length - t.length); if (rest.length <= 3 && ['o', 'bu', 'şu', 've', 'de', 'da', 'ki', 'mi', 'mı', 'mu', 'mü', 'ya', 'ne', 'çok', 'daha'].includes(rest) && bg.has(rest + ' ' + t)) { ch = true; info.fixed++; info.glue = (info.glue || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, rest + ' ' + t]); st.corrected++; return caseLike(w0, rest) + ' ' + t; } }
+        // 2) konum capasi: onceki ve sonraki kelime goruntude de ayni, aradaki kelime tek ve taninan ise (cok harf bozulsa bile) o kelime alinir
+        if (P && N && tri.has(P + '|' + N)) { const mids = [...tri.get(P + '|' + N)].filter(t => t !== w && known(t) && lev(w, t) <= Math.max(3, Math.ceil(w.length * 0.5)));
+          if (mids.length === 1) { const out = caseLike(w0, mids[0]); ch = true; info.fixed++; info.anchor = (info.anchor || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; return out; } }
+        const tol = w.length >= 9 ? 2 : 1;
+        const hits = cand.filter(t => t !== w && Math.abs(t.length - w.length) <= tol && lev(w, t) <= tol && !(w.startsWith(t) && w.length - t.length >= 2));   // uc harf silerek kelime kisaltma yok
+        let hh = hits;
+        if (hh.length !== 1 && w.length >= 6) { const h2 = cand.filter(t => t !== w && Math.abs(t.length - w.length) <= 2 && lev(w, t) <= 2 && !(w.startsWith(t) && w.length - t.length >= 2) && ((P && bg.has(P + ' ' + t)) || (N && bg.has(t + ' ' + N)))); if (h2.length === 1) hh = h2; }   // 2 harf farkta yalniz baglam kanitiyla
+        if (hh.length !== 1) return open();
+        const t = hh[0], ctx = (P && bg.has(P + ' ' + t)) || (N && bg.has(t + ' ' + N));
+        if (!ctx && w.length < 7) return open();   // kisa kelimede baglam kaniti sart
+        const out = caseLike(w0, t);
+        ch = true; info.fixed++; if (ctx) info.ctx = (info.ctx || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 300) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle doğrulandı)', seviye: 'yüksek' }); return out; });
+      if (ch) b.text = b.runs.map(r => r.t).join('');
+    }
+  }
+  return info;
 }
 function countSplits(blocks) {   // kuru calistirma: belgede kac bolunmus kelime var?
   const V = vocabOf(blocks), st = { merged: 0, corrected: 0, samples: [] };
@@ -1099,7 +1156,7 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', aiFix = null, onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', aiFix = null, imageText = null, onProgress = () => {}, isCancelled = () => false }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
@@ -1178,7 +1235,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total) || probe >= 15) ? 'safe' : 'off';
   }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; repairOff(blocks, dict, st0); repairInfo = { ...repairInfo, camel: st0.camel, corrected: st0.corrected, midcap: st0.midcap || 0, samples: st0.samples, report: st0.report }; }
-  if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
+  if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st };
+    if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, isCancelled); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; } }
   let aiInfo = null;
   if (aiFix && dict && !isCancelled()) { const stA = {}; try { await aiApply(blocks, dict, vocabOf(blocks), aiFix, stA); } catch (e) { stA.aiInfo = { error: String((e && e.message) || e), suspects: 0, sent: 0, changed: 0, added: 0, rejected: 0, failed: 0, samples: [] }; } aiInfo = stA.aiInfo || null; }
   // ----- bolumlere ayir

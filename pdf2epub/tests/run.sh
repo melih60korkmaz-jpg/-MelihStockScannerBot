@@ -92,6 +92,15 @@ python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "
 echo "== bilinen OCR hata kaliplari"
 node ocr_known_errors.mjs || fail=1
 node ai_denetim_test.mjs || fail=1
+node goruntu_dogrulama_test.mjs || fail=1
+python3 mkhdr.py "$W/hdr.pdf" && LAYOUT=siki node reflow_node.mjs "$W/hdr.pdf" "$W/hdrout" >/dev/null 2>&1 && python3 - "$W/hdrout" <<'PY' || fail=1
+import sys,glob,re
+x=" ".join(open(f,encoding="utf-8").read() for f in sorted(glob.glob(sys.argv[1]+"/OEBPS/c*.xhtml"))); x=re.sub(r"<[^>]+>"," ",x)
+bad=[]
+if "Gl ri" in x or "Giriş" in x: bad.append("bozuk/normal ust bilgi kaldi")
+if x.count("gövde metnidir")!=230: bad.append("govde satirlari %d (230 olmali)"%x.count("gövde metnidir"))
+print("BOZUK UST BILGI: "+("FARK VAR "+str(bad) if bad else "TAMAM (OCR hatali 'Gl ri ş' dahil tum ust bilgiler silindi, govde 230/230 satir)")); sys.exit(1 if bad else 0)
+PY
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
