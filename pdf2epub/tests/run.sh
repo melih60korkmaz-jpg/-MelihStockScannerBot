@@ -89,6 +89,8 @@ python3 layout_content_check.py "$W/lay/d" "$W/lay/k" || fail=1
 python3 layout_content_check.py "$W/lay/sk" "$W/lay/k" || fail=1
 echo "== icindekiler listesi ve alt baslik tanima"
 python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "$W/tocout" >/dev/null 2>&1 && python3 toc_check.py "$W/tocout" || fail=1
+echo "== bilinen OCR hata kaliplari"
+node ocr_known_errors.mjs || fail=1
 echo "== okunamayan karakter (U+FFFD): harf atilmaz/tahmin edilmez; bu sayfalar resim olur (kayip yok); EPUB dogrulamasi reddetmez"
 python3 mkfffd.py "$W/fffd.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd.pdf" "$W/fffdout" > "$W/fffd.json" 2>&1; python3 - "$W/fffdout" "$W/fffd.json" <<'PY' || fail=1
 import sys,glob,json
