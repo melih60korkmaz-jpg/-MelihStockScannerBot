@@ -92,6 +92,7 @@ python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "
 echo "== bilinen OCR hata kaliplari"
 node ocr_known_errors.mjs || fail=1
 node ai_denetim_test.mjs || fail=1
+node font_eslesme_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
 python3 mkfffd2.py "$W/fffd2.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd2.pdf" "$W/f2out" >/dev/null 2>&1; python3 - "$W/f2out" <<'PY' || fail=1
 import sys,glob

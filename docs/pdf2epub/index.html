@@ -507,6 +507,8 @@ function buildItem(it, i) {
     '<div class="res hide"><div class="okrow"><div class="burst" aria-hidden="true"><svg class="okc" viewBox="0 0 60 60"><circle class="ring" cx="30" cy="30" r="28"/><path class="tick" d="M17 31l9 9 17-19"/></svg>' + [0,45,90,135,180,225,270,315].map(a => `<i style="--a:${a}deg"></i>`).join('') + '</div><div><b>Kitabın hazır</b><span class="dname"></span></div></div>' +
     '<div class="bk"><div class="cov"></div><div class="bt"></div></div>' +
     '<div class="acts one"><button class="share big"></button></div><div class="acts"><button class="sh2 sec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Paylaş</button><button class="dl sec"></button></div>' +
+    '<details class="rvd hide"><summary class="rvn"></summary><div class="susp rvb"></div></details>' +
+    '<details class="fxd hide"><summary class="fxn"></summary><div class="susp fxb"></div></details>' +
     '<details class="aid hide"><summary class="ain"></summary><div class="susp aib"></div></details>' +
     '<details class="suspd hide"><summary class="suspn"></summary><div class="susp"></div></details>' +
     '<details><summary>Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9"></textarea><p style="color:var(--mut-t);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details></div>';
@@ -710,14 +712,16 @@ async function runItem(it, k, total, cfg) {
     }
     it.blob = r.blob;
     const ml = cfg.mode === 'reflow' ? 'gerçek metin' : 'sayfa görüntüsü';
-    q('.dname').textContent = `${it.name} (${(it.blob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, ${cfg.qLabel})`;
+    q('.dname').textContent = `${it.name} (${(it.blob.size / 1048576).toFixed(1)} MB, ${r.n} sayfa, ${ml}, resim kalitesi: ${cfg.qLabel.replace(/ kalite$/i, '').toLowerCase()})`;
     const notes = [], mode = cfg.mode, lossy = r.lossyPages || [], rp = r.repair;
-    // genel kalite sonucu: bilinen sorun varsa "hatasiz" izlenimi verme
-    const sus = (rp && rp.report || []).filter(x => /şüpheli/.test(x.act)).length, imgPg = r.scanPages || 0, txtPg = Math.max(0, r.n - imgPg - (r.failed || []).length);
-    const issues = sus + lossy.length + (r.junkPages || []).length + (r.sanitized || 0) + (r.failed || []).length;
-    const verdict = r.failed && r.failed.length ? 'SORUNLU' : issues ? 'KONTROL GEREKİYOR' : (r.ocrPages ? 'TEMİZ GÖRÜNÜYOR (OCR kaynaklı, riskli)' : 'TEMİZ');
-    const qsum = `Kalite: ${verdict} · ${r.n} sayfa (${txtPg} metin, ${imgPg} resim, ${r.ocrPages || 0} OCR) · ${sus} şüpheli kelime · ${lossy.length} bozuk-harfli sayfa · ${r.sanitized || 0} atılan karakter · ${rp ? (rp.merged || 0) + (rp.corrected || 0) + (rp.camel || 0) : 0} otomatik düzeltme`;
-    notes.unshift(qsum + (issues || r.ocrPages ? '. Tespit edilemeyen hatalar olabilir; şüpheli yerleri kontrol et.' : '. Bu yalnızca tespit edilebilen hataları kapsar.'));
+    // genel kalite sonucu: yalniz olculen kanitlara dayanir; hata varsa "yuksek kalite" denmez
+    const pq = r.pageQuality || { counts: { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review: [], reviewTotal: 0 }, pc = pq.counts;
+    const sus = (rp && rp.report || []).filter(x => /şüpheli/.test(x.act)).length, nFix = rp ? (rp.merged || 0) + (rp.corrected || 0) + (rp.camel || 0) : 0;
+    const imgPg = pc.cok_dusuk + pc.resim, badPct = r.n ? pc.cok_dusuk / r.n : 0;
+    const verdict = (r.failed && r.failed.length) || (r.sanitized || 0) > 0 || badPct >= 0.1 || pc.dusuk / Math.max(1, r.n) >= 0.05 ? 'DÜŞÜK KALİTE'
+      : pq.reviewTotal || sus || pc.cok_dusuk || r.ocrPages ? 'KONTROL GEREKLİ' : 'YÜKSEK KALİTE';
+    const qsum = `Genel durum: ${verdict} · ${r.n} sayfa: ${pc.yuksek} güvenilir metin, ${pc.orta} kontrol gerektiren, ${pc.dusuk} düşük güvenli, ${pc.cok_dusuk} bozuk-harfli (resim), ${pc.resim} metinsiz (resim) · ${r.ocrPages || 0} OCR sayfası · ${sus} şüpheli kelime · ${nFix} otomatik düzeltme · ${r.sanitized || 0} atılan karakter`;
+    notes.unshift(qsum + (verdict === 'YÜKSEK KALİTE' ? '. Bu yalnızca tespit edilebilen hataları kapsar; PDF ile karşılaştırılmadı.' : '. Aşağıdaki listelerden kontrol gereken sayfa ve kelimelere bak.'));
     const srcWarn = qa.warnings.slice(0, 3); if (r.src && r.src.l > 800 && r.src.o < 0.88 * r.src.l) srcWarn.push(`PDF'teki harflerin %${Math.round(100 * r.src.o / r.src.l)}'i metinde (üst bilgi/alt bilgi atıldı; fazla düşükse kontrol et).`);
     notes.push(...srcWarn);
     if (r.sanitized) notes.push(`PDF'te okunamayan ${r.sanitized} karakter otomatik olarak atıldı (kitap yine de üretildi; ilgili yerleri kontrol et).`);
@@ -729,6 +733,10 @@ async function runItem(it, k, total, cfg) {
     if (mode === 'reflow' && r.ocrPages) notes.push(`Bu PDF taranmış kitap gibi görünüyor (${r.ocrPages}/${r.n} sayfada görünmez OCR metni var). OCR metni "smıf", "sa hiptir" gibi harf ve boşluk hataları içerebilir; harfleri birebir istersen Biçim'i "Sayfa görüntüsü" yap.`);
     if (mode === 'reflow' && rp && rp.camel) notes.push(`${rp.camel} yutulmuş boşluk eklendi (ör. "DüşünceTarzı" → "Düşünce Tarzı").`);
     if (mode === 'reflow' && rp && (rp.merged || rp.corrected)) notes.push(`${rp.merged} bölünmüş kelime birleştirildi${rp.corrected ? `, ${rp.corrected} kelime düzeltildi (deneysel)` : ''}.`);
+    { const rv = q('.rvd'), fd = q('.fxd'), mk = (arr, f) => { const ul = document.createElement('ul'); arr.forEach(x => { const li = document.createElement('li'); li.textContent = f(x); ul.appendChild(li); }); return ul; };
+      if (pq.reviewTotal) { rv.classList.remove('hide'); q('.rvn').textContent = `Kontrol gereken sayfalar (${pq.reviewTotal}) — en riskli önce`; const bx = q('.rvb'); bx.textContent = ''; bx.appendChild(mk(pq.review.slice(0, 40), x => `s.${x.page} [${x.level === 'dusuk' ? 'düşük güven' : 'orta güven'}]: ${x.why}`)); } else rv.classList.add('hide');
+      const fx = (rp && rp.report || []).filter(x => !/şüpheli/.test(x.act));
+      if (mode === 'reflow' && fx.length) { fd.classList.remove('hide'); q('.fxn').textContent = `Otomatik düzeltmeler (${fx.length}${fx.length >= 300 ? '+' : ''}) — önce → sonra`; const bx = q('.fxb'); bx.textContent = ''; bx.appendChild(mk(fx.slice(0, 40), x => `s.${x.page} [${x.seviye || 'yüksek'}]: “${x.from}” → “${x.to}” (${x.act})`)); } else fd.classList.add('hide'); }
     if (cfg.aiOn && !cfg.aiKey) notes.push('Yapay zekâ denetimi açık ama API anahtarı girilmemiş; atlandı.');
     { const ai = r.ai, ad = q('.aid'); if (ai && !ai.error && (ai.sent || ai.failed)) {
         notes.push(`Yapay zekâ denetimi: ${ai.sent} şüpheli cümle gönderildi, ${ai.changed} düzeltme kabul edildi${ai.added ? ` (${ai.added} eksik kelime eklendi)` : ''}, ${ai.rejected} öneri kuralları aştığı için reddedildi${ai.failed ? `, ${ai.failed} cümle için yanıt alınamadı${aiErr ? ' (' + aiErr + ')' : ''}` : ''}.`);
