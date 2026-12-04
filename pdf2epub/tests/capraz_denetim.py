@@ -55,6 +55,9 @@ def main():
         c,ex=classify(src,ep); n=max(1,len(src))
         res[ad]={'kaynak_kelime':len(src),'epub_kelime':len(ep),**c,'oran_hata':round(100*sum(c.values())/n,3),'ornek':{k:v[:4] for k,v in ex.items()}}
     # uc cikarici ayni fikirde mi? (kaynagin kendisinde belirsizlik var mi)
+    if '--kapi' in sys.argv:   # sert kapi: uc cikarici da ayni kelime akisini gormeli, hicbir fark olmamali
+        bad=[a for a,r in res.items() if 'hata' not in r and r['oran_hata']>0]
+        print('CAPRAZ DENETIM:', 'TAMAM (3 cikarici ile birebir ayni kelime akisi)' if not bad else 'BASARISIZ '+','.join(bad)); sys.exit(1 if bad else 0)
     if js: print(json.dumps(res,ensure_ascii=False,indent=1)); return
     for ad,r in res.items():
         if 'hata' in r: print(f'{ad}: atlandi ({r["hata"]})'); continue

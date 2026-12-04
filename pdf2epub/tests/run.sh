@@ -33,7 +33,7 @@ for f in "$W"/harf/L_*.pdf; do n=$(basename "$f" .pdf)
 done
 python3 mknfd.py "$W/nfd" >/dev/null 2>&1
 echo "== ayrisik (NFD) Unicode: uzun metin, LibreOffice; NFC ciktisi ve kelime sinirlari"
-for n in nfd_uzun nfd_uzun_nfd; do node reflow_node.mjs "$W/nfd/$n.pdf" "$W/nfd/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/nfd/$n" "$W/nfd/$n.epub"; python3 nfd_check.py "$W/nfd/$n.epub" "$W/nfd/nfd_truth.txt" || fail=1; done
+for n in nfd_uzun nfd_uzun_nfd; do node reflow_node.mjs "$W/nfd/$n.pdf" "$W/nfd/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/nfd/$n" "$W/nfd/$n.epub"; python3 capraz_denetim.py "$W/nfd/$n.pdf" "$W/nfd/$n.epub" --kapi || fail=1; python3 nfd_check.py "$W/nfd/$n.epub" "$W/nfd/nfd_truth.txt" || fail=1; done
 python3 mklayout.py "$W/lay" 2>/dev/null
 echo "== yerlesim (buyuk bas harf, 1-38 sayfa araligi, icindekiler satirlari, yutulan bosluk)"
 for n in dropcap numrange toc; do node reflow_node.mjs "$W/lay/$n.pdf" "$W/lay/$n" 2>/dev/null >/dev/null; python3 zipepub.py "$W/lay/$n" "$W/lay/$n.epub"; python3 layout_check.py "$W/lay/$n.pdf" "$W/lay/$n.epub" 2>/dev/null || fail=1; done
