@@ -1039,7 +1039,7 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled) {
   const V = vocabOf(blocks), known = w => dict.has(w) || morphKnown(w, dict, 2) || (V.T.get(w) || 0) >= 3;
   const WORDS = /\p{L}+/gu, byPage = new Map();
   for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
-    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && !known(w)) sus.push(w); }
+    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && !dict.has(w) && !morphKnown(w, dict, 2)) sus.push(w); }
     if (sus.length) { if (!byPage.has(b.page)) byPage.set(b.page, []); byPage.get(b.page).push(b); } }
   const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
   for (const [pg, bl] of byPage) {
@@ -1055,7 +1055,7 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled) {
     for (const b of bl) {
       let ch = false;
       for (const r of b.runs) r.t = r.t.replace(WORDS, (w0, off, whole) => {
-        const w = trLower(w0); if (w.length < 4 || known(w) || tw.has(w)) return w0;
+        const w = trLower(w0); if (w.length < 4 || dict.has(w) || morphKnown(w, dict, 2) || tw.has(w)) return w0;
         const open = () => { info.unresolved++; if (info.open.length < 6000) info.open.push([pg, w0]); return w0; };
         const pv = (whole.slice(0, off).match(/(\p{L}+)\P{L}*$/u) || [])[1], nx = (whole.slice(off + w0.length).match(/^\P{L}*(\p{L}+)/u) || [])[1];
         const P = pv && trLower(pv), N = nx && trLower(nx);
