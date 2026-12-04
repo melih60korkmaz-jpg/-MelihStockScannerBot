@@ -727,6 +727,10 @@ function dictMerge(str, V, dict, st, page) {
 // Diger olasi hatalar (aksan dusmesi, ı/i) otomatik degistirilmez, yalniz rapora yazilir.
 function dictFix(str, V, dict, st, page) {
   return str.replace(/\p{L}+/gu, w => {
+    // "sabrı" -> "sabn": sonda unsuz+n (Turkce'de olmayan kume) ve 4 harfli kelime; yalniz n -> rı denenir, tek sozluk adayi sart
+    if (w.length === 4 && /^\p{Ll}+$/u.test(w) && /[bcçdfgğhjklmpsştvyz]n$/.test(trLower(w)) && !dict.has(trLower(w))) {
+      const c4 = trLower(w).slice(0, -1) + 'rı'; if (dict.has(c4)) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c4); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c4, act: 'düzeltildi' }); return c4; }
+    }
     if (w.length < 5 || !/^\p{Ll}/u.test(w) || /\p{Lu}/u.test(w)) return w;
     const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2 || morphKnown(lw, dict)) return w;
     const multi = new Set(); for (let i = 0; i < lw.length; i++) for (const [one, two] of MULTI) if (lw[i] === one) multi.add(lw.slice(0, i) + two + lw.slice(i + 1));
