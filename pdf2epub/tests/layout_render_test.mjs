@@ -41,7 +41,7 @@ if (process.argv.includes('--check')) {
     if (r.w < 1000 && (r.sidePct < SIDE[0] || r.sidePct > SIDE[1])) bad.push(`${tag}: yan bosluk %${r.sidePct} (%${SIDE.join('-')} disinda)`);
     if (!/^(normal|0px|0\.\d+px)$/.test(r.letterSpacing)) { const px = parseFloat(r.letterSpacing); if (!(px / r.fontPx <= 0.0205)) bad.push(`${tag}: harf araligi ${r.letterSpacing} (>0.02em)`); }
     if (r.paraGap <= 0 && !(PR === 'siki' && r.paraIndent >= 1.4 * r.fontPx)) bad.push(`${tag}: paragraflar arasi bosluk ya da girinti yok`);
-    if (Math.abs(r.fontPx - 17 * r.yaziOlcegi) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
+    if (Math.abs(r.fontPx - 17 * r.yaziOlcegi * (PR === 'siki' ? 0.9 : 1)) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
     if (r.charsPerLine > 100) bad.push(`${tag}: satir cok uzun (${r.charsPerLine} karakter)`);
     if (r.lines < 4) bad.push(`${tag}: sayfada neredeyse hic satir yok`);
   }

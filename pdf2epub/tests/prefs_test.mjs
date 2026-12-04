@@ -12,7 +12,7 @@ await pg.goto(url); await pg.waitForFunction(() => window.__ready === true);
 await pg.click('#tab-set');
 const def = await pg.evaluate(() => ({ lay: document.getElementById('lay').value, opts: [...document.getElementById('lay').options].map(o => o.value) }));
 if (def.lay !== 'siki' || !def.opts.includes('klasik') || !def.opts.includes('dengeli')) bad.push('varsayilan siki degil ya da dengeli/klasik secenegi yok: ' + JSON.stringify(def));
-await run(pg); let c = await css(pg); if (!c.includes('line-height:1.35') || c.includes('letter-spacing')) bad.push('varsayilan EPUB siki CSS icermiyor');
+await run(pg); let c = await css(pg); if (!c.includes('line-height:1.28') || c.includes('letter-spacing')) bad.push('varsayilan EPUB siki CSS icermiyor');
 await pg.click('#tab-set'); await pg.selectOption('#lay', 'dengeli'); await run(pg); c = await css(pg); if (!c.includes('letter-spacing:.01em')) bad.push('dengeli secimi CSS\'e yansimadi');
 await pg.click('#tab-set'); await pg.selectOption('#lay', 'klasik'); await pg.selectOption('#q', { index: 0 }); await pg.selectOption('#rep', 'off');
 await pg.reload(); await pg.waitForFunction(() => window.__ready === true); await pg.click('#tab-set');
