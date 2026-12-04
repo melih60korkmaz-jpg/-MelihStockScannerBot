@@ -7,6 +7,7 @@ import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node
 const here = path.dirname(fileURLToPath(import.meta.url)), lib = path.join(here, '../../docs/pdf2epub/lib');
 const { createCanvas } = createRequire(here + '/')('@napi-rs/canvas');
 pdfjs.GlobalWorkerOptions.workerSrc = path.join(lib, 'pdf.worker.min.mjs');
+const T0 = Date.now();
 const [,, pdfPath, outDir] = process.argv;
 const pdf = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), isEvalSupported: false, standardFontDataUrl: lib + '/standard_fonts/', verbosity: 0 }).promise;
 fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
@@ -19,3 +20,4 @@ const r = await convertReflowable({ pdf, pdfjs, env, addFile, imageText, repair:
 console.log(JSON.stringify({ pages: r.n, chapters: r.chapters, figures: r.figures, scanPages: r.scanPages, droppedLines: r.droppedLines, failed: r.failed, errors: r.errors, repair: { mode: r.repair.mode, merged: r.repair.merged, corrected: r.repair.corrected, nfd: r.repair.nfdMarks } }));
 
 fs.writeFileSync(path.join(outDir,'_rapor.json'),JSON.stringify({pages:r.n,scanPages:r.scanPages,lossyPages:r.lossyPages||[],junkPages:r.junkPages||[],ocrPages:r.ocrPages||0,failed:r.failed,sanitized:r.sanitizedChars||0,spacing:r.spacing||null,repair:{imageVerify:r.repair.imageVerify||null,mode:r.repair.mode,merged:r.repair.merged,corrected:r.repair.corrected,camel:r.repair.camel||0,spaced:r.repair.spaced||0,dictFixed:r.repair.dictFixed||0,report:(r.repair.report||[])}}));
+console.error(`PERF: sure=${((Date.now() - T0) / 1000).toFixed(1)} sn, en yuksek bellek=${Math.round(process.resourceUsage().maxRSS / 1024)} MB, sayfa=${r.n}, cropSuspect=${(r.cropSuspectPages || []).length} [${(r.cropSuspectPages || []).slice(0, 30).join(",")}], vec=${r.vecRegions}`);

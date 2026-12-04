@@ -544,14 +544,14 @@ const savePrefs = () => { try { localStorage.setItem(PKEY, JSON.stringify(Object
 $('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); prevLay(); }; $('dens').onchange = () => { savePrefs(); invalidate(); prevLay(); };
 
 // ---- Goruntu dogrulama (tesseract.js, tamamen cihazda; ag gerekmez): yalniz sozlukte taninmayan kelime iceren sayfalar okunur
-let ocrWorker = null, ocrFail = '';
+let ocrWorker = null, ocrFail = '', ocrUrls = [];
 async function loadOcr() {
   if (ocrWorker) return ocrWorker; if (ocrFail) throw new Error(ocrFail);
   try {
     const dec = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
     const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', lang: 'tur.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
     const [lib, wk, core, lang] = await Promise.all(['lib', 'worker', 'core', 'lang'].map(get));
-    const txt = u => new TextDecoder().decode(u), url = (u, t) => URL.createObjectURL(new Blob([u], { type: t || 'text/javascript' }));
+    const txt = u => new TextDecoder().decode(u), url = (u, t) => { const x = URL.createObjectURL(new Blob([u], { type: t || 'text/javascript' })); ocrUrls.push(x); return x; };
     if (!window.Tesseract) (0, eval)(txt(lib));
     let b64 = ''; for (let i = 0; i < lang.length; i += 0x8000) b64 += String.fromCharCode.apply(null, lang.subarray(i, i + 0x8000)); b64 = btoa(b64);
     const coreUrl = url(core);
@@ -561,7 +561,7 @@ async function loadOcr() {
     return ocrWorker;
   } catch (e) { ocrFail = 'Görüntü doğrulama başlatılamadı: ' + String((e && e.message) || e); throw new Error(ocrFail); }
 }
-async function closeOcr() { const w = ocrWorker; ocrWorker = null; if (w) { try { await w.terminate(); } catch { /* yok say */ } } }
+async function closeOcr() { const w = ocrWorker; ocrWorker = null; if (w) { try { await w.terminate(); } catch { /* yok say */ } } for (const u of ocrUrls.splice(0)) { try { URL.revokeObjectURL(u); } catch { /* yok say */ } } }
 function makeImageText(pdf, onStatus) {
   return async (n, k, total) => {
     if (ocrFail) return null;
@@ -611,7 +611,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
     if (opts.imgVerify) await closeOcr();
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
-    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, ocrTextPages: r.ocrTextPages || 0, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, ai: r.ai || null };
+    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, ocrTextPages: r.ocrTextPages || 0, cropSuspectPages: r.cropSuspectPages || [], vecRegions: r.vecRegions || 0, chapters0: r.chapters, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, ai: r.ai || null };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -719,9 +719,9 @@ async function runItem(it, k, total, cfg) {
     const pq = r.pageQuality || { counts: { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review: [], reviewTotal: 0 }, pc = pq.counts;
     const sus = (rp && rp.report || []).filter(x => /şüpheli/.test(x.act)).length, nFix = rp ? (rp.merged || 0) + (rp.corrected || 0) + (rp.camel || 0) : 0;
     const imgPg = pc.cok_dusuk + pc.resim, badPct = r.n ? pc.cok_dusuk / r.n : 0;
-    const verdict = (r.failed && r.failed.length) || (r.sanitized || 0) > 0 || badPct >= 0.1 || pc.dusuk / Math.max(1, r.n) >= 0.05 ? 'DÜŞÜK KALİTE'
-      : pq.reviewTotal || sus || pc.cok_dusuk || r.ocrPages ? 'KONTROL GEREKLİ' : 'YÜKSEK KALİTE';
-    const qsum = `Genel durum: ${verdict} · ${r.n} sayfa: ${pc.yuksek} güvenilir metin, ${pc.orta} kontrol gerektiren, ${pc.dusuk} düşük güvenli, ${pc.cok_dusuk} bozuk-harfli (resim), ${pc.resim} metinsiz (resim) · ${r.ocrPages || 0} OCR sayfası · ${sus} şüpheli kelime · ${nFix} otomatik düzeltme · ${r.sanitized || 0} atılan karakter · ${r.figures || 0} görsel/şema/tablo kutusu · ${(r.lossyPages || []).length} bozuk-harf nedeniyle resim sayfa · EPUB yapı denetimi: ${(qa.errors || []).length ? qa.errors.length + ' hata' : 'geçti'}${cfg.iv ? ` · görüntü doğrulama: ${(r.repair && r.repair.imageVerify && r.repair.imageVerify.fixed) || 0} düzeltme` : ''}`;
+    const verdict = (r.failed && r.failed.length) || (r.sanitized || 0) > 0 || badPct >= 0.1 || pc.dusuk / Math.max(1, r.n) >= 0.05 || (qa.errors || []).length ? 'DÜŞÜK KALİTE'
+      : pq.reviewTotal || sus || pc.cok_dusuk || r.ocrPages || (r.cropSuspectPages || []).length ? 'KONTROL GEREKLİ' : 'YÜKSEK KALİTE';
+    const qsum = `Genel durum: ${verdict} · ${r.n} sayfa: ${pc.yuksek} güvenilir metin, ${pc.orta} kontrol gerektiren, ${pc.dusuk} düşük güvenli, ${pc.cok_dusuk} bozuk-harfli (resim), ${pc.resim} metinsiz (resim) · ${r.ocrPages || 0} OCR sayfası · ${sus} şüpheli kelime · ${nFix} otomatik düzeltme · ${r.sanitized || 0} atılan karakter · ${r.figures || 0} görsel, ${r.vecRegions || 0} çizim/şema/tablo kutusu (görsel olarak korundu) · görseli alınamayan sayfa: ${(r.failed || []).length} · kırpılma şüphesi olan sayfa: ${(r.cropSuspectPages || []).length}${(r.cropSuspectPages || []).length ? ' (s.' + r.cropSuspectPages.slice(0, 8).join(', ') + ')' : ''} · ${(r.lossyPages || []).length} bozuk-harf nedeniyle resim sayfa · kapak: ${r.coverBytes ? 'var' : 'yok'} · içindekiler: ${r.chapters || 0} bölüm · EPUB yapı denetimi: ${(qa.errors || []).length ? qa.errors.length + ' hata' : 'geçti'}${cfg.iv ? ` · görüntü doğrulama: ${(r.repair && r.repair.imageVerify && r.repair.imageVerify.fixed) || 0} düzeltme` : ''}`;
     notes.unshift(qsum + (verdict === 'YÜKSEK KALİTE' ? '. Bu yalnızca tespit edilebilen hataları kapsar; PDF ile karşılaştırılmadı.' : '. Aşağıdaki listelerden kontrol gereken sayfa ve kelimelere bak.'));
     const srcWarn = qa.warnings.slice(0, 3); if (r.src && r.src.l > 800 && r.src.o < 0.88 * r.src.l) srcWarn.push(`PDF'teki harflerin %${Math.round(100 * r.src.o / r.src.l)}'i metinde (üst bilgi/alt bilgi atıldı; fazla düşükse kontrol et).`);
     notes.push(...srcWarn);
@@ -753,7 +753,7 @@ async function runItem(it, k, total, cfg) {
   } catch (e) {
     it.blob = null;
     if (cancelled) setItemState(it, 'cancel'); else setItemState(it, 'err', 'Hata: ' + explain(e));
-  }
+  } finally { await closeOcr(); }   // hata/iptalde de okuma motoru ve gecici baglantilar serbest birakilir
 }
 $('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {

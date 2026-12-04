@@ -8,10 +8,12 @@ plain = lambda s: re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', s)).strip()
 fail = []
 def ok(c, m):
     if not c: fail.append(m)
-# L: numarali maddeler ayri, sirali, bolunmemis
-li = re.findall(r'<p class="li">(.*?)</p>', t)
-ok(len(li) == 3 and [x[:2] for x in li] == ['1.', '2.', '3.'], 'numarali liste maddeleri ayri/sirali degil: %r' % li)
-ok('Sağlığım çok kötü, hiçbir şey yapamam.' in t, 'madde metni bozuldu')
+# L: numarali maddeler gercek HTML listesi (<ol><li>), 3 madde, sirali, numara metinde, metin bozulmamis
+ol = re.search(r'<ol class="nl"[^>]*>(.*?)</ol>', t, re.S)
+li = re.findall(r'<li>(.*?)</li>', ol.group(1), re.S) if ol else []
+ok(len(li) == 3, 'numarali liste <ol> degil ya da 3 madde degil: %r' % li)
+ok(li and li[0].startswith('1. Sağlığım çok kötü, hiçbir şey yapamam.') and li[1].startswith('2. Mutlu değilim') and li[2].startswith('3. Başarılı olmak'), 'madde metni/sirasi bozuldu: %r' % li)
+ok('<p class="li">' not in t, 'liste maddesi hem paragraf hem liste')
 # M/V: iki sutun: once butun sol, sonra butun sag
 p2 = plain(t[t.index('id="pg2"'):t.index('id="pg3"')])
 L = [m.start() for m in re.finditer('Sol sütun|sol sütun', p2)]; R = [m.start() for m in re.finditer('Sağ sütun|sağ sütun', p2)]
@@ -34,4 +36,4 @@ for sp in ('TERAPİST:', 'PAMELA:', 'KEITH:'):
 # tekrar yok
 ok(t.count('Sağlığım çok kötü') == 1, 'tekrarlanan metin')
 if fail: print('YAPI TESTI BASARISIZ:\n  ' + '\n  '.join(fail)); sys.exit(1)
-print('SAYFA YAPISI: TAMAM (numarali liste, sutun sirasi, tablo/sema gorseli eksiksiz, konusmaci paragraflari)')
+print('SAYFA YAPISI: TAMAM (numarali liste <ol>, sutun sirasi, tablo/sema gorseli eksiksiz, konusmaci paragraflari)')

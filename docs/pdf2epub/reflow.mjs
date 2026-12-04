@@ -273,12 +273,12 @@ function buildRegions(pg) {
     for (const b of boxes) {
       const cy = (b.top + b.bottom) / 2;
       let ln = lines.find(l => Math.abs(l.cy - cy) < 0.6 * b.fs);
-      if (!ln) { ln = { cy, top: b.top, bottom: b.bottom }; lines.push(ln); }
-      ln.top = Math.min(ln.top, b.top); ln.bottom = Math.max(ln.bottom, b.bottom);
+      if (!ln) { ln = { cy, top: b.top, bottom: b.bottom, bx0: b.x, bx1: b.x1 }; lines.push(ln); }
+      ln.top = Math.min(ln.top, b.top); ln.bottom = Math.max(ln.bottom, b.bottom); ln.bx0 = Math.min(ln.bx0, b.x); ln.bx1 = Math.max(ln.bx1, b.x1);
     }
     const allLines = new Set(pg.items.filter(i => !i.rot).map(i => Math.round(((i.top + i.bottom) / 2) / 6))).size || 1;
     if (boxes.length === (pg.dmgBoxes || []).length && lines.length <= Math.max(3, 0.35 * allLines)) {
-      lineRegs = lines.map(l => ({ x0: 0, x1: W, y0: l.top - 1, y1: l.bottom + 1, kind: 'img', big: false, line: true }));
+      lineRegs = lines.map(l => ({ x0: 0, x1: W, y0: l.top - 1, y1: l.bottom + 1, kind: 'img', big: false, line: true, bx0: l.bx0, bx1: l.bx1 }));
     }
   }
   const lossy = lossyOther || ((pg.damaged || 0) > 0 && !lineRegs);
@@ -286,12 +286,17 @@ function buildRegions(pg) {
   if (lineRegs) pg.lineImg = lineRegs.length;
   if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
   const kept = [];
+  // zaten bir resim/cizim bolgesinin (tablo, sema) icinde kalan bozuk satirlar ayrica satir resmi olmaz: ayni icerigin dilim dilim tekrari olusur
+  if (lineRegs) lineRegs = lineRegs.filter(l => !reg.some(r => r.kind !== 'scan' && (Math.min(l.y1, r.y1) - Math.max(l.y0, r.y0)) >= 0.8 * (l.y1 - l.y0) && l.bx0 >= r.x0 - 2 && l.bx1 <= r.x1 + 2));
   if (lineRegs) reg.push(...lineRegs);
   for (const r of reg) {
     const inside = pg.items.filter(i => { const cx = (i.x + i.x1) / 2, cy = (i.top + i.bottom) / 2; return cx >= r.x0 - 1 && cx <= r.x1 + 1 && cy >= r.y0 - 1 && cy <= r.y1 + 1; });
     const ch = inside.reduce((a, i) => a + i.s.length, 0);
     if (r.kind === 'vec' && (ch > 420 || (textChars > 0 && ch > 0.6 * textChars && ch > 150))) continue;
     r.inside = new Set(inside);
+    // kirpilma suphesi: metin ogesi bolgenin siniriyla kismen ortusuyorsa (yarisi icinde yarisi disinda) bolge sinirinin metni kesmis olma ihtimali var
+    if (r.kind !== 'scan' && !r.line && pg.items.some(i => { if ((i.s.match(/\p{L}/gu) || []).length < 4) return false; const ox = Math.min(i.x1, r.x1) - Math.max(i.x, r.x0), oy = Math.min(i.bottom, r.y1) - Math.max(i.top, r.y0); if (ox <= 0 || oy <= 0) return false; const f = ox * oy / (((i.x1 - i.x) * (i.bottom - i.top)) || 1); return f > 0.2 && f < 0.8; })) pg.cropSusp = (pg.cropSusp || 0) + 1;
+    if (r.kind === 'vec') pg.vecRegions = (pg.vecRegions || 0) + 1;
     kept.push(r);
   }
   // sayfa neredeyse metinsiz ve buyuk bir resim/cizim kapliyorsa (tarama): tum sayfa tek gorsel
@@ -1079,6 +1084,8 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled) {
         // 2) konum capasi: onceki ve sonraki kelime goruntude de ayni, aradaki kelime tek ve taninan ise (cok harf bozulsa bile) o kelime alinir
         if (P && N && tri.has(P + '|' + N)) { const mids = [...tri.get(P + '|' + N)].filter(t => t !== w && known(t) && lev(w, t) <= Math.max(3, Math.ceil(w.length * 0.5)));
           if (mids.length === 1) { const out = caseLike(w0, mids[0]); ch = true; info.fixed++; info.anchor = (info.anchor || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; return out; } }
+        // i/ı/l/I/1 birbirine karisan harf sinifi: kelime yalniz bu harflerin farkiyla goruntudeki taninan TEK kelimeyle ayni ise (bllmezslnlz = bilmezsiniz) kac harf farkli olursa olsun alinir
+        { const cf = x => x.replace(/[lıiI1İ|]/g, 'i'), cw = cf(w); if (cw !== w || /[li1]/.test(w)) { const same = cand.filter(t => t !== w && t.length === w.length && cf(t) === cw); if (same.length === 1 && lev(w, same[0]) >= 1) { const out = caseLike(w0, same[0]); ch = true; info.fixed++; info.conf = (info.conf || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; return out; } } }
         const tol = w.length >= 9 ? 2 : 1;
         const hits = cand.filter(t => t !== w && Math.abs(t.length - w.length) <= tol && lev(w, t) <= tol && !(w.startsWith(t) && w.length - t.length >= 2));   // uc harf silerek kelime kisaltma yok
         let hh = hits;
@@ -1155,6 +1162,7 @@ p,li,blockquote{line-height:inherit}
 p{font-size:.74em}p.q{font-size:.7em}p.fn{font-size:.6em}
 p{text-align:justify;-webkit-hyphens:auto;-epub-hyphens:auto;hyphens:auto}
 p.c,p.fn,p.li,p.v,p.q{text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}
+ol.nl{list-style:none;margin:.3em 0;padding:0 0 0 1.6em}ol.nl li{list-style:none;margin:.2em 0;text-indent:-1.6em;text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}
 p.c{text-align:center}
 @media (max-width:430px){body{padding:0 2.5%;line-height:1.27}}
 @media (min-width:431px) and (max-width:700px){body{padding:0 3.5%;line-height:1.28}}
@@ -1293,12 +1301,23 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   let hid = 0; blocks.forEach(b => { if (b.type === 'h') b.id = `h${++hid}`; });
   // ----- xhtml
   const chapters = st.map(() => []);
+  // numarali maddeler ("1. ...", "2. ..." ardisik, en az 2 madde, ayni bolumde) gercek HTML listesi olur; numara metinde kalir, sira/aciklama korunur
+  const olInfo = new Map();
+  for (let i = 0; i < blocks.length;) {
+    const num = b => b && b.type === 'p' && b.cls === 'li' && !b.verse && (b.text.match(/^\s*(\d{1,3})\.\s+\S/) || [])[1];
+    const n0 = num(blocks[i]); if (!n0) { i++; continue; }
+    let j = i + 1, prev = +n0; while (j < blocks.length && num(blocks[j]) && +num(blocks[j]) === prev + 1 && chapterOf(j) === chapterOf(i)) { prev++; j++; }
+    if (j - i >= 2) for (let k = i; k < j; k++) olInfo.set(k, { first: k === i, last: k === j - 1, start: +n0 });
+    i = j;
+  }
   blocks.forEach((b, i) => {
     const c = chapterOf(i); let h = '';
     if (b.type === 'anchor') h = `<span class="pg" id="pg${b.page}"></span>`;
     else if (b.type === 'fig') h = `<figure><img src="images/${b.fig}" alt="Şekil (sayfa ${b.page})"/></figure>`;
     else if (b.type === 'h') { const lv = Math.min(b.lvl, 4); h = `<h${lv} id="${b.id}">${runsHtml(b.runs.map(r => ({ ...r, b: false })), hrefOfLink)}</h${lv}>`; }
     else if (b.type === 'p' && b.verse) { const body = b.lines.map(l => runsHtml(l.runs.map(r => ({ ...r })), hrefOfLink)).filter(Boolean).map(x => `<span class="vl">${x}</span>`).join('\n'); if (!body) return; h = `<p class="v">${body}</p>`; }
+    else if (b.type === 'p' && olInfo.has(i)) { const o = olInfo.get(i), body = runsHtml(b.runs, hrefOfLink); if (!body) return;   // numara metinde kalir (aranabilir/kopyalanir), liste isareti CSS ile gizlenir
+      h = `${o.first ? `<ol class="nl"${o.start !== 1 ? ` start="${o.start}"` : ''}>` : ''}<li>${body}</li>${o.last ? '</ol>' : ''}`; }
     else if (b.type === 'p') { const body = runsHtml(b.runs, hrefOfLink); if (!body) return; h = `<p${b.cls ? ` class="${b.cls}"` : ''}>${body}</p>`; }
     chapters[c].push(h);
   });
@@ -1356,7 +1375,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const sev = { cok_dusuk: 0, dusuk: 1, orta: 2 }; review.sort((a, b) => sev[a.level] - sev[b.level] || a.page - b.page);
     return { counts, review: review.slice(0, 200), reviewTotal: review.length };
   })();
-  return { n, failed, errors, sanitizedChars, spacing, pageQuality: pq, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, spacing, pageQuality: pq, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, cropSuspectPages: pages.filter(p => p.cropSusp).map(p => p.n), vecRegions: pages.reduce((a, p) => a + (p.vecRegions || 0), 0), lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

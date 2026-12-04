@@ -104,6 +104,7 @@ python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf
 python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node tarama_ui_test.mjs "$W/tar.pdf" || fail=1
+python3 mktablo.py "$W/tablo.pdf" && LAYOUT=siki node reflow_node.mjs "$W/tablo.pdf" "$W/tabloout" >/dev/null 2>&1 && python3 tablo_check.py "$W/tabloout" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
@@ -118,7 +119,7 @@ echo "== okunamayan karakter (U+FFFD): harf atilmaz/tahmin edilmez; bu sayfalar 
 python3 mkfffd.py "$W/fffd.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd.pdf" "$W/fffdout" > "$W/fffd.json" 2>&1; python3 - "$W/fffdout" "$W/fffd.json" <<'PY' || fail=1
 import sys,glob,json
 x="".join(open(f,encoding="utf-8").read() for f in sorted(glob.glob(sys.argv[1]+"/OEBPS/c*.xhtml")))
-j=json.loads(open(sys.argv[2]).read().strip().splitlines()[-1])
+j=json.loads([l for l in open(sys.argv[2]).read().splitlines() if l.startswith("{")][-1])
 bad=[]
 if "\ufffd" in x: bad.append("EPUB metninde U+FFFD kaldi")
 import os
