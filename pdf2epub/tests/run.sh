@@ -87,6 +87,8 @@ NODE_PATH="$(npm root -g):$NODE_PATH" node layout_render_test.mjs "$W/lay/sk" --
 python3 css_lint.py "$W/lay/sk/OEBPS/style.css" "$W/lay/d/OEBPS/style.css" "$W/lay/k/OEBPS/style.css" || fail=1
 python3 layout_content_check.py "$W/lay/d" "$W/lay/k" || fail=1
 python3 layout_content_check.py "$W/lay/sk" "$W/lay/k" || fail=1
+echo "== icindekiler listesi ve alt baslik tanima"
+python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "$W/tocout" >/dev/null 2>&1 && python3 toc_check.py "$W/tocout" || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node prefs_test.mjs "$W/real.pdf" || fail=1
 LAYOUT=siki node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node verse_render_test.mjs "$W/lay/s" || fail=1

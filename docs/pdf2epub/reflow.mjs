@@ -549,10 +549,17 @@ function analyze(pages, ctx) {
     const b = blocks[k], n = blocks[k + 1];
     if (b.type === 'p' && b.cls === '' && b.text.trim().length === 1 && n.type === 'p' && LOWER_START.test(n.text)) { n.runs = [...b.runs.map(r => ({ ...r, b: false })), ...n.runs]; n.text = b.text + n.text; blocks.splice(k, 1); k--; }
   }
+  // icindekiler / dizin sayfalari: bir sayfadaki paragraflarin cogu sayfa numarasiyla biten kisa girislerse, girintisiz asili satirli liste olur (metin degismez)
+  { const pp = new Map(); for (const b of blocks) if (b.type === 'p' && b.cls !== 'fn') { if (!pp.has(b.page)) pp.set(b.page, []); pp.get(b.page).push(b); }
+    for (const arr of pp.values()) {
+      if (arr.length < 5) continue;
+      const numEnd = arr.filter(b => b.text.trim().length <= 140 && /\s\d{1,4}\s*$/.test(b.text.trim())).length;
+      if (numEnd >= 3 && numEnd >= 0.4 * arr.length) for (const b of arr) if (['', 'q', 'li', 'v'].includes(b.cls)) b.cls = 'toc';
+    } }
   // kalin ve tek basina duran kisa satirlar: alt baslik
   for (let k = 1; k < blocks.length - 1; k++) {
     const b = blocks[k];
-    if (b.type === 'p' && b.cls === '' && b.nlines === 1 && b.text.trim().length <= 90 && !/[.,;:!?]$/.test(b.text.trim()) && b.runs.every(r => !r.t.trim() || r.b) && blocks[k - 1].type !== 'p' && blocks[k + 1].type === 'p') { b.type = 'h'; b.lvl = 4; }
+    if (b.type === 'p' && b.cls === '' && b.nlines === 1 && b.text.trim().length <= 90 && !/[.,;:!?]$/.test(b.text.trim()) && b.runs.every(r => !r.t.trim() || r.b) && (blocks[k - 1].type !== 'p' || (blocks[k - 1].last && b.lines && blocks[k - 1].page === b.page && b.lines[0].base - blocks[k - 1].last.base >= 1.6 * pitch && TERMINAL.test(blocks[k - 1].text) && blocks[k - 1].cls !== 'toc')) && blocks[k + 1].type === 'p' && blocks[k + 1].cls !== 'toc') { b.type = 'h'; b.lvl = 4; }
   }
   return { blocks, body, pitch, dropped, justified };
 }
@@ -805,10 +812,17 @@ p.c{text-align:center}
 @media (min-width:431px) and (max-width:700px){body{padding:0 3.5%;line-height:1.28}}
 @media (min-width:701px){body{padding:0 6%;line-height:1.31}}
 `;
-export const cssFor = layout => layout === 'klasik' ? CSS_KLASIK : layout === 'dengeli' ? CSS_DENGELI : CSS_SIKI;
+const CSS_TOC = 'p.toc{text-indent:-1.5em;margin:.15em 0 .15em 1.5em;text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}\n';
+// yogunluk: yalniz "Siki" duzende; normal = degisiklik yok (satir araligi ve paragraf yazisi daha dar/genis)
+const DENS = { yogun: ['p{font-size:.68em}p.q{font-size:.64em}p.fn{font-size:.56em}', 'html body{line-height:1.22}'], rahat: ['p{font-size:.84em}p.q{font-size:.8em}p.fn{font-size:.68em}', 'html body{line-height:1.38}'] };
+export const cssFor = (layout, density = 'normal') => {
+  if (layout === 'klasik') return CSS_KLASIK;
+  if (layout === 'dengeli') return CSS_DENGELI + CSS_TOC;
+  const d = DENS[density]; return CSS_SIKI + CSS_TOC + (d ? d.join('\n') + '\n' : '');
+};
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', onProgress = () => {}, isCancelled = () => false }) {
   const n = pdf.numPages; NFD_COUNT = 0;
   const destPage = async dest => {
     try {
@@ -949,7 +963,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     if (!navItems) navItems = chapters.map((_, c) => `<li><a href="${file(c)}">${esc(chTitle(c))}</a></li>`).join('');
   }
   await addFile('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${navItems}</ol></nav></body></html>`);
-  await addFile('OEBPS/style.css', cssFor(layout));
+  await addFile('OEBPS/style.css', cssFor(layout, density));
   const uid = 'urn:uuid:' + (env.uuid ? env.uuid() : Date.now() + '-' + Math.random().toString(16).slice(2));
   await addFile('OEBPS/content.opf', `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="tr"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title>${author ? `<dc:creator>${esc(author)}</dc:creator>` : ''}<dc:language>tr</dc:language><meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${coverOk ? '<meta name="cover" content="cover-img"/>' : ''}</metadata><manifest>${manifest.join('')}</manifest><spine>${spine.join('')}</spine></package>`);
   const scanPages = pages.filter(p => p.scan).length, lossyPages = pages.filter(p => p.lossy).map(p => p.n);

@@ -239,6 +239,9 @@ button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in 
   *,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
   #splash{display:none}.cv .pg{display:none}.hero-ill{animation:none}
 }
+.lsearch{display:flex;gap:8px;margin:0 0 12px}.lsearch input,.lsearch select{min-height:44px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);padding:0 12px;font:inherit;font-size:.95rem}.lsearch input{flex:1;min-width:0}
+.renrow{display:flex;gap:8px;margin:10px 0 0}.renrow input{flex:1;min-width:0;min-height:48px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--fg);padding:0 12px;font:inherit}.renrow button{width:auto;margin:0;padding:0 18px}
+.susp{margin:8px 0 0;font-size:.88rem;color:var(--mut-t)}.susp ul{margin:6px 0 0;padding-left:18px}.susp li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -354,6 +357,7 @@ button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in 
     <section id="v-lib" class="view hide" aria-label="Kitaplık">
       <div class="sech"><h1 style="margin:0">Kitaplığım</h1><button id="libAdd"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>PDF</button></div>
       <div class="card libhero hide" id="libHero"><div><b id="libCount">0</b><span id="libSize"></span></div><svg viewBox="0 0 220 150" aria-hidden="true"><use href="#ill-shelf"/></svg></div>
+      <div class="lsearch hide" id="libTools"><input id="libQ" type="search" placeholder="Kitap ara" aria-label="Kitap ara"><select id="libSort" aria-label="Sırala"><option value="new">Yeni</option><option value="ad">Ad</option><option value="boyut">Boyut</option></select></div>
       <div class="grid" id="libGrid"></div>
       <div class="card empty hide" id="libEmpty"><svg class="ill" viewBox="0 0 220 150" aria-hidden="true"><use href="#ill-shelf"/></svg><h2>Henüz kitap yok</h2><p>Çevirdiğin kitaplar burada, bu cihazda saklanır.</p><button id="libEmptyGo">PDF seç</button></div>
     </section>
@@ -362,7 +366,7 @@ button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in 
       <button class="back" id="bookBack"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg>Kitaplık</button>
       <div class="detail">
         <div class="cov" id="bkCover"></div>
-        <h1 id="bkTitle"></h1>
+        <h1 id="bkTitle"></h1><button class="sec" id="bkRen" style="width:auto;min-height:44px;margin:6px auto 0;padding:0 16px">Adı düzenle</button><div class="renrow hide" id="bkRenRow"><input id="bkName" maxlength="120" aria-label="Kitap adı"><button id="bkRenOk">Kaydet</button></div>
         <div class="meta" id="bkMeta"></div>
         <button id="bkOpen"><svg class="i" viewBox="0 0 24 24"><use href="#i-book"/></svg><span>Kitaplarda aç / Paylaş</span></button>
         <button class="sec" id="bkDl"><svg class="i" viewBox="0 0 24 24"><use href="#i-down"/></svg>İndir</button>
@@ -390,6 +394,11 @@ button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in 
         <label class="r">Okuma düzeni
           <select id="lay"><option value="siki" selected>Sıkı (önerilen)</option><option value="dengeli">Dengeli</option><option value="klasik">Klasik (eski)</option></select>
         </label>
+        <label class="r">Satır yoğunluğu
+          <select id="dens"><option value="yogun">Yoğun (daha çok satır)</option><option value="normal" selected>Normal</option><option value="rahat">Rahat</option></select>
+        </label>
+        <p class="group" style="margin:12px 0 6px">Önizleme</p>
+        <iframe id="layPrev" title="Okuma düzeni önizlemesi" sandbox="" style="width:100%;height:230px;border:1px solid var(--bd);border-radius:14px;background:#fff"></iframe>
       </div>
       <p class="group">Kitaplık</p>
       <div class="card"><button class="dgr" id="libClear" style="margin-top:0"><svg class="i" viewBox="0 0 24 24"><use href="#i-trash"/></svg><span>Kitaplığı temizle</span></button><p id="libInfo" style="color:var(--mut-t);font-size:.85rem;margin:10px 2px 0"></p></div>
@@ -487,6 +496,7 @@ function buildItem(it, i) {
     '<div class="res hide"><div class="okrow"><div class="burst" aria-hidden="true"><svg class="okc" viewBox="0 0 60 60"><circle class="ring" cx="30" cy="30" r="28"/><path class="tick" d="M17 31l9 9 17-19"/></svg>' + [0,45,90,135,180,225,270,315].map(a => `<i style="--a:${a}deg"></i>`).join('') + '</div><div><b>Kitabın hazır</b><span class="dname"></span></div></div>' +
     '<div class="bk"><div class="cov"></div><div class="bt"></div></div>' +
     '<div class="acts one"><button class="share big"></button></div><div class="acts"><button class="sh2 sec"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"/></svg>Paylaş</button><button class="dl sec"></button></div>' +
+    '<details class="suspd hide"><summary class="suspn"></summary><div class="susp"></div></details>' +
     '<details><summary>Tanı raporu (hata bildirimi için)</summary><textarea class="dgt" readonly rows="9"></textarea><p style="color:var(--mut-t);font-size:.8rem;margin:4px 0 0">Metne dokunup tümünü seç, kopyala ve gönder.</p></details></div>';
   el.querySelector('.nm').textContent = it.file.name;
   const ti = el.querySelector('.ti'); ti.value = it.title; ti.oninput = () => { it.title = ti.value; };
@@ -511,11 +521,20 @@ const invalidate = () => {
   for (const it of items) if (it.state === 'done' || it.state === 'err') { it.blob = null; setItemState(it, 'wait', 'Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.'); any = true; }
   if (any) setSt('Ayar değişti. Yeni ayarla üretmek için "çevir"e dokun.');
 };
+// okuma duzeni onizlemesi: kitapla ayni CSS (cssFor), kucuk bir ornek metin
+async function prevLay() {
+  try {
+    const rf = await import(window.__REFLOW_URL__ || './reflow.mjs'), css = rf.cssFor($('lay').value, $('dens').value);
+    const t = 'Bir alışkanlık, düzenli olarak tekrarlanan ve zamanla otomatik hale gelen davranıştır. Küçük değişiklikler başlangıçta fark edilmez, ama zamanla birikerek büyük sonuçlar doğurur.';
+    $('layPrev').srcdoc = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{font-size:17px}${css}body{background:#fff;color:#1b1b1b}</style></head><body class="j"><h2>Giriş</h2><p class="n">${t}</p><p>${t} Beyin bilimi hızlı ilerleyen bir alandır.</p><p class="v"><span class="vl">Yürü ey gönül yürü,</span>\n<span class="vl">Yol uzun, yürü ey gönül.</span></p><p>${t}</p></body></html>`;
+  } catch { /* onizleme yoksa sorun degil */ }
+}
+prevLay();
 // Secilen ayarlar bir sonraki kitapta ve uygulama yeniden acildiginda korunur
-const PERSIST = ['mode', 'q', 'rep', 'lay'], PKEY = 'pdf2epub.ayarlar';
+const PERSIST = ['mode', 'q', 'rep', 'lay', 'dens'], PKEY = 'pdf2epub.ayarlar';
 try { const saved = JSON.parse(localStorage.getItem(PKEY) || '{}'); for (const id of PERSIST) if (saved[id] && [...$(id).options].some(o => o.value === saved[id])) $(id).value = saved[id]; } catch { /* kayit yoksa varsayilanlar */ }
 const savePrefs = () => { try { localStorage.setItem(PKEY, JSON.stringify(Object.fromEntries(PERSIST.map(id => [id, $(id).value])))); } catch { /* depolama kapaliysa sorun degil */ } };
-$('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); };
+$('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () => { savePrefs(); invalidate(); }; $('rep').onchange = () => { savePrefs(); invalidate(); }; $('lay').onchange = () => { savePrefs(); invalidate(); prevLay(); }; $('dens').onchange = () => { savePrefs(); invalidate(); prevLay(); };
 
 async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -552,7 +571,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', onProgress: onProg, isCancelled: () => cancelled });
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled });
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
     return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing };
@@ -645,7 +664,7 @@ async function runItem(it, k, total, cfg) {
   try { it.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); } catch { /* eski tarayici */ }
   const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
   try {
-    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.stage').style.setProperty('--p', (i / n).toFixed(3)); q('.pcount').textContent = `Sayfa ${i} / ${n}`; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay });
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.stage').style.setProperty('--p', (i / n).toFixed(3)); q('.pcount').textContent = `Sayfa ${i} / ${n}`; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, repair: cfg.rep, layout: cfg.lay, density: cfg.dens });
     // kalite kapisi: paket bozuksa ya da metin kaybi varsa basarili deme
     const qa = r.qa || { ok: true, errors: [], warnings: [] }, problems = [...qa.errors];
     if (r.src && r.src.l > 800 && r.src.o < 0.7 * r.src.l) problems.push(`Metin kaybı olabilir: PDF'te ${r.src.l} harf var, EPUB'da ${r.src.o} harf var.`);
@@ -669,6 +688,7 @@ async function runItem(it, k, total, cfg) {
     if (mode === 'reflow' && r.ocrPages) notes.push(`Bu PDF taranmış kitap gibi görünüyor (${r.ocrPages}/${r.n} sayfada görünmez OCR metni var). OCR metni "smıf", "sa hiptir" gibi harf ve boşluk hataları içerebilir; harfleri birebir istersen Biçim'i "Sayfa görüntüsü" yap.`);
     if (mode === 'reflow' && rp && rp.camel) notes.push(`${rp.camel} yutulmuş boşluk eklendi (ör. "DüşünceTarzı" → "Düşünce Tarzı").`);
     if (mode === 'reflow' && rp && (rp.merged || rp.corrected)) notes.push(`${rp.merged} bölünmüş kelime birleştirildi${rp.corrected ? `, ${rp.corrected} kelime düzeltildi (deneysel)` : ''}.`);
+    { const sp = (rp && rp.report || []).filter(x => /şüpheli/.test(x.act)), sd = q('.suspd'); if (mode === 'reflow' && sp.length) { sd.classList.remove('hide'); q('.suspn').textContent = `Şüpheli kelimeler (${sp.length}) — değiştirilmedi, kontrol et`; const ul = document.createElement('ul'); sp.slice(0, 25).forEach(x => { const li = document.createElement('li'); li.textContent = `s.${x.page}: “${x.from}” → belki “${x.to}”`; ul.appendChild(li); }); const box = q('.susp'); box.textContent = ''; box.appendChild(ul); } else sd.classList.add('hide'); }
     q('.dgt').value = [`PDF→EPUB tanı raporu`, `dosya=${it.file.name}`, `biçim=${mode} kalite=${cfg.qLabel} onarım=${cfg.rep} düzen=${mode === 'reflow' ? cfg.lay : '-'}`, `sayfa=${r.n} bölüm=${r.chapters || '-'} görsel=${r.figures || 0} resim_sayfa=${r.scanPages || 0} bozuk_harfli=${lossy.join(',') || '-'}`, `OCR_sayfa=${r.ocrPages || 0} cop_OCR_resim_sayfa=${(r.junkPages || []).join(',') || '-'}`, r.spacing ? `boşluk_eşiği=${r.spacing.thr.toFixed(3)} işaret=${r.spacing.markers}` : '', rp ? `onarım: kip=${rp.mode} birleştirilen=${rp.merged} düzeltilen=${rp.corrected} yutulan_boşluk=${rp.camel || 0} bulunan_bölünme=${rp.splitsFound}` : '', rp && rp.samples && rp.samples.length ? 'örnekler: ' + rp.samples.join(' | ') : '', rp && rp.report && rp.report.length ? 'kelime raporu (sayfa: yazılan → öneri, işlem):\n' + rp.report.slice(0, 120).map(x => `  s.${x.page}: ${x.from} → ${x.to} (${x.act})`).join('\n') : '', rp && rp.nfdMarks ? `ayrışık_harf_işareti=${rp.nfdMarks}` : '', `doğrulama=TAMAM dosya=${qa.stats ? qa.stats.files : '-'} bölüm=${qa.stats ? qa.stats.chapters : '-'} kapak=${qa.stats && qa.stats.cover ? 'var' : 'yok'} harf=${r.src ? r.src.o + '/' + r.src.l : '-'}`, `tarayıcı=${navigator.userAgent.slice(0, 90)}`].filter(Boolean).join('\n');
     const w = q('.iw'); w.style.color = 'var(--mut)';
     if (r.failed.length) { w.style.color = 'var(--err)'; w.textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; w.classList.remove('hide'); }
@@ -683,7 +703,7 @@ async function runItem(it, k, total, cfg) {
 $('cancel').onclick = () => { cancelled = true; };
 $('go').onclick = async () => {
   cancelled = false; lockUi(true); await keepAwake();
-  const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, lay: $('lay').value, qLabel: $('q').options[$('q').selectedIndex].text };
+  const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, lay: $('lay').value, dens: $('dens').value, qLabel: $('q').options[$('q').selectedIndex].text };
   const todo = items.filter(it => it.state !== 'done');
   setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)');
   for (let k = 0; k < todo.length; k++) {
@@ -787,18 +807,22 @@ function bookCard(b, k) {
   c.onclick = () => openBook(b.id); return c;
 }
 async function renderRecent() { const all = await libAll(), g = $('recent'); g.textContent = ''; all.slice(0, 4).forEach((b, k) => g.appendChild(bookCard(b, k))); $('recentBox').classList.toggle('hide', !all.length); }
-async function renderLib() { const all = await libAll(), g = $('libGrid'); g.textContent = ''; $('libHero').classList.toggle('hide', !all.length); $('libCount').textContent = all.length + (all.length === 1 ? ' kitap' : ' kitap'); $('libSize').textContent = fmtMB(all.reduce((a, b) => a + b.size, 0)) + ' · bu cihazda'; all.forEach((b, k) => g.appendChild(bookCard(b, k))); $('libEmpty').classList.toggle('hide', all.length > 0); }
+async function renderLib() { const all = await libAll(), g = $('libGrid'); g.textContent = ''; $('libHero').classList.toggle('hide', !all.length); $('libCount').textContent = all.length + (all.length === 1 ? ' kitap' : ' kitap'); $('libSize').textContent = fmtMB(all.reduce((a, b) => a + b.size, 0)) + ' · bu cihazda'; const qs = $('libQ').value.trim().toLocaleLowerCase('tr'), so = $('libSort').value; $('libTools').classList.toggle('hide', all.length < 2); let list = qs ? all.filter(b => (b.title || b.name || '').toLocaleLowerCase('tr').includes(qs)) : all.slice(); if (so === 'ad') list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'tr')); else if (so === 'boyut') list.sort((a, b) => b.size - a.size); list.forEach((b, k) => g.appendChild(bookCard(b, k))); if (qs && !list.length) { const p = document.createElement('p'); p.style.cssText = 'color:var(--mut-t);grid-column:1/-1;text-align:center'; p.textContent = 'Eşleşen kitap yok.'; g.appendChild(p); } $('libEmpty').classList.toggle('hide', all.length > 0); }
 async function renderLibInfo() { const all = await libAll(); $('libInfo').textContent = all.length ? `${all.length} kitap · ${fmtMB(all.reduce((a, b) => a + b.size, 0))}` : 'Kitaplık boş.'; }
 let openId = null;
 function twoStep(btn, label, act) { let t = null; const orig = btn.querySelector('span').textContent; btn.onclick = () => { if (t) { clearTimeout(t); t = null; btn.querySelector('span').textContent = orig; act(); } else { btn.querySelector('span').textContent = label; t = setTimeout(() => { t = null; btn.querySelector('span').textContent = orig; }, 3500); } }; }
 function openBook(id) {
   const b = libCache.find(x => x.id === id); if (!b) return; openId = id;
   fillCover($('bkCover'), b); $('bkTitle').textContent = b.title; $('bkSt').textContent = '';
-  $('bkMeta').textContent = ''; for (const t of [fmtMB(b.size), b.pages ? b.pages + ' sayfa' : '', dateTr(b.date)]) if (t) { const s = document.createElement('span'); s.className = 'chip'; s.textContent = t; $('bkMeta').appendChild(s); }
+  $('bkRenRow').classList.add('hide'); $('bkRen').classList.remove('hide'); $('bkMeta').textContent = ''; for (const t of [fmtMB(b.size), b.pages ? b.pages + ' sayfa' : '', dateTr(b.date)]) if (t) { const s = document.createElement('span'); s.className = 'chip'; s.textContent = t; $('bkMeta').appendChild(s); }
   $('bkDl').classList.toggle('hide', !!NATIVE); show('book');
 }
+$('bkRen').onclick = () => { $('bkName').value = $('bkTitle').textContent; $('bkRenRow').classList.remove('hide'); $('bkRen').classList.add('hide'); $('bkName').focus(); };
+$('bkRenOk').onclick = async () => { const b = libCache.find(x => x.id === openId), v = $('bkName').value.trim(); if (b && v) { b.title = v; $('bkTitle').textContent = v; fillCover($('bkCover'), b); await libPut(b); } $('bkRenRow').classList.add('hide'); $('bkRen').classList.remove('hide'); };
 $('bkOpen').onclick = async () => { const b = libCache.find(x => x.id === openId); if (!b) return; await shareItem({ blob: b.blob, name: b.name }); $('bkSt').textContent = $('st').textContent; $('bkSt').className = $('st').className; };
 $('bkDl').onclick = () => { const b = libCache.find(x => x.id === openId); if (b) downloadItem({ blob: b.blob, name: b.name }); };
+$('libQ').oninput = () => renderLib(); $('libSort').onchange = () => { try { localStorage.setItem('pdf2epub.sirala', $('libSort').value); } catch { /* sorun degil */ } renderLib(); };
+try { const sv = localStorage.getItem('pdf2epub.sirala'); if (sv && [...$('libSort').options].some(o => o.value === sv)) $('libSort').value = sv; } catch { /* kayit yok */ }
 twoStep($('bkDel'), 'Silmek için tekrar dokun', async () => { await libDel(openId); show('lib'); });
 twoStep($('libClear'), 'Emin misin? Tekrar dokun', async () => { await libClear(); renderLibInfo(); });
 

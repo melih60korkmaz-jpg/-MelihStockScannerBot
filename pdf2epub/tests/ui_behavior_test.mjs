@@ -42,8 +42,15 @@ const heavy = [...animProps].filter(p => !['opacity', 'transform', 'strokeDashof
 await pg.click('#tab-lib'); await pg.waitForSelector('.bcard'); if ((await pg.$$('.bcard')).length !== 1) bad.push('kitaplikta 1 kitap beklenir');
 await pg.reload(); await ready(); await pg.click('#tab-lib'); await pg.waitForSelector('.bcard', { timeout: 5000 }).catch(() => bad.push('kitaplik yeniden acilista bos'));
 await pg.click('.bcard'); await pg.waitForSelector('#v-book:not(.hide)'); const bt = await pg.textContent('#bkTitle'); if (!bt || !bt.trim()) bad.push('kitap detayinda baslik yok');
+await pg.click('#bkRen'); await pg.fill('#bkName', 'Yeni Ad Denemesi'); await pg.click('#bkRenOk'); if ((await pg.textContent('#bkTitle')) !== 'Yeni Ad Denemesi') bad.push('kitap adi duzenlenemedi');
+await pg.click('#bookBack'); await pg.click('#tab-lib'); await pg.waitForSelector('.bcard'); if (!(await pg.textContent('.bcard .bt')).includes('Yeni Ad')) bad.push('yeni ad kitapliga yansimadi');
+await pg.click('.bcard'); await pg.waitForSelector('#v-book:not(.hide)');
 const blobOk = await pg.evaluate(async () => { const db = await new Promise(r => { const q = indexedDB.open('pdf2epub-lib', 1); q.onsuccess = () => r(q.result); }); const all = await new Promise(r => { const q = db.transaction('books').objectStore('books').getAll(); q.onsuccess = () => r(q.result); }); const b = all[0]; const u8 = new Uint8Array(await b.blob.arrayBuffer()); return u8[0] === 0x50 && u8[1] === 0x4b && b.blob.size > 1000; }); if (!blobOk) bad.push('kitaplikta saklanan EPUB gecerli bir zip degil');
 await pg.click('#bkDel'); await pg.click('#bkDel'); await pg.waitForSelector('#v-lib:not(.hide)'); await pg.waitForTimeout(300); if ((await pg.$$('.bcard')).length !== 0) bad.push('silinen kitap kitaplikta duruyor');
+// 4b) okuma duzeni onizlemesi ve yogunluk: secim onizlemeyi degistirir, kalici
+await pg.click('#tab-set'); const sd1 = await pg.getAttribute('#layPrev', 'srcdoc'); if (!sd1 || !sd1.includes('font-size:.74em')) bad.push('onizleme normal yogunlugu gostermiyor');
+await pg.selectOption('#dens', 'yogun'); await pg.waitForTimeout(300); const sd2 = await pg.getAttribute('#layPrev', 'srcdoc'); if (!sd2 || !sd2.includes('font-size:.68em')) bad.push('yogunluk secimi onizlemeyi degistirmedi');
+await pg.reload(); await ready(); if ((await pg.evaluate(() => document.getElementById('dens').value)) !== 'yogun') bad.push('yogunluk secimi kalici degil');
 // 5) hareket azaltma
 const ctx2 = await br.newContext({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' }); const p2 = await ctx2.newPage(); await p2.goto(url); await p2.waitForFunction(() => window.__ready === true);
 const rm = await p2.evaluate(() => ({ hero: getComputedStyle(document.querySelector('.hero-ill')).animationName, splash: !document.getElementById('splash') ? 'yok' : getComputedStyle(document.getElementById('splash')).display }));
