@@ -30,6 +30,13 @@ const markRatio = c => 0.1 + (c.charCodeAt(0) - 0xFDD0) / 31 * 0.5;
 const fixMarkers = (s, thr) => s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
 function decideThreshold(ratios) {
   if (ratios.length < 12) return 0.17;
+  // iki tepe (harf araligi + kelime araligi) var mi? yoksa tek kume: merkez >= 0,22 ise HER isaret kelime boslugudur (justify edilmis, tarama/OCR kitaplari),
+  // aksi halde varsayilan. (Zorla iki kumeye bolmek gercek kelime bosluklarini harf araligi sayip kelimeleri yapistiriyordu: ~%7 kayip)
+  { const bins = new Array(32).fill(0); for (const r of ratios) bins[Math.min(31, Math.max(0, Math.round((r - 0.1) / 0.5 * 31)))]++;
+    const sm = bins.map((_, i) => ((bins[i - 1] || 0) + 2 * bins[i] + (bins[i + 1] || 0)) / 4), p = sm.indexOf(Math.max(...sm));
+    let q = -1; for (let i = 0; i < 32; i++) if (Math.abs(i - p) >= 5 && sm[i] >= 0.3 * sm[p] && (q < 0 || sm[i] > sm[q])) q = i;
+    const bimodal = q >= 0 && Math.min(...sm.slice(Math.min(p, q), Math.max(p, q) + 1)) <= 0.6 * Math.min(sm[p], sm[q]);
+    if (!bimodal) return globalThis.__THR ?? (0.1 + p / 31 * 0.5 >= 0.22 ? 0.1 : 0.17); }
   let c1 = 0.13, c2 = 0.30;
   for (let it = 0; it < 40; it++) {
     const a = ratios.filter(r => Math.abs(r - c1) <= Math.abs(r - c2)), b = ratios.filter(r => Math.abs(r - c1) > Math.abs(r - c2));
