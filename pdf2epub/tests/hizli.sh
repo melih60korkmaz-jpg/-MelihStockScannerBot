@@ -4,6 +4,7 @@ cd "$(dirname "$0")"; export NODE_PATH="$PWD/node_modules:$(npm root -g)"; W=$(m
 node ocr_known_errors.mjs || fail=1
 node ai_denetim_test.mjs || fail=1
 node font_eslesme_test.mjs || fail=1
+node gercek_hatalar_test.mjs || fail=1
 node dict_safety.mjs | tail -1 || fail=1
 python3 mkbook.py "$W/kitap.pdf" 3 2>/dev/null; LAYOUT=siki node reflow_node.mjs "$W/kitap.pdf" "$W/sk" >/dev/null 2>&1 || fail=1
 LAYOUT=dengeli node reflow_node.mjs "$W/kitap.pdf" "$W/d" >/dev/null 2>&1 || fail=1; LAYOUT=klasik node reflow_node.mjs "$W/kitap.pdf" "$W/k" >/dev/null 2>&1 || fail=1

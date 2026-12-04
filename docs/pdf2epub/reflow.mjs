@@ -367,7 +367,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get repairOff() { return repairOff; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
+export const _debug = { get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -718,6 +718,7 @@ function makeFffdResolver(dict) {
 }
 function uniqueIn(cands, dict) { const hit = [...cands].filter(c => dict.has(c)); return hit.length === 1 ? hit[0] : null; }
 // ayrisik (NFD) ya da OCR kaynakli bolunme: "ş airlerin" -> "şairlerin". Birlesik hali sozlukte/kitapta var, iki parca birden bilinen kelime degilse birlestir.
+const SUFFIX_ONLY = new Set(['tir', 'tır', 'dir', 'dır', 'miş', 'mış', 'muş', 'müş', 'lar', 'ler', 'ları', 'leri', 'lık', 'lik', 'luk', 'lük', 'sel', 'sal', 'cık', 'cik', 'siniz', 'sınız', 'ımız', 'imiz']);   // Turkce'de tek basina kelime olmayan ekler
 function dictMerge(str, V, dict, st, page) {
   if (st.nfd) str = str.replace(/([âîûçğöşüåÂÎÛÇĞÖŞÜÅ]) (?=[.,;:!?…)\]])/gu, (m, c) => { st.merged++; return c; });   // ayrisik belgede harf ile noktalama arasina giren sahte bosluk
   const solid = w => { const r = dict.get(w); return r !== undefined && (w.length > 3 || r < 10000); };   // sozlukteki kisa parcalar (öğ, bü...) gurultu olabilir: yalniz sik gecenler gercek sayilir
@@ -729,9 +730,10 @@ function dictMerge(str, V, dict, st, page) {
       const la = trLower(a), lb = trLower(b), ab = la + lb;
       const accentSingle = st.nfd && la.length <= 3 && /[âîûçğöşü]$/.test(la) && !solid(la);   // ayrisik belgede tek basina "ş", "Â": Turkce'de kelime degil, ozel adlarin ("Âdem") basi de olabilir
       if (CLITIC.has(lb)) return m;
+      if (SUFFIX_ONLY.has(lb) && la.length >= 3 && (dict.has(ab) || morphKnown(ab, dict, 2)) && (V.BG.get(la + ' ' + lb) || 0) < 2) { ch = true; st.merged++; st.dictMerged = (st.dictMerged || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: a + ' ' + b, to: a + b, act: 'birleştirildi (ek tek başına yazılmaz)', seviye: 'yüksek' }); return a; }
       if (!accentSingle) {
         if (ab.length < 4) return m;
-        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && !known(la) && !known(lb) && morphKnown(ab, dict, 0))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
+        if (!dict.has(ab) && (V.T.get(ab) || 0) < 1 && !(la.length >= 2 && lb.length >= 3 && !known(la) && !known(lb) && morphKnown(ab, dict, 0)) && !(la.length >= 2 && la.length <= 4 && lb.length >= 5 && !known(lb) && !dict.has(lb) && morphKnown(ab, dict, 1))) return m;   // birlesik hali kanitlanmali (sozluk, kitap ya da kok+ek)
         if (known(la) && known(lb)) return m;                                    // "ev de", "bir kac": ikisi de gercek kelime
         if ((V.BG.get(la + ' ' + lb) || 0) >= 2) return m;                       // kitap bu ikiliyi tutarli olarak ayri yaziyor
       }
@@ -747,8 +749,9 @@ function dictMerge(str, V, dict, st, page) {
 // OCR harf hatasi: yalniz "tek harf okunmus, gercekte iki harf" kaliplari (smıf -> sınıf) ve tek aday varsa; olcum: yanlis degisiklik < %0.05.
 // Diger olasi hatalar (aksan dusmesi, ı/i) otomatik degistirilmez, yalniz rapora yazilir.
 // Yutulmus bosluk: "kadarbüyükbirproje..." -> sozluk kelimelerine en olasi bolunme (en dusuk maliyetli yol). Tum parcalar sozlukte ya da kok+ek olarak taninmali; kisa parcalar yalniz sik kelimeler olabilir.
-const SHORT_OK = new Set(['ve', 'bu', 'şu', 'bir', 'her', 'çok', 'daha', 'için', 'ile', 'gibi']);
-function segmentGlued(lw, dict, V) {
+const SHORT_OK = new Set(['ve', 'bu', 'şu', 'bir', 'her', 'çok', 'daha', 'için', 'ile', 'gibi', 'de', 'da', 'ki', 'ver']);
+const SFX_PART = new Set(['yorum', 'yorsun', 'yoruz', 'yorlar', 'yordu', 'muş', 'miş', 'mış', 'müş', 'larım', 'lerim', 'sınız', 'siniz', 'dırlar', 'dirler', 'ımız', 'imiz', 'mızı', 'mizi']);   // ek gibi parcalar: "çıldırı yorum" gibi gecerli cekimleri bolme
+function segmentGlued(lw, dict, V, relaxed = false) {
   const n = lw.length, INF = 1e9, best = new Array(n + 1).fill(INF), prev = new Array(n + 1).fill(-1); best[0] = 0;
   const ok = seg => { if (seg.length < 5 && !SHORT_OK.has(seg)) return false; const r = dict.get(seg); return r !== undefined ? (seg.length > 3 || r < 20000) : morphKnown(seg, dict, 2); };
   for (let i = 0; i < n; i++) { if (best[i] >= INF) continue; for (let j = i + 2; j <= Math.min(n, i + 24); j++) { const seg = lw.slice(i, j); if (!ok(seg)) continue; const r = dict.get(seg), c = best[i] + 3 + Math.log((r === undefined ? 60000 : r) + 30); if (c < best[j]) { best[j] = c; prev[j] = i; } } }
@@ -756,13 +759,30 @@ function segmentGlued(lw, dict, V) {
   if (parts.length >= 3 && parts.length <= 8) return parts;
   // iki parca: ikisi de sozlukte, siradan degil cok sik (ya da kitapta sik) kelime olmali ("çalışmak için", "gelişimimde önemli")
   const common = p => { const r = dict.get(p); return r !== undefined && (r < 2500 || ((V && V.T.get(p)) || 0) >= 3); };
-  return parts.length === 2 && lw.length >= 11 && parts.every(p => p.length >= 4 && common(p)) ? parts : null;
+  if (parts.length === 2 && lw.length >= 11 && parts.every(p => p.length >= 4 && common(p))) return parts;
+  // iki parca, parcalar sozlukte ya da kok+ek: yalniz uzun (>=13) taninmayan kelimelerde ve 2. parca ek gibi degilse ("gelişimimdeönemli")
+  const solidPart = p => p.length >= 5 && (dict.has(p) || morphKnown(p, dict, 2));
+  const caseEnd = /(?:[dt][ae]|[yn][ae]|[dt][ae]n|n[iıuü]n)$/.test(parts[0]) && parts[0].length >= 7;   // 1. parca hal ekli (gelişimimde, terapiye): bilesik adlar (milletvekili) boyle degildir
+  return parts.length === 2 && lw.length >= 13 && (caseEnd || relaxed) && parts.every(solidPart) && !SFX_PART.has(parts[1]) && !SFX_PART.has(parts[0]) && !/^(bil|yor|mı|mi|mu|mü|ma|me|yaz|yan|ken|ler|lar)/.test(parts[1]) ? parts : null;
 }
 // OCR'da iki harf tek harf okunmus (rn -> m) ya da tek harf baska harf okunmus (damşan: nı -> m); yalniz sozluk disi kelimede, tek sozluk adayi varsa
 const REV = [['rn', 'm'], ['ii', 'ü'], ['li', 'h'], ['cl', 'd'], ['ıı', 'n']];
 const SWAP = [['i', 'l'], ['l', 'i']];
+const APOS_SFX = ['yla', 'yle', 'nın', 'nin', 'nun', 'nün', 'dan', 'den', 'tan', 'ten', 'ya', 'ye', 'yı', 'yi', 'yu', 'yü', 'da', 'de', 'ta', 'te', 'la', 'le', 'ın', 'in', 'un', 'ün', 'nı', 'ni', 'a', 'e', 'ı', 'i'];
+const FUNC_PRE = ['bu', 'şu', 'çok', 'daha'], FUNC_SUF = ['ve', 'için', 'gibi'];
 function dictFix(str, V, dict, st, page) {
-  return str.replace(/\p{L}+/gu, w => {
+  return str.replace(/\p{L}+/gu, (w, off, whole) => {
+    const lwF = trLower(w);
+    // kesme isaretli ozel ad + ek + yapisik kelimeler: "Dorszynksi'yekitababiçiminivetonunuver", "Bemstein'ateşekkürborçluyuz"
+    if (w.length >= 9 && /^\p{Ll}+$/u.test(w) && /['’]/.test(whole[off - 1] || '') && !dict.has(lwF) && (V.T.get(lwF) || 0) <= 1) {
+      for (const sx of APOS_SFX) { if (!lwF.startsWith(sx) || lwF.length - sx.length < 8) continue; const parts = segmentGlued(lwF.slice(sx.length), dict, V, true); if (parts) { const out = sx + ' ' + parts.join(' '); st.spaced = (st.spaced || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi (kesme işaretinden sonra)', seviye: 'yüksek' }); return out; } }
+    }
+    // kisa islev kelimesi + kelime ("bukitap", "pratikve"): bilinmeyen, kitapta tek, parcalar sozlukte
+    if (w.length >= 7 && w.length <= 14 && /^\p{Ll}+$/u.test(w) && !dict.has(lwF) && (V.T.get(lwF) || 0) <= 1 && !morphKnown(lwF, dict, 2)) {
+      const good = p => p.length >= 4 && ((dict.get(p) !== undefined && dict.get(p) < 20000) || (V.T.get(p) || 0) >= 3);
+      for (const f of FUNC_PRE) if (lwF.startsWith(f) && good(lwF.slice(f.length))) { const out = w.slice(0, f.length) + ' ' + w.slice(f.length); st.spaced = (st.spaced || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi', seviye: 'yüksek' }); return out; }
+      for (const f of FUNC_SUF) if (lwF.endsWith(f) && good(lwF.slice(0, -f.length)) && lwF.length - f.length >= 5) { const out = w.slice(0, -f.length) + ' ' + w.slice(-f.length); st.spaced = (st.spaced || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi', seviye: 'yüksek' }); return out; }
+    }
     if (w.length >= 22 && /^\p{Ll}+$/u.test(w) && !dict.has(trLower(w)) && st.report && st.report.length < 300) st.report.push({ page, from: w, to: '?', act: 'şüpheli (bitişik yazılmış olabilir, değiştirilmedi)' });
     if (w.length >= 11 && /^\p{Ll}+$/u.test(w)) {
       const lw0 = trLower(w);
@@ -775,6 +795,9 @@ function dictFix(str, V, dict, st, page) {
     // 4+ harfli sozluk disi kelimede n -> rı/ri/ru/rü denenir; tek sozluk adayi varsa duzeltilir, yoksa "supheli" olarak raporlanir.
     if (w.length >= 4 && /^\p{Ll}+$/u.test(w)) {
       const lw4 = trLower(w), impossible = /[bcçdfgğhjklpsştvyz]n$/.test(lw4) || /[bcçdfgğhjklmnprsştvyz]{4,}/.test(lw4);
+      if (!impossible && w.length >= 7 && /l[ae]n$/.test(lw4) && !dict.has(lw4) && !morphKnown(lw4, dict, 2) && (V.T.get(lw4) || 0) <= 1) {   // "olduklan" -> "oldukları"
+        const c = lw4.slice(0, -1) + (/a/.test(lw4.slice(-2)) ? 'rı' : 'ri'); if ((V.T.get(c) || 0) >= 1 && (dict.has(c) || morphKnown(c, dict, 2))) {   // kitapta duzeltilmis hali baska yerde de gecmeli
+          st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: /^\p{Lu}/u.test(w) ? c[0].toUpperCase() + c.slice(1) : c, act: 'düzeltildi (n→rı)', seviye: 'yüksek' }); return c; } }
       if (impossible && !dict.has(lw4) && (V.T.get(lw4) || 0) <= 2) {
         let c4 = null;
         for (const r of ['rı', 'ri', 'ru', 'rü']) {   // once "rı" (en sik), sonra digerleri; her biri icin tek sozluk adayi
@@ -785,13 +808,17 @@ function dictFix(str, V, dict, st, page) {
         if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: '?', act: 'şüpheli (aday yok, değiştirilmedi)' });
       }
     }
+    if (w.length === 4 && /^\p{Ll}+$/u.test(w) && !dict.has(trLower(w)) && (V.T.get(trLower(w)) || 0) <= 1) {   // "bpkı" -> "tıpkı": yalniz cok sik (ilk 3000) tek aday
+      const cs = new Set(); for (let i = 0; i < w.length; i++) for (const [one, two] of [['b', 'tı'], ['m', 'ın'], ['h', 'li']]) if (w[i] === one) cs.add(w.slice(0, i) + two + w.slice(i + 1));
+      const hit = [...cs].filter(c => dict.has(c) && dict.get(c) < 3000); if (hit.length === 1) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: hit[0], act: 'düzeltildi', seviye: 'yüksek' }); return hit[0]; } return w; }
     if (w.length < 5 || !/^\p{Ll}/u.test(w) || /\p{Lu}/u.test(w)) return w;
     const lw = trLower(w); if (dict.has(lw) || (V.T.get(lw) || 0) > 2 || morphKnown(lw, dict)) return w;
     const multi = new Set(); for (let i = 0; i < lw.length; i++) for (const [one, two] of MULTI) if (lw[i] === one) multi.add(lw.slice(0, i) + two + lw.slice(i + 1));
     const multi2 = new Set(), swap = new Set();
     if (w.length >= 6) { for (const [two, one] of REV) { let k = lw.indexOf(two); while (k >= 0) { (two === 'rn' ? multi2 : swap).add(lw.slice(0, k) + one + lw.slice(k + two.length)); k = lw.indexOf(two, k + 1); } }
       for (const [x, y] of SWAP) for (let i = 0; i < lw.length; i++) if (lw.startsWith(x, i)) swap.add(lw.slice(0, i) + y + lw.slice(i + x.length)); }
-    const c = uniqueIn(multi, dict) || uniqueIn(swap, dict) || (w.length >= 7 ? (() => { const h = [...multi2].filter(x => dict.has(x) || morphKnown(x, dict, 2)); return h.length === 1 ? h[0] : null; })() : null);
+    const swapMorph = () => { if (w.length < 8) return null; const h = [...swap].filter(x => (V.T.get(x) || 0) >= 1 && (dict.has(x) || morphKnown(x, dict, 2))); return h.length === 1 ? h[0] : null; };   // kitapta duzeltilmis hali baska yerde de gecmeli
+    const c = uniqueIn(multi, dict) || uniqueIn(swap, dict) || swapMorph() || (w.length >= 7 ? (() => { const h = [...multi2].filter(x => dict.has(x) || morphKnown(x, dict, 2)); return h.length === 1 ? h[0] : null; })() : null);
     if (c) { st.corrected++; st.dictFixed = (st.dictFixed || 0) + 1; if (st.samples.length < 24) st.samples.push(w + ' -> ' + c); if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: c, act: 'düzeltildi' }); return c; }
     const sug = uniqueIn(oneEdit(lw, FOLD), dict);
     if (sug && st.report && st.report.length < 300) st.report.push({ page, from: w, to: sug, act: 'şüpheli (değiştirilmedi)' });
@@ -861,12 +888,40 @@ async function aiApply(blocks, dict, V, aiFix, st) {
   }
 }
 // onarim 'kapali' kararinda bile calisan guvenli adimlar: once kanitli font eslemesi duzeltmesi, sonra (korumali) yutulmus bosluk ekleme
-function repairOff(blocks, dict, st) { if (dict) fixMidCaps(blocks, dict, st, false); splitCamel(blocks, st, dict); return st; }
-function repairBlocks(blocks, mode, dict, nfd) {
+function spacePunct(blocks, st) {   // "istiyorum.Janet", "Sackett'a,Jayne" -> noktalama sonrasi bosluk (sayilar, kisaltmalar, adresler hariç)
+  for (const b of blocks) { if (b.type !== 'p') continue;
+    for (const r of b.runs) r.t = r.t.replace(/(\p{L}+)([.,;:!?])(?=\p{Lu}\p{Ll}{2,}|\p{Ll}{2,}(?!\.\p{L}))/gu, (m, w, p, off, str) => {
+      if (p !== ',' && p !== ';' && !/^\p{Ll}{3,}$/u.test(w.slice(-3)) ) return m;       // nokta/iki nokta: onceki kelime en az 3 kucuk harfle bitmeli
+      if (/^(www|http|ftp)/i.test(str.slice(Math.max(0, off - 12), off + w.length)) ) return m;
+      if (p === '.' && /\p{Ll}/u.test(str[off + m.length] || '')) return m;               // "ornek.com" gibi adresler
+      st.spaced = (st.spaced || 0) + 1; st.punct = (st.punct || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w + p + (str[off + m.length] || ''), to: w + p + ' ' + (str[off + m.length] || ''), act: 'noktalamadan sonra boşluk eklendi', seviye: 'kesin' }); return m + ' '; });
+    b.text = b.runs.map(r => r.t).join(''); } }
+function repairOff(blocks, dict, st) { if (dict) fixMidCaps(blocks, dict, st, false); spacePunct(blocks, st); splitCamel(blocks, st, dict); return st; }
+// Kitap adi cok bozulmus yazi tipiyle basilmis olabilir ("Hayatı Ymidm Kqfldin"): adin ilk kelimesi aynen geciyor, sonraki kelimeler sozlukte yok ve ada cok benziyorsa duzelt.
+function fixBookTitle(blocks, title, dict, V, st) {
+  if (!title || !dict) return 0;
+  const words = String(title).replace(/\.(pdf|epub)$/i, '').split(/[\s_•·\-–—]+/).filter(w => /^\p{L}{3,}$/u.test(w)); if (words.length < 3) return 0;
+  const sim = (a, b) => { const x = trLower(a), y = trLower(b); return 1 - lev(x, y) / Math.max(x.length, y.length); };
+  let n = 0;
+  for (let i = 0; i + 2 < words.length; i++) {
+    const [w1, w2, w3] = [words[i], words[i + 1], words[i + 2]]; if (w2.length < 5 || w3.length < 5) continue;
+    for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue;
+      for (const r of b.runs) r.t = r.t.replace(/(\p{L}+)(\s+)(\p{L}+)(\s+)(\p{L}+)/gu, (m, a, s1, c, s2, d) => {
+        if (trLower(a) !== trLower(w1) || trLower(c) === trLower(w2) && trLower(d) === trLower(w3)) return m;
+        const unk = x => !dict.has(trLower(x)) && (V.T.get(trLower(x)) || 0) <= 3 && !morphKnown(trLower(x), dict, 2);
+        const s2v = sim(c, w2), s3v = sim(d, w3);
+        if (!unk(c) || !unk(d) || s2v < 0.4 || s3v < 0.4 || (s2v + s3v) / 2 < 0.5) return m;   // ilk kelime aynen + iki bilinmeyen, ada yeterince benzer
+        n++; st.corrected++; st.titleFixed = (st.titleFixed || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: c + ' ' + d, to: w2 + ' ' + w3, act: 'düzeltildi (kitap adı)', seviye: 'yüksek' });
+        return a + s1 + w2 + s2 + w3; });
+      b.text = b.runs.map(r => r.t).join(''); } }
+  return n;
+}
+function repairBlocks(blocks, mode, dict, nfd, title) {
   const st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [], nfd: !!nfd };
   repairOff(blocks, dict, st);
   const apply = (fn) => { for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) r.t = fn(r.t, b.page); b.text = b.runs.map(r => r.t).join(''); } };
   let V = vocabOf(blocks);
+  fixBookTitle(blocks, title, dict, V, st);
   apply(t => mergeSplits(t, V, st));
   if (dict) { V = vocabOf(blocks); apply((t, pg) => dictMerge(t, V, dict, st, pg)); V = vocabOf(blocks); apply((t, pg) => dictFix(t, V, dict, st, pg)); }
   if (mode === 'full') { V = vocabOf(blocks); const fix = buildFixer(V); apply(t => correctChars(t, V, fix, st)); }
@@ -1028,7 +1083,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total) || probe >= 15) ? 'safe' : 'off';
   }
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; repairOff(blocks, dict, st0); repairInfo = { ...repairInfo, camel: st0.camel, corrected: st0.corrected, midcap: st0.midcap || 0, samples: st0.samples, report: st0.report }; }
-  if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
+  if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st }; }
   let aiInfo = null;
   if (aiFix && dict && !isCancelled()) { const stA = {}; try { await aiApply(blocks, dict, vocabOf(blocks), aiFix, stA); } catch (e) { stA.aiInfo = { error: String((e && e.message) || e), suspects: 0, sent: 0, changed: 0, added: 0, rejected: 0, failed: 0, samples: [] }; } aiInfo = stA.aiInfo || null; }
   // ----- bolumlere ayir
