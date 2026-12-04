@@ -118,6 +118,12 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
       const next = ol.fnArray[i + 1];
       if (next === O.clip || next === O.eoClip || next === O.endPath) continue; // yalniz kirpma yolu
       let mm = a && a[2];
+      // pdf.js egrilerde (elips, daire, yuvarlak kose) yalniz baslangic noktasini minMax verir: egri kontrol noktalarindan tam kutu hesapla
+      if (a && Array.isArray(a[0]) && Array.isArray(a[1]) && a[0].some(o => o === O.curveTo || o === O.curveTo2 || o === O.curveTo3)) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const c = a[1];
+        for (let k = 0; k + 1 < c.length; k += 2) { x0 = Math.min(x0, c[k]); x1 = Math.max(x1, c[k]); y0 = Math.min(y0, c[k + 1]); y1 = Math.max(y1, c[k + 1]); }
+        if (x1 >= x0 && y1 >= y0) mm = [x0, y0, x1, y1];
+      }
       if (!mm || mm.length < 4) continue;
       paths.push(bboxOfRect(mul(V, ctm), mm[0], mm[1], mm[2], mm[3]));
     }
@@ -242,6 +248,19 @@ function buildRegions(pg) {
     }
     reg.push(m);
   }
+  // birbirine cok yakin parcalar (kutu + yanindaki elips/ok vb.) tek sema olmali: aralarinda govde metni yoksa birlestir (kirpilmis/parcalanmis sema olmasin)
+  for (let ch = true, guard = 0; ch && guard < 20; guard++) {
+    ch = false; guard++;
+    outer: for (let a = 0; a < reg.length; a++) for (let b = a + 1; b < reg.length; b++) {
+      const c = reg[a], d = reg[b];
+      const gx = Math.max(0, Math.max(c.x0, d.x0) - Math.min(c.x1, d.x1)), gy = Math.max(0, Math.max(c.y0, d.y0) - Math.min(c.y1, d.y1));
+      if (Math.hypot(gx, gy) > 24 || (c.kind !== 'vec' && d.kind !== 'vec' && gx + gy > 0)) continue;
+      const U = { x0: Math.min(c.x0, d.x0), y0: Math.min(c.y0, d.y0), x1: Math.max(c.x1, d.x1), y1: Math.max(c.y1, d.y1) };
+      const stray = pg.items.some(i => { const cx = (i.x + i.x1) / 2, cy = (i.top + i.bottom) / 2; if (cx < U.x0 || cx > U.x1 || cy < U.y0 || cy > U.y1) return false; const inC = cx >= c.x0 - 1 && cx <= c.x1 + 1 && cy >= c.y0 - 1 && cy <= c.y1 + 1, inD = cx >= d.x0 - 1 && cx <= d.x1 + 1 && cy >= d.y0 - 1 && cy <= d.y1 + 1; return !inC && !inD; });
+      if (stray) continue;
+      reg.splice(b, 1); reg[a] = { ...U, kind: (c.kind === 'img' || d.kind === 'img') ? 'img' : 'vec', big: false }; ch = true; break outer;
+    }
+  }
   const fullImg = cand.find(c => c.big && c.kind === 'img');
   // yutulan metin: bolge icinde kalan metin figurun parcasi sayilir; cok metin varsa bolge degil metin kutusudur
   const bad = pg.glyphBad || 0, badRatio = pg.glyphTot ? bad / pg.glyphTot : 0, wc = Math.round((pg.weird || 0) * textChars);
@@ -323,7 +342,7 @@ function orderGroups(items, W) {
     if (!R) { R = { items: [], top: it.top, bottom: it.bottom, t: it.kind === 't' && !it.rot }; rows.push(R); }
     R.items.push(it); R.top = Math.min(R.top, it.top); R.bottom = Math.max(R.bottom, it.bottom);
   }
-  const touches = R => R.items.some(i => i.x1 > g.g0 + 1 && i.x < g.g1 - 1);
+  const touches = R => R.items.some(i => i.x1 > g.g0 + 1 && i.x < g.g1 - 1 && (i.x < cx - 1 && i.x1 > cx + 1 || i.kind !== 't'));   // sutun boslugunun ortasini asan ya da gorsel olan satir tam genislik; boslugun kenarina hafifce tasan sutun satiri degil
   const spanning = rows.filter(touches).sort((a, b) => a.top - b.top);
   const colRows = rows.filter(r => !touches(r));
   const groups = []; const taken = new Set();
@@ -526,7 +545,8 @@ function analyze(pages, ctx) {
           const tocEnd = /…\s*\d{1,4}\s*$/.test(lp.text);                       // "Baslik … 295": icindekiler girisi, bir sonraki satir yeni giris
           const isCue = t => { const x = t.trim(); return x.length <= 30 && /\p{Lu}/u.test(x) && !/\p{Ll}/u.test(x) && !/[.!?…]$/.test(x); };   // oyun metni: KARAKTER ADI satiri
           const stage = t => /^\s*\(.{2,}\)\s*$/.test(t);                                                                                    // (sahne yonergesi)
-          const roleBreak = isCue(lp.text) || stage(lp.text) || stage(l.text) || (isCue(l.text) && TERMINAL.test(lp.text));
+          const spk = t => /^\p{Lu}[\p{Lu} ]{1,24}:(\s|$)/u.test(t.trim());   // diyalog: KONUSMACI: ... her konusmaci yeni paragraf
+          const roleBreak = spk(l.text) || isCue(lp.text) || stage(lp.text) || stage(l.text) || (isCue(l.text) && TERMINAL.test(lp.text));
           const hangLi = cur.cls === 'li' && indented;   // madde metni asili girintiyle devam eder
           cont = dy < pitch * 1.45 && !bullet && !tocEnd && !roleBreak && (dcCont || hangLi || (!(indented && (TERMINAL.test(lp.text) || shortPrev)) && !(shortPrev && TERMINAL.test(lp.text))));
           if (!cont && !bullet && dy > 0 && dy < pitch * 2.2 && /\p{L}\u00AD\s*$/u.test(lp.text) && LOWER_START.test(l.text)) cont = true;   // satir sonu yumusak tire: kelime ayni paragrafta devam eder
@@ -920,45 +940,7 @@ function fixMidCaps(blocks, dict, st, dry) {
   }
   return n;
 }
-// ---- Yapay zeka denetimi (istege bagli): yalniz sozlukte taninmayan kelime iceren cumleler gonderilir; donen duzeltme siki kurallarla dogrulanir.
 const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
-// donen cumle kabul edilir mi? harf/bosluk duzeltmesi ve en fazla 1 eksik kelime; yeniden yazma, ceviri, ekleme reddedilir
-function aiValid(orig, fixed) {
-  if (typeof fixed !== 'string') return { ok: false, why: 'gecersiz' };
-  const o = orig.trim(), f = fixed.trim(); if (!f || o === f) return { ok: false, why: 'ayni' };
-  if (f.length < 0.75 * o.length || f.length > 1.3 * o.length) return { ok: false, why: 'uzunluk' };
-  const wo = o.split(/\s+/).length, wf = f.split(/\s+/).length; if (wf - wo > 1 || wo - wf > 4) return { ok: false, why: 'kelime sayisi' };
-  if ((o.match(/\d+/g) || []).join(',') !== (f.match(/\d+/g) || []).join(',')) return { ok: false, why: 'sayi degisti' };
-  const no = o.replace(/\s+/g, '').toLowerCase(), nf = f.replace(/\s+/g, '').toLowerCase();
-  if (lev(no, nf) > 0.2 * no.length + 3) return { ok: false, why: 'cok degisti' };
-  if (/[.!?…]$/.test(o) !== /[.!?…]$/.test(f)) return { ok: false, why: 'noktalama' };
-  return { ok: true, added: Math.max(0, wf - wo) };
-}
-async function aiApply(blocks, dict, V, aiFix, st) {
-  const sus = w => { const lw = trLower(w); return w.length >= 4 && !/^\p{Lu}{2,}$/u.test(w) && !dict.has(lw) && (V.T.get(lw) || 0) <= 2 && !morphKnown(lw, dict, 2); };
-  const items = [];
-  blocks.forEach((b, bi) => { if (b.type !== 'p' || b.cls === 'fn') return; b.runs.forEach((r, ri) => { for (const m of r.t.matchAll(/[^.!?…]+[.!?…]*\s*/g)) { const seg = m[0].trim(); if (seg.length < 20 || seg.length > 400) continue; const n = (seg.match(/\p{L}+/gu) || []).filter(sus).length; if (n) items.push({ bi, ri, start: m.index, len: m[0].length, text: seg, n }); } }); });
-  items.sort((a, b) => b.n - a.n); const cap = 800, sel = items.slice(0, cap);
-  st.aiInfo = { suspects: items.length, sent: sel.length, changed: 0, added: 0, rejected: 0, samples: [], failed: 0, truncated: items.length > cap };
-  if (!sel.length) return;
-  const out = await aiFix(sel.map(x => x.text));
-  const byRun = new Map();
-  sel.forEach((it, k) => {
-    const fx = out && out[k]; if (fx == null) { st.aiInfo.failed++; return; }
-    const v = aiValid(it.text, fx); if (!v.ok) { if (v.why !== 'ayni') st.aiInfo.rejected++; return; }
-    const key = it.bi + ':' + it.ri; if (!byRun.has(key)) byRun.set(key, []); byRun.get(key).push({ ...it, fixed: fx.trim(), added: v.added });
-  });
-  for (const [key, arr] of byRun) {
-    const [bi, ri] = key.split(':').map(Number), r = blocks[bi].runs[ri]; arr.sort((a, b) => b.start - a.start);
-    for (const it of arr) {
-      const seg = r.t.slice(it.start, it.start + it.len), lead = seg.match(/^\s*/)[0], trail = seg.match(/\s*$/)[0];
-      if (seg.trim() !== it.text) continue;
-      r.t = r.t.slice(0, it.start) + lead + it.fixed + trail + r.t.slice(it.start + it.len);
-      st.aiInfo.changed++; st.aiInfo.added += it.added; if (st.aiInfo.samples.length < 40) st.aiInfo.samples.push({ page: blocks[bi].page, from: it.text, to: it.fixed, added: it.added });
-    }
-    blocks[bi].text = blocks[bi].runs.map(x => x.t).join('');
-  }
-}
 // onarim 'kapali' kararinda bile calisan guvenli adimlar: once kanitli font eslemesi duzeltmesi, sonra (korumali) yutulmus bosluk ekleme
 function spacePunct(blocks, st, dict) {
   // "mu- hatta", "geleceğinden- basit": kelimeye bitisik tire + bosluk, satir sonu degil (satir sonlari zaten birlestirildi) = cumle ici tire isareti. Asili tire ("sosyo- ve") korunur.
@@ -1156,7 +1138,7 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', aiFix = null, imageText = null, onProgress = () => {}, isCancelled = () => false }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
@@ -1237,8 +1219,6 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; repairOff(blocks, dict, st0); repairInfo = { ...repairInfo, camel: st0.camel, corrected: st0.corrected, midcap: st0.midcap || 0, samples: st0.samples, report: st0.report }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st };
     if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, isCancelled); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; } }
-  let aiInfo = null;
-  if (aiFix && dict && !isCancelled()) { const stA = {}; try { await aiApply(blocks, dict, vocabOf(blocks), aiFix, stA); } catch (e) { stA.aiInfo = { error: String((e && e.message) || e), suspects: 0, sent: 0, changed: 0, added: 0, rejected: 0, failed: 0, samples: [] }; } aiInfo = stA.aiInfo || null; }
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -1335,7 +1315,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const sev = { cok_dusuk: 0, dusuk: 1, orta: 2 }; review.sort((a, b) => sev[a.level] - sev[b.level] || a.page - b.page);
     return { counts, review: review.slice(0, 200), reviewTotal: review.length };
   })();
-  return { n, failed, errors, sanitizedChars, ai: aiInfo, spacing, pageQuality: pq, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, spacing, pageQuality: pq, scanPages, lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

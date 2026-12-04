@@ -91,7 +91,6 @@ echo "== icindekiler listesi ve alt baslik tanima"
 python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "$W/tocout" >/dev/null 2>&1 && python3 toc_check.py "$W/tocout" || fail=1
 echo "== bilinen OCR hata kaliplari"
 node ocr_known_errors.mjs || fail=1
-node ai_denetim_test.mjs || fail=1
 node goruntu_dogrulama_test.mjs || fail=1
 python3 mkhdr.py "$W/hdr.pdf" && LAYOUT=siki node reflow_node.mjs "$W/hdr.pdf" "$W/hdrout" >/dev/null 2>&1 && python3 - "$W/hdrout" <<'PY' || fail=1
 import sys,glob,re
@@ -101,6 +100,7 @@ if "Gl ri" in x or "Giriş" in x: bad.append("bozuk/normal ust bilgi kaldi")
 if x.count("gövde metnidir")!=230: bad.append("govde satirlari %d (230 olmali)"%x.count("gövde metnidir"))
 print("BOZUK UST BILGI: "+("FARK VAR "+str(bad) if bad else "TAMAM (OCR hatali 'Gl ri ş' dahil tum ust bilgiler silindi, govde 230/230 satir)")); sys.exit(1 if bad else 0)
 PY
+python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf" "$W/yapiout" >/dev/null 2>&1 && python3 yapi_check.py "$W/yapiout" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
