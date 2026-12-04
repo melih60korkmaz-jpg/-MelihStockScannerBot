@@ -921,6 +921,8 @@ function fixMidCaps(blocks, dict, st, dry) {
   const MAPS = { 'O': ['ğ'], 'İ': ['i', 'ı'], 'I': ['ı', 'i'] }, known = w => dict.has(w) || morphKnown(w, dict, 2), stat = {};
   // ince/kalin ayrimi: "tarafİnı" -> "tarafınlı" degil "tarafını"; aday birden cok taninirsa once tam sozluk eslesmesi, yoksa degistirme
   const pick = (w, i, L) => { const c = MAPS[L].map(x => w.slice(0, i) + x + w.slice(i + 1)).filter(x => known(trLower(x))); if (c.length <= 1) return c[0] || null; const e = c.filter(x => dict.has(trLower(x))); return e.length === 1 ? e[0] : null; };
+  // sozlukte karsiligi olmayan ama tek buyuk İ iceren kucuk harfli kelime ("narsistİn"): büyük İ kelime ortasinda gecerli degil; i/ı secimi onceki unlu (ince/kalin) uyumuna gore. Onceki harf unluyse (geİdi = geldi) dokunma
+  const pickH = (w, i) => { if (w.length < 6 || w.slice(0, i).replace(/\p{Ll}/gu, '') || /\p{Lu}/u.test(w.slice(i + 1)) || /[aeıioöuüâî]$/i.test(w.slice(0, i))) return null; const pv = (w.slice(0, i).match(/[aeıioöuüâî](?=[^aeıioöuüâî]*$)/i) || [])[0]; if (!pv) return null; return w.slice(0, i) + ('eiöü'.includes(pv.toLowerCase()) ? 'i' : 'ı') + w.slice(i + 1); };
   for (const L of Object.keys(MAPS)) stat[L] = { good: 0, bad: 0 };
   const RE = /\p{Ll}+[OİI]\p{Ll}+/gu, cands = [];
   for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) for (const m of r.t.matchAll(/\p{L}+/gu)) { const w = m[0]; if (!/\p{Ll}[OİI]\p{Ll}/u.test(w) || /\p{Lu}.*\p{Lu}.*\p{Lu}/u.test(w.slice(1))) continue;
@@ -933,10 +935,22 @@ function fixMidCaps(blocks, dict, st, dry) {
     for (const r of b.runs) r.t = r.t.replace(/\p{L}+/gu, w => {
       if (!/\p{Ll}[OİI]\p{Ll}/u.test(w)) return w;
       const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1 || !ok[ms[0][0]]) return w;
-      const fixed = pick(w, ms[0].index, ms[0][0]); if (!fixed) return w;
+      const fixed = pick(w, ms[0].index, ms[0][0]) || (ms[0][0] === 'İ' ? pickH(w, ms[0].index) : null); if (!fixed) return w;
       n++; if (dry) return w; st.midcap = (st.midcap || 0) + 1; st.corrected++; if (st.samples.length < 24) st.samples.push(w + ' -> ' + fixed); if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w, to: fixed, act: 'düzeltildi', seviye: 'yüksek' }); return fixed;
     });
     if (!dry) b.text = b.runs.map(r => r.t).join('');
+    // kelime iki bicim parcasina (italik/kalin) bolunmus olabilir: birlesik metinde ayni kural (tek harf degisir, parca sinirlari korunur)
+    if (!dry && b.runs.length > 1) {
+      const full = b.runs.map(r => r.t).join('');
+      for (const m of full.matchAll(/\p{L}+/gu)) {
+        const w = m[0]; if (!/\p{Ll}[OİI]\p{Ll}/u.test(w)) continue;
+        const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1 || !ok[ms[0][0]]) continue;
+        const fixed = pick(w, ms[0].index, ms[0][0]) || (ms[0][0] === 'İ' ? pickH(w, ms[0].index) : null); if (!fixed) continue;
+        let pos = m.index + ms[0].index, acc = 0;
+        for (const r of b.runs) { if (pos < acc + r.t.length) { const q = pos - acc; if (r.t[q] === w[ms[0].index]) { r.t = r.t.slice(0, q) + fixed[ms[0].index] + r.t.slice(q + 1); n++; st.midcap = (st.midcap || 0) + 1; st.corrected++; if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w, to: fixed, act: 'düzeltildi', seviye: 'yüksek' }); } break; } acc += r.t.length; }
+      }
+      b.text = b.runs.map(r => r.t).join('');
+    }
   }
   return n;
 }
