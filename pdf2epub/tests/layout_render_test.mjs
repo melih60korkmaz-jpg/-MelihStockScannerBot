@@ -21,7 +21,7 @@ for (const [name, w, h] of SCREENS) for (const sc of SCALES) {
       for (const rc of rg.getClientRects()) { if (rc.width < 1 || rc.left < 0 || rc.left >= w || rc.top < 0 || rc.bottom > h - CHROME) continue; const k = Math.round(rc.top / 2); lines.set(k, (lines.get(k) || 0) + rc.width); } }
     const widths = [...lines.values()].sort((a, b) => b - a); const textW = widths[Math.floor(widths.length * 0.2)] || 0;   // dolu satir genisligi (ust %20)
     const bs = body.getBoundingClientRect(), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.marginLeft || 0);
-    const ps = [...document.querySelectorAll('p')].slice(0, 6).map(p => ({ mb: parseFloat(getComputedStyle(p).marginBottom), ti: parseFloat(getComputedStyle(p).textIndent) }));
+    const ps = [...document.querySelectorAll('p')].slice(0, 6).map(p => ({ mb: parseFloat(getComputedStyle(p).marginBottom), ti: parseFloat(getComputedStyle(p).textIndent) / parseFloat(getComputedStyle(p).fontSize) }));
     const sideLeft = bs.left + parseFloat(cs.paddingLeft);
     return { lines: lines.size, fontPx: fs, lineHeightRatio: +(lh / fs).toFixed(2), sidePct: +(100 * sideLeft / w).toFixed(1), textWidthPx: Math.round(textW), charsPerLine: Math.round(textW / (fs * 0.5)), letterSpacing: cs.letterSpacing, overflowX: document.documentElement.scrollWidth > w * 40, paraGap: ps.length ? Math.max(...ps.map(p => p.mb)) : 0, paraIndent: ps.length ? Math.max(...ps.map(p => p.ti)) : 0 };
   }, { w, h, CHROME });
@@ -40,8 +40,8 @@ if (process.argv.includes('--check')) {
     if (r.lineHeightRatio < LH[0] || r.lineHeightRatio > LH[1]) bad.push(`${tag}: satir araligi ${r.lineHeightRatio} (${LH.join('-')} disinda)`);
     if (r.w < 1000 && (r.sidePct < SIDE[0] || r.sidePct > SIDE[1])) bad.push(`${tag}: yan bosluk %${r.sidePct} (%${SIDE.join('-')} disinda)`);
     if (!/^(normal|0px|0\.\d+px)$/.test(r.letterSpacing)) { const px = parseFloat(r.letterSpacing); if (!(px / r.fontPx <= 0.0205)) bad.push(`${tag}: harf araligi ${r.letterSpacing} (>0.02em)`); }
-    if (r.paraGap <= 0 && !(PR === 'siki' && r.paraIndent >= 1.4 * r.fontPx)) bad.push(`${tag}: paragraflar arasi bosluk ya da girinti yok`);
-    if (Math.abs(r.fontPx - 17 * r.yaziOlcegi * (PR === 'siki' ? 0.9 : 1)) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
+    if (r.paraGap <= 0 && !(PR === 'siki' && r.paraIndent >= 1.4)) bad.push(`${tag}: paragraflar arasi bosluk ya da girinti yok`);
+    if (Math.abs(r.fontPx - 17 * r.yaziOlcegi) > 0.1) bad.push(`${tag}: yazi boyutu kullanici olcegini izlemiyor (${r.fontPx}px)`);
     if (r.charsPerLine > 100) bad.push(`${tag}: satir cok uzun (${r.charsPerLine} karakter)`);
     if (r.lines < 4) bad.push(`${tag}: sayfada neredeyse hic satir yok`);
   }
