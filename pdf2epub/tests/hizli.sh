@@ -17,6 +17,7 @@ python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node t
 python3 mktablo.py "$W/tablo.pdf" && LAYOUT=siki node reflow_node.mjs "$W/tablo.pdf" "$W/tabloout" >/dev/null 2>&1 && python3 tablo_check.py "$W/tabloout" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
+node kalan_test.mjs || fail=1
 node dict_safety.mjs | tail -1 || fail=1
 python3 mkbook.py "$W/kitap.pdf" 3 2>/dev/null; LAYOUT=siki node reflow_node.mjs "$W/kitap.pdf" "$W/sk" >/dev/null 2>&1 || fail=1
 LAYOUT=dengeli node reflow_node.mjs "$W/kitap.pdf" "$W/d" >/dev/null 2>&1 || fail=1; LAYOUT=klasik node reflow_node.mjs "$W/kitap.pdf" "$W/k" >/dev/null 2>&1 || fail=1

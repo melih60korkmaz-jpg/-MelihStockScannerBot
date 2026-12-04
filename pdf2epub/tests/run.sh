@@ -107,6 +107,7 @@ python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node t
 python3 mktablo.py "$W/tablo.pdf" && LAYOUT=siki node reflow_node.mjs "$W/tablo.pdf" "$W/tabloout" >/dev/null 2>&1 && python3 tablo_check.py "$W/tabloout" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
+node kalan_test.mjs || fail=1
 echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
 python3 mkfffd2.py "$W/fffd2.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd2.pdf" "$W/f2out" >/dev/null 2>&1; python3 - "$W/f2out" <<'PY' || fail=1
 import sys,glob
