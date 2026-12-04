@@ -30,10 +30,10 @@ const markRatio = c => 0.1 + (c.charCodeAt(0) - 0xFDD0) / 31 * 0.5;
 const fixMarkers = (s, thr) => {
   // harfleri tek tek aralikli yazilmis parca (isaret yogunlugu cok yuksek: "s o r u n l a r"): bu parca icin esik, kendi dagiliminin iki kumesinden ogrenilir
   const marks = s.match(MARK_RE);
-  if (marks && marks.length >= 4) { const nc = s.replace(MARK_RE, '').length; if (marks.length / (marks.length + nc) > 0.28) {
+  if (marks && marks.length >= 4) { const bare = s.replace(MARK_RE, ''), nc = bare.length, nl = (bare.match(/\p{L}/gu) || []).length; if (nl >= 0.85 * nc && marks.length / (marks.length + nc) > 0.28) {
     const rs = marks.map(markRatio); let c1 = Math.min(...rs), c2 = Math.max(...rs);
     if (c2 - c1 >= 0.07) { for (let it = 0; it < 30; it++) { const a = rs.filter(r => Math.abs(r - c1) <= Math.abs(r - c2)), b = rs.filter(r => Math.abs(r - c1) > Math.abs(r - c2)); const n1 = a.length ? a.reduce((x, y) => x + y) / a.length : c1, n2 = b.length ? b.reduce((x, y) => x + y) / b.length : c2; if (Math.abs(n1 - c1) < 1e-4 && Math.abs(n2 - c2) < 1e-4) break; c1 = n1; c2 = n2; }
-      thr = Math.max(thr, (c1 + c2) / 2); } else thr = Math.max(thr, 0.3); } }
+      thr = Math.max(thr, (c1 + c2) / 2); } else if (c1 < 0.18) thr = Math.max(thr, 0.3); } }
   return s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
 };
 function decideThreshold(ratios) {

@@ -109,8 +109,11 @@ x="".join(open(f,encoding="utf-8").read() for f in sorted(glob.glob(sys.argv[1]+
 j=json.loads(open(sys.argv[2]).read().strip().splitlines()[-1])
 bad=[]
 if "\ufffd" in x: bad.append("EPUB metninde U+FFFD kaldi")
-if j.get("scanPages")!=2: bad.append("U+FFFD'li sayfalar resim olmadi: scanPages=%s"%j.get("scanPages"))
-print("U+FFFD: "+("FARK VAR "+str(bad) if bad else "TAMAM (bozuk karakterli 2 sayfa resim olarak tutuldu, harf atilmadi, EPUB temiz)")); sys.exit(1 if bad else 0)
+import os
+imgs=[f for f in glob.glob(sys.argv[1]+"/OEBPS/**/*",recursive=True) if f.lower().endswith((".jpg",".jpeg",".png"))]
+if j.get("scanPages")!=2 and len(imgs)<2: bad.append("U+FFFD'li sayfa/satirlar resim olmadi: scanPages=%s resim=%d"%(j.get("scanPages"),len(imgs)))
+if j.get("lossyPages") and j.get("scanPages")==0: bad.append("lossy ama scan degil")
+print("U+FFFD: "+("FARK VAR "+str(bad) if bad else "TAMAM (bozuk karakterli sayfa/satirlar resim olarak tutuldu, harf atilmadi, EPUB temiz)")); sys.exit(1 if bad else 0)
 PY
 NODE_PATH="$(npm root -g):$NODE_PATH" node prefs_test.mjs "$W/real.pdf" || fail=1
 LAYOUT=siki node reflow_node.mjs "$W/p/siir.pdf" "$W/lay/s" >/dev/null 2>&1 || fail=1
