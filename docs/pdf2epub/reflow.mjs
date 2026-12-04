@@ -112,8 +112,8 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   for (const it of tc.items) {
     const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uFDD0-\uFDEF]/g, '').length;
     for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
-    // okunamayan karakter (U+FFFD): harfin/rakamin yaninda ise kelime bozulmustur (sayfa resim olur); tek basina simge ise (madde isareti vb.) atilir
-    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { if (/[\p{L}\p{N}]\uFFFD|\uFFFD[\p{L}\p{N}]/u.test(rawS)) damaged++; rawS = rawS.replace(/\uFFFD/g, ''); }
+    // okunamayan karakter (U+FFFD) atilmaz ve tahmin edilmez: sayfada tek bir tane bile varsa sayfa resim olarak eklenir (harf kaybi/kaymasi olmaz)
+    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { damaged++; rawS = rawS.replace(/\uFFFD/g, ''); }
     const s = normStr(fixMarkers(rawS, helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
