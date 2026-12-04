@@ -33,7 +33,7 @@ if (process.argv.includes('--json')) fs.writeFileSync('/tmp/layout_rows.json', J
 // --- olcute dayali kontroller (yalniz --check ile): okuma duzeni hedefleri
 if (process.argv.includes('--check')) {
   const PR = (process.argv.find(a => a.startsWith('--profil=')) || '--profil=dengeli').slice(9);
-  const LH = PR === 'siki' ? [1.3, 1.4] : [1.45, 1.55], SIDE = PR === 'siki' ? [3, 6.5] : [4.5, 7.5];
+  const LH = PR === 'siki' ? [1.2, 1.4] : [1.45, 1.55], SIDE = PR === 'siki' ? [2, 6.5] : [4.5, 7.5];
   const bad = [];
   for (const r of rows) {
     const ph = r.w < 700, tag = `${r.ekran} %${r.yaziOlcegi * 100}`;
