@@ -27,7 +27,15 @@ const normStr0 = s => clean(s).replace(/[\u02BC\u02EE\u0218\u0219]/g, c => WRONG
 // Kelime arasi genelde 0,20-0,45; harf araligi (tracking) / kerning 0,10-0,20. Esik belgenin kendi dagilimindan ogrenilir.
 const MARK_RE = /[\uFDD0-\uFDEF]/g, isMark = c => c >= '\uFDD0' && c <= '\uFDEF';
 const markRatio = c => 0.1 + (c.charCodeAt(0) - 0xFDD0) / 31 * 0.5;
-const fixMarkers = (s, thr) => s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
+const fixMarkers = (s, thr) => {
+  // harfleri tek tek aralikli yazilmis parca (isaret yogunlugu cok yuksek: "s o r u n l a r"): bu parca icin esik, kendi dagiliminin iki kumesinden ogrenilir
+  const marks = s.match(MARK_RE);
+  if (marks && marks.length >= 4) { const nc = s.replace(MARK_RE, '').length; if (marks.length / (marks.length + nc) > 0.28) {
+    const rs = marks.map(markRatio); let c1 = Math.min(...rs), c2 = Math.max(...rs);
+    if (c2 - c1 >= 0.07) { for (let it = 0; it < 30; it++) { const a = rs.filter(r => Math.abs(r - c1) <= Math.abs(r - c2)), b = rs.filter(r => Math.abs(r - c1) > Math.abs(r - c2)); const n1 = a.length ? a.reduce((x, y) => x + y) / a.length : c1, n2 = b.length ? b.reduce((x, y) => x + y) / b.length : c2; if (Math.abs(n1 - c1) < 1e-4 && Math.abs(n2 - c2) < 1e-4) break; c1 = n1; c2 = n2; }
+      thr = Math.max(thr, (c1 + c2) / 2); } else thr = Math.max(thr, 0.3); } }
+  return s.replace(MARK_RE, c => markRatio(c) >= thr ? ' ' : '');
+};
 function decideThreshold(ratios) {
   if (ratios.length < 12) return 0.17;
   // iki tepe (harf araligi + kelime araligi) var mi? yoksa tek kume: merkez >= 0,22 ise HER isaret kelime boslugudur (justify edilmis, tarama/OCR kitaplari),
@@ -36,7 +44,7 @@ function decideThreshold(ratios) {
     const sm = bins.map((_, i) => ((bins[i - 1] || 0) + 2 * bins[i] + (bins[i + 1] || 0)) / 4), p = sm.indexOf(Math.max(...sm));
     let q = -1; for (let i = 0; i < 32; i++) if (Math.abs(i - p) >= 5 && sm[i] >= 0.3 * sm[p] && (q < 0 || sm[i] > sm[q])) q = i;
     const bimodal = q >= 0 && Math.min(...sm.slice(Math.min(p, q), Math.max(p, q) + 1)) <= 0.6 * Math.min(sm[p], sm[q]);
-    if (!bimodal) return globalThis.__THR ?? (0.1 + p / 31 * 0.5 >= 0.22 ? 0.1 : 0.17); }
+    if (!bimodal) return 0.1 + p / 31 * 0.5 >= 0.22 ? 0.14 : 0.17; }   // 0,14: gercek kitapta olculdu (0,10: 1026 hata, 0,13: 670, 0,148: 586, 0,165: 1193, 0,19: 2003)
   let c1 = 0.13, c2 = 0.30;
   for (let it = 0; it < 40; it++) {
     const a = ratios.filter(r => Math.abs(r - c1) <= Math.abs(r - c2)), b = ratios.filter(r => Math.abs(r - c1) > Math.abs(r - c2));
@@ -115,12 +123,12 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     const r = { b: /bold|black|heavy|semibold|demi/i.test(nm), i: /italic|oblique|slanted/i.test(nm) };
     fontCache.set(id, r); return r;
   };
-  const items = []; let rawChars = 0, weirdChars = 0, damaged = 0, fffdFixed = 0;
+  const items = [], dmgBoxes = []; let rawChars = 0, weirdChars = 0, damaged = 0, fffdFixed = 0;
   for (const it of tc.items) {
     const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uFDD0-\uFDEF]/g, '').length;
     for (const c of raw) { if (/[\u0000-\u0008\u000E-\u001F]/.test(c) || (c === '\uFFFD' && !helpers.resolve) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
     // okunamayan karakter (U+FFFD) atilmaz ve tahmin edilmez: sayfada tek bir tane bile varsa sayfa resim olarak eklenir (harf kaybi/kaymasi olmaz)
-    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { const rr = helpers.resolve ? helpers.resolve(rawS) : { text: rawS, ok: false }; rawS = rr.text; if (!rr.ok) { damaged++; rawS = rawS.replace(/\uFFFD/g, ''); } else fffdFixed++; }
+    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { const rr = helpers.resolve ? helpers.resolve(rawS) : { text: rawS, ok: false }; rawS = rr.text; if (!rr.ok) { damaged++; { const tt = mul(V, it.transform), ff0 = Math.hypot(tt[2], tt[3]) || 10; dmgBoxes.push({ x: tt[4], x1: tt[4] + Math.max(0, it.width || 0), top: tt[5] - ff0 * 0.8, bottom: tt[5] + ff0 * 0.2, fs: ff0, rot: Math.abs(Math.atan2(tt[1], tt[0])) > 0.2 }); } rawS = rawS.replace(/\uFFFD/g, ''); } else fffdFixed++; }
     const s = normStr(fixMarkers(rawS, helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
@@ -164,7 +172,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     piece(cur, len, null);
   }
   items.length = 0; items.push(...linked);
-  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, fffdFixed, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
+  return { n, W, H, items, imgs, paths, dmgBoxes, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, fffdFixed, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
 }
 
 // ---------------------------------------------------------------- resim / cizim bolgeleri
@@ -225,10 +233,29 @@ function buildRegions(pg) {
   const fullImg = cand.find(c => c.big && c.kind === 'img');
   // yutulan metin: bolge icinde kalan metin figurun parcasi sayilir; cok metin varsa bolge degil metin kutusudur
   const bad = pg.glyphBad || 0, badRatio = pg.glyphTot ? bad / pg.glyphTot : 0, wc = Math.round((pg.weird || 0) * textChars);
-  const lossy = (bad >= 3 && badRatio >= 0.005) || badRatio >= 0.1 || (wc >= 3 && pg.weird >= 0.005) || pg.weird >= 0.1 || (pg.damaged || 0) > 0;
+  const lossyOther = (bad >= 3 && badRatio >= 0.005) || badRatio >= 0.1 || (wc >= 3 && pg.weird >= 0.005) || pg.weird >= 0.1;
+  // yalniz cozulemeyen U+FFFD varsa: tum sayfa yerine yalniz bozuk SATIRLAR resim olur (metin korunur)
+  let lineRegs = null;
+  if (!lossyOther && (pg.damaged || 0) > 0 && reg.length <= 40) {
+    const boxes = (pg.dmgBoxes || []).filter(b => !b.rot);
+    const lines = [];
+    for (const b of boxes) {
+      const cy = (b.top + b.bottom) / 2;
+      let ln = lines.find(l => Math.abs(l.cy - cy) < 0.6 * b.fs);
+      if (!ln) { ln = { cy, top: b.top, bottom: b.bottom }; lines.push(ln); }
+      ln.top = Math.min(ln.top, b.top); ln.bottom = Math.max(ln.bottom, b.bottom);
+    }
+    const allLines = new Set(pg.items.filter(i => !i.rot).map(i => Math.round(((i.top + i.bottom) / 2) / 6))).size || 1;
+    if (boxes.length === (pg.dmgBoxes || []).length && lines.length <= Math.max(3, 0.35 * allLines)) {
+      lineRegs = lines.map(l => ({ x0: 0, x1: W, y0: l.top - 1, y1: l.bottom + 1, kind: 'img', big: false, line: true }));
+    }
+  }
+  const lossy = lossyOther || ((pg.damaged || 0) > 0 && !lineRegs);
   if (lossy) pg.lossy = true;
+  if (lineRegs) pg.lineImg = lineRegs.length;
   if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
   const kept = [];
+  if (lineRegs) reg.push(...lineRegs);
   for (const r of reg) {
     const inside = pg.items.filter(i => { const cx = (i.x + i.x1) / 2, cy = (i.top + i.bottom) / 2; return cx >= r.x0 - 1 && cx <= r.x1 + 1 && cy >= r.y0 - 1 && cy <= r.y1 + 1; });
     const ch = inside.reduce((a, i) => a + i.s.length, 0);
@@ -374,7 +401,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
+export const _debug = { get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -783,6 +810,12 @@ function dictFix(str, V, dict, st, page) {
     // kesme isaretli ozel ad + ek + yapisik kelimeler: "Dorszynksi'yekitababiçiminivetonunuver", "Bemstein'ateşekkürborçluyuz"
     if (w.length >= 9 && /^\p{Ll}+$/u.test(w) && /['’]/.test(whole[off - 1] || '') && !dict.has(lwF) && (V.T.get(lwF) || 0) <= 1) {
       for (const sx of APOS_SFX) { if (!lwF.startsWith(sx) || lwF.length - sx.length < 8) continue; const parts = segmentGlued(lwF.slice(sx.length), dict, V, true); if (parts) { const out = sx + ' ' + parts.join(' '); st.spaced = (st.spaced || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi (kesme işaretinden sonra)', seviye: 'yüksek' }); return out; } }
+    }
+    // kitabin KENDI kaniti: yapisik kelimenin iki parcasi kitapta baska yerde yan yana ayri yazilmis ("tek yolu", "bir yerinde") ve parcalar taninan kelimeyse ayir
+    if (w.length >= 6 && w.length <= 22 && /^\p{Ll}+$/u.test(w) && !dict.has(lwF) && (V.T.get(lwF) || 0) <= 1 && !morphKnown(lwF, dict, 2)) {
+      const kn = p => dict.has(p) || (V.T.get(p) || 0) >= 3 || morphKnown(p, dict, 2);
+      for (let k = 3; k <= lwF.length - 3; k++) { const x = lwF.slice(0, k), y = lwF.slice(k);
+        if ((V.BG.get(x + ' ' + y) || 0) >= 1 && kn(x) && kn(y)) { const out = w.slice(0, k) + ' ' + w.slice(k); st.spaced = (st.spaced || 0) + 1; if (st.report && st.report.length < 300) st.report.push({ page, from: w, to: out, act: 'boşluk eklendi (kitapta ayrı yazılmış)', seviye: 'yüksek' }); return out; } }
     }
     // kisa islev kelimesi + kelime ("bukitap", "pratikve"): bilinmeyen, kitapta tek, parcalar sozlukte
     if (w.length >= 7 && w.length <= 14 && /^\p{Ll}+$/u.test(w) && !dict.has(lwF) && (V.T.get(lwF) || 0) <= 1 && !morphKnown(lwF, dict, 2)) {

@@ -7,7 +7,7 @@ import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node
 const here = path.dirname(fileURLToPath(import.meta.url)), lib = path.join(here, '../../docs/pdf2epub/lib');
 const { createCanvas } = createRequire(here + '/')('@napi-rs/canvas');
 pdfjs.GlobalWorkerOptions.workerSrc = path.join(lib, 'pdf.worker.min.mjs');
-const [,, pdfPath, outDir] = process.argv; if (process.env.THR) globalThis.__THR = Number(process.env.THR);
+const [,, pdfPath, outDir] = process.argv;
 const pdf = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), isEvalSupported: false, standardFontDataUrl: lib + '/standard_fonts/', verbosity: 0 }).promise;
 fs.rmSync(outDir, { recursive: true, force: true }); fs.mkdirSync(outDir, { recursive: true });
 const env = { makeCanvas: (w, h) => { const canvas = createCanvas(w, h); return { canvas, ctx: canvas.getContext('2d') }; },
