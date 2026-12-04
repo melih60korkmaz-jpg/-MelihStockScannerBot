@@ -81,7 +81,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
       for (const g of a[0]) {
         if (!g || typeof g !== 'object' || g.isSpace) continue;
         glyphTot++; if (tmode === 3) invGlyphs++; else visGlyphs++; const u = g.unicode;
-        if (!u || u === '\u0000' || ((/[\uE000-\uF8FF\uFFFD\u0001-\u0008\u000E-\u001F]/.test(u)) && !PUA[u])) glyphBad++;
+        if (u === '\uFFFD') { if (!helpers.resolve) glyphBad++; } else if (!u || u === '\u0000' || ((/[\uE000-\uF8FF\u0001-\u0008\u000E-\u001F]/.test(u)) && !PUA[u])) glyphBad++;
       }
     } else if (fn === O.setTextRenderingMode) tmode = a[0];
     else if (fn === O.save) { stack.push(ctm); tstack.push(tmode); }
@@ -108,12 +108,12 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     const r = { b: /bold|black|heavy|semibold|demi/i.test(nm), i: /italic|oblique|slanted/i.test(nm) };
     fontCache.set(id, r); return r;
   };
-  const items = []; let rawChars = 0, weirdChars = 0, damaged = 0;
+  const items = []; let rawChars = 0, weirdChars = 0, damaged = 0, fffdFixed = 0;
   for (const it of tc.items) {
     const raw = String(it.str ?? ''); rawChars += raw.replace(/[\s\uFDD0-\uFDEF]/g, '').length;
-    for (const c of raw) { if (/[\uFFFD\u0000-\u0008\u000E-\u001F]/.test(c) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
+    for (const c of raw) { if (/[\u0000-\u0008\u000E-\u001F]/.test(c) || (c === '\uFFFD' && !helpers.resolve) || (/[\uE000-\uF8FF]/.test(c) && !PUA[c])) weirdChars++; }
     // okunamayan karakter (U+FFFD) atilmaz ve tahmin edilmez: sayfada tek bir tane bile varsa sayfa resim olarak eklenir (harf kaybi/kaymasi olmaz)
-    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { damaged++; rawS = rawS.replace(/\uFFFD/g, ''); }
+    let rawS = String(it.str ?? ''); if (rawS.includes('\uFFFD')) { const rr = helpers.resolve ? helpers.resolve(rawS) : { text: rawS, ok: false }; rawS = rr.text; if (!rr.ok) { damaged++; rawS = rawS.replace(/\uFFFD/g, ''); } else fffdFixed++; }
     const s = normStr(fixMarkers(rawS, helpers.thr ?? 0.17)); if (!s) continue;
     const t = mul(V, it.transform);
     const fs = Math.hypot(t[2], t[3]) || Math.abs(it.height) || 10;
@@ -157,7 +157,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     piece(cur, len, null);
   }
   items.length = 0; items.push(...linked);
-  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
+  return { n, W, H, items, imgs, paths, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, fffdFixed, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
 }
 
 // ---------------------------------------------------------------- resim / cizim bolgeleri
@@ -367,7 +367,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
+export const _debug = { get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -695,6 +695,24 @@ function morphKnown(w, dict, max = 2, depth = 0) {
   }
   return false;
 }
+// Okunamayan karakter (U+FFFD) kurtarma: eksik harf, kelimenin geri kalani ve sozlukle belirlenir (tahmin degil, tek gecerli aday sart).
+// Kitap boyunca ayni harf hep ayni sekilde kurtariliyorsa (ornek: font bozuk "ğ" yerine hep U+FFFD veriyor) bu eslesme kanit olarak ogrenilir.
+function makeFffdResolver(dict) {
+  const LOW = ['ğ', 'ı', 'ş', 'i', 'ç', 'ö', 'ü', 'â', 'î', 'û'], UP = ['İ', 'Ş', 'Ç', 'Ö', 'Ü', 'Ğ', 'I'];
+  const learned = new Map(), known = w => dict.has(w) || morphKnown(w, dict, 2);
+  const dom = () => { let tot = 0, best = null, bn = 0; for (const [c, k] of learned) { tot += k; if (k > bn) { bn = k; best = c; } } return tot >= 15 && bn >= 0.95 * tot ? best : null; };
+  const one = tok => {
+    const idx = []; for (let i = 0; i < tok.length; i++) if (tok[i] === '\uFFFD') idx.push(i);
+    if (idx.length !== 1 || tok.length < 3) return null;
+    const i = idx[0], pool = i === 0 ? UP : LOW, hits = [];
+    for (const c of pool) { const w = trLower(tok.slice(0, i) + c + tok.slice(i + 1)); if (known(w)) hits.push(c); }
+    if (hits.length === 1) { learned.set(hits[0], (learned.get(hits[0]) || 0) + 1); return tok.slice(0, i) + hits[0] + tok.slice(i + 1); }
+    const d = dom(); if (d && i > 0 && (hits.length === 0 || hits.includes(d))) return tok.slice(0, i) + d + tok.slice(i + 1);
+    return null;
+  };
+  // donus: { text, ok } ; ok=false ise cozulemeyen karakter var
+  return str => { let ok = true; const text = str.replace(/[\p{L}\uFFFD]*\uFFFD[\p{L}\uFFFD]*/gu, tok => { const r = one(tok); if (r == null) { ok = false; return tok; } return r; }); return { text, ok }; };
+}
 function uniqueIn(cands, dict) { const hit = [...cands].filter(c => dict.has(c)); return hit.length === 1 ? hit[0] : null; }
 // ayrisik (NFD) ya da OCR kaynakli bolunme: "ş airlerin" -> "şairlerin". Birlesik hali sozlukte/kitapta var, iki parca birden bilinen kelime degilse birlestir.
 function dictMerge(str, V, dict, st, page) {
@@ -777,8 +795,32 @@ function dictFix(str, V, dict, st, page) {
     return w;
   });
 }
+// Font eslemesi hatasi: kucuk harfler arasinda tek basina buyuk harf ("düşündüOünüz": ğ yerine O, "eleştİren": i yerine İ).
+// Kitap genelinde, harf bu sekilde degistirildiginde kelime sozlukte/kitapta taninan bir kelimeye donusuyorsa eslesme kanitlanmis sayilir ve yalniz taninan sonuclar uygulanir.
+function fixMidCaps(blocks, dict, st, dry) {
+  const MAPS = { 'O': 'ğ', 'İ': 'i', 'I': 'ı' }, known = w => dict.has(w) || morphKnown(w, dict, 2), stat = {};
+  for (const L of Object.keys(MAPS)) stat[L] = { good: 0, bad: 0 };
+  const RE = /\p{Ll}+[OİI]\p{Ll}+/gu, cands = [];
+  for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) for (const m of r.t.matchAll(/\p{L}+/gu)) { const w = m[0]; if (!/\p{Ll}[OİI]\p{Ll}/u.test(w) || /\p{Lu}.*\p{Lu}.*\p{Lu}/u.test(w.slice(1))) continue;
+    const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1) continue;   // tek eslesme
+    const L = ms[0][0], fixed = w.slice(0, ms[0].index) + MAPS[L] + w.slice(ms[0].index + 1); if (known(trLower(fixed))) stat[L].good++; else stat[L].bad++; } }
+  const ok = {}; for (const L of Object.keys(MAPS)) ok[L] = stat[L].good >= 6 && stat[L].good >= 0.6 * (stat[L].good + stat[L].bad);
+  let n = 0;
+  for (const b of blocks) {
+    if (b.type !== 'p' && b.type !== 'h') continue;
+    for (const r of b.runs) r.t = r.t.replace(/\p{L}+/gu, w => {
+      if (!/\p{Ll}[OİI]\p{Ll}/u.test(w)) return w;
+      const ms = [...w.matchAll(/(?<=\p{Ll})[OİI](?=\p{Ll})/gu)]; if (ms.length !== 1 || !ok[ms[0][0]]) return w;
+      const fixed = w.slice(0, ms[0].index) + MAPS[ms[0][0]] + w.slice(ms[0].index + 1); if (!known(trLower(fixed))) return w;
+      n++; if (dry) return w; st.midcap = (st.midcap || 0) + 1; st.corrected++; if (st.samples.length < 24) st.samples.push(w + ' -> ' + fixed); if (st.report && st.report.length < 300) st.report.push({ page: b.page, from: w, to: fixed, act: 'düzeltildi' }); return fixed;
+    });
+    if (!dry) b.text = b.runs.map(r => r.t).join('');
+  }
+  return n;
+}
 function repairBlocks(blocks, mode, dict, nfd) {
   const st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [], nfd: !!nfd };
+  if (dict) fixMidCaps(blocks, dict, st, false);
   splitCamel(blocks, st);
   const apply = (fn) => { for (const b of blocks) { if (b.type !== 'p' && b.type !== 'h') continue; for (const r of b.runs) r.t = fn(r.t, b.page); b.text = b.runs.map(r => r.t).join(''); } };
   let V = vocabOf(blocks);
@@ -866,6 +908,7 @@ export const cssFor = (layout, density = 'normal') => {
 // ---------------------------------------------------------------- ana akis
 export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal', onProgress = () => {}, isCancelled = () => false }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
+  const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
   const n = pdf.numPages; NFD_COUNT = 0;
   const destPage = async dest => {
@@ -884,7 +927,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const page = await pdf.getPage(i);
     let pg;
     try {
-      pg = await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thr });
+      pg = await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thr, resolve: dict ? fffdResolve : null });
       const { regions, scan } = buildRegions(pg);
       const swallowed = new Set(); regions.forEach(r => r.inside.forEach(it => swallowed.add(it)));
       const els = [];
@@ -936,7 +979,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (repair === 'auto') {
     const c = countSplits(blocks); repairInfo.splitsFound = c.n;
     // OCR'li olarak algilanmasa da metin OCR hatasi doluysa (sozlukle sinanir: duzeltilebilir kelime sayisi) onarim acilir
-    let probe = 0; if (dict && !(ocrDoc || nfdDoc)) { const V0 = vocabOf(blocks), st0 = { corrected: 0, merged: 0, samples: [], report: [] }; for (const b of blocks) if (b.type === 'p') dictFix(b.text, V0, dict, st0, b.page); probe = st0.corrected + (st0.spaced || 0); }
+    let probe = 0; if (dict && !(ocrDoc || nfdDoc)) { const V0 = vocabOf(blocks), st0 = { corrected: 0, merged: 0, samples: [], report: [] }; for (const b of blocks) if (b.type === 'p') dictFix(b.text, V0, dict, st0, b.page); probe = st0.corrected + (st0.spaced || 0) + fixMidCaps(blocks, dict, st0, true); }
     repairInfo.probe = probe;
     repairMode = (ocrDoc || nfdDoc || c.n >= Math.max(25, 0.002 * c.total) || probe >= 15) ? 'safe' : 'off';
   }

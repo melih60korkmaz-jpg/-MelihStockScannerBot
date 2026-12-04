@@ -91,6 +91,14 @@ echo "== icindekiler listesi ve alt baslik tanima"
 python3 mktoc.py "$W/toc.pdf" && LAYOUT=siki node reflow_node.mjs "$W/toc.pdf" "$W/tocout" >/dev/null 2>&1 && python3 toc_check.py "$W/tocout" || fail=1
 echo "== bilinen OCR hata kaliplari"
 node ocr_known_errors.mjs || fail=1
+echo "== U+FFFD kurtarma: eksik harf sozlukle bulunur (kuculuk/büyük/güzel)"
+python3 mkfffd2.py "$W/fffd2.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd2.pdf" "$W/f2out" >/dev/null 2>&1; python3 - "$W/f2out" <<'PY' || fail=1
+import sys,glob
+x="".join(open(f,encoding="utf-8").read() for f in sorted(glob.glob(sys.argv[1]+"/OEBPS/c*.xhtml")))
+bad=[w for w in ("küçük","büyük","güzel") if w not in x]
+if "\ufffd" in x: bad.append("U+FFFD kaldi")
+print("U+FFFD KURTARMA: "+("FARK VAR "+str(bad) if bad else "TAMAM (kelimelerin eksik harfi sozlukla bulundu)")); sys.exit(1 if bad else 0)
+PY
 echo "== okunamayan karakter (U+FFFD): harf atilmaz/tahmin edilmez; bu sayfalar resim olur (kayip yok); EPUB dogrulamasi reddetmez"
 python3 mkfffd.py "$W/fffd.pdf" && LAYOUT=siki node reflow_node.mjs "$W/fffd.pdf" "$W/fffdout" > "$W/fffd.json" 2>&1; python3 - "$W/fffdout" "$W/fffd.json" <<'PY' || fail=1
 import sys,glob,json
