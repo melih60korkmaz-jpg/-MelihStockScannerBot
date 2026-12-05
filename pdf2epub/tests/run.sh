@@ -40,7 +40,7 @@ for n in dropcap numrange toc; do node reflow_node.mjs "$W/lay/$n.pdf" "$W/lay/$
 python3 mkreal.py "$W/real.pdf" 2>/dev/null
 echo "== gercek yapilar (satir sonu tire, Turk-Alman, diyalog, dipnot, buyuk harf baslik, tirnaklar, sayilar)"
 node reflow_node.mjs "$W/real.pdf" "$W/real" 2>/dev/null >/dev/null; python3 zipepub.py "$W/real" "$W/real.epub"; python3 real_check.py "$W/real.epub" || fail=1
-python3 mkocr.py "$W/ocr" 40 2>/dev/null | tail -1
+PYTHONHASHSEED=0 python3 mkocr.py "$W/ocr" 40 2>/dev/null | tail -1
 echo "== OCR onarimi (tarama taklidi: gorunmez metin katmaninda bolunmus kelime / ın->m hatalari)"
 for m in off safe; do REPAIR=$m node reflow_node.mjs "$W/ocr/ocr.pdf" "$W/ocr/$m" 2>/dev/null >/dev/null; python3 zipepub.py "$W/ocr/$m" "$W/ocr/$m.epub"; done
 out=$(python3 ocr_eval.py "$W/ocr/ocr.pdf.txt" "$W/ocr/safe.epub" "$W/ocr/off.epub" 2>/dev/null); echo "  guvenli: $out"
