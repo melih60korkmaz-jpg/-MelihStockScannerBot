@@ -21,4 +21,9 @@ const mk = (...t) => [{ type: 'p', page: 1, text: t.join(''), runs: t.map(x => (
 // 6) karisan harf sinifi (9->ğ/g, 1->ş, qeç->geç); gecerli kelimelere ve ozel isimlere dokunulmaz
 { const T = 'bir di9er şey, olmadı9ını söyledi. ba1ladınız. qeçlldl. kav9a. Patrick geldi. küçültmekle ve misilleme tetikleniyor.'; const b = mk(T); const st = { corrected: 0, report: [] }; _debug.fixConfusableClass(b, dict, st);
   chk('sinif', b[0].text, 'bir diğer şey, olmadığını söyledi. başladınız. geçildi. kavga. Patrick geldi. küçültmekle ve misilleme tetikleniyor.'); }
+// 7) sure siniri: yavas okuma motorunda dogrulama sinirda biter, en cok suphe iceren sayfa once okunur
+{ const mkp = (pg, n) => ({ type: 'p', page: pg, text: Array(n).fill('qutluzz').join(' ') + ' son.', runs: [{ t: Array(n).fill('qutluzz').join(' ') + ' son.' }] });
+  const b = [mkp(1, 1), mkp(2, 5), mkp(3, 2), mkp(4, 1), mkp(5, 1), mkp(6, 1)]; const order = []; const st = { corrected: 0, report: [] }; let chain = Promise.resolve();
+  const T = Date.now(); const info = await _debug.imageVerify(b, dict, pg => { order.push(pg); chain = chain.then(() => new Promise(r => setTimeout(r, 300))); return chain.then(() => 'qutluzz son.'); }, st, () => false, 700);
+  chk('sure-ilk', order[0], 2); chk('sure-sinir', info.timeLimit === true && info.skipped > 0, true); chk('sure-kisa', Date.now() - T < 1500, true); }
 console.log(bad ? 'KALAN SINIFLAR: BASARISIZ' : 'KALAN SINIFLAR: TAMAM (rn->m, parcalanmis kelime, bitisik yazim guvenligi, kelime sonu İ)'); process.exit(bad ? 1 : 0);

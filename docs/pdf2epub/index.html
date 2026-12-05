@@ -745,7 +745,7 @@ async function runItem(it, k, total, cfg) {
     if (cfg.iv) { const iv = r.repair && r.repair.imageVerify;
       if (!iv) notes.push('Görüntü doğrulama istendi ama çalıştırılamadı; metin değiştirilmedi.' + (ocrFail ? ' (' + ocrFail + ')' : ''));
       else if (iv.error) notes.push('Görüntü doğrulama hata verdi: ' + iv.error);
-      else notes.push(`Görüntü doğrulama${iv.skipped ? ' (erken bitirildi: kalan ' + iv.skipped + ' sayfa doğrulanmadı)' : ''}: ${iv.pages} sayfa görüntüden okundu, ${iv.fixed} kelime görüntüyle doğrulanıp düzeltildi, ${iv.unresolved} kelime doğrulanamadı (değiştirilmedi)${iv.failedPages ? `, ${iv.failedPages} sayfa okunamadı` : ''}.`); }
+      else notes.push(`Görüntü doğrulama${iv.skipped ? (iv.timeLimit ? ' (1 dk süre sınırı: en çok şüpheli kelime içeren sayfalar önce okundu, kalan ' : ' (erken bitirildi: kalan ') + iv.skipped + ' sayfa doğrulanmadı)' : ''}: ${iv.pages} sayfa görüntüden okundu, ${iv.fixed} kelime görüntüyle doğrulanıp düzeltildi, ${iv.unresolved} kelime doğrulanamadı (değiştirilmedi)${iv.failedPages ? `, ${iv.failedPages} sayfa okunamadı` : ''}.`); }
     if (r.sanitized) notes.push(`PDF'te okunamayan ${r.sanitized} karakter otomatik olarak atıldı (kitap yine de üretildi; ilgili yerleri kontrol et).`);
     if (mode === 'reflow' && lossy.length) notes.push(`Harfler güvenle okunamadığı için ${lossy.length} sayfa resim olarak eklendi (sayfa ${lossy.slice(0, 12).join(', ')}${lossy.length > 12 ? '…' : ''}); bu sayfalarda yazı görselde birebir görünür ama metin olarak seçilemez.`);
     const junk = r.junkPages || [];
