@@ -554,8 +554,10 @@ async function loadOcr() {
 async function loadOcr1() {
   try {
     const dec = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-    const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', lang: 'tur.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
-    const [lib, wk, core, lang] = await Promise.all(['lib', 'worker', 'core', 'lang'].map(get));
+    const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', coresimd: 'core-simd.wasm.js', lang: 'tur.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
+    // WebAssembly SIMD destekleniyorsa (yeni iPhone/Safari dahil) iki kat hizli cekirdek; yoksa standart cekirdek
+    let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { simd = false; }
+    const [lib, wk, core, lang] = await Promise.all(['lib', 'worker', simd ? 'coresimd' : 'core', 'lang'].map(get));
     const txt = u => new TextDecoder().decode(u), url = (u, t) => { const x = URL.createObjectURL(new Blob([u], { type: t || 'text/javascript' })); ocrUrls.push(x); return x; };
     if (!window.Tesseract) (0, eval)(txt(lib));
     let b64 = ''; for (let i = 0; i < lang.length; i += 0x8000) b64 += String.fromCharCode.apply(null, lang.subarray(i, i + 0x8000)); b64 = btoa(b64);
@@ -579,7 +581,7 @@ function makeImageText(pdf, onStatus) {
     onStatus(`görüntü doğrulama: sayfa ${n} (${k || '?'}/${total || '?'})${k === 1 || !k ? ' — ilk sayfada okuma motoru hazırlanıyor' : ''}${eta}`);
     await loadOcr(); const slot = await acquire();
     try {
-      const page = await pdf.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1200 / v0.width)), vp = page.getViewport({ scale: sc });
+      const page = await pdf.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1000 / v0.width)), vp = page.getViewport({ scale: sc });
       const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
       try { await page.render({ canvasContext: cx, viewport: vp }).promise; const res = await slot.w.recognize(cv); done++; return (res && res.data && res.data.text) || null; }
       finally { cv.width = cv.height = 0; try { page.cleanup(); } catch { /* yok say */ } }
