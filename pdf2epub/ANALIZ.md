@@ -69,6 +69,7 @@ Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilasti
 
 ## 9. Yeni bosluk algoritmasi (kontrollu; VARSAYILAN HALA ESKI, yayinlanmadi)
 - Mod: `spaceMode` = eski (varsayilan; yeni kod yolu hic calismaz) | yeni | otomatik. Tek adimda geri donus: `SPACE_MODE_VARSAYILAN = 'eski'` (reflow.mjs); UI yeni modu secmez.
+- **GUNCEL (kullanici onayi): varsayilan mod 'otomatik'.** Geri donus tek adim: reflow.mjs'te SPACE_MODE_VARSAYILAN = 'eski'. Yayinlanmadi.
 - Aday yalniz belgede GERCEK ayri bosluk ogeleri (>=100) varsa olusur; yoksa mevcut davranis aynen. Sinirlar: esik 0.10 em .. mevcut esik; gercek bosluk p5 < 0.10 ya da hesaplanan esik < 0.10 ise aday REDDEDILIR (kirpilmaz).
 - Kalibrasyon/kiyas sayfalari: ~30, kitabin basi/ortasi/sonu (10+10+10), her bolumde metin yogunluguna gore seyrek..yogun esit dagilimli.
 - Otomatik kabul (ayni sayfalarda eski-yeni): harf dizisi AYNI (gercek kayip 0), bilinmeyen kelime azalir, suphelenilen yanlis ayrilma artisi <= kazancin yarisi, suphelenilen yanlis birlesme artmaz, sozluk orani dusmez. Sozluk orani tek olcut degildir.

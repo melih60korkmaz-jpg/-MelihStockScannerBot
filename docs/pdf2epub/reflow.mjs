@@ -99,7 +99,7 @@ async function stratifiedSample(pdf, n) {
 }
 // YENI bosluk adayi: belgenin kendi gercek bosluklarinin alt dilimi (%5) esik olarak kullanilir; yalniz mevcut esikten DUSUKSE ya da ayri bosluk ogeleri varsa aday olusur.
 // Aday tek basina uygulanmaz: otomatik modda ornek sayfalarda sozlukte tanınan kelime orani artarsa secilir (aksi halde eski eşik).
-export const SPACE_MODE_VARSAYILAN = 'eski';   // TEK ADIMDA GERI DONUS: bu sabit 'eski' kaldigi surece yeni algoritma hicbir yerde calismaz
+export const SPACE_MODE_VARSAYILAN = 'otomatik';   // TEK ADIMDA GERI DONUS: bu sabiti 'eski' yap -> yeni algoritma hicbir yerde calismaz (kullanici onayi ile varsayilan otomatik)
 const SP_MIN = 0.10;   // guvenli alt sinir (em): daha dar bosluk/isaret gercek kelime boslugu sayilmaz -> aday REDDEDILIR (kirpilmaz)
 export function spacingCandidate(thr, ratios, explicit) {
   const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
