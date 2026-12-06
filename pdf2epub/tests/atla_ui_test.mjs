@@ -25,8 +25,8 @@ await pg.setInputFiles('#file', pdf); await pg.waitForSelector('.item'); await p
 await pg.waitForFunction(() => !document.getElementById('skipiv').classList.contains('hide'), null, { timeout: 120000 });
 await pg.click('#skipiv');
 await pg.waitForFunction(() => { const it = document.querySelector('.item'); return it && (it.classList.contains('done') || it.classList.contains('err')); }, null, { timeout: 200000 });
-const r = await pg.evaluate(() => ({ done: document.querySelector('.item').classList.contains('done'), txt: document.body.innerText, hidden: document.getElementById('skipiv').classList.contains('hide') }));
+const r = await pg.evaluate(() => ({ done: document.querySelector('.item').classList.contains('done'), txt: document.body.innerText, hidden: document.getElementById('skipiv').classList.contains('hide'), dgt: document.querySelector('.dgt').value }));
 const chk = (c, m) => { if (!c) { console.log('HATA:', m); fail = 1; } };
-chk(r.done, 'donusum bitmedi (hata verdi)'); chk(/erken bitirildi/.test(r.txt) || /Görüntü doğrulama/.test(r.txt), 'sonuc notu yok'); chk(r.hidden, 'dugme gizlenmedi'); chk(errs.length === 0, 'sayfa hatasi: ' + errs[0]);
+if (process.env.SHOW) console.log(r.dgt.slice(0, 3000)); chk(r.done, 'donusum bitmedi (hata verdi)'); chk(/erken bitirildi/.test(r.txt) || /Görüntü doğrulama/.test(r.txt), 'sonuc notu yok'); chk(r.hidden, 'dugme gizlenmedi'); for (const k of ['KALİTE ÖLÇÜTÜ', 'FONT/UNICODE', 'KAYNAK PDF ↔ EPUB', 'KONTROL EDİLEMEYENLER']) chk(r.dgt.includes(k), 'rapor bolumu yok: ' + k); chk(errs.length === 0, 'sayfa hatasi: ' + errs[0]);
 await br.close(); srv.close();
 console.log(fail ? 'DOGRULAMAYI BITIR (UI): BASARISIZ' : 'DOGRULAMAYI BITIR (UI): TAMAM (dugme gorunur, tiklaninca donusum kalanini atlayip tamamlandi)'); process.exit(fail);
