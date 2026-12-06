@@ -66,3 +66,11 @@ Sentetik varyantlarda bosluk <= 0.15 em olunca (gercek bosluk glifi VAR olsa bil
 | young:pdftotext | 103793 | 2243 (216.1) | 195 (18.8) | 14929 | 629 |
 
 Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilastir.py ESKI.json YENI.json`; calistirma: `tests/bosluk_degerlendir.sh ETIKET [GIT_REF] [gercek_kitaplar.json]`.
+
+## 9. Yeni bosluk algoritmasi (kontrollu; VARSAYILAN HALA ESKI, yayinlanmadi)
+- Mod: `spaceMode` = eski (varsayilan; yeni kod yolu hic calismaz) | yeni | otomatik. Tek adimda geri donus: `SPACE_MODE_VARSAYILAN = 'eski'` (reflow.mjs); UI yeni modu secmez.
+- Aday yalniz belgede GERCEK ayri bosluk ogeleri (>=100) varsa olusur; yoksa mevcut davranis aynen. Sinirlar: esik 0.10 em .. mevcut esik; gercek bosluk p5 < 0.10 ya da hesaplanan esik < 0.10 ise aday REDDEDILIR (kirpilmaz).
+- Kalibrasyon/kiyas sayfalari: ~30, kitabin basi/ortasi/sonu (10+10+10), her bolumde metin yogunluguna gore seyrek..yogun esit dagilimli.
+- Otomatik kabul (ayni sayfalarda eski-yeni): harf dizisi AYNI (gercek kayip 0), bilinmeyen kelime azalir, suphelenilen yanlis ayrilma artisi <= kazancin yarisi, suphelenilen yanlis birlesme artmaz, sozluk orani dusmez. Sozluk orani tek olcut degildir.
+- Sonuc (e719e81 uzerine): Greene birlesme 474>39 (pdftotext) / 90>18 (OCR), ayrilma 76>70 / 26>27, motor kaybi 0 harf. Young: aday sinir disi (gercek bosluk p5=0.06) -> eski, degismedi. Sentetik 0.09-0.15 yapisik varyantlar: gercek bosluk ogesi olmadigi icin eski davranis (207 birlesme) KORUNDU, duzeltilmedi. Harf aralikli baslik: ayri is.
+- Gecerlilik siniri: yalniz Young, Greene, sentetik PDF'ler; eski font/tablo/siir/taranmis PDF'ler denenmedi. Rapor: `tests/bosluk_rapor.py`.

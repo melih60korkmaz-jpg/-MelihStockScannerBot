@@ -24,6 +24,11 @@ fi
 python3 - "$T/res" "sonuclar/bosluk_$ETIKET.json" "$ETIKET" "$SHA" <<'PY'
 import json,glob,sys,datetime
 res=[json.load(open(f)) for f in sorted(glob.glob(sys.argv[1]+'/*.json'))]
+import os
+for r in res:   # motorun kendi olcumu (_rapor.json: esik, mod, secim/ret nedeni, ayni sayfalarda eski-yeni kiyas, gercek harf kaybi)
+    ad=r['ad'].split(':')[0]; d=os.path.join(os.path.dirname(sys.argv[1]),'o_'+('bosluk_'+r['ad'].split(':')[1] if ad=='sentetik' else ad),'_rapor.json')
+    try: r['motor']=json.load(open(d))['spacing']; r['motor'].pop('samples',None); r['motor'].pop('stratSamples',None)
+    except Exception: r['motor']=None
 for r in res:
     if r['ad'].startswith('sentetik'): r['ornekler']={k:v[:3] for k,v in r['ornekler'].items()}
 json.dump({'etiket':sys.argv[3],'surum':sys.argv[4],'tarih':datetime.date.today().isoformat(),'sonuclar':res},open(sys.argv[2],'w'),ensure_ascii=False,indent=1)

@@ -55,7 +55,7 @@ function decideThreshold(ratios) {
   if (Math.min(na, nb) < 0.05 * ratios.length || c2 - c1 < 0.07) return 0.17;      // tek kume: hepsi kelime boslugu (ya da hepsi harf araligi)
   return Math.min(0.19, Math.max(0.13, (c1 + c2) / 2));
 }
-async function calibrateSpacing(pdf, n) {
+async function calibrateSpacing(pdf, n, stratified = false) {
   const step = Math.max(1, Math.floor(n / 30)), ratios = [], explicit = [], samples = [];
   for (let i = 1; i <= n; i += step) {
     try {
@@ -68,17 +68,49 @@ async function calibrateSpacing(pdf, n) {
     } catch { /* ornek sayfa okunamazsa yok say */ }
   }
   const thr = decideThreshold(ratios);
-  return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length, explicitN: explicit.length, samples, cand: spacingCandidate(thr, ratios, explicit) };
+  if (!stratified) return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length, explicitN: explicit.length, samples, cand: null };
+  const S = await stratifiedSample(pdf, n);   // YENI mod: aday esik ve kiyas, kitabin basindan/ortasindan/sonundan farkli sayfa turlerinden
+  return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length, explicitN: explicit.length, samples, stratSamples: S.pages, strat: S.info, cand: spacingCandidate(thr, S.ratios, S.explicit) };
+}
+// ~30 kalibrasyon sayfasi: kitap 3 bolume (bas/orta/son) ayrilir; her bolumde esit aralikli adaylarin metin yogunluguna gore (seyrek: baslik/bolum sayfasi ... yogun: govde) esit dagilimli ~10 sayfa secilir.
+async function stratifiedSample(pdf, n) {
+  const per = Math.min(n, 90), cands = [...new Set(Array.from({ length: per }, (_, k) => 1 + Math.floor(k * n / per)))], rows = [];
+  for (const i of cands) {
+    try {
+      const page = await pdf.getPage(i); const tc = await page.getTextContent(); let chars = 0; const r = [], e = [];
+      for (const it of tc.items) {
+        const s = String(it.str ?? ''); chars += s.replace(/\s/g, '').length;
+        for (const c of s) if (isMark(c)) r.push(markRatio(c));
+        if (s === ' ' && it.width > 0) { const fs = Math.hypot(it.transform[2], it.transform[3]); if (fs > 6) e.push(it.width / fs); }
+      }
+      page.cleanup(); rows.push({ i, chars, r, e, third: Math.min(2, Math.floor((i - 1) * 3 / n)) });
+    } catch { /* okunamazsa yok say */ }
+  }
+  const pick = [], want = n <= 30 ? n : 10;
+  for (let t3 = 0; t3 < 3; t3++) {
+    const g = rows.filter(x => x.third === t3 && x.chars >= 20).sort((x, y) => x.chars - y.chars || x.i - y.i);
+    if (g.length <= want) { pick.push(...g); continue; }
+    const used = new Set(); for (let k = 0; k < want; k++) { const j = Math.round(k * (g.length - 1) / (want - 1)); used.add(g[j]); } pick.push(...used);
+  }
+  pick.sort((x, y) => x.i - y.i);
+  const ratios = [], explicit = []; for (const x of pick) { ratios.push(...x.r); explicit.push(...x.e); }
+  const cut = (a, b) => pick.filter(x => x.chars >= a && x.chars < b).length;
+  return { pages: pick.map(x => x.i), ratios, explicit, info: { bas: pick.filter(x => x.third === 0).length, orta: pick.filter(x => x.third === 1).length, son: pick.filter(x => x.third === 2).length, seyrek: cut(0, 600), orta_yogun: cut(600, 1800), yogun: cut(1800, 1e9) } };
 }
 // YENI bosluk adayi: belgenin kendi gercek bosluklarinin alt dilimi (%5) esik olarak kullanilir; yalniz mevcut esikten DUSUKSE ya da ayri bosluk ogeleri varsa aday olusur.
 // Aday tek basina uygulanmaz: otomatik modda ornek sayfalarda sozlukte tanınan kelime orani artarsa secilir (aksi halde eski eşik).
-function spacingCandidate(thr, ratios, explicit) {
+export const SPACE_MODE_VARSAYILAN = 'eski';   // TEK ADIMDA GERI DONUS: bu sabit 'eski' kaldigi surece yeni algoritma hicbir yerde calismaz
+const SP_MIN = 0.10;   // guvenli alt sinir (em): daha dar bosluk/isaret gercek kelime boslugu sayilmaz -> aday REDDEDILIR (kirpilmaz)
+export function spacingCandidate(thr, ratios, explicit) {
   const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
-  let nthr = thr, useExplicit = false;
-  if (ratios.length >= 30) nthr = Math.max(0.06, Math.min(thr, q(ratios, 0.05) * 0.85));
-  if (explicit.length >= 100) useExplicit = true;
-  if (!useExplicit && nthr >= thr - 0.015) return null;
-  return { thr: nthr, explicit: useExplicit, markP5: ratios.length >= 30 ? +q(ratios, 0.05).toFixed(3) : null, spaceP5: explicit.length >= 100 ? +q(explicit, 0.05).toFixed(3) : null };
+  const bounds = [SP_MIN, thr];                                   // ust sinir: mevcut esik (yeni esik ASLA daha yuksek olamaz)
+  if (explicit.length < 100) return { rejected: 'gercek bosluk karakteri yok/az (' + explicit.length + ' < 100): mevcut davranis korunur', bounds };
+  const spaceP5 = +q(explicit, 0.05).toFixed(3);
+  if (spaceP5 < SP_MIN) return { rejected: 'gercek bosluk genisligi alt sinirin altinda (p5=' + spaceP5 + ' < ' + SP_MIN + ')', spaceP5, bounds };
+  let nthr = thr, markP5 = null;
+  if (ratios.length >= 30) { markP5 = +q(ratios, 0.05).toFixed(3); nthr = Math.min(thr, markP5 * 0.85); }
+  if (nthr < SP_MIN) return { rejected: 'hesaplanan esik alt sinirin altinda (' + nthr.toFixed(3) + ' < ' + SP_MIN + ')', markP5, spaceP5, bounds };
+  return { thr: nthr, explicit: true, markP5, spaceP5, bounds };
 }
 
 const mul = (m1, m2) => [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3],
@@ -1307,7 +1339,7 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false, isImageSkipped = () => false, imageBudgetMs = 60000, spaceMode = 'eski' }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false, isImageSkipped = () => false, imageBudgetMs = 60000, spaceMode = SPACE_MODE_VARSAYILAN }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
@@ -1322,29 +1354,43 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       return idx >= 0 && idx < n ? idx + 1 : 0;
     } catch { return 0; }
   };
-  let spacing = await calibrateSpacing(pdf, n);
-  // kelime boslugu modu: 'eski' (varsayilan, onceki algoritma aynen), 'yeni' (aday zorla), 'otomatik' (aday yalniz sozluk-bilinen kelime orani artarsa)
-  spacing.mode = spaceMode; spacing.chosen = 'eski'; spacing.explicit = false;
+  if (!['eski', 'yeni', 'otomatik'].includes(spaceMode)) spaceMode = SPACE_MODE_VARSAYILAN;
+  let spacing = await calibrateSpacing(pdf, n, spaceMode !== 'eski');
+  // kelime boslugu modu: 'eski' (VARSAYILAN, onceki algoritma aynen; yeni kod yolu hic calismaz), 'yeni' (aday sinirlar icinde zorla), 'otomatik' (aday yalniz ayni sayfalarda kiyas basarili ise)
+  spacing.mode = spaceMode; spacing.chosen = 'eski'; spacing.explicit = false; spacing.thrEski = spacing.thr;
   if (spaceMode !== 'eski' && spacing.cand) {
-    const cand = spacing.cand; let take = spaceMode === 'yeni';
-    if (spaceMode === 'otomatik' && dict) {
-      const sc = {}; const keep = NFD_COUNT;
-      for (const [k, cfg] of [['eski', { thr: spacing.thr, gapThr: spacing.gapThr, explicit: false }], ['yeni', { thr: cand.thr, gapThr: spacing.gapThr, explicit: cand.explicit }]]) {
-        let known = 0, total = 0, joinable = 0;
-        for (const sp of spacing.samples.slice(0, 40)) {
-          try { const page = await pdf.getPage(sp); const pg = await extractPage(pdf, pdfjs, page, sp, { destPage: async () => 0, thr: cfg.thr, resolve: dict ? fffdResolve : null });
-            const txt = buildLines(pg.items.filter(i => !i.rot), cfg.gapThr, cfg.explicit).filter(l => l.kind === 't').map(l => l.text).join(' ');
-            const toks = txt.match(/\p{L}+/gu) || [], kn = w => dict.has(w) || morphKnown(w, dict, 2);
-            for (const w of toks) if (w.length >= 4) { total++; if (kn(trLower(w))) known++; }
-            for (let q = 0; q + 1 < toks.length; q++) { const x = trLower(toks[q]), y = trLower(toks[q + 1]); if ((x.length <= 3 || y.length <= 3) && (!kn(x) || !kn(y) || x.length + y.length >= 5) && dict.has(x + y)) joinable++; }   // 'ilgili dir' -> 'ilgilidir': bitisince sozluk kelimesi olan komsu parca cifti = suphelenilen gereksiz bolunme
-            page.cleanup(); } catch { /* ornek sayfa okunamazsa yok say */ }
+    const cand = spacing.cand;
+    if (cand.rejected) { spacing.neden = cand.rejected; }
+    else {
+      let take = spaceMode === 'yeni';
+      if (dict && spacing.stratSamples.length) {
+        const keep = NFD_COUNT, R = {};
+        const glueSplit = w => { for (let k = 3; k <= w.length - 3; k++) if (dict.has(w.slice(0, k)) && dict.has(w.slice(k))) return true; return false; };
+        for (const [k, cfg] of [['eski', { thr: spacing.thrEski, gapThr: spacing.gapThr, explicit: false }], ['yeni', { thr: cand.thr, gapThr: spacing.gapThr, explicit: true }]]) {
+          let tokens = 0, known = 0, total = 0, joinable = 0, glued = 0, shortUnk = 0, letters = []; const pageLetters = [];
+          for (const sp of spacing.stratSamples) {
+            try { const page = await pdf.getPage(sp); const pg = await extractPage(pdf, pdfjs, page, sp, { destPage: async () => 0, thr: cfg.thr, resolve: fffdResolve });
+              const txt = buildLines(pg.items.filter(i => !i.rot), cfg.gapThr, cfg.explicit).filter(l => l.kind === 't').map(l => l.text).join(' ');
+              const toks = txt.match(/\p{L}+/gu) || [], kn = w => dict.has(w) || morphKnown(w, dict, 2); tokens += toks.length;
+              for (const w of toks) { const lw = trLower(w); if (w.length >= 4) { total++; if (kn(lw)) known++; else if (lw.length >= 7 && glueSplit(lw)) glued++; } else if (!kn(lw)) shortUnk++; }
+              for (let q = 0; q + 1 < toks.length; q++) { const x = trLower(toks[q]), y = trLower(toks[q + 1]); if ((x.length <= 3 || y.length <= 3) && (!kn(x) || !kn(y) || x.length + y.length >= 5) && dict.has(x + y)) joinable++; }   // 'ilgili dir' -> 'ilgilidir'
+              pageLetters.push(txt.replace(/[^\p{L}]/gu, '')); page.cleanup(); } catch { pageLetters.push(null); }
+          }
+          R[k] = { sayfa: spacing.stratSamples.length, kelime: tokens, bilinen: known, bilinmeyen: total - known, oran: total ? +(known / total).toFixed(4) : 0, yanlis_birlesme_suphe: glued, yanlis_ayrilma_suphe: joinable, kisa_bilinmeyen_parca: shortUnk, esik: +cfg.thr.toFixed(3), pageLetters };
         }
-        sc[k] = { known, total, unknown: total - known, joinable, rate: total ? known / total : 0 };
-      }
-      NFD_COUNT = keep; spacing.scores = sc; { const gain = sc.eski.unknown - sc.yeni.unknown, splitUp = sc.yeni.joinable - sc.eski.joinable; take = gain > 0 && splitUp <= gain / 2; sc.gain = gain; sc.splitUp = splitUp; }   // net kazanc: bilinmeyen kelime azalisi, suphelenilen bolunme artisinin en az 2 kati olmali   // ayni sayfalarda eslestirilmis kiyas: bilinmeyen (yapisik/parcali) kelime AZALMALI ve suphelenilen bolunme ARTMAMALI
+        NFD_COUNT = keep;
+        // gercek kelime kaybi: bosluk degisikligi HARF dizisini degistirmemeli (sayfa basina)
+        let lossPages = 0, lossLetters = 0;
+        R.eski.pageLetters.forEach((a, ix) => { const b = R.yeni.pageLetters[ix]; if (a == null || b == null) return; if (a !== b) { lossPages++; lossLetters += Math.max(0, a.length - b.length); } });
+        delete R.eski.pageLetters; delete R.yeni.pageLetters;
+        const gain = R.eski.bilinmeyen - R.yeni.bilinmeyen, splitUp = R.yeni.yanlis_ayrilma_suphe - R.eski.yanlis_ayrilma_suphe, joinUp = R.yeni.yanlis_birlesme_suphe - R.eski.yanlis_birlesme_suphe;
+        const why = []; if (lossPages) why.push('harf kaybi/degisimi ' + lossPages + ' sayfada'); if (gain <= 0) why.push('bilinmeyen kelime azalmadi'); if (splitUp > gain / 2) why.push('suphelenilen yanlis ayrilma artisi (' + splitUp + ') kazancin yarisini (' + gain / 2 + ') asiyor'); if (joinUp > 0) why.push('suphelenilen yanlis birlesme artti'); if (R.yeni.oran < R.eski.oran) why.push('sozluk bilinen orani dustu');
+        spacing.scores = { ...R, gercek_kayip: { sayfa: lossPages, harf: lossLetters }, kazanc: gain, ayrilma_artis: splitUp, birlesme_artis: joinUp, kabul: !why.length, ret_nedenleri: why };
+        if (spaceMode === 'otomatik') { take = !why.length; if (!take) spacing.neden = why.join('; '); }
+      } else if (spaceMode === 'otomatik') { take = false; spacing.neden = 'sozluk/ornek sayfa yok: kiyas yapilamadi, eski algoritma'; }
+      if (take) { spacing.chosen = 'yeni'; spacing.thr = cand.thr; spacing.explicit = true; }
     }
-    if (take) { spacing.chosen = 'yeni'; spacing.thr = cand.thr; spacing.explicit = cand.explicit; }
-  }
+  } else if (spaceMode !== 'eski') spacing.neden = 'aday yok';
   const pages = [], failed = [], errors = []; let figCount = 0, figures = [];
   for (let i = 1; i <= n; i++) {
     if (isCancelled()) throw new Error('İptal edildi');

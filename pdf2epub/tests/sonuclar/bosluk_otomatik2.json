@@ -1,0 +1,1031 @@
+{
+ "etiket": "otomatik2",
+ "surum": "calisma-agaci:e719e81",
+ "tarih": "2026-12-06",
+ "sonuclar": [
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:genis_harf_aralik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.09",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 0,
+    "explicitN": 310,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk genisligi alt sinirin altinda (p5=0.09 < 0.1)",
+     "spaceP5": 0.09,
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk genisligi alt sinirin altinda (p5=0.09 < 0.1)"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.12",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.15",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.2",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.3",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 358,
+   "epub_kelime": 410,
+   "birlesme": 0,
+   "ayrilma": 24,
+   "ref_only": 1,
+   "epub_only": 29,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 670.4,
+   "ref_only_/10bin": 27.9,
+   "epub_only_/10bin": 810.1,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:harf_aralikli_baslik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [
+     [
+      "basligik|itabinba"
+     ],
+     [
+      "asligiki|tabinbas"
+     ],
+     [
+      "sligikit|abinbasl"
+     ]
+    ],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "k"
+     ],
+     [
+      "i"
+     ],
+     [
+      "t"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 334,
+    "explicitN": 2,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (2 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk karakteri yok/az (2 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.15",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.2",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.3",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:sik_harf_aralik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 310,
+    "explicitN": 0,
+    "strat": {
+     "bas": 1,
+     "orta": 1,
+     "son": 0,
+     "seyrek": 0,
+     "orta_yogun": 2,
+     "yogun": 0
+    },
+    "cand": {
+     "rejected": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur",
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.17,
+    "neden": "gercek bosluk karakteri yok/az (0 < 100): mevcut davranis korunur"
+   }
+  },
+  {
+   "sayfa": 140,
+   "ref_kelime": 37903,
+   "epub_kelime": 38619,
+   "birlesme": 18,
+   "ayrilma": 27,
+   "ref_only": 4363,
+   "epub_only": 5069,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 4.7,
+   "ayrilma_/10bin": 7.1,
+   "ref_only_/10bin": 1151.1,
+   "epub_only_/10bin": 1337.4,
+   "diger_/10bin": 0.0,
+   "ad": "greene:ocr",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 0,
+    "explicitN": 7091,
+    "strat": {
+     "bas": 10,
+     "orta": 10,
+     "son": 10,
+     "seyrek": 1,
+     "orta_yogun": 6,
+     "yogun": 23
+    },
+    "cand": {
+     "thr": 0.17,
+     "explicit": true,
+     "markP5": null,
+     "spaceP5": 0.202,
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "yeni",
+    "explicit": true,
+    "thrEski": 0.17,
+    "scores": {
+     "eski": {
+      "sayfa": 30,
+      "kelime": 8094,
+      "bilinen": 5624,
+      "bilinmeyen": 790,
+      "oran": 0.8768,
+      "yanlis_birlesme_suphe": 118,
+      "yanlis_ayrilma_suphe": 269,
+      "kisa_bilinmeyen_parca": 56,
+      "esik": 0.17
+     },
+     "yeni": {
+      "sayfa": 30,
+      "kelime": 8116,
+      "bilinen": 5649,
+      "bilinmeyen": 772,
+      "oran": 0.8798,
+      "yanlis_birlesme_suphe": 107,
+      "yanlis_ayrilma_suphe": 272,
+      "kisa_bilinmeyen_parca": 56,
+      "esik": 0.17
+     },
+     "gercek_kayip": {
+      "sayfa": 0,
+      "harf": 0
+     },
+     "kazanc": 18,
+     "ayrilma_artis": 3,
+     "birlesme_artis": -11,
+     "kabul": true,
+     "ret_nedenleri": []
+    }
+   }
+  },
+  {
+   "sayfa": 699,
+   "ref_kelime": 186944,
+   "epub_kelime": 185052,
+   "birlesme": 39,
+   "ayrilma": 70,
+   "ref_only": 2878,
+   "epub_only": 1164,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 2.1,
+   "ayrilma_/10bin": 3.7,
+   "ref_only_/10bin": 153.9,
+   "epub_only_/10bin": 62.3,
+   "diger_/10bin": 0.0,
+   "ad": "greene:pdftotext",
+   "referans": "pdftotext",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.17,
+    "gapThr": 0.17,
+    "markers": 0,
+    "explicitN": 7091,
+    "strat": {
+     "bas": 10,
+     "orta": 10,
+     "son": 10,
+     "seyrek": 1,
+     "orta_yogun": 6,
+     "yogun": 23
+    },
+    "cand": {
+     "thr": 0.17,
+     "explicit": true,
+     "markP5": null,
+     "spaceP5": 0.202,
+     "bounds": [
+      0.1,
+      0.17
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "yeni",
+    "explicit": true,
+    "thrEski": 0.17,
+    "scores": {
+     "eski": {
+      "sayfa": 30,
+      "kelime": 8094,
+      "bilinen": 5624,
+      "bilinmeyen": 790,
+      "oran": 0.8768,
+      "yanlis_birlesme_suphe": 118,
+      "yanlis_ayrilma_suphe": 269,
+      "kisa_bilinmeyen_parca": 56,
+      "esik": 0.17
+     },
+     "yeni": {
+      "sayfa": 30,
+      "kelime": 8116,
+      "bilinen": 5649,
+      "bilinmeyen": 772,
+      "oran": 0.8798,
+      "yanlis_birlesme_suphe": 107,
+      "yanlis_ayrilma_suphe": 272,
+      "kisa_bilinmeyen_parca": 56,
+      "esik": 0.17
+     },
+     "gercek_kayip": {
+      "sayfa": 0,
+      "harf": 0
+     },
+     "kazanc": 18,
+     "ayrilma_artis": 3,
+     "birlesme_artis": -11,
+     "kabul": true,
+     "ret_nedenleri": []
+    }
+   }
+  },
+  {
+   "sayfa": 439,
+   "ref_kelime": 95350,
+   "epub_kelime": 86951,
+   "birlesme": 338,
+   "ayrilma": 379,
+   "ref_only": 9580,
+   "epub_only": 977,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 35.4,
+   "ayrilma_/10bin": 39.7,
+   "ref_only_/10bin": 1004.7,
+   "epub_only_/10bin": 102.5,
+   "diger_/10bin": 0.0,
+   "ad": "young:ocr",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 6155,
+    "explicitN": 279,
+    "strat": {
+     "bas": 10,
+     "orta": 10,
+     "son": 10,
+     "seyrek": 1,
+     "orta_yogun": 17,
+     "yogun": 12
+    },
+    "cand": {
+     "rejected": "gercek bosluk genisligi alt sinirin altinda (p5=0.06 < 0.1)",
+     "spaceP5": 0.06,
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk genisligi alt sinirin altinda (p5=0.06 < 0.1)"
+   }
+  },
+  {
+   "sayfa": 442,
+   "ref_kelime": 103793,
+   "epub_kelime": 87235,
+   "birlesme": 2242,
+   "ayrilma": 195,
+   "ref_only": 14929,
+   "epub_only": 636,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 216.0,
+   "ayrilma_/10bin": 18.8,
+   "ref_only_/10bin": 1438.3,
+   "epub_only_/10bin": 61.3,
+   "diger_/10bin": 0.0,
+   "ad": "young:pdftotext",
+   "referans": "pdftotext",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   },
+   "motor": {
+    "thr": 0.14,
+    "gapThr": 0.14,
+    "markers": 6155,
+    "explicitN": 279,
+    "strat": {
+     "bas": 10,
+     "orta": 10,
+     "son": 10,
+     "seyrek": 1,
+     "orta_yogun": 17,
+     "yogun": 12
+    },
+    "cand": {
+     "rejected": "gercek bosluk genisligi alt sinirin altinda (p5=0.06 < 0.1)",
+     "spaceP5": 0.06,
+     "bounds": [
+      0.1,
+      0.14
+     ]
+    },
+    "mode": "otomatik",
+    "chosen": "eski",
+    "explicit": false,
+    "thrEski": 0.14,
+    "neden": "gercek bosluk genisligi alt sinirin altinda (p5=0.06 < 0.1)"
+   }
+  }
+ ]
+}
