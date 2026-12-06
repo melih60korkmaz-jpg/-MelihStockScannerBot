@@ -56,16 +56,29 @@ function decideThreshold(ratios) {
   return Math.min(0.19, Math.max(0.13, (c1 + c2) / 2));
 }
 async function calibrateSpacing(pdf, n) {
-  const step = Math.max(1, Math.floor(n / 30)), ratios = [];
+  const step = Math.max(1, Math.floor(n / 30)), ratios = [], explicit = [], samples = [];
   for (let i = 1; i <= n; i += step) {
     try {
-      const page = await pdf.getPage(i); const tc = await page.getTextContent();
-      for (const it of tc.items) for (const c of String(it.str ?? '')) if (isMark(c)) ratios.push(markRatio(c));
+      const page = await pdf.getPage(i); const tc = await page.getTextContent(); samples.push(i);
+      for (const it of tc.items) {
+        for (const c of String(it.str ?? '')) if (isMark(c)) ratios.push(markRatio(c));
+        if (it.str === ' ' && it.width > 0) { const fs = Math.hypot(it.transform[2], it.transform[3]); if (fs > 6) explicit.push(it.width / fs); }   // ayri 'bosluk' ogesi: belgenin kendi gercek kelime boslugu
+      }
       page.cleanup();
     } catch { /* ornek sayfa okunamazsa yok say */ }
   }
   const thr = decideThreshold(ratios);
-  return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length };
+  return { thr, gapThr: Math.min(0.19, Math.max(0.13, thr)), markers: ratios.length, explicitN: explicit.length, samples, cand: spacingCandidate(thr, ratios, explicit) };
+}
+// YENI bosluk adayi: belgenin kendi gercek bosluklarinin alt dilimi (%5) esik olarak kullanilir; yalniz mevcut esikten DUSUKSE ya da ayri bosluk ogeleri varsa aday olusur.
+// Aday tek basina uygulanmaz: otomatik modda ornek sayfalarda sozlukte tanınan kelime orani artarsa secilir (aksi halde eski eşik).
+function spacingCandidate(thr, ratios, explicit) {
+  const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
+  let nthr = thr, useExplicit = false;
+  if (ratios.length >= 30) nthr = Math.max(0.06, Math.min(thr, q(ratios, 0.05) * 0.85));
+  if (explicit.length >= 100) useExplicit = true;
+  if (!useExplicit && nthr >= thr - 0.015) return null;
+  return { thr: nthr, explicit: useExplicit, markP5: ratios.length >= 30 ? +q(ratios, 0.05).toFixed(3) : null, spaceP5: explicit.length >= 100 ? +q(explicit, 0.05).toFixed(3) : null };
 }
 
 const mul = (m1, m2) => [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3],
@@ -157,6 +170,10 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     }
     items.push(o);
   }
+  // ayri ' ' ogesi (yalniz bosluk): sonraki kelime ogesine 'spaceBefore' isareti; yalniz spaceMode yeni/otomatik'te kullanilir, mevcut davranisi degistirmez
+  for (let k = 1; k < items.length - 1; k++) { const sp = items[k]; if (sp.rot || sp.s.trim() !== '' || !(sp.x1 - sp.x > 0)) continue;
+    let pI = k - 1; while (pI >= 0 && items[pI].s.trim() === '') pI--; let nI = k + 1; while (nI < items.length && items[nI].s.trim() === '') nI++;
+    if (pI >= 0 && nI < items.length && !items[pI].rot && !items[nI].rot && Math.abs(items[pI].base - items[nI].base) < 0.4 * items[nI].fs) items[nI].spaceBefore = true; }
   for (const y of shy) {   // satir sonu yumusak tire: satirin son ogesine isaret konur
     let best = null; for (const o of items) if (!o.rot && Math.abs(o.base - y) < 0.4 * o.fs && o.s.trim() && (!best || o.x1 > best.x1)) best = o;
     if (best) { if (/\p{L}\u00B7\s*$/u.test(best.s)) best.s = best.s.replace(/\u00B7(\s*)$/, '\u00AD'); else if (!best.s.endsWith('\u00AD') && !/\u00B7\s*$/.test(best.s)) best.s += '\u00AD'; }   // satir sonu "·" da tire glifidir ("hisset· tim")
@@ -375,7 +392,7 @@ function sameLine(L, it) {
   return ov >= 0.5 * Math.min(L.bottom - L.top, it.bottom - it.top);
 }
 
-function buildLines(items, gapThr = 0.14) {
+function buildLines(items, gapThr = 0.14, explicit = false) {
   // yalniz bosluk iceren ogeler (dev bir drop cap'in yanindaki bos kutu gibi) satir geometrisini bozmasin; bosluk zaten aradaki mesafeden bulunur
   const arr = items.filter(i => !i.rot && (i.kind !== 't' || i.s.trim())).sort((a, b) => a.base - b.base || a.x - b.x);
   const lines = [];
@@ -403,7 +420,7 @@ function buildLines(items, gapThr = 0.14) {
       let s = it.s;
       if (prev) {
         const gap = it.x - prev.x1;
-        const need = gap > gapThr * Math.min(it.fs, prev.fs) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0 && !/^[\u0300-\u036F]/.test(s);
+        const need = (gap > gapThr * Math.min(it.fs, prev.fs) || (explicit && it.spaceBefore)) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0 && !/^[\u0300-\u036F]/.test(s);
         if (need && !(sup && gap < lineFs * 0.5) && !(prev._sup && gap < lineFs * 0.5)) s = ' ' + s;
       }
       const r = { t: s, b: it.b, i: it.i, sup, sub, link: it.link };
@@ -1290,7 +1307,7 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
-export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false, isImageSkipped = () => false, imageBudgetMs = 60000 }) {
+export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false, isImageSkipped = () => false, imageBudgetMs = 60000, spaceMode = 'eski' }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
@@ -1305,7 +1322,29 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       return idx >= 0 && idx < n ? idx + 1 : 0;
     } catch { return 0; }
   };
-  const spacing = await calibrateSpacing(pdf, n);
+  let spacing = await calibrateSpacing(pdf, n);
+  // kelime boslugu modu: 'eski' (varsayilan, onceki algoritma aynen), 'yeni' (aday zorla), 'otomatik' (aday yalniz sozluk-bilinen kelime orani artarsa)
+  spacing.mode = spaceMode; spacing.chosen = 'eski'; spacing.explicit = false;
+  if (spaceMode !== 'eski' && spacing.cand) {
+    const cand = spacing.cand; let take = spaceMode === 'yeni';
+    if (spaceMode === 'otomatik' && dict) {
+      const sc = {}; const keep = NFD_COUNT;
+      for (const [k, cfg] of [['eski', { thr: spacing.thr, gapThr: spacing.gapThr, explicit: false }], ['yeni', { thr: cand.thr, gapThr: spacing.gapThr, explicit: cand.explicit }]]) {
+        let known = 0, total = 0, joinable = 0;
+        for (const sp of spacing.samples.slice(0, 40)) {
+          try { const page = await pdf.getPage(sp); const pg = await extractPage(pdf, pdfjs, page, sp, { destPage: async () => 0, thr: cfg.thr, resolve: dict ? fffdResolve : null });
+            const txt = buildLines(pg.items.filter(i => !i.rot), cfg.gapThr, cfg.explicit).filter(l => l.kind === 't').map(l => l.text).join(' ');
+            const toks = txt.match(/\p{L}+/gu) || [], kn = w => dict.has(w) || morphKnown(w, dict, 2);
+            for (const w of toks) if (w.length >= 4) { total++; if (kn(trLower(w))) known++; }
+            for (let q = 0; q + 1 < toks.length; q++) { const x = trLower(toks[q]), y = trLower(toks[q + 1]); if ((x.length <= 3 || y.length <= 3) && (!kn(x) || !kn(y) || x.length + y.length >= 5) && dict.has(x + y)) joinable++; }   // 'ilgili dir' -> 'ilgilidir': bitisince sozluk kelimesi olan komsu parca cifti = suphelenilen gereksiz bolunme
+            page.cleanup(); } catch { /* ornek sayfa okunamazsa yok say */ }
+        }
+        sc[k] = { known, total, unknown: total - known, joinable, rate: total ? known / total : 0 };
+      }
+      NFD_COUNT = keep; spacing.scores = sc; { const gain = sc.eski.unknown - sc.yeni.unknown, splitUp = sc.yeni.joinable - sc.eski.joinable; take = gain > 0 && splitUp <= gain / 2; sc.gain = gain; sc.splitUp = splitUp; }   // net kazanc: bilinmeyen kelime azalisi, suphelenilen bolunme artisinin en az 2 kati olmali   // ayni sayfalarda eslestirilmis kiyas: bilinmeyen (yapisik/parcali) kelime AZALMALI ve suphelenilen bolunme ARTMAMALI
+    }
+    if (take) { spacing.chosen = 'yeni'; spacing.thr = cand.thr; spacing.explicit = cand.explicit; }
+  }
   const pages = [], failed = [], errors = []; let figCount = 0, figures = [];
   for (let i = 1; i <= n; i++) {
     if (isCancelled()) throw new Error('İptal edildi');
@@ -1334,8 +1373,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
       const groups = orderGroups(main, pg.W);
       pg.ngroups = groups.length;
-      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr)) { L.group = gi; lines.push(L); } });
-      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr)) { L.group = -1; lines.push(L); }
+      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr, spacing.explicit)) { L.group = gi; lines.push(L); } });
+      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr, spacing.explicit)) { L.group = -1; lines.push(L); }
       // OCR'li sayfada tek basina kalan simge satirlari ("/'", "(", "••") dekoratif harflerin cop kalintisidir
       if (pg.ocr) pg.lines = lines.filter(l => l.kind !== 't' || !/^[^\p{L}\p{N}]{1,3}$/u.test(l.text.trim()) || /^(.)\1*$/u.test(l.text.trim()));
       else pg.lines = lines;
