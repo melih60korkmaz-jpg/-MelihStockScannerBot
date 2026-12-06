@@ -76,7 +76,7 @@ Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilasti
 - Gecerlilik siniri: yalniz Young, Greene, sentetik PDF'ler; eski font/tablo/siir/taranmis PDF'ler denenmedi. Rapor: `tests/bosluk_rapor.py`.
 
 ## 10. Eski-yeni metin karsilastirmasi (Greene, otomatik mod) — `tests/bosluk_fark.py`
-- 358 degisen kelime-siniri blogu: 350 'eski yapisik -> yeni ayrildi', 2 'eski ayrik -> yeni birlesti', 2 sinir kaymasi, 1 harf farki.
+- 358 degisen kelime-siniri blogu: 353 'eski yapisik -> yeni ayrildi', 2 'eski ayrik -> yeni birlesti', 2 sinir kaymasi, 1 harf farki.
 - Referansa (pdftotext) gore dogru taraf: yeni 286+1+2, ikisi de ayni 3 (referansta iki yazim da gecer), referansta bulunamayan 65; ESKI dogru olan 0 — ama yeni YANLIS/kotu olan: 'Holly wood' (s.363), 'View ofFinancial' (s.703), 1 harf-kaybi 'Adler -> Ad er' (s.700, kaynak katmanda 'Ad 1er' yaziyor; eski onarim 'Adler' yapiyordu, yeni ayri bosluk ogesini koruyunca onarim devreye girmedi).
 - Harf sayisi: eski 1.234.571, yeni 1.234.570 (-1 = Adler'deki 'l'); referansa gore eksik harf eski=yeni=103.641 (ust bilgi/sayfa no vb. bilerek dislanir; fark yok).
 - Sozluk orani: degisen bloklarda bilinmeyen kelime 270 blokta azaldi, 5 blokta artti (amor fati, TheAnatomyof Human, ozguvensizlik lerine->birlesti(iyi) ...). Artis, birlesik kelimenin ayrilmasindan gelir: yapisik tek 'bilinmeyen' parca, iki 'bilinen' kelime olur.
