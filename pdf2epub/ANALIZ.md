@@ -42,3 +42,27 @@ Bu maddeler gerçek iPhone'da denenmeden "uyumlu" denmez; satır sayıları sabi
 - **Rapor:** OZET bolumu (sayfa, cikarilan, bos sayfa, baslik, gorsel, supheli kelime, sure, bellek, kirpma/canvas) ve kelime eslesme orani tanimi.
 - **Tablolar:** gercek kitaptaki 6 cizimli kutu (puan yorumlama tablolari) metin katmani olmayan vektor cizimdir; HTML tabloya cevrilemez, goruntu olarak kalir (karar kanitli).
 - **Eslesme orani (goruntu dogrulama KAPALI, ayni olcu):** eski %87.83 → yeni %87.86. (%92.13, goruntu dogrulama ACIK ve sayfa goruntusunden duzeltmeden sonraki olcumdu.)
+
+## 8. Kelime SINIRI olcumu (birlesme / ayrilma ayri) — taban cizgisi: yayinlanan surum c4343ff
+Arac: `tests/bosluk_olcum.py` (harf duzeyinde hizalama; eslesen harflerin arasindaki kelime sinirlari karsilastirilir). Referans: pdftotext (ayni metin katmaninin bagimsiz motoru), bagimsiz OCR (tesseract) ya da bilinen dogru metin (sentetik). Referansin kendi hatasi olcume yansir: ClearScan (Young) icin pdftotext GUVENILMEZ (katmanin kendi bolunmeleri), OCR referansi daha uygun; Greene (ABBYY) icin ikisi de ayni buyuklugu veriyor (birlesme ~24-25 / 10 bin kelime). Greene OCR referansi yalniz her 5. sayfa.
+Sentetik varyantlarda bosluk <= 0.15 em olunca (gercek bosluk glifi VAR olsa bile) butun satirlar yapisir; >= 0.20 em dogru. Harf aralikli baslik (K I T A B) parcalaniyor.
+
+| olcum | ref kelime | birlesme (10 bin kelimede) | ayrilma (10 bin kelimede) | ref_only | epub_only |
+|---|---|---|---|---|---|
+| sentetik:genis_harf_aralik | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| sentetik:glif_0.09 | 354 | 207 (5847.5) | 6 (169.5) | 0 | 1 |
+| sentetik:glif_0.12 | 354 | 207 (5847.5) | 6 (169.5) | 0 | 1 |
+| sentetik:glif_0.15 | 354 | 207 (5847.5) | 6 (169.5) | 0 | 1 |
+| sentetik:glif_0.2 | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| sentetik:glif_0.3 | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| sentetik:harf_aralikli_baslik | 358 | 0 (0.0) | 24 (670.4) | 1 | 29 |
+| sentetik:konum_0.15 | 354 | 207 (5847.5) | 6 (169.5) | 0 | 1 |
+| sentetik:konum_0.2 | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| sentetik:konum_0.3 | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| sentetik:sik_harf_aralik | 354 | 0 (0.0) | 0 (0.0) | 1 | 2 |
+| greene:ocr | 37903 | 90 (23.7) | 26 (6.9) | 4361 | 5052 |
+| greene:pdftotext | 186944 | 474 (25.4) | 76 (4.1) | 2871 | 1130 |
+| young:ocr | 95350 | 338 (35.4) | 379 (39.7) | 9580 | 969 |
+| young:pdftotext | 103793 | 2243 (216.1) | 195 (18.8) | 14929 | 629 |
+
+Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilastir.py ESKI.json YENI.json`; calistirma: `tests/bosluk_degerlendir.sh ETIKET [GIT_REF] [gercek_kitaplar.json]`.

@@ -1,0 +1,568 @@
+{
+ "etiket": "eski_c4343ff",
+ "surum": "c4343ff",
+ "tarih": "2026-12-06",
+ "sonuclar": [
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:genis_harf_aralik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.09",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.12",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.15",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.2",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:glif_0.3",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 358,
+   "epub_kelime": 410,
+   "birlesme": 0,
+   "ayrilma": 24,
+   "ref_only": 1,
+   "epub_only": 29,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 670.4,
+   "ref_only_/10bin": 27.9,
+   "epub_only_/10bin": 810.1,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:harf_aralikli_baslik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [
+     [
+      "basligik|itabinba"
+     ],
+     [
+      "asligiki|tabinbas"
+     ],
+     [
+      "sligikit|abinbasl"
+     ]
+    ],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "k"
+     ],
+     [
+      "i"
+     ],
+     [
+      "t"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 154,
+   "birlesme": 207,
+   "ayrilma": 6,
+   "ref_only": 0,
+   "epub_only": 1,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 5847.5,
+   "ayrilma_/10bin": 169.5,
+   "ref_only_/10bin": 0.0,
+   "epub_only_/10bin": 28.2,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.15",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [
+     [
+      "elerinin|arkasini"
+     ],
+     [
+      "arkasini|gormekic"
+     ],
+     [
+      "nigormek|icinonce"
+     ]
+    ],
+    "ayrilma": [
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ],
+     [
+      "atanlaya|bilirdik"
+     ]
+    ],
+    "ref_only": [],
+    "epub_only": [
+     [
+      "bolum"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.2",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:konum_0.3",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 2,
+   "ref_kelime": 354,
+   "epub_kelime": 355,
+   "birlesme": 0,
+   "ayrilma": 0,
+   "ref_only": 1,
+   "epub_only": 2,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 0.0,
+   "ayrilma_/10bin": 0.0,
+   "ref_only_/10bin": 28.2,
+   "epub_only_/10bin": 56.5,
+   "diger_/10bin": 0.0,
+   "ad": "sentetik:sik_harf_aralik",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [
+     [
+      "ve"
+     ]
+    ],
+    "epub_only": [
+     [
+      "bolum"
+     ],
+     [
+      "ve"
+     ]
+    ],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 140,
+   "ref_kelime": 37903,
+   "epub_kelime": 38531,
+   "birlesme": 90,
+   "ayrilma": 26,
+   "ref_only": 4361,
+   "epub_only": 5052,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 23.7,
+   "ayrilma_/10bin": 6.9,
+   "ref_only_/10bin": 1150.6,
+   "epub_only_/10bin": 1332.9,
+   "diger_/10bin": 0.0,
+   "ad": "greene:ocr",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 699,
+   "ref_kelime": 186944,
+   "epub_kelime": 184593,
+   "birlesme": 474,
+   "ayrilma": 76,
+   "ref_only": 2871,
+   "epub_only": 1130,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 25.4,
+   "ayrilma_/10bin": 4.1,
+   "ref_only_/10bin": 153.6,
+   "epub_only_/10bin": 60.4,
+   "diger_/10bin": 0.0,
+   "ad": "greene:pdftotext",
+   "referans": "pdftotext",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 439,
+   "ref_kelime": 95350,
+   "epub_kelime": 86944,
+   "birlesme": 338,
+   "ayrilma": 379,
+   "ref_only": 9580,
+   "epub_only": 969,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 35.4,
+   "ayrilma_/10bin": 39.7,
+   "ref_only_/10bin": 1004.7,
+   "epub_only_/10bin": 101.6,
+   "diger_/10bin": 0.0,
+   "ad": "young:ocr",
+   "referans": "metin klasoru",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   }
+  },
+  {
+   "sayfa": 442,
+   "ref_kelime": 103793,
+   "epub_kelime": 87228,
+   "birlesme": 2243,
+   "ayrilma": 195,
+   "ref_only": 14929,
+   "epub_only": 629,
+   "harf_farkli_blok": 0,
+   "diger": 0,
+   "birlesme_/10bin": 216.1,
+   "ayrilma_/10bin": 18.8,
+   "ref_only_/10bin": 1438.3,
+   "epub_only_/10bin": 60.6,
+   "diger_/10bin": 0.0,
+   "ad": "young:pdftotext",
+   "referans": "pdftotext",
+   "ornekler": {
+    "birlesme": [],
+    "ayrilma": [],
+    "ref_only": [],
+    "epub_only": [],
+    "diger": []
+   }
+  }
+ ]
+}

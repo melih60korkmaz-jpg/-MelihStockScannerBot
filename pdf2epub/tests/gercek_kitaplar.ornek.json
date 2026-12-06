@@ -1,0 +1,7 @@
+{
+  "_aciklama": "Gercek kitap listesi (telifli kitaplar depoya KONMAZ). Bu dosyayi kopyalayip gercek_kitaplar.json adiyla DEPO DISINDA ya da .gitignore'lu tutun; yollar yerel. ocr: sayfa basina p-NNN.txt iceren bagimsiz okuma klasoru (isteğe bagli). ref: bosluk olcumunde referans ('pdf' = pdftotext, 'ocr' = ocr klasoru).",
+  "kitaplar": [
+    {"ad": "young", "pdf": "/yol/young.pdf", "ocr": "/yol/young_ocr", "tur": "ClearScan taranmis (metin katmani OCR)", "ref": ["ocr", "pdf"]},
+    {"ad": "greene", "pdf": "/yol/greene.pdf", "ocr": "/yol/greene_ocr", "tur": "ABBYY metin katmani, 705 sayfa", "ref": ["pdf", "ocr"]}
+  ]
+}
