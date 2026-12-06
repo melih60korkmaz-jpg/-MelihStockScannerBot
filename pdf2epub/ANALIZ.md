@@ -35,3 +35,10 @@ Bu maddeler gerçek iPhone'da denenmeden "uyumlu" denmez; satır sayıları sabi
 
 ## 6. Bilinen sınırlar
 ~2300–2800 doğrulanamayan kelime (italik/ClearScan), başlıklarda OCR hataları, birkaç yanlış otomatik düzeltme (oldui→oldul), tablo resim olarak kalır, cihaz içi OCR hızı iPhone'da ölçülmedi.
+
+## 7. Ikinci tur (bellek, baslik, rapor) — olculen sonuclar
+- **Bellek:** `cropRegion` canvas'i serbest birakmiyordu (yerel bellek). Duzeltme sonrasi gercek kitapta tepe bellek 2548 → ~970 MB (Node), cikti birebir ayni. `pdf.cleanup()` denendi: ek ~%12 kazanc, ama sure +%25; reddedildi.
+- **Baslik:** govde cumlesi olan sahte basliklar (kucuk harfle baslayip noktalama iceren, >=5 kelimelik nokta ile biten) paragraf yapildi (85 → 70 baslik, metin silinmedi). Buyuk harfli basliklarda sozlukte olmayan kelime, karisan harf sinifiyla (I/İ/ı/l/1, Ğ/Ö/O/C/Q/G/9, Ş/S/$/5) sozlukte TEK kelimeye donuyorsa duzeltilir (gercek kitapta 23 duzeltme); aksi halde yalniz "supheli baslik" olarak raporlanir (32).
+- **Rapor:** OZET bolumu (sayfa, cikarilan, bos sayfa, baslik, gorsel, supheli kelime, sure, bellek, kirpma/canvas) ve kelime eslesme orani tanimi.
+- **Tablolar:** gercek kitaptaki 6 cizimli kutu (puan yorumlama tablolari) metin katmani olmayan vektor cizimdir; HTML tabloya cevrilemez, goruntu olarak kalir (karar kanitli).
+- **Eslesme orani (goruntu dogrulama KAPALI, ayni olcu):** eski %87.83 → yeni %87.86. (%92.13, goruntu dogrulama ACIK ve sayfa goruntusunden duzeltmeden sonraki olcumdu.)

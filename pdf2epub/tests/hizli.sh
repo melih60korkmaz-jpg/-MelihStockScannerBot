@@ -15,6 +15,8 @@ python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf
 python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node tarama_ui_test.mjs "$W/tar.pdf" || fail=1
 python3 mktablo.py "$W/tablo.pdf" && LAYOUT=siki node reflow_node.mjs "$W/tablo.pdf" "$W/tabloout" >/dev/null 2>&1 && python3 tablo_check.py "$W/tabloout" || fail=1
+python3 mkbaslik.py "$W/baslik.pdf" && REPAIR=safe LAYOUT=siki node reflow_node.mjs "$W/baslik.pdf" "$W/baslikout" >/dev/null 2>&1 && python3 baslik_check.py "$W/baslikout" || fail=1
+python3 mkeskifont.py "$W/eski.pdf" && node reflow_node.mjs "$W/eski.pdf" "$W/eskiout" >/dev/null 2>&1 && python3 eskifont_check.py "$W/eskiout" || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1

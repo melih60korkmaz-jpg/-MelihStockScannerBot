@@ -531,7 +531,7 @@ function analyze(pages, ctx) {
       const isFn = l.fs <= body * 0.86 && l.top > pg.H * 0.62 && l.fs >= 4 && (/^\s*([\d⁰¹²³⁴-⁹]{1,3}|[*†‡§])\s/.test(l.text) || (!ctx.ocr && curFn && prev));   // OCR'li belgede gorunmez metin yuksekligi dalgalidir: kucuk satir yalniz dipnot numarasi varsa dipnottur
       // baslik
       const tw = m.right - m.left, tlen = l.text.trim().length;
-      if (lvl && tlen >= 2 && tlen <= 160 && (tlen <= 60 || (l.x1 - l.x0) < 0.6 * tw)) {
+      if (lvl && tlen >= 2 && tlen <= 160 && (tlen <= 60 || (l.x1 - l.x0) < 0.6 * tw) && !bodyLike(l.text)) {
         if (cur && cur.type === 'h' && cur.lvl === lvl && prev && Math.abs(prev.fs - l.fs) < 0.6 && (l.base - prev.base) < l.fs * 1.7) { cur.runs.push(...[{ t: ' ' }, ...l.runs]); cur.text += ' ' + l.text; continue; }
         flush(); cur = pushBlock({ type: 'h', lvl, runs: l.runs.map(r => ({ ...r })), text: l.text, page: pg.n }); continue;
       }
@@ -1059,6 +1059,15 @@ function recoverScanText(txt, dict) {
   }
   flushP(); return paras.length ? paras : null;
 }
+// Baslik gibi gorunen ama govde cumlesi/cop olan satir: harf yok, ya da kucuk harfle baslayip noktalama iceren, ya da >=5 kelimelik nokta/noktalivirgulle biten (buyuk harfli baslik degil) satir. Metin silinmez; paragraf olarak kalir.
+function bodyLike(s) {
+  const x = s.trim(); if (!/\p{L}/u.test(x)) return true;
+  if (x === x.toLocaleUpperCase('tr')) return false;
+  const words = x.split(/\s+/).length;
+  if (/^\p{Ll}/u.test(x) && /[.;,]/.test(x)) return true;
+  if (words >= 5 && /[.;]\s*\d*$/.test(x)) return true;
+  return false;
+}
 // Harf yerine okunan rakam ("D0ŞM0Ş" -> "DÜŞMÜŞ", "b1ldi" -> "bildi"): rakamlar yalniz harf arasindaysa ve sozlukte taninan TEK kelime olusuyorsa duzeltilir.
 function fixDigitInWord(blocks, dict, st) {
   const MAP = { '0': ['o', 'ö', 'ü', 'u', 'ğ', 'g', 'ç', 'c'], '1': ['i', 'ı', 'l'], '5': ['s', 'ş'], '8': ['b', 's'] };
@@ -1098,6 +1107,38 @@ function fixConfusableClass(blocks, dict, st) {
       const up = w0.length > 1 && w0.replace(/[\d|]/g, '') === w0.replace(/[\d|]/g, '').toLocaleUpperCase('tr'), o = up ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t; edits.push([off, off + w0.length, o]); n++; st.corrected = (st.corrected || 0) + 1; if (st.report && st.report.length < 6000) st.report.push({ page: b.page, from: w0, to: o, act: 'düzeltildi (karışan harf sınıfı, tek sözlük karşılığı)', seviye: 'yüksek' }); return w0; });
     if (edits.length) { applyEdits(b.runs, edits); b.text = b.runs.map(r => r.t).join(''); } }
   return n;
+}
+// Buyuk harfli baslikta karisan harf (ClearScan/OCR: "HAKLlLlK", "BAÖIMLILIK", "DECIŞT1RMEK", "TORO"): kelime sozlukte yoksa ve harf sinifi (I/İ/ı/l/1, Ğ/Ö/O/C/Q/G/9, Ş/S/$/5, Ü/O/0) degisince SOZLUKTE TANINAN TEK kelime cikiyorsa duzeltilir; aksi halde dokunulmaz (supheli baslik olarak raporlanir).
+const SKEL_IDX = new WeakMap();
+const skel = w => w.replace(/[iıl1!]/g, 'i').replace(/[ğöocqg9üu0]/g, 'g').replace(/[şs$5]/g, 's');   // karisabilen harf siniflari tek simgeye iner (I-sinifi, Ğ/Ö/O/C/Q/G/9/Ü/0, Ş/S/$/5)
+function fixCapsHeadings(blocks, dict, st) {
+  const known = w => dict.has(w) || morphKnown(w, dict, 2);
+  let idx = SKEL_IDX.get(dict);
+  if (!idx) { idx = new Map(); for (const w of dict.keys()) { if (w.length < 4 || w.length > 24) continue; const k = skel(w); const a = idx.get(k); if (a) a.push(w); else idx.set(k, [w]); } SKEL_IDX.set(dict, idx); }
+  const memo = new Map(); let n = 0;
+  const solve = w0 => {
+    if (memo.has(w0)) return memo.get(w0);
+    const w = trLower(w0); let out = null; const letters = (w0.match(/\p{L}/gu) || []).length, up = (w0.match(/\p{Lu}/gu) || []).length;
+    if (letters >= 4 && up >= 0.6 * w0.length && !known(w)) {
+      const c = (idx.get(skel(w)) || []).filter(x => x !== w && x.length === w.length);
+      if (c.length === 1) out = c[0];
+    }
+    memo.set(w0, out); return out;
+  };
+  for (const b of blocks) { if (b.type !== 'h' || !b.runs) continue;
+    const joined = b.runs.map(r => r.t).join(''), edits = [];
+    joined.replace(/[\p{L}\d$!]+/gu, (w0, off) => { const r = solve(w0); if (!r) return w0; const o = r.toLocaleUpperCase('tr'); edits.push([off, off + w0.length, o]); n++; st.corrected = (st.corrected || 0) + 1; if (st.report && st.report.length < 6000) st.report.push({ page: b.page, from: w0, to: o, act: 'düzeltildi (başlıkta karışan harf, sözlükte tek aday)', seviye: 'yüksek' }); return w0; });
+    if (edits.length) { applyEdits(b.runs, edits); b.text = b.runs.map(r => r.t).join(''); } }
+  return n;
+}
+// Supheli baslik: sozlukte olmayan >=4 harfli kelime, rakam/simge karisimi ya da buyuk harf icinde kucuk harf. Degistirilmez, yalniz raporlanir.
+function suspectHeadings(blocks, dict) {
+  const known = w => dict.has(w) || morphKnown(w, dict, 2), out = [];
+  for (const b of blocks) { if (b.type !== 'h' || !b.text) continue; const why = [];
+    for (const w0 of b.text.match(/[\p{L}\d$]+/gu) || []) { const w = trLower(w0), L = (w0.match(/\p{L}/gu) || []).length; if (L < 4 && !/[\d$]/.test(w0)) continue;
+      if (/\p{L}/u.test(w0) && /[\d$]/.test(w0)) why.push(w0); else if (L >= 4 && !known(w) && !/^\p{Lu}\p{Ll}+$/u.test(w0)) why.push(w0); else if (/^\p{Lu}{2,}\p{Ll}+\p{Lu}+/u.test(w0)) why.push(w0); }
+    if (why.length) out.push({ page: b.page, text: b.text.slice(0, 80), words: [...new Set(why)].slice(0, 6) }); }
+  return out;
 }
 // kelime birden fazla stil parcasina (run) bolunmus olabilir ("şerna|sı"): duzeltme birlesik metinde bulunur, parcalara geri yazilir (yeni metin ilk parcaya, kalan parcalardan yalniz eski harfler silinir)
 function applyEdits(runs, edits) {
@@ -1254,6 +1295,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
   let sanitizedChars = 0; const sanitize = x => x.replace(/[\uFFFD\uFDD0-\uFDEF\uFFFE\uFFFF]/g, () => { sanitizedChars++; return ''; });
   const n = pdf.numPages; NFD_COUNT = 0;
+  const T0m = Date.now(); MEM.canvasPx = 0; MEM.canvasMax = 0; MEM.crops = 0;
   const destPage = async dest => {
     try {
       let d = dest; if (typeof d === 'string') d = await pdf.getDestination(d);
@@ -1340,6 +1382,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   // sayfa goruntusuyle dogrulama (kullanici actiysa onarim kipinden bagimsiz calisir; yalniz goruntude de dogrulanan kelimeler degisir)
   if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, () => isCancelled() || isImageSkipped(), imageBudgetMs); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; repairInfo.report = stI.report; }
   if (dict && repairMode !== 'off') { const stC = { corrected: 0, report: repairInfo.report || [] }; const nc = fixConfusableClass(blocks, dict, stC); if (nc) { repairInfo.corrected = (repairInfo.corrected || 0) + stC.corrected; repairInfo.report = stC.report; repairInfo.classFixed = nc; } }
+  if (dict && repairMode !== 'off') { const stH = { corrected: 0, report: repairInfo.report || [] }; const nh = fixCapsHeadings(blocks, dict, stH); if (nh) { repairInfo.corrected = (repairInfo.corrected || 0) + stH.corrected; repairInfo.report = stH.report; repairInfo.headFixed = nh; } }
+  const headSuspect = dict ? suspectHeadings(blocks, dict) : [];
   // ----- bolumlere ayir
   const outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -1350,10 +1394,10 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     return blocks.findIndex(b => b.type === 'anchor' && b.page === pageNo);
   };
   let starts = new Set([0]);
-  const outlineTargets = [];
+  const outlineTargets = [], outlineMiss = [];   // outlineMiss: PDF icindekiler kaydi var ama o sayfada eslesen baslik metni yok
   if (outline.length) {
     let lastBi = 0;
-    for (const o of outline) { let bi = findBlockFor(o.page, o.title); if (bi >= 0) { if (bi < lastBi) bi = lastBi; lastBi = bi; o.block = bi; outlineTargets.push(o); if (o.depth === 0) starts.add(bi); } }
+    for (const o of outline) { let bi = findBlockFor(o.page, o.title); if (bi < 0 || !blocks[bi] || blocks[bi].type !== 'h') outlineMiss.push({ page: o.page, title: String(o.title || '').slice(0, 80) }); if (bi >= 0) { if (bi < lastBi) bi = lastBi; lastBi = bi; o.block = bi; outlineTargets.push(o); if (o.depth === 0) starts.add(bi); } }
   }
   if (starts.size < 2) { const h1 = Math.min(...blocks.filter(b => b.type === 'h').map(b => b.lvl), 9); blocks.forEach((b, i) => { if (b.type === 'h' && b.lvl === h1 && h1 <= 2) starts.add(i); }); }
   // cok uzun bolumleri sayfa sinirinda bol (okuyucu performansi)
@@ -1471,7 +1515,13 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const fontReport = (() => { const m = new Map(); for (const p of pages) for (const f of (p.fonts || [])) { const k = f.name; const e = m.get(k) || { name: k, embedded: f.embedded, pages: 0, chars: 0, weird: 0, digitMix: 0 }; e.pages++; e.chars += f.chars; e.weird += f.weird; e.digitMix += f.digitMix; e.embedded = e.embedded && f.embedded; m.set(k, e); }
     return [...m.values()].map(e => ({ ...e, flag: e.weird / Math.max(1, e.chars) > 0.005 ? 'okunamayan/özel karakter oranı yüksek (ToUnicode eşlemesi şüpheli)' : e.digitMix >= 3 ? 'harf arasında rakam çıkıyor (eşleme şüpheli)' : !e.embedded ? 'gömülü değil (sistem fontu yerine geçti)' : '' })).sort((a, b) => b.chars - a.chars).slice(0, 60); })();
   if (repairInfo && repairInfo.report) repairInfo.report = repairInfo.report.map(x => x.kaynak ? x : { ...x, kaynak: /görüntü/.test(x.act) ? 'sayfa görüntüsü (OCR) + sözlük' : /karışan harf|rakam/.test(x.act) ? 'sözlük (harf sınıfı)' : /şüpheli/.test(x.act) ? 'sözlük' : 'sözlük + kitap içi kanıt' });
-  return { n, failed, errors, sanitizedChars, spacing, fontReport, srcCompare, pageQuality: pq, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, cropSuspectPages: pages.filter(p => p.cropSusp).map(p => p.n), vecRegions: pages.reduce((a, p) => a + (p.vecRegions || 0), 0), lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  const perf = (() => {   // surec tanisi: sure, bellek (varsa), kirpma/canvas toplami; sayfa/baslik/gorsel/bos sayfa sayilari
+    let heapMB = null; try { if (typeof process !== 'undefined' && process.memoryUsage) heapMB = Math.round(process.memoryUsage().rss / 1048576); else if (typeof performance !== 'undefined' && performance.memory) heapMB = Math.round(performance.memory.usedJSHeapSize / 1048576); } catch { /* yok say */ }
+    const st = (pq && pq.stats) || [];
+    return { seconds: +((Date.now() - T0m) / 1000).toFixed(1), memMB: heapMB, crops: MEM.crops, canvasMpxTotal: +(MEM.canvasPx / 1e6).toFixed(1), canvasMpxMax: +(MEM.canvasMax / 1e6).toFixed(2),
+      pages: n, extractedPages: n - failed.length, emptyPages: st.filter(s => !s.image && s.words < 5).map(s => s.n), headings: blocks.filter(b => b.type === 'h').length, figures: figCount, drawnFigures: pages.reduce((a, p) => a + (p.vecRegions || 0), 0) };
+  })();
+  return { n, failed, errors, sanitizedChars, spacing, fontReport, srcCompare, pageQuality: pq, perf, headSuspect, outlineMiss, outlineCount: outline.length, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, cropSuspectPages: pages.filter(p => p.cropSusp).map(p => p.n), vecRegions: pages.reduce((a, p) => a + (p.vecRegions || 0), 0), lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {
@@ -1483,6 +1533,7 @@ async function getOutline(pdf, destPage) {
   return out;
 }
 
+const MEM = { canvasPx: 0, canvasMax: 0, crops: 0 };   // bellek tanisi: toplam/en buyuk kirpma (piksel)
 async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
   const pad = r.kind === 'scan' ? 0 : 2;
   const x0 = Math.max(0, r.x0 - pad), y0 = Math.max(0, r.y0 - pad), w = r.x1 - x0 + pad, h = r.y1 - y0 + pad;
@@ -1493,7 +1544,10 @@ async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
   const vp = page.getViewport({ scale, offsetX: -x0 * scale, offsetY: -y0 * scale });
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   const png = r.kind === 'vec';
-  return env.encode(canvas, png ? 'png' : 'jpeg', jq);
+  const out = await env.encode(canvas, png ? 'png' : 'jpeg', jq);
+  MEM.canvasPx += cw * ch; MEM.canvasMax = Math.max(MEM.canvasMax, cw * ch); MEM.crops++;
+  try { canvas.width = 0; canvas.height = 0; } catch { /* yerel canvas belleğini hemen bırak */ }
+  return out;
 }
 
 // ---------------------------------------------------------------- Uretilen EPUB'un kalite kapisi

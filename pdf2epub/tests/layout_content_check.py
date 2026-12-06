@@ -7,7 +7,7 @@ fa, fb = files(a), files(b)
 if set(fa) != set(fb): bad.append(f'dosya listesi farkli: {set(fa) ^ set(fb)}')
 same = 0
 for k in sorted(set(fa) & set(fb)):
-    if k in ('OEBPS/style.css', 'OEBPS/content.opf'): continue
+    if k in ('OEBPS/style.css', 'OEBPS/content.opf', '_rapor.json'): continue   # _rapor.json sure/bellek gibi olcumleri icerir
     if hashlib.md5(open(fa[k], 'rb').read()).digest() != hashlib.md5(open(fb[k], 'rb').read()).digest(): bad.append(f'icerik farkli: {k}')
     else: same += 1
 snap = open(os.path.join(os.path.dirname(__file__), 'klasik.css.snapshot'), encoding='utf-8').read()
