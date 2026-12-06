@@ -4,7 +4,7 @@ Kullanim: bosluk_fark.py ESKI_KLASOR YENI_KLASOR --pdf kaynak.pdf [--sozluk cikt
 Cikti: degisen kelime sinirlari (eski yapisik->yeni ayrik = birlesme duzeltmesi; eski ayrik->yeni birlesik), referansa (pdftotext) gore hangi tarafin dogru oldugu,
 harf duzeyinde gercek kayip (eski/yeni EPUB harf dizisi ve harf sayisi karsilastirmasi) ve ornek baglamlar."""
 import sys, re, glob, html, json, subprocess, difflib, argparse, unicodedata, collections
-ap = argparse.ArgumentParser(); ap.add_argument('eski'); ap.add_argument('yeni'); ap.add_argument('--pdf', required=True); ap.add_argument('--ornek', type=int, default=12); ap.add_argument('--kelimeler'); ap.add_argument('--sozluk')
+ap = argparse.ArgumentParser(); ap.add_argument('eski'); ap.add_argument('yeni'); ap.add_argument('--pdf', required=True); ap.add_argument('--ornek', type=int, default=12); ap.add_argument('--kelimeler'); ap.add_argument('--sozluk'); ap.add_argument('--json')
 A = ap.parse_args()
 FOLD = str.maketrans('ıüöşçğâîûİIÜÖŞÇĞ', 'iuoscgaiuiiuoscg')
 fold = lambda w: unicodedata.normalize('NFC', w).translate(FOLD).lower()
@@ -35,6 +35,14 @@ for pg in sorted(set(E_) | set(Y_)):
         dogru = 'yeni' if inb and not ina else 'eski' if ina and not inb else 'ikisi' if ina and inb else 'referansta_yok'
         cnt[tur + '|' + dogru] += 1; seg.append(dict(pg=pg, tur=tur, a=a[i1:i2], b=b[j1:j2], dogru=dogru, ctx_a=' '.join(a[max(0, i1 - 4):i2 + 4]), ctx_b=' '.join(b[max(0, j1 - 4):j2 + 4])))
 print('harf sayisi: eski %d  yeni %d  fark %d   harf dizisi farkli sayfa: %d' % (letters['eski'], letters['yeni'], letters['yeni'] - letters['eski'], cnt['harf_dizisi_farkli_sayfa']))
+def miss(P):   # referansta olup EPUB'ta eksik harf (harf sayimi, bosluktan bagimsiz); ust bilgi/sayfa no gibi bilerek dislananlar iki surumde de ayni sayilir
+    tot = 0
+    for pg, tx in ref.items():
+        r = collections.Counter(fold(''.join(TOK.findall(tx)))); e = collections.Counter(fold(''.join(TOK.findall(P.get(pg, '')))))
+        tot += sum((r - e).values())
+    return tot
+me, my = miss(E_), miss(Y_); print('referansta olup EPUB\'ta eksik harf: eski %d  yeni %d  fark %+d' % (me, my, my - me))
+if A.json: json.dump(dict(harf_eski=letters['eski'], harf_yeni=letters['yeni'], harf_dizisi_farkli_sayfa=cnt['harf_dizisi_farkli_sayfa'], eksik_harf_eski=me, eksik_harf_yeni=my, sinir_disi_fark=cnt['sinir_disi_fark']), open(A.json, 'w'))
 print('degisen sinir blogu:', len(seg)); [print('  %-42s %d' % (k, v)) for k, v in sorted(cnt.items()) if '|' in k]
 if A.kelimeler: json.dump(sorted({w for s in seg for w in s['a'] + s['b']}), open(A.kelimeler, 'w'), ensure_ascii=False)
 ann = json.load(open(A.sozluk)) if A.sozluk else None

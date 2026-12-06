@@ -452,7 +452,7 @@ function buildLines(items, gapThr = 0.14, explicit = false) {
       let s = it.s;
       if (prev) {
         const gap = it.x - prev.x1;
-        const need = (gap > gapThr * Math.min(it.fs, prev.fs) || (explicit && it.spaceBefore)) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0 && !/^[\u0300-\u036F]/.test(s);
+        const need = (gap > gapThr * Math.min(it.fs, prev.fs) || (explicit && it.spaceBefore && gap >= SP_MIN * Math.min(it.fs, prev.fs))) && !/\s$/.test(text) && !/^\s/.test(s) && !it.sup0 && !/^[\u0300-\u036F]/.test(s);
         if (need && !(sup && gap < lineFs * 0.5) && !(prev._sup && gap < lineFs * 0.5)) s = ' ' + s;
       }
       const r = { t: s, b: it.b, i: it.i, sup, sub, link: it.link };
@@ -1339,6 +1339,16 @@ export const cssFor = (layout, density = 'normal') => {
 };
 
 // ---------------------------------------------------------------- ana akis
+// Bir sayfanin (ya da ornek sayfanin) bosluk ayarina gore metin olcumleri: harf dizisi (gercek kayip kontrolu), bilinmeyen kelime, suphelenilen yanlis ayrilma/birlesme. Deterministik, sozluk yalniz YARDIMCI.
+function spaceMetrics(items, cfg, dict) {
+  const txt = buildLines(items.filter(i => !i.rot), cfg.gapThr, cfg.explicit).filter(l => l.kind === 't').map(l => l.text).join(' ');
+  const toks = txt.match(/\p{L}+/gu) || [], r = { kelime: toks.length, total: 0, known: 0, joinable: 0, glued: 0, shortUnk: 0, letters: toks.join('') };
+  if (!dict) return r;
+  const kn = w => dict.has(w) || morphKnown(w, dict, 2), glueSplit = w => { for (let k = 3; k <= w.length - 3; k++) if (dict.has(w.slice(0, k)) && dict.has(w.slice(k))) return true; return false; };
+  for (const w of toks) { const lw = trLower(w); if (w.length >= 4) { r.total++; if (kn(lw)) r.known++; else if (lw.length >= 7 && glueSplit(lw)) r.glued++; } else if (!kn(lw)) r.shortUnk++; }
+  for (let q = 0; q + 1 < toks.length; q++) { const x = trLower(toks[q]), y = trLower(toks[q + 1]); if ((x.length <= 3 || y.length <= 3) && (!kn(x) || !kn(y) || x.length + y.length >= 5) && dict.has(x + y)) r.joinable++; }
+  return r;
+}
 export async function convertReflowable({ pdf, pdfjs, env, addFile, title, author, imgMaxW = 1500, jpegQ = 0.88, repair = 'auto', dict = null, layout = 'siki', density = 'normal',  imageText = null, onProgress = () => {}, isCancelled = () => false, isImageSkipped = () => false, imageBudgetMs = 60000, spaceMode = SPACE_MODE_VARSAYILAN }) {
   // son guvenlik agi: okunamayan karakter (U+FFFD) ve dahili isaret karakterleri metne sizmissa atilir; sayisi rapora yazilir (dogrulama bu yuzden reddetmez)
   const fffdResolve = dict ? makeFffdResolver(dict) : null;
@@ -1357,7 +1367,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (!['eski', 'yeni', 'otomatik'].includes(spaceMode)) spaceMode = SPACE_MODE_VARSAYILAN;
   let spacing = await calibrateSpacing(pdf, n, spaceMode !== 'eski');
   // kelime boslugu modu: 'eski' (VARSAYILAN, onceki algoritma aynen; yeni kod yolu hic calismaz), 'yeni' (aday sinirlar icinde zorla), 'otomatik' (aday yalniz ayni sayfalarda kiyas basarili ise)
-  spacing.mode = spaceMode; spacing.chosen = 'eski'; spacing.explicit = false; spacing.thrEski = spacing.thr;
+  spacing.mode = spaceMode; spacing.chosen = 'eski'; spacing.explicit = false; spacing.thrEski = spacing.thr; spacing.kontrol = { sayfa: 0, harfFarkli: 0, geri: [], ayrilmaSuphe: 0, birlesmeSuphe: 0 };
   if (spaceMode !== 'eski' && spacing.cand) {
     const cand = spacing.cand;
     if (cand.rejected) { spacing.neden = cand.rejected; }
@@ -1367,16 +1377,12 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
         const keep = NFD_COUNT, R = {};
         const glueSplit = w => { for (let k = 3; k <= w.length - 3; k++) if (dict.has(w.slice(0, k)) && dict.has(w.slice(k))) return true; return false; };
         for (const [k, cfg] of [['eski', { thr: spacing.thrEski, gapThr: spacing.gapThr, explicit: false }], ['yeni', { thr: cand.thr, gapThr: spacing.gapThr, explicit: true }]]) {
-          let tokens = 0, known = 0, total = 0, joinable = 0, glued = 0, shortUnk = 0, letters = []; const pageLetters = [];
+          const A = { kelime: 0, total: 0, known: 0, joinable: 0, glued: 0, shortUnk: 0 }, pageLetters = [];
           for (const sp of spacing.stratSamples) {
             try { const page = await pdf.getPage(sp); const pg = await extractPage(pdf, pdfjs, page, sp, { destPage: async () => 0, thr: cfg.thr, resolve: fffdResolve });
-              const txt = buildLines(pg.items.filter(i => !i.rot), cfg.gapThr, cfg.explicit).filter(l => l.kind === 't').map(l => l.text).join(' ');
-              const toks = txt.match(/\p{L}+/gu) || [], kn = w => dict.has(w) || morphKnown(w, dict, 2); tokens += toks.length;
-              for (const w of toks) { const lw = trLower(w); if (w.length >= 4) { total++; if (kn(lw)) known++; else if (lw.length >= 7 && glueSplit(lw)) glued++; } else if (!kn(lw)) shortUnk++; }
-              for (let q = 0; q + 1 < toks.length; q++) { const x = trLower(toks[q]), y = trLower(toks[q + 1]); if ((x.length <= 3 || y.length <= 3) && (!kn(x) || !kn(y) || x.length + y.length >= 5) && dict.has(x + y)) joinable++; }   // 'ilgili dir' -> 'ilgilidir'
-              pageLetters.push(txt.replace(/[^\p{L}]/gu, '')); page.cleanup(); } catch { pageLetters.push(null); }
+              const m = spaceMetrics(pg.items, cfg, dict); for (const f in A) A[f] += m[f]; pageLetters.push(m.letters); page.cleanup(); } catch { pageLetters.push(null); }
           }
-          R[k] = { sayfa: spacing.stratSamples.length, kelime: tokens, bilinen: known, bilinmeyen: total - known, oran: total ? +(known / total).toFixed(4) : 0, yanlis_birlesme_suphe: glued, yanlis_ayrilma_suphe: joinable, kisa_bilinmeyen_parca: shortUnk, esik: +cfg.thr.toFixed(3), pageLetters };
+          R[k] = { sayfa: spacing.stratSamples.length, kelime: A.kelime, bilinen: A.known, bilinmeyen: A.total - A.known, oran: A.total ? +(A.known / A.total).toFixed(4) : 0, yanlis_birlesme_suphe: A.glued, yanlis_ayrilma_suphe: A.joinable, kisa_bilinmeyen_parca: A.shortUnk, esik: +cfg.thr.toFixed(3), pageLetters };
         }
         NFD_COUNT = keep;
         // gercek kelime kaybi: bosluk degisikligi HARF dizisini degistirmemeli (sayfa basina)
@@ -1398,6 +1404,15 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     let pg;
     try {
       pg = await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thr, resolve: dict ? fffdResolve : null });
+      let pexp = spacing.explicit;
+      if (spacing.chosen === 'yeni') {   // TUM KITAP kontrolu (her sayfa, deterministik harf dizisi): yeni ayar harf dizisini degistirirse (gercek kayip / uydurma harf) O SAYFA eski ayarla uretilir
+        spacing.kontrol.sayfa++;
+        const pgE = spacing.thr === spacing.thrEski ? pg : await extractPage(pdf, pdfjs, page, i, { destPage, thr: spacing.thrEski, resolve: dict ? fffdResolve : null });
+        const mN = spaceMetrics(pg.items, { gapThr: spacing.gapThr, explicit: true }, dict), mE = spaceMetrics(pgE.items, { gapThr: spacing.gapThr, explicit: false }, dict);
+        const why = []; if (mN.letters !== mE.letters) { why.push('harf dizisi degisti'); spacing.kontrol.harfFarkli++; }
+        spacing.kontrol.ayrilmaSuphe += mN.joinable - mE.joinable; spacing.kontrol.birlesmeSuphe += mN.glued - mE.glued;   // yalniz RAPOR (sayfa duzeyinde gurultulu; karar vermez)
+        if (why.length) { spacing.kontrol.geri.push({ sayfa: i, neden: why.join('; ') }); pexp = false; pg = pgE; }
+      }
       const { regions, scan } = buildRegions(pg);
       // metin katmani olmayan / bozuk harfli sayfa: kullanici goruntu dogrulamayi actiysa sayfa cihazda okunur; okuma guvenilirse (cok sayida taninan kelime) metin olarak eklenir, degilse sayfa resmi kalir
       let rec = null;
@@ -1419,8 +1434,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
       const groups = orderGroups(main, pg.W);
       pg.ngroups = groups.length;
-      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr, spacing.explicit)) { L.group = gi; lines.push(L); } });
-      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr, spacing.explicit)) { L.group = -1; lines.push(L); }
+      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr, pexp)) { L.group = gi; lines.push(L); } });
+      for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr, pexp)) { L.group = -1; lines.push(L); }
       // OCR'li sayfada tek basina kalan simge satirlari ("/'", "(", "••") dekoratif harflerin cop kalintisidir
       if (pg.ocr) pg.lines = lines.filter(l => l.kind !== 't' || !/^[^\p{L}\p{N}]{1,3}$/u.test(l.text.trim()) || /^(.)\1*$/u.test(l.text.trim()));
       else pg.lines = lines;
