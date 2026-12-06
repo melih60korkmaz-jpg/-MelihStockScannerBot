@@ -99,6 +99,8 @@ async function stratifiedSample(pdf, n) {
 }
 // YENI bosluk adayi: belgenin kendi gercek bosluklarinin alt dilimi (%5) esik olarak kullanilir; yalniz mevcut esikten DUSUKSE ya da ayri bosluk ogeleri varsa aday olusur.
 // Aday tek basina uygulanmaz: otomatik modda ornek sayfalarda sozlukte tanınan kelime orani artarsa secilir (aksi halde eski eşik).
+// Apple Books'ta Turkce icin tireleme yok: iki yana yaslama kelime aralarini asiri acar (gercek cihaz goruntusu). false = metin sola yasli (okuyucu kendi ayarini kullanir). Geri donus: true.
+export const IKI_YANA_YASLA = false;
 export const SPACE_MODE_VARSAYILAN = 'otomatik';   // TEK ADIMDA GERI DONUS: bu sabiti 'eski' yap -> yeni algoritma hicbir yerde calismaz (kullanici onayi ile varsayilan otomatik)
 const SP_MIN = 0.10;   // guvenli alt sinir (em): daha dar bosluk/isaret gercek kelime boslugu sayilmaz -> aday REDDEDILIR (kirpilmaz)
 export function spacingCandidate(thr, ratios, explicit) {
@@ -1068,7 +1070,7 @@ function fixBookTitle(blocks, title, dict, V, st) {
         const unk = x => !dict.has(trLower(x)) && (V.T.get(trLower(x)) || 0) <= 3 && !morphKnown(trLower(x), dict, 2);
         const s2v = sim(c, w2), s3v = sim(d, w3);
         const cOk = trLower(c) === trLower(w2);   // ikinci kelime dogru okunmus, ucuncu bozuk ("Yeniden Ketedin")
-        if (!(cOk ? (unk(d) && s3v >= 0.55) : (unk(c) && unk(d) && s2v >= 0.4 && s3v >= 0.4 && (s2v + s3v) / 2 >= 0.5))) continue;   // ilk kelime aynen + iki bilinmeyen, ada yeterince benzer
+        if (!(cOk ? (unk(d) && s3v >= 0.55) : (unk(c) && unk(d) && s2v >= 0.35 && s3v >= 0.35 && (s2v + s3v) / 2 >= 0.4))) continue;   // ilk kelime aynen + iki bilinmeyen, ada yeterince benzer
         n++; st.corrected++; st.titleFixed = (st.titleFixed || 0) + 1; if (st.report && st.report.length < 6000) st.report.push({ page: b.page, from: c + ' ' + d, to: w2 + ' ' + w3, act: 'düzeltildi (kitap adı)', seviye: 'yüksek' });
         const cs = off + a.length + s1.length, ds = cs + c.length + s2.length; edits.push({ s: ds, e: ds + d.length, t: w3 }, { s: cs, e: cs + c.length, t: w2 }); if (/[.·,]/.test(s2) && s2.trim().length === 1 && /^\s+[.·,]$|^[.·,]\s+$/.test(s2)) edits.push({ s: cs + c.length, e: ds, t: ' ' }); }
       if (edits.length) { const starts = []; let acc = 0; for (const r of b.runs) { starts.push(acc); acc += r.t.length; }
@@ -1199,6 +1201,29 @@ function applyEdits(runs, edits) {
       for (let c = x; c < y; c++) res[k][c - a] = ''; if (first) { res[k][x - a] = nw; first = false; } } }
   runs.forEach((r, k) => { r.t = res[k].join(''); });
 }
+// Sayfa goruntusu okumasi ile PDF metin katmani, SIRA koruyarak hizalanir (yari-genel duzenleme uzakligi: OCR basi/sonu serbest, esit kelime 0, benzer kelime degisimi 1, ekleme/silme 1).
+// Bir PDF kelimesi, goruntudeki karsiligiyla birebir ayni degil ama harf olarak benzer (ilk harf ya da son 2 harf ayni, fark <= %60) ve karsiligi SOZLUKTE taninan kelimeyse
+// (harf KAYBI yok: karsilik en cok 1 harf kisa, en cok 3 harf uzun olabilir; yapisik kelimeler hizalanmaz) ve hizada yaninda en az bir birebir esleme varsa ("Ymidm Kqfldin" -> "Yeniden Keşfedin") eslestirilir. Kelimeyi degistirme karari imageVerify'da (PDF kelimesi sozlukte/gorselde yoksa) verilir.
+function alignedPartners(wordsA, toks, known, lev) {
+  const n = wordsA.length, m = toks.length, out = new Map(); if (!n || !m || n * m > 400000) return out;
+  const W = m + 1, D = new Uint16Array((n + 1) * W), T = new Uint8Array((n + 1) * W);   // T: 1 = esle/degistir, 2 = PDF kelimesi eslesmedi, 3 = OCR kelimesi eslesmedi
+  const simil = (x, y) => x.length >= 3 && y.length >= 3 && y.length >= x.length - 1 && y.length <= x.length + 3 && lev(x, y) <= Math.ceil(Math.max(x.length, y.length) * 0.6) && (x[0] === y[0] || x.slice(-2) === y.slice(-2));
+  for (let i = 1; i <= n; i++) D[i * W] = i, T[i * W] = 2;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const x = wordsA[i - 1].w, y = toks[j - 1]; let best = D[(i - 1) * W + j] + 1, tr = 2;
+    const l = D[i * W + j - 1] + 1; if (l < best) { best = l; tr = 3; }
+    const dg = x === y ? D[(i - 1) * W + j - 1] : (simil(x, y) ? D[(i - 1) * W + j - 1] + 1 : 65535); if (dg <= best) { best = dg; tr = 1; }
+    D[i * W + j] = best; T[i * W + j] = tr; }
+  let bj = 0, bv = 65535; for (let j = 0; j <= m; j++) if (D[n * W + j] < bv) { bv = D[n * W + j]; bj = j; }
+  const steps = []; let i = n, j = bj;
+  while (i > 0) { const tr = j === 0 ? 2 : T[i * W + j]; if (tr === 1) { steps.push([i - 1, j - 1]); i--; j--; } else if (tr === 2) { steps.push([i - 1, -1]); i--; } else j--; }
+  steps.reverse();
+  for (let k = 0; k < steps.length; k++) { const [a, b] = steps[k]; if (b < 0) continue; const x = wordsA[a].w, y = toks[b]; if (x === y) continue;
+    const nb = q => q >= 0 && q < steps.length && steps[q][1] >= 0 && wordsA[steps[q][0]].w === toks[steps[q][1]];
+    const both = nb(k - 1) && nb(k + 1);   // 3 harfli kelimeler yalniz iki yanindan birebir capali ise
+    if (known(y) && (x.length >= 4 && y.length >= 4 ? (nb(k - 1) || nb(k + 1) || (k > 0 && k + 1 < steps.length && steps[k - 1][1] >= 0 && steps[k + 1][1] >= 0)) : both)) out.set(wordsA[a].off, y); }
+  return out;
+}
 async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 0) {
   const T0v = Date.now(), overBudget = () => budgetMs > 0 && Date.now() - T0v > budgetMs;
   const info = st.imageVerify = { pages: 0, fixed: 0, differ: 0, unresolved: 0, failedPages: 0, log: [], open: [] };
@@ -1228,11 +1253,14 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
     for (const w of tw) if (w.length >= 4 && (known(w) || morphKnown(w, dict, 2, 0, true))) cand.push(w);
     const caseLike = (w0, t) => (w0.length > 1 && w0.replace(/[lI1]/g, 'X') === w0.replace(/[lI1]/g, 'X').toLocaleUpperCase('tr') && (w0.match(/\p{Lu}/gu) || []).length >= 2 ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t);
     for (const b of bl) {
-      let ch = false;
+      let ch = false, partner = new Map();
       const repl = (w0, off, whole) => {
-        const w = trLower(w0); if (w.length < 4 || dict.has(w) || morphKnown(w, dict, 2)) return w0;
+        const w = trLower(w0);
+        if (w.length === 3 && !dict.has(w) && !tw.has(w)) { const y = partner.get(off); if (y && y !== w && /^\p{L}+$/u.test(w0)) { const out = caseLike(w0, y); ch = true; info.fixed++; info.aligned = (info.aligned || 0) + 1; info.alignedShort = (info.alignedShort || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle sıra hizalı doğrulandı)', seviye: 'yüksek' }); return out; } return w0; }
+        if (w.length < 4 || dict.has(w) || morphKnown(w, dict, 2)) return w0;
         if (tw.has(w)) { info.same = (info.same || 0) + 1; return w0; }   // sayfa goruntusunde de ayni yaziliyor: kaynak PDF'te de boyle (ozel ad / kaynak hatasi olabilir), degistirilmez
-        const open = () => { info.unresolved++; const cls = toks.length < 15 ? 'belirsiz' : 'farkli'; if (cls === 'belirsiz') info.unclear = (info.unclear || 0) + 1; if (info.open.length < 6000) info.open.push([pg, w0, cls]); return w0; };
+        const open = () => { const y = partner.get(off); if (y && y !== w) { const out = caseLike(w0, y); ch = true; info.fixed++; info.aligned = (info.aligned || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle sıra hizalı doğrulandı)', seviye: 'yüksek' }); return out; }
+          info.unresolved++; const cls = toks.length < 15 ? 'belirsiz' : 'farkli'; if (cls === 'belirsiz') info.unclear = (info.unclear || 0) + 1; if (info.open.length < 6000) info.open.push([pg, w0, cls]); return w0; };
         const pv = (whole.slice(0, off).match(/(\p{L}+)\P{L}*$/u) || [])[1], nx = (whole.slice(off + w0.length).match(/^\P{L}*(\p{L}+)/u) || [])[1];
         const P = pv && trLower(pv), N = nx && trLower(nx);
         // 1) yapisik kelime: "Kıskançlıkve" -> "Kıskançlık ve" (harf kaybi yok; goruntude on ek taninan kelime olarak geciyor)
@@ -1255,7 +1283,9 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
         if (!ctx && w.length < 7) return open();   // kisa kelimede baglam kaniti sart
         const out = caseLike(w0, t);
         ch = true; info.fixed++; if (ctx) info.ctx = (info.ctx || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle doğrulandı)', seviye: 'yüksek' }); return out; };
-      { const joined = b.runs.map(r => r.t).join(''), edits = []; joined.replace(WORDS, (w0, off, whole) => { const o = repl(w0, off, whole); if (o !== w0) edits.push([off, off + w0.length, o]); return w0; }); applyEdits(b.runs, edits); }
+      { const joined = b.runs.map(r => r.t).join(''), edits = [];
+        const wa = [...joined.matchAll(WORDS)].map(m => ({ w: trLower(m[0]), off: m.index })); partner = alignedPartners(wa, toks, x => dict.has(x) || morphKnown(x, dict, 2), lev);
+        joined.replace(WORDS, (w0, off, whole) => { const o = repl(w0, off, whole); if (o !== w0) edits.push([off, off + w0.length, o]); return w0; }); applyEdits(b.runs, edits); }
       if (ch) b.text = b.runs.map(r => r.t).join('');
     }
   }
@@ -1543,7 +1573,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const spine = [];
   for (let c = 0; c < chapters.length; c++) {
     const t = chTitle(c);
-    await addFile(`OEBPS/${file(c)}`, sanitize(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body${justified ? ' class="j"' : ''}>\n${chapters[c].join('\n')}\n</body></html>`));
+    await addFile(`OEBPS/${file(c)}`, sanitize(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body${justified && IKI_YANA_YASLA ? ' class="j"' : ''}>\n${chapters[c].join('\n')}\n</body></html>`));
     manifest.push(`<item id="c${c + 1}" href="${file(c)}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="c${c + 1}"/>`);
   }
   figures.forEach((f, i) => manifest.push(`<item id="fig${i + 1}" href="images/${f.name}" media-type="${f.mime}"/>`));
