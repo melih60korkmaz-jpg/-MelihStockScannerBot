@@ -74,3 +74,10 @@ Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilasti
 - Otomatik kabul (ayni sayfalarda eski-yeni): harf dizisi AYNI (gercek kayip 0), bilinmeyen kelime azalir, suphelenilen yanlis ayrilma artisi <= kazancin yarisi, suphelenilen yanlis birlesme artmaz, sozluk orani dusmez. Sozluk orani tek olcut degildir.
 - Sonuc (e719e81 uzerine): Greene birlesme 474>39 (pdftotext) / 90>18 (OCR), ayrilma 76>70 / 26>27, motor kaybi 0 harf. Young: aday sinir disi (gercek bosluk p5=0.06) -> eski, degismedi. Sentetik 0.09-0.15 yapisik varyantlar: gercek bosluk ogesi olmadigi icin eski davranis (207 birlesme) KORUNDU, duzeltilmedi. Harf aralikli baslik: ayri is.
 - Gecerlilik siniri: yalniz Young, Greene, sentetik PDF'ler; eski font/tablo/siir/taranmis PDF'ler denenmedi. Rapor: `tests/bosluk_rapor.py`.
+
+## 10. Eski-yeni metin karsilastirmasi (Greene, otomatik mod) — `tests/bosluk_fark.py`
+- 358 degisen kelime-siniri blogu: 350 'eski yapisik -> yeni ayrildi', 2 'eski ayrik -> yeni birlesti', 2 sinir kaymasi, 1 harf farki.
+- Referansa (pdftotext) gore dogru taraf: yeni 286+1+2, ikisi de ayni 3 (referansta iki yazim da gecer), referansta bulunamayan 65; ESKI dogru olan 0 — ama yeni YANLIS/kotu olan: 'Holly wood' (s.363), 'View ofFinancial' (s.703), 1 harf-kaybi 'Adler -> Ad er' (s.700, kaynak katmanda 'Ad 1er' yaziyor; eski onarim 'Adler' yapiyordu, yeni ayri bosluk ogesini koruyunca onarim devreye girmedi).
+- Harf sayisi: eski 1.234.571, yeni 1.234.570 (-1 = Adler'deki 'l'); referansa gore eksik harf eski=yeni=103.641 (ust bilgi/sayfa no vb. bilerek dislanir; fark yok).
+- Sozluk orani: degisen bloklarda bilinmeyen kelime 270 blokta azaldi, 5 blokta artti (amor fati, TheAnatomyof Human, ozguvensizlik lerine->birlesti(iyi) ...). Artis, birlesik kelimenin ayrilmasindan gelir: yapisik tek 'bilinmeyen' parca, iki 'bilinen' kelime olur.
+- Sozluk 'yapisik supheli' tahmini cok gurultulu (Greene 9590, Young 4432: sozlukte olmayan gecerli cekimli kelimeler) — bu yuzden kapi yalniz EPUB'taki degisen bloklara ve ayni sayfalardaki kiyasa dayanir; tek basina sozluk orani karar vermez.
