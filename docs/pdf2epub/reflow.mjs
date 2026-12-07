@@ -1606,6 +1606,15 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     for (const x of rep) { if (!x.page) continue; const m = /şüpheli/.test(x.act) ? supBy : fixBy; m.set(x.page, (m.get(x.page) || 0) + 1); }
     const junkSet = new Set(junkPages || []), counts = { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review = [];
     const wordsBy = new Map(); for (const b of blocks) if (b.page && b.text && (b.type === 'p' || b.type === 'h')) wordsBy.set(b.page, (wordsBy.get(b.page) || 0) + (b.text.match(/\p{L}+/gu) || []).length);
+    // 5 durumlu karar icin metin gostergeleri (sozluk orani tek olcut degil): kelime ici BuYuK harf, kelime ici rakam
+    const sigBy = new Map();
+    for (const b of blocks) if (b.page && b.text && (b.type === 'p' || b.type === 'h')) {
+      const g = sigBy.get(b.page) || { w: 0, mid: 0, dig: 0 };
+      for (const w of (b.text.match(/[\p{L}\d]{3,}/gu) || [])) { g.w++; if (/\p{Ll}\p{Lu}/u.test(w)) g.mid++; else if (/\p{L}\d|\d\p{L}/u.test(w)) g.dig++; }
+      sigBy.set(b.page, g);
+    }
+    const KARAR_ESIK = { supheliKelime: 1, ocrGerekliKelime: 4, ortaBuyuk: 0.03, kelimeIciRakam: 0.03, minKelime: 20 };
+    const kararCounts = { guvenilir: 0, supheli: 0, ocr_gerekli: 0, ocr_guvenilmez: 0, manuel: 0 };
     const stats = [];
     for (const p of pages) {
       const sup = supBy.get(p.n) || 0, fx = fixBy.get(p.n) || 0, why = [];
@@ -1619,11 +1628,21 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
         if (fx >= 6 && lv === 'yuksek') { lv = 'orta'; why.push(fx + ' otomatik düzeltme'); }
         if (ocrDoc && lv === 'yuksek') { lv = 'orta'; why.push('OCR katmanı (doğrulanamaz)'); }
       }
-      stats.push({ n: p.n, chars: p.chars || 0, words: wordsBy.get(p.n) || 0, trProblem: (p.glyphBad || 0) + (p.damaged || 0), suspect: sup, fixed: fx, ocr: !!(p.ocrText || p.ocr), image: !!(p.scan || p.lossy || junkSet.has(p.n)), level: lv, why: why.join('; ') });
+      // 5 durum: guvenilir / supheli / ocr_gerekli / ocr_guvenilmez / manuel
+      const sg = sigBy.get(p.n) || { w: 0, mid: 0, dig: 0 }, bozukOr = sg.w >= KARAR_ESIK.minKelime && (sg.mid / sg.w >= KARAR_ESIK.ortaBuyuk || sg.dig / sg.w >= KARAR_ESIK.kelimeIciRakam);
+      let karar = 'guvenilir';
+      if (p.lossy) karar = 'manuel';
+      else if (junkSet.has(p.n)) karar = 'ocr_guvenilmez';
+      else if (p.scan && !p.ocrText) karar = 'ocr_gerekli';
+      else if (p.ocrText) karar = 'supheli';
+      else if (sup >= KARAR_ESIK.ocrGerekliKelime || bozukOr) { karar = (p.ocr || ocrDoc) ? 'manuel' : 'ocr_gerekli'; if (bozukOr) why.push('kelime içi büyük harf/rakam oranı yüksek'); }
+      else if (sup >= KARAR_ESIK.supheliKelime || lv !== 'yuksek') karar = 'supheli';
+      kararCounts[karar]++;
+      stats.push({ karar, n: p.n, chars: p.chars || 0, words: wordsBy.get(p.n) || 0, trProblem: (p.glyphBad || 0) + (p.damaged || 0), suspect: sup, fixed: fx, ocr: !!(p.ocrText || p.ocr), image: !!(p.scan || p.lossy || junkSet.has(p.n)), level: lv, why: why.join('; ') });
       counts[lv]++; p.q = lv; if (lv !== 'yuksek' && lv !== 'resim') review.push({ page: p.n, level: lv, why: why.join('; ') });
     }
     const sev = { cok_dusuk: 0, dusuk: 1, orta: 2 }; review.sort((a, b) => sev[a.level] - sev[b.level] || a.page - b.page);
-    return { counts, review: review.slice(0, 200), reviewTotal: review.length, stats };
+    return { counts, kararCounts, kararEsik: KARAR_ESIK, review: review.slice(0, 200), reviewTotal: review.length, stats };
   })();
   // kaynak PDF metni ile uretilen EPUB metni kelime duzeyinde karsilastirilir (etiketler/bicimlendirme sayilmaz; satir sonu tireleri birlestirilir)
   const srcCompare = (() => {
