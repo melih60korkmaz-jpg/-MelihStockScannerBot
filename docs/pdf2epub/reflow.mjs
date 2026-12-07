@@ -1639,7 +1639,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       else if (sup >= KARAR_ESIK.supheliKelime || lv !== 'yuksek') karar = 'supheli';
       kararCounts[karar]++;
       stats.push({ karar, n: p.n, chars: p.chars || 0, words: wordsBy.get(p.n) || 0, trProblem: (p.glyphBad || 0) + (p.damaged || 0), suspect: sup, fixed: fx, ocr: !!(p.ocrText || p.ocr), image: !!(p.scan || p.lossy || junkSet.has(p.n)), level: lv, why: why.join('; ') });
-      counts[lv]++; p.q = lv; if (lv !== 'yuksek' && lv !== 'resim') review.push({ page: p.n, level: lv, why: why.join('; ') });
+      counts[lv]++; p.q = lv; if (lv !== 'yuksek' && lv !== 'resim') review.push({ page: p.n, level: lv, karar, why: why.join('; ') });
     }
     const sev = { cok_dusuk: 0, dusuk: 1, orta: 2 }; review.sort((a, b) => sev[a.level] - sev[b.level] || a.page - b.page);
     return { counts, kararCounts, kararEsik: KARAR_ESIK, review: review.slice(0, 200), reviewTotal: review.length, stats };
