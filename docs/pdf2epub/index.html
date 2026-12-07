@@ -627,7 +627,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled, isImageSkipped: () => skipIv, imageText: opts.imgVerify ? makeImageText(pdf, opts.status || (() => {}), opts.cacheKey) : null });
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled, isImageSkipped: () => skipIv, imageText: opts.imgVerify ? makeImageText(pdf, opts.status || (() => {}), opts.cacheKey) : null, imageBudgetMs: 0 });
     if (opts.imgVerify) await closeOcr();
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
