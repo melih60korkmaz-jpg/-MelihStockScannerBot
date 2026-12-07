@@ -15,12 +15,13 @@ def epub_pages(d):
     return out
 def lower(s): return s.replace('I', 'ı').replace('İ', 'i').lower()
 T = dict(ref_kelime=0, ref_harf=0, harf_hata=0, kelime_hata=0, yanlis_birlestirme=0, yanlis_ayirma=0, eksik_harf=0, fazla_harf=0, sayfa=0)
-for pg, v in sorted(epub_pages(d).items()):
+E = epub_pages(d)
+for pg, v in sorted(E.items()):
     try: r = re.sub(r'(\w)[-­]\s*\n\s*(\w)', r'\1\2', open(f'{o}/p-{pg:03d}.txt', encoding='utf8').read())
     except OSError: continue
-    a = [lower(x) for x in TOK.findall(' '.join(v))]; b = [lower(x) for x in TOK.findall(r)]  # a=EPUB, b=referans
-    # sayfa isaretleri blok baslangicina konur: bloklar sayfalar arasi surebilir. EPUB'da bu sayfaya atfedilen metin referansin %60'indan azsa sayfa karsilastirilamaz, atlanir (kayip sayilmaz)
-    if len(a) < 0.6 * len(b) or len(a) > 1.6 * len(b): T['atlanan_sayfa'] = T.get('atlanan_sayfa', 0) + 1; continue
+    a = [lower(x) for q in (pg - 1, pg, pg + 1) for x in TOK.findall(' '.join(E.get(q, [])))]; b = [lower(x) for x in TOK.findall(r)]  # a=EPUB, b=referans
+    # sayfa isaretleri blok baslangicina konur: bloklar sayfalar arasi surebilir. EPUB'da pg-1..pg+1 penceresindeki metin referansin %60'indan azsa (pencere, sayfalar arasi suren bloklari karsilar) sayfa karsilastirilamaz, atlanir (kayip sayilmaz)
+    if len(a) < 0.6 * len(b): T['atlanan_sayfa'] = T.get('atlanan_sayfa', 0) + 1; continue
     T['sayfa'] += 1; T['ref_kelime'] += len(b); T['ref_harf'] += sum(map(len, b))
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         if tag == 'equal': continue

@@ -117,13 +117,15 @@ Sonuç: kontrast/eşikleme/keskinleştirme ölçülebilir fayda sağlamadı, kod
 ## 14. Referans metin metrikleri (tests/referans_metrik.py)
 Ölçer: karakter hata oranı (CER), kelime hata oranı (WER), yanlış birleştirme, yanlış ayırma, eksik/fazla harf. Kullanım: `referans_metrik.py EPUB_KLASORU REF_KLASORU` (REF: sayfa başına `p-NNN.txt`).
 Sınırlar (dürüst rapor):
-- Elimizde elle doğrulanmış referans yok; referans olarak 300 dpi OCR kullanıldı. Sonuç "OCR ile tutarlılık"tır, doğruluk değildir (OCR de hata yapar).
-- Sayfa işaretleri blok başına konur, bloklar sayfalar arası sürebilir. EPUB'daki sayfa metni referansın %60–160'ı dışındaysa sayfa atlanır (rapora `atlanan_sayfa`), ≥8 kelimelik farklar (sayfa sınırı, üst/alt bilgi) harf hatası sayılmaz (`uzun_fark_yoksayildi`). Bu yoksayma olmadan ölçüt ayırt edici değildi (temiz Greene bile CER 0.167).
-- Örneklem küçük: Young 7 sayfa, Greene 7 sayfa (OCR doğrulaması KAPALI).
+- Elle doğrulanmış referans yok; referans 300 dpi OCR'dır. Sonuç "OCR ile tutarlılık"tır, doğruluk değildir.
+- Sayfa işaretleri blok başına konur, bloklar sayfalar arası sürebilir: EPUB tarafı pg-1..pg+1 penceresiyle alınır, ≥8 kelimelik farklar (sayfa sınırı, üst/alt bilgi) harf hatası sayılmaz (`uzun_fark_yoksayildi`).
+- Örneklem küçük: Young 12 sayfa, Greene 8 sayfa; OCR doğrulaması KAPALI.
 
 | Kitap | CER | WER | yanlış birleştirme | yanlış ayırma | eksik harf | fazla harf |
 |---|---|---|---|---|---|---|
-| Young (bozuk metin katmanı) | 0.0232 | 0.0819 | 5 | 1 | 84 | 14 |
-| Greene (temiz) | 0.0108 | 0.0145 | 0 | 1 | 64 | 72 |
+| Young (bozuk metin katmanı) | 0.0210 | 0.0799 | 6 | 2 | 66 | 14 |
+| Greene (temiz) | 0.0062 | 0.0086 | 0 | 2 | 1 | 86 |
 
-Yan bulgu: sayfa başına `words` istatistiği (ve 5 durumlu karardaki kelime-içi büyük harf/rakam oranları) bloğun BAŞLADIĞI sayfaya atfedilir; sayfalar arası süren paragraflarda bazı sayfalar 0 kelime görünür (Young'da 209/455 "boş" sayfa çoğunlukla bu yüzden). Bu, karar eşiklerinin sayfa bazında kaba olduğu anlamına gelir; ayrıca pdftotext o sayfalarda metin bulduğu için gerçek boşluk değil, atıf sorunudur (EPUB'da metin kaybı kanıtlanmadı; harf dizisi koruma kontrolü ayrı olarak geçiyor).
+Sayfa kararları (OCR kapalı): Young 455 sayfa → güvenilir 204, şüpheli 191, OCR gerekli 59, manuel 1. Greene 705 sayfa → güvenilir 600, şüpheli 102, OCR gerekli 3 (2'si gerçekten metin katmanı olmayan resim sayfası, 1'i kelime-içi büyük harf oranı: muhtemelen kaynakça/dizin sayfası, doğrulanmadı).
+
+DÜZELTME (ölçüm hatası): bu bölümün ilk sürümünde (ve önceki raporda) Young'da "209 boş sayfa, OCR gerekli 11" gibi sayılar vardı. Sebep kod değil ölçüm ortamıydı: `NODE_PATH` yanlış klasöre (pdf2epub/node_modules) verilmişti; `@napi-rs/canvas` bulunamayınca ~200 sayfa işlenemedi. Doğru ortam `NODE_PATH=pdf2epub/tests/node_modules`. Bu hatadan şu iyileştirmeler çıktı: (1) sayfa kelime/işaret istatistikleri artık blok başlangıcına değil sayfanın kendi PDF satırlarına bağlı; (2) işlenemeyen (başarısız) sayfa artık "güvenilir" değil "manuel kontrol" sayılır ve kontrol listesine girer.

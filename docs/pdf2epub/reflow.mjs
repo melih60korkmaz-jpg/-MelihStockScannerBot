@@ -1604,14 +1604,16 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   const pq = (() => {
     const rep = (repairInfo && repairInfo.report) || [], supBy = new Map(), fixBy = new Map();
     for (const x of rep) { if (!x.page) continue; const m = /şüpheli/.test(x.act) ? supBy : fixBy; m.set(x.page, (m.get(x.page) || 0) + 1); }
-    const junkSet = new Set(junkPages || []), counts = { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review = [];
-    const wordsBy = new Map(); for (const b of blocks) if (b.page && b.text && (b.type === 'p' || b.type === 'h')) wordsBy.set(b.page, (wordsBy.get(b.page) || 0) + (b.text.match(/\p{L}+/gu) || []).length);
+    const failedSet = new Set(failed || []), junkSet = new Set(junkPages || []), counts = { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review = [];
+    // sayfa metni gercek sayfasina atfedilir (PDF metin katmani satirlari: bloklar sayfalar arasi surebildiginden blok.page baslangic sayfasidir)
+    const pageText = pg => pg.lines ? pg.lines.map(l => l.kind === 't' ? l.text : (l.kind === 'o' && l.paras ? l.paras.join(' ') : '')).join(' ') : '';
+    const wordsBy = new Map(); for (const p of pages) wordsBy.set(p.n, (pageText(p).match(/\p{L}+/gu) || []).length);
     // 5 durumlu karar icin metin gostergeleri (sozluk orani tek olcut degil): kelime ici BuYuK harf, kelime ici rakam
     const sigBy = new Map();
-    for (const b of blocks) if (b.page && b.text && (b.type === 'p' || b.type === 'h')) {
-      const g = sigBy.get(b.page) || { w: 0, mid: 0, dig: 0 };
-      for (const w of (b.text.match(/[\p{L}\d]{3,}/gu) || [])) { g.w++; if (/\p{Ll}\p{Lu}/u.test(w)) g.mid++; else if (/\p{L}\d|\d\p{L}/u.test(w)) g.dig++; }
-      sigBy.set(b.page, g);
+    for (const p of pages) {
+      const g = { w: 0, mid: 0, dig: 0 };
+      for (const w of (pageText(p).match(/[\p{L}\d]{3,}/gu) || [])) { g.w++; if (/\p{Ll}\p{Lu}/u.test(w)) g.mid++; else if (/\p{L}\d|\d\p{L}/u.test(w)) g.dig++; }
+      sigBy.set(p.n, g);
     }
     const KARAR_ESIK = { supheliKelime: 1, ocrGerekliKelime: 4, ortaBuyuk: 0.03, kelimeIciRakam: 0.03, minKelime: 20 };
     const kararCounts = { guvenilir: 0, supheli: 0, ocr_gerekli: 0, ocr_guvenilmez: 0, manuel: 0 };
@@ -1619,7 +1621,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     for (const p of pages) {
       const sup = supBy.get(p.n) || 0, fx = fixBy.get(p.n) || 0, why = [];
       let lv = 'yuksek';
-      if (p.lossy) { lv = 'cok_dusuk'; why.push('harfler güvenle okunamadı, sayfa resim'); }
+      if (failedSet.has(p.n)) { lv = 'cok_dusuk'; why.push('sayfa işlenemedi, metin eksik olabilir'); }
+      else if (p.lossy) { lv = 'cok_dusuk'; why.push('harfler güvenle okunamadı, sayfa resim'); }
       else if (junkSet.has(p.n)) { lv = 'cok_dusuk'; why.push('OCR metni anlamsız, sayfa resim'); }
       else if (p.ocrText) { lv = 'orta'; why.push('metin sayfa görüntüsünden okundu (OCR), kontrol et'); }
       else if (p.scan) { lv = 'resim'; why.push('metin katmanı yok, sayfa resim'); }
@@ -1631,7 +1634,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       // 5 durum: guvenilir / supheli / ocr_gerekli / ocr_guvenilmez / manuel
       const sg = sigBy.get(p.n) || { w: 0, mid: 0, dig: 0 }, bozukOr = sg.w >= KARAR_ESIK.minKelime && (sg.mid / sg.w >= KARAR_ESIK.ortaBuyuk || sg.dig / sg.w >= KARAR_ESIK.kelimeIciRakam);
       let karar = 'guvenilir';
-      if (p.lossy) karar = 'manuel';
+      if (p.lossy || failedSet.has(p.n)) karar = 'manuel';
       else if (junkSet.has(p.n)) karar = 'ocr_guvenilmez';
       else if (p.scan && !p.ocrText) karar = 'ocr_gerekli';
       else if (p.ocrText) karar = 'supheli';
