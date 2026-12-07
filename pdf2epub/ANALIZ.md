@@ -100,3 +100,16 @@ Sonuclar `tests/sonuclar/bosluk_*.json`; karsilastirma: `tests/bosluk_karsilasti
 - Sonuc (Young, tum sayfalar OCR'li SIMULASYON; masaustu tesseract ile, telefondaki OCR farkli olabilir): OCR'dan farkli kelime 4.456 -> 1.850; sayfa 15: 11 fark -> 3 (kalanlar: 'ögeler' ogrenme yazimi, 'adağını/odağını' ve 'kararlaşnrdıkları' sozluk disi). Yeni hizali duzeltme sayisi 391 (93 uc harfli). Harf kaybi eden duzeltme: 0.
 - **Sinir:** Hizali duzeltmelerin dogrulugu OCR'in dogruluguna da bagli; dogrulama sayfa 15 ve ornek listeleriyle elle yapildi, tum 391 duzeltme tek tek gorsel dogrulanmadi. Telefonda tum kitabin OCR suresi/bellegi OLCULMEDI.
 - **Iki yana yaslama:** Apple Books Turkce icin tireleme yapmiyor; yaslanmis satirlarda kelime araligi asiri aciliyordu. `IKI_YANA_YASLA = false`: metin sola yasli (okuyucunun ayari gecerli). Apple Books'ta dogrulanmadi.
+
+## 13. OCR ön işleme ölçümü (Young, masaüstü, tesseract CLI `tur`)
+Yöntem: 12 sayfa (20,60,…,420), 1000 px genişlikte render (telefondaki boyut). Her ön işleme, aynı sayfanın 300 dpi OCR çıktısıyla karakter düzeyinde karşılaştırıldı (1 − benzerlik). Not: referans da bir OCR'dır; ölçüt "doğruluk" değil, yüksek çözünürlükle tutarlılıktır. Elle doğrulanmış metin yoktur.
+
+| Yöntem | Ort. fark |
+|---|---|
+| ham | 0.0023 |
+| normalize / auto-level / contrast-stretch | 0.0023 |
+| eşik %55 | 0.0024 (kötüleşme yok ama kazanç da yok) |
+| unsharp | 0.0024 |
+| 2× büyütme + unsharp | 0.0017 |
+
+Sonuç: kontrast/eşikleme/keskinleştirme ölçülebilir fayda sağlamadı, koda EKLENMEDİ. 2× büyütme küçük bir iyileşme (0.0006) gösterdi ama piksel sayısını 4 katlar (telefonda yavaşlık/bellek riski, ölçülmedi); eklenmedi. Telefondaki tesseract.js (WASM) ile ölçülmedi, yalnızca masaüstü CLI ile.
