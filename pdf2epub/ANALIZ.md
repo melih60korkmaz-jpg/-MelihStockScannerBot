@@ -113,3 +113,17 @@ Yöntem: 12 sayfa (20,60,…,420), 1000 px genişlikte render (telefondaki boyut
 | 2× büyütme + unsharp | 0.0017 |
 
 Sonuç: kontrast/eşikleme/keskinleştirme ölçülebilir fayda sağlamadı, koda EKLENMEDİ. 2× büyütme küçük bir iyileşme (0.0006) gösterdi ama piksel sayısını 4 katlar (telefonda yavaşlık/bellek riski, ölçülmedi); eklenmedi. Telefondaki tesseract.js (WASM) ile ölçülmedi, yalnızca masaüstü CLI ile.
+
+## 14. Referans metin metrikleri (tests/referans_metrik.py)
+Ölçer: karakter hata oranı (CER), kelime hata oranı (WER), yanlış birleştirme, yanlış ayırma, eksik/fazla harf. Kullanım: `referans_metrik.py EPUB_KLASORU REF_KLASORU` (REF: sayfa başına `p-NNN.txt`).
+Sınırlar (dürüst rapor):
+- Elimizde elle doğrulanmış referans yok; referans olarak 300 dpi OCR kullanıldı. Sonuç "OCR ile tutarlılık"tır, doğruluk değildir (OCR de hata yapar).
+- Sayfa işaretleri blok başına konur, bloklar sayfalar arası sürebilir. EPUB'daki sayfa metni referansın %60–160'ı dışındaysa sayfa atlanır (rapora `atlanan_sayfa`), ≥8 kelimelik farklar (sayfa sınırı, üst/alt bilgi) harf hatası sayılmaz (`uzun_fark_yoksayildi`). Bu yoksayma olmadan ölçüt ayırt edici değildi (temiz Greene bile CER 0.167).
+- Örneklem küçük: Young 7 sayfa, Greene 7 sayfa (OCR doğrulaması KAPALI).
+
+| Kitap | CER | WER | yanlış birleştirme | yanlış ayırma | eksik harf | fazla harf |
+|---|---|---|---|---|---|---|
+| Young (bozuk metin katmanı) | 0.0232 | 0.0819 | 5 | 1 | 84 | 14 |
+| Greene (temiz) | 0.0108 | 0.0145 | 0 | 1 | 64 | 72 |
+
+Yan bulgu: sayfa başına `words` istatistiği (ve 5 durumlu karardaki kelime-içi büyük harf/rakam oranları) bloğun BAŞLADIĞI sayfaya atfedilir; sayfalar arası süren paragraflarda bazı sayfalar 0 kelime görünür (Young'da 209/455 "boş" sayfa çoğunlukla bu yüzden). Bu, karar eşiklerinin sayfa bazında kaba olduğu anlamına gelir; ayrıca pdftotext o sayfalarda metin bulduğu için gerçek boşluk değil, atıf sorunudur (EPUB'da metin kaybı kanıtlanmadı; harf dizisi koruma kontrolü ayrı olarak geçiyor).
