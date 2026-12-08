@@ -17,10 +17,6 @@
         "android.permission.RECORD_AUDIO"
       ]
     },
-    "web": {
-      "bundler": "metro",
-      "output": "single"
-    },
     "plugins": [
       "expo-router",
       [
@@ -49,6 +45,10 @@
     },
     "updates": {
       "url": "https://u.expo.dev/82ca1856-0eb8-46e0-ab3f-136f22ae3776"
-    }
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }
