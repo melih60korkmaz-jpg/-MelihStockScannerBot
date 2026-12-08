@@ -19,10 +19,10 @@ type Font = 'serif' | 'italic' | 'sans';
 const fam = (f: Font, bold = true) => (f === 'sans' ? undefined : f === 'italic' ? SERIF_ITALIC : bold ? SERIF_BOLD : SERIF);
 const chip = (on: boolean) => ({ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line } as const);
 
-function Cover2({ w, tpl, title, author, bg, font, align, image, dim, innerRef }: { w: number; tpl: Tpl; title: string; author: string; bg: string; font: Font; align: 'left' | 'center' | 'right'; image: string | null; dim: number; innerRef?: React.RefObject<ViewRef | null> }) {
+function Cover2({ w, tpl, title, subtitle, author, bg, font, align, image, dim, innerRef }: { w: number; tpl: Tpl; title: string; subtitle: string; author: string; bg: string; font: Font; align: 'left' | 'center' | 'right'; image: string | null; dim: number; innerRef?: React.RefObject<ViewRef | null> }) {
   const h = Math.round(w * 1.5); const p = presetOf(bg); const fg = p.fg; const tsize = Math.max(18, Math.min(w * 0.13, (w * 0.8) / Math.max(4, Math.min(14, title.length)) * 1.6));
   const pad = w * 0.09;
-  const titleEl = <Text style={{ color: fg, fontSize: tsize, lineHeight: tsize * 1.15, fontFamily: fam(font), fontWeight: font === 'sans' ? '800' : undefined, textAlign: align }} numberOfLines={5} adjustsFontSizeToFit>{title || 'Kitap Başlığı'}</Text>;
+  const titleEl = <View><Text style={{ color: fg, fontSize: tsize, lineHeight: tsize * 1.15, fontFamily: fam(font), fontWeight: font === 'sans' ? '800' : undefined, textAlign: align }} numberOfLines={5} adjustsFontSizeToFit>{title || 'Kitap Başlığı'}</Text>{!!subtitle.trim() && <Text style={{ color: fg, opacity: 0.85, fontSize: Math.max(11, w * 0.055), marginTop: 6, textAlign: align, fontFamily: font === 'sans' ? undefined : SERIF_ITALIC }} numberOfLines={3}>{subtitle}</Text>}</View>;
   const authorEl = <Text style={{ color: fg, opacity: 0.9, fontSize: w * 0.05, letterSpacing: 1.5, textAlign: align, textTransform: 'uppercase', fontFamily: font === 'sans' ? undefined : SERIF }}>{author || 'Yazar adı'}</Text>;
   const just = tpl === 'minimal' ? 'flex-end' : tpl === 'serit' ? 'center' : 'space-between';
   return (
@@ -43,7 +43,7 @@ export default function CoverStudio() {
   const { bookId } = useLocalSearchParams<{ bookId?: string }>(); const { userId } = useAuth(); const router = useRouter(); const { width } = useWindowDimensions();
   const me = useAsync(() => api.getProfile(userId!), [userId]);
   const book = useAsync(async () => (bookId ? api.getBook(bookId) : null), [bookId]);
-  const [tpl, setTpl] = useState<Tpl>('klasik'); const [title, setTitle] = useState(''); const [author, setAuthor] = useState('');
+  const [tpl, setTpl] = useState<Tpl>('klasik'); const [title, setTitle] = useState(''); const [subtitle, setSubtitle] = useState(''); const [author, setAuthor] = useState('');
   const [bg, setBg] = useState('orman'); const [font, setFont] = useState<Font>('serif'); const [align, setAlign] = useState<'left' | 'center' | 'right'>('center');
   const [image, setImage] = useState<string | null>(null); const [dim, setDim] = useState(0.45); const [rights, setRights] = useState(false);
   const [busy, run] = useBusy(); const ref = useRef<ViewRef>(null); const seeded = useRef(false);
@@ -64,9 +64,10 @@ export default function CoverStudio() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', marginBottom: 16, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}>
-          <Cover2 innerRef={ref} w={cw} tpl={tpl} title={title} author={author} bg={bg} font={font} align={align} image={image} dim={dim} />
+          <Cover2 innerRef={ref} w={cw} tpl={tpl} title={title} subtitle={subtitle} author={author} bg={bg} font={font} align={align} image={image} dim={dim} />
         </View>
         <Field label="Başlık" value={title} onChangeText={setTitle} maxLength={80} />
+        <Field label="Alt başlık (isteğe bağlı)" value={subtitle} onChangeText={setSubtitle} maxLength={80} />
         <Field label="Yazar adı" value={author} onChangeText={setAuthor} maxLength={40} />
         <Text style={{ color: colors.ink, fontWeight: '700', marginBottom: 8 }}>Şablon</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{TEMPLATES.map((t) => <Pressable key={t.key} onPress={() => setTpl(t.key)} style={chip(tpl === t.key)}><Text style={{ color: tpl === t.key ? '#fff' : colors.ink }}>{t.name}</Text></Pressable>)}</View>

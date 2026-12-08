@@ -69,6 +69,13 @@ ck('W10b. okur yazar analitiğinde kitap görmez', ((await B.c.rpc('author_book_
 const cs = (await A.c.rpc('author_chapter_stats', { p_book: b1.data.id })).data ?? [];
 ck('W10c. bölüm analitiği döner', cs.length === 1 && cs[0].reads >= 1, JSON.stringify(cs));
 ck('W10d. başkasının bölüm analitiği boş', ((await B.c.rpc('author_chapter_stats', { p_book: b1.data.id })).data ?? []).length === 0);
+// Kitap önerisi (m22)
+const recBody = { author_id: B.id, kind: 'recommendation', body: 'Çok sevdim ' + run, book_id: b1.data.id };
+const rr = await B.c.from('posts').insert(recBody).select('id').single();
+ck('W12. okur okuduğu kitabı önerir', !rr.error, rr.error?.message);
+ck('W12b. yazar kendi kitabını öneremez', !!(await A.c.from('posts').insert({ ...recBody, author_id: A.id }).select('id').single()).error);
+ck('W12c. okumadığı kitabı öneremez', !!(await A.c.from('posts').insert({ ...recBody, author_id: A.id, book_id: b3.data.id }).select('id').single()).error);
+ck('W12d. öneri kitap sayfasında listelenir', ((await ANON.from('posts').select('id').eq('book_id', b1.data.id).eq('kind', 'recommendation')).data ?? []).length === 1);
 // Seri silinince kitaplar silinmez, seri bağı kalkar
 await A.c.from('book_series').delete().eq('id', ser.data.id);
 const left = (await A.c.from('books').select('id, series_id').in('id', [b1.data.id, b2.data.id, b3.data.id])).data ?? [];

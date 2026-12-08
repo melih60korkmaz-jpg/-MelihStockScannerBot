@@ -41,6 +41,7 @@ export default function BookDetail() {
   const rels = useAsync(() => v2.relations(id), [id]);
   const quotes = useAsync(() => v2.bookQuotes(id), [id]);
   const disc = useAsync(() => v2.bookDiscussions(id), [id]);
+  const recs = useAsync(() => v2.bookRecommendations(id), [id]);
   const interactive = useAsync(() => v2.bookIsInteractive(id), [id]);
   const [dlBusy, setDlBusy] = useState(false);
   const [sending, lockSend] = useBusy();
@@ -143,6 +144,9 @@ export default function BookDetail() {
         <H>Alıntılar</H>
         {quotes.data.slice(0, 5).map((q) => <Text key={q.id} style={{ marginHorizontal: 16, marginBottom: 8, color: colors.ink, fontStyle: 'italic', lineHeight: 21 }}>“{q.body}” <Text style={{ color: colors.sub, fontStyle: 'normal', fontSize: 12 }}>— @{q.profiles?.username}</Text></Text>)}
         <Pressable onPress={() => router.push({ pathname: '/quotes', params: { bookId: id } })} style={{ marginHorizontal: 16 }}><Text style={{ color: colors.brand }}>Tüm alıntılar ›</Text></Pressable></>}
+      {!!recs.data?.length && <><H>Okurların önerileri</H>
+        {recs.data.map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={3}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username}</Text></Pressable>)}</>}
+      {!mine && !!progress.data && <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'recommendation' } })} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>⭐ Bu kitabı öner</Text></Pressable>}
       <H>Tartışmalar</H>
       {(disc.data ?? []).map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={2}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username} · 💬 {d.comment_count}</Text></Pressable>)}
       <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'discussion' } })} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>+ Tartışma başlat</Text></Pressable>

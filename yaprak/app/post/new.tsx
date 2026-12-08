@@ -9,11 +9,12 @@ import { useAuth } from '../../src/lib/auth';
 import { useBusy } from '../../src/lib/useBusy';
 import { colors } from '../../src/lib/theme';
 
-type Kind = 'post' | 'announcement' | 'discussion' | 'event';
+type Kind = 'post' | 'announcement' | 'discussion' | 'event' | 'recommendation';
 const KINDS: { k: Kind; l: string; d: string; needsBook: boolean }[] = [
   { k: 'post', l: 'Gönderi', d: 'Takipçilerinle bir düşünceni paylaş.', needsBook: false },
   { k: 'announcement', l: 'Duyuru', d: 'Yayımlanmış kitabın hakkında duyuru yap (yalnızca yazarlar).', needsBook: true },
   { k: 'event', l: 'Etkinlik', d: 'Bir okuma/yazma etkinliği duyur (yalnızca yazarlar).', needsBook: true },
+  { k: 'recommendation', l: 'Kitap önerisi', d: 'Okumaya başladığın bir kitabı diğer okurlara öner.', needsBook: true },
   { k: 'discussion', l: 'Tartışma', d: 'Bir kitap hakkında tartışma başlat.', needsBook: true },
 ];
 
@@ -35,7 +36,7 @@ export default function NewPost() {
   }
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{KINDS.map((x) => <Button key={x.k} kind={kind === x.k ? 'primary' : 'ghost'} title={x.l} onPress={() => setKind(x.k)} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{KINDS.filter((x) => (kind0 === 'recommendation') === (x.k === 'recommendation')).map((x) => <Button key={x.k} kind={kind === x.k ? 'primary' : 'ghost'} title={x.l} onPress={() => setKind(x.k)} />)}</View>
       <Text style={{ color: colors.sub }}>{def.d}</Text>
       {def.needsBook && (bookId ? <Text style={{ color: colors.ink }}>Seçili kitap için paylaşılacak.</Text> : <>
         <Text style={{ color: colors.ink }}>Kitap (yayımlanmış kitapların):</Text>

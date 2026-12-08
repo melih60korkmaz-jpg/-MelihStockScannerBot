@@ -33,3 +33,16 @@ do $$ begin
   assert (select count(*) from author_chapter_stats('ab100000-0000-0000-0000-000000000001'))=1, 'bölüm analitiği';
 end $$;
 reset role;
+-- m22: kitap önerisi gönderisi
+create or replace procedure pg_temp.expect_fail(q text) language plpgsql as $$
+begin begin execute q; raise exception 'BEKLENEN HATA OLUŞMADI: %', q;
+  exception when others then if sqlerrm like 'BEKLENEN HATA OLUŞMADI%' then raise; end if; end; end $$;
+reset role;
+insert into reading_progress(user_id,book_id,chapter_id,percent) values ('00000000-0000-0000-0000-00000000ab02','ab100000-0000-0000-0000-000000000001','ab200000-0000-0000-0000-000000000001',0.5);
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000ab02');
+insert into posts(author_id,kind,body,book_id) values ('00000000-0000-0000-0000-00000000ab02','recommendation','Çok beğendim','ab100000-0000-0000-0000-000000000001');
+call pg_temp.expect_fail($$insert into posts(author_id,kind,body,book_id) values ('00000000-0000-0000-0000-00000000ab02','recommendation','okumadan','ab100000-0000-0000-0000-000000000002')$$);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000ab01');
+call pg_temp.expect_fail($$insert into posts(author_id,kind,body,book_id) values ('00000000-0000-0000-0000-00000000ab01','recommendation','kendi kitabım','ab100000-0000-0000-0000-000000000001')$$);
+reset role;

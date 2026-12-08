@@ -11,7 +11,7 @@ import { useBusy } from '../../src/lib/useBusy';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const KIND: Record<string, string> = { post: 'Gönderi', announcement: '📣 Duyuru', discussion: '💬 Tartışma', quote: '❝ Alıntı', event: '📅 Etkinlik' };
+const KIND: Record<string, string> = { post: 'Gönderi', announcement: '📣 Duyuru', discussion: '💬 Tartışma', quote: '❝ Alıntı', event: '📅 Etkinlik', recommendation: '⭐ Kitap önerisi' };
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
