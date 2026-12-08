@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useWindowDimensions, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BookCard, ErrorState } from '../../src/components/ui';
@@ -15,11 +15,12 @@ const SORTS: [BookSort, string][] = [['popular', 'En çok okunan'], ['new', 'En 
 const HIST = 'yaprak.search.history';
 
 const Row = ({ children }: { children: React.ReactNode }) => (
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>{children}</ScrollView>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 44 }} contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center' }}>{children}</ScrollView>
 );
 
 export default function Explore() {
   const router = useRouter();
+  const { width: sw } = useWindowDimensions(); const cardW = Math.floor((sw - 32 - 12) / 2);
   const cats = useAsync(listCategories, []);
   const tags = useAsync(popularTags, []);
   const [q, setQ] = useState(''); const [dq, setDq] = useState(''); const [focus, setFocus] = useState(false);
@@ -68,10 +69,8 @@ export default function Explore() {
           {!!tags.data?.length && <><Text style={{ color: colors.sub, fontSize: 12, marginVertical: 6 }}>Popüler etiketler</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{tags.data.map((t) => <Chip key={t.tag} label={`#${t.tag}`} on={false} onPress={() => { setQ(t.tag); remember(t.tag); }} />)}</View></>}
         </View>)}
-      <Row>
-        <Chip label="Tümü" on={!cat} onPress={() => setCat(undefined)} />
-      </Row>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 100 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
+        <CategoryTile slug="all" name="Tümü" active={!cat} onPress={() => setCat(undefined)} />
         {top.map((c) => <CategoryTile key={c.id} slug={c.slug} name={c.name} active={root === c.id} onPress={() => setCat(root === c.id ? undefined : c.id)} />)}
       </ScrollView>
       {subs.length > 0 && <Row>{subs.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? root : c.id)} />)}</Row>}
@@ -89,7 +88,7 @@ export default function Explore() {
         </View>)}
       {error ? <ErrorState message={error} onRetry={() => load(0)} /> : loading && !books.length ? <ListSkeleton rows={4} /> : (
         <FlatList key={view} data={books} keyExtractor={(b) => b.id} numColumns={view === 'grid' ? 2 : 1} {...(view === 'grid' ? { columnWrapperStyle: { gap: 12, paddingHorizontal: 16, marginBottom: 16 } } : { contentContainerStyle: { paddingHorizontal: 16, gap: 10, paddingBottom: 16 } })}
-          renderItem={({ item }) => view === 'grid' ? <View style={{ flex: 1 }}><BookCard book={item} width={150} /></View> : <BookListItem book={item} onPress={() => router.push(`/book/${item.id}`)} />}
+          renderItem={({ item }) => view === 'grid' ? <View style={{ flex: 1 }}><BookCard book={item} width={cardW} /></View> : <BookListItem book={item} onPress={() => router.push(`/book/${item.id}`)} />}
           ListEmptyComponent={<EmptyArt kind="search" title={dq ? 'Sonuç bulunamadı' : 'Bu filtrelerle kitap yok'} text={dq ? `“${dq}” için sonuç yok. Yazımı kontrol et ya da filtreleri gevşet.` : 'Filtreleri değiştirmeyi dene.'} />}
           initialNumToRender={6} windowSize={7} removeClippedSubviews
           onEndReached={() => { if (more && !loading) load(page + 1); }} onEndReachedThreshold={0.5}

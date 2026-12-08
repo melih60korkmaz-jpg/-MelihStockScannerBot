@@ -48,12 +48,13 @@ export function H({ children }: { children: string }) { return <Text accessibili
 
 /** Tutarlı 2:3 kapak: yumuşak köşe + gölge; kapak yoksa başlıktan türeyen yaprak desenli kapak. */
 export function Cover({ url, title, w, h, shadow = true }: { url: string | null; title: string; w: number; h?: number; shadow?: boolean }) {
+  const [failed, setFailed] = React.useState(false);
   const hh = h ?? Math.round(w * COVER_RATIO); const r = Math.max(6, Math.round(w / 14));
   const sh = shadow ? { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 } : null;
   return (
     <View style={[{ width: w, height: hh, borderRadius: r }, sh]} accessibilityIgnoresInvertColors>
-      {url ? (
-        <Image source={{ uri: url }} style={{ width: w, height: hh, borderRadius: r, backgroundColor: colors.line }} contentFit="cover" cachePolicy="memory-disk" transition={300} placeholder={{ blurhash: BLUR }} recyclingKey={url} accessibilityLabel={`${title} kapağı`} />
+      {url && !failed ? (
+        <Image source={{ uri: url }} style={{ width: w, height: hh, borderRadius: r, backgroundColor: colors.line }} contentFit="cover" cachePolicy="memory-disk" transition={300} placeholder={{ blurhash: BLUR }} recyclingKey={url} onError={() => setFailed(true)} accessibilityLabel={`${title} kapağı`} />
       ) : (
         <View style={{ width: w, height: hh, borderRadius: r, backgroundColor: PALETTE[hash(title) % PALETTE.length], padding: Math.max(6, w / 12), justifyContent: 'space-between', overflow: 'hidden' }}>
           <View style={{ position: 'absolute', right: -w * 0.18, bottom: -w * 0.1, opacity: 0.18 }}><Icon name="leaf" size={w * 0.9} color="#fff" stroke={1.2} /></View>
@@ -84,7 +85,7 @@ export function BookCard({ book, width = 132 }: { book: Book; width?: number }) 
     <PressableScale onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}, ${done ? 'tamamlandı' : 'devam ediyor'}`}>
       <View>
         <Cover url={book.cover_url} title={book.title} w={width} />
-        <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: done ? colors.brand : '#000000AA' }}>
+        <View style={{ position: 'absolute', right: 6, top: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: done ? colors.brand : '#000000AA' }}>
           <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
         </View>
       </View>
