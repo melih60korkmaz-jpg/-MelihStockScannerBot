@@ -276,9 +276,9 @@ export default function Reader() {
 function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { open: boolean; onClose: () => void; bookId: string; chapterId: string; th: { bg: string; fg: string }; disabled: boolean }) {
   const { userId } = useAuth(); const insets = useSafeAreaInsets();
   const list = useAsync(() => (open && !disabled ? api.listComments(bookId, chapterId) : Promise.resolve([])), [open, chapterId]);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(''); const [spoil, setSpoil] = useState(false); const [shown, setShown] = useState<Record<string, boolean>>({});
   const [sending, lockSend] = useBusy();
-  const send = () => lockSend(async () => { try { await api.addComment(bookId, userId!, text, chapterId); setText(''); await list.reload(); } catch (e) { Alert.alert('Yorum gönderilemedi', friendly(e)); } });
+  const send = () => lockSend(async () => { try { await api.addComment(bookId, userId!, text, chapterId, undefined, spoil); setText(''); setSpoil(false); await list.reload(); } catch (e) { Alert.alert('Yorum gönderilemedi', friendly(e)); } });
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top + 8 }}>
@@ -292,10 +292,11 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
             {list.data?.map((c) => (
               <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
                 <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-                <Text style={{ color: th.fg, marginTop: 2 }}>{c.body}</Text>
+                {c.is_spoiler && c.user_id !== userId && !shown[c.id] ? <Pressable onPress={() => setShown((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: th.fg + 'AA', marginTop: 2, fontStyle: 'italic' }}>⚠️ Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: th.fg, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
                 {c.user_id === userId && <Pressable onPress={async () => { await api.deleteComment(c.id).catch(() => {}); list.reload(); }}><Text style={{ color: '#C0553F', fontSize: 12, marginTop: 4 }}>Sil</Text></Pressable>}
               </View>))}
           </ScrollView>)}
+        {!disabled && <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ paddingHorizontal: 12 }}><Text style={{ color: th.fg }}>{spoil ? '☑' : '☐'} Spoiler içeriyor (sonraki bölümleri ele veriyor)</Text></Pressable>}
         {!disabled && <View style={{ flexDirection: 'row', gap: 8, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={th.fg + '88'} maxLength={2000} multiline style={{ flex: 1, color: th.fg, borderWidth: 1, borderColor: th.fg + '33', borderRadius: 10, padding: 10, maxHeight: 100 }} />
           <Pressable onPress={send} disabled={!text.trim() || sending} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#2F7055', opacity: text.trim() && !sending ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>

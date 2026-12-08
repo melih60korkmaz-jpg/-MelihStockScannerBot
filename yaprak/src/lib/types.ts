@@ -17,4 +17,4 @@ export type Profile = {
   id: string; username: string; display_name: string | null; bio: string | null; avatar_url: string | null;
 };
 export type Category = { id: number; parent_id: number | null; slug: string; name: string };
-export type Comment = { id: string; user_id: string; body: string; pinned: boolean; created_at: string; profiles?: { username: string } | null };
+export type Comment = { id: string; user_id: string; body: string; is_spoiler?: boolean; pinned: boolean; created_at: string; profiles?: { username: string } | null };

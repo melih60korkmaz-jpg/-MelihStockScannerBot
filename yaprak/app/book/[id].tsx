@@ -49,6 +49,8 @@ export default function BookDetail() {
   const replies = useAsync(() => api.listReplies(id, (comments.data ?? []).map((c) => c.id)), [id, comments.data]);
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
+  const [spoil, setSpoil] = useState(false); const [openSp, setOpenSp] = useState<Record<string, boolean>>({}); const [allCc, setAllCc] = useState(false);
+  const cc = useAsync(() => a3.chapterComments(id, allCc), [id, allCc]);
 
   if (book.loading && !book.data) return <Loading />;
   if (book.error || !book.data) return <ErrorState message={book.error ?? 'Kitap bulunamadı'} onRetry={book.reload} />;
@@ -154,17 +156,28 @@ export default function BookDetail() {
       <H>Tartışmalar</H>
       {(disc.data ?? []).map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={2}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username} · 💬 {d.comment_count}</Text></Pressable>)}
       <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'discussion' } })} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>+ Tartışma başlat</Text></Pressable>
+      {!!(cc.data ?? []).length && <>
+        <H>Bölüm yorumları</H>
+        <Text style={{ marginHorizontal: 16, color: colors.sub, fontSize: 12, lineHeight: 17 }}>Henüz okumadığın bölümlerin yorumları ve spoiler işaretli yorumlar gizlenir. Bitirdiğinde ya da istersen tümünü açabilirsin.</Text>
+        <Pressable onPress={() => setAllCc(!allCc)} accessibilityRole="switch" accessibilityState={{ checked: allCc }} style={{ marginHorizontal: 16, marginVertical: 6 }}><Text style={{ color: colors.brand }}>{allCc ? '☑' : '☐'} Tüm yorumları göster (spoiler riskli)</Text></Pressable>
+        {(cc.data ?? []).slice(0, 40).map((c) => (
+          <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>
+            <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pos}. {c.chapter_title} · @{c.username} · {dateTR(c.created_at)}</Text>
+            {c.locked ? <Text style={{ color: colors.sub, fontStyle: 'italic', marginTop: 2 }}>🔒 {c.is_spoiler ? 'Spoiler içerebilir' : `${c.pos}. bölüme ulaşınca görünür`}</Text> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
+          </View>))}
+      </>}
       <H>Yorumlar</H>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
         <TextInput value={text} onChangeText={setText} placeholder={replyTo ? `@${replyTo.name} kişisine yanıt…` : 'Yorum yaz…'} placeholderTextColor={colors.sub} maxLength={2000} multiline
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100 }} />
-        <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text, undefined, replyTo?.id); setText(''); setReplyTo(null); await Promise.all([comments.reload(), replies.reload(), book.reload()]); }))} />
+        <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text, undefined, replyTo?.id, spoil); setText(''); setSpoil(false); setReplyTo(null); await Promise.all([comments.reload(), replies.reload(), book.reload()]); }))} />
       </View>
+      <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.ink }}>{spoil ? '☑' : '☐'} Spoiler içeriyor</Text></Pressable>
       {replyTo && <Pressable onPress={() => setReplyTo(null)} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.sub, fontSize: 12 }}>@{replyTo.name} kişisine yanıt veriliyor · vazgeç ✕</Text></Pressable>}
       {(comments.data ?? []).map((c) => (
         <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pinned ? '📌 ' : ''}@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-          <Text style={{ color: colors.ink, marginTop: 2 }}>{c.body}</Text>
+          {c.is_spoiler && c.user_id !== userId && !openSp[c.id] ? <Pressable onPress={() => setOpenSp((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: colors.sub, marginTop: 2, fontStyle: 'italic' }}>⚠️ Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
             {mine && <Pressable onPress={() => guard(async () => { await api.setPinned(c.id, !c.pinned); await comments.reload(); })}><Text style={{ color: colors.brand, fontSize: 12 }}>{c.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></Pressable>}
             {(c.user_id === userId || mine) && <Pressable onPress={() => Alert.alert('Yorum silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await api.deleteComment(c.id); await Promise.all([comments.reload(), book.reload()]); }) }])}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}

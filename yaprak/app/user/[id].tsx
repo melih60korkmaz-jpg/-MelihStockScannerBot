@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Avatar, BookCard, Button, ErrorState, Loading, Stats } from '../../src/components/ui';
 import * as a3 from '../../src/lib/api3';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, FollowButton } from '../../src/components/Motion';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { SERIF, SERIF_BOLD } from '../../src/lib/fonts';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -28,6 +28,7 @@ export default function UserPage() {
   const posts = useAsync(() => v2.userPosts(id), [id]);
   const series = useAsync(() => a3.authorSeries(id), [id]);
   const rc = useAsync(() => a3.authorReaderComments(id), [id]);
+  const fq = useAsync(() => a3.featuredQuotes(id), [id]);
   const [flt, setFlt] = useState<'all' | 'ongoing' | 'completed'>('all');
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
   if (p.error) return <ErrorState message={p.error} onRetry={p.reload} />;
@@ -57,9 +58,11 @@ export default function UserPage() {
                 <Button kind="ghost" title="Bildir" onPress={() => guard(async () => { await api.report(userId!, 'user', id, 'Kullanıcı bildirimi'); Alert.alert('Teşekkürler', 'Bildiriminiz alındı.'); })} />
               </View>)}
           </View>
+          {!!(fq.data ?? []).length && <View style={{ marginHorizontal: 16, marginTop: 8, gap: 8 }}>{(fq.data ?? []).map((q, i) => <Text key={i} style={{ color: colors.ink, fontFamily: SERIF, fontStyle: 'italic', fontSize: 16, lineHeight: 24, borderLeftWidth: 3, borderLeftColor: accent, paddingLeft: 10 }}>“{q}”</Text>)}</View>}
           <BadgeGridPublic id={id} />
           <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8 }}>
             <Button kind="ghost" title="🌳 Bahçe" onPress={() => router.push(`/garden/${id}`)} />
+            <Button kind="ghost" title="Profili paylaş" onPress={() => Share.share({ message: `${u.display_name ?? u.username} — Yaprak’ta yazar profili: yaprak://user/${id}` }).catch(() => {})} />
           </View>
           {!!posts.data?.length && posts.data.slice(0, 3).map((x) => <Pressable key={x.id} onPress={() => router.push(`/post/${x.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text numberOfLines={2} style={{ color: colors.ink }}>{x.body}</Text></Pressable>)}
           {!!series.data?.length && <View style={{ marginTop: 12 }}>

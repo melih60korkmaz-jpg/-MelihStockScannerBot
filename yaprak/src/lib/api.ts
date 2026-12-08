@@ -167,7 +167,7 @@ export async function recordRead(chapterId: string, percent: number, offset: num
 
 // Yorumlar
 export async function listComments(bookId: string, chapterId?: string): Promise<Comment[]> {
-  let q = supabase.from('comments').select('id, user_id, body, pinned, created_at, profiles(username)').eq('book_id', bookId).is('parent_id', null);
+  let q = supabase.from('comments').select('id, user_id, body, is_spoiler, pinned, created_at, profiles(username)').eq('book_id', bookId).is('parent_id', null);
   q = chapterId ? q.eq('chapter_id', chapterId) : q.is('chapter_id', null);
   return ok(await q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50)) as unknown as Comment[];
 }
@@ -176,8 +176,8 @@ export async function listReplies(bookId: string, parentIds: string[]): Promise<
   const r = await supabase.from('comments').select('id, user_id, body, pinned, created_at, parent_id, profiles(username)').eq('book_id', bookId).in('parent_id', parentIds).order('created_at', { ascending: true }).limit(200);
   return ok(r) as unknown as (Comment & { parent_id: string })[];
 }
-export async function addComment(bookId: string, userId: string, body: string, chapterId?: string, parentId?: string) {
-  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim(), chapter_id: chapterId ?? null, parent_id: parentId ?? null });
+export async function addComment(bookId: string, userId: string, body: string, chapterId?: string, parentId?: string, isSpoiler = false) {
+  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim(), chapter_id: chapterId ?? null, parent_id: parentId ?? null, is_spoiler: isSpoiler });
   if (r.error) throw new Error(r.error.message);
 }
 export async function deleteComment(id: string) {

@@ -83,6 +83,9 @@ export default function Profile() {
     try { const url = await api.uploadImage('covers', userId!, r.assets[0].uri); await api.updateProfile(userId!, { cover_url: url }); await me.reload(); } catch (e) { Alert.alert('Yüklenemedi', friendly(e)); }
     setBusy(false);
   }
+  const fq = useAsync(() => a3.featuredQuotes(userId!), [userId]); const [fqs, setFqs] = useState<string[]>(['', '', '']);
+  useEffect(() => { if (fq.data) setFqs([0, 1, 2].map((i) => fq.data![i] ?? '')); }, [fq.data]);
+  const saveFq = async () => { try { await a3.saveFeaturedQuotes(userId!, fqs); await fq.reload(); Alert.alert('Seçtiğin alıntılar kaydedildi'); } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); } };
   const setAccent = async (a: string | null) => { try { await api.updateProfile(userId!, { accent: a }); await me.reload(); } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); } };
   if (me.error) return <ErrorState message={me.error} onRetry={me.reload} />;
   if (!me.data) return <Loading />;
@@ -117,6 +120,10 @@ export default function Profile() {
             style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: a.color, borderWidth: (me.data as { accent?: string | null }).accent === k ? 3 : 0, borderColor: colors.ink }} />)}
         </View>
         <Field label="Görünen ad" value={name} onChangeText={setName} maxLength={50} />
+        <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 8 }}>Portfolyo: seçtiğin alıntılar</Text>
+        <Text style={{ color: colors.sub, fontSize: 12 }}>Kendi cümlelerinden en fazla 3 tanesi profilinde herkese görünür.</Text>
+        {[0, 1, 2].map((i) => <Field key={i} label={`Alıntı ${i + 1}`} value={fqs[i]} onChangeText={(t) => setFqs((x) => x.map((v, j) => (j === i ? t : v)))} multiline maxLength={300} />)}
+        <Button kind="ghost" title="Alıntıları kaydet" onPress={saveFq} />
         <Field label="Hakkımda" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
           <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Özel profil</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Hakkımda ve takip listeleri yalnızca takipçilerine görünür. Yayımladığın kitaplar herkese açık kalır.</Text></View>

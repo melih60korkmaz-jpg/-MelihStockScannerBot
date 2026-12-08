@@ -207,3 +207,13 @@ export async function betaAddNote(chapterId: string, n: { kind: 'comment' | 'sug
   const r = await supabase.rpc('beta_add_note', { p_chapter: chapterId, p_kind: n.kind, p_para: n.para, p_quote: n.quote, p_body: n.body, p_suggested: n.suggested || null });
   if (r.error) throw new Error(r.error.message);
 }
+
+// ===== Spoiler kontrollü bölüm yorumları ve portfolyo (m27) =====
+export type ChapterComment = { id: string; chapter_id: string; pos: number; chapter_title: string; user_id: string; username: string; body: string | null; is_spoiler: boolean; created_at: string; locked: boolean };
+export const chapterComments = async (bookId: string, all = false) => ok(await supabase.rpc('book_chapter_comments', { p_book: bookId, p_all: all })) as ChapterComment[];
+export const featuredQuotes = async (userId: string) => (ok(await supabase.from('profiles').select('featured_quotes').eq('id', userId).maybeSingle()) as { featured_quotes: string[] } | null)?.featured_quotes ?? [];
+export async function saveFeaturedQuotes(userId: string, q: string[]) {
+  const clean = q.map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  if (clean.join('').length > 900) throw new Error('Alıntılar toplamda en fazla 900 karakter olabilir.');
+  const r = await supabase.from('profiles').update({ featured_quotes: clean }).eq('id', userId); if (r.error) throw new Error(r.error.message);
+}

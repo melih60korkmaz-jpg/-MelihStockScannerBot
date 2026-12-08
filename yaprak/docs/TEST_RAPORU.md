@@ -107,3 +107,13 @@ Sınırlar: Kitap geri getirilirken yorum/beğeni/istatistik geri gelmez; bölü
 Bilinen sınırlar: Kartlarda sürükle-bırak yerine ↑↓ düğmeleri var. Seri için ortak karakter/mekân/zaman çizelgesi ve seri okuma sırası sayfası henüz yok. Beta davetinde bildirim gönderilmiyor (davetler Yazar sekmesindeki "Beta davetlerim"de görünür).
 
 Not (bilgi): Gerçek Supabase'de `anon` rolünün birçok tabloda tablo düzeyinde INSERT/UPDATE/DELETE yetkisi var (Supabase varsayılanı). Tüm tablolarda RLS açık ve politikalar `auth.uid()` ister; önceki RLS testleri (anon yazamaz) geçti. Sıkılaştırma için bu yetkiler ileride toplu geri alınabilir.
+
+## YAPRAK 2.0 — Aşama 4 (m27: spoiler kontrollü yorumlar, portfolyo)
+| Test | Ortam | Sonuç |
+|---|---|---|
+| 99_spoiler_test: ulaşılmayan bölümün yorumu ve spoiler işaretli yorum sunucuda gizlenir (gövde null); "tümünü göster" açar; kitabı bitiren/yazar her şeyi görür; hiç okumayan hepsini kilitli görür; anon çağıramaz; seçili alıntı sınırı (en çok 3) | yerel PG16 | **Passed** |
+| m27 gerçek Supabase'e uygulandı + 99 testi gerçek DB'de (işlem içinde, geri alındı) | gerçek Supabase | **Passed** |
+| Yerel tüm testler + audit.sql, tsc, npm test (25) | yerel | **Temiz / Passed** |
+| Arayüz (iPhone/web): spoiler işareti ve gizleme, Bölüm yorumları bölümü, profil alıntıları, profil paylaşımı | — | **Denenmedi** |
+
+Not: Spoiler gizleme yalnızca "Bölüm yorumları" RPC'si üzerinden sunucuda zorlanır; kitap sayfasındaki genel yorum ve okuyucu penceresinde spoiler işaretli yorumlar arayüzde gizlenir (veri API'den doğrudan okunursa açık görünür). Yazar yeni bölüm yayımlayınca takipçi bildirimi daha önce de çalışıyordu (new_chapter).
