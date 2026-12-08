@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { BRAND } from '../src/lib/palette';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -113,7 +114,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 export default function Root() {
   const [fontsLoaded, fontError] = useFonts({ Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold, Fraunces_600SemiBold, Fraunces_400Regular_Italic });
-  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#35243F' }} />;
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: BRAND.plum }} />;
   return (
     <SafeAreaProvider>
       <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.bg }}><View style={{ flex: 1, width: '100%', maxWidth: 780 }}><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider></View></View><IntroSplash /></>)}</ThemeProvider>

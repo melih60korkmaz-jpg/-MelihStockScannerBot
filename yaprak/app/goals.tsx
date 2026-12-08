@@ -31,7 +31,7 @@ function Calendar({ rows }: { rows: { day: string; seconds: number }[] }) {
   const start = new Date(today); start.setDate(start.getDate() - 83 - ((today.getDay() + 6) % 7)); // pazartesiye hizala
   const cols: { day: string; s: number; future: boolean }[][] = [];
   for (let w = 0; w < 13; w++) { const col = []; for (let d = 0; d < 7; d++) { const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + d); const k = iso(dt); col.push({ day: k, s: map.get(k) ?? 0, future: dt > today }); } cols.push(col); }
-  const tone = (s: number) => (s >= 1800 ? colors.brandDark : s >= 600 ? colors.brand : s >= 60 ? '#8FBFA5' : colors.line);
+  const tone = (s: number) => (s >= 1800 ? colors.brandDark : s >= 600 ? colors.brand : s >= 60 ? colors.sage : colors.line);
   return (
     <View accessibilityLabel="Okuma takvimi, son 13 hafta" style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }}>
       {cols.map((col, i) => <View key={i} style={{ gap: 4 }}>{col.map((c) => <View key={c.day} style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: c.future ? 'transparent' : tone(c.s), opacity: c.future ? 0 : 1 }} />)}</View>)}

@@ -92,7 +92,7 @@ export function BottomSheet({ visible, onClose, title, children }: { visible: bo
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) { setMounted(true); if (reduce) v.setValue(1); else Animated.timing(v, { toValue: 1, duration: dur.modal, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }
-    else if (mounted) { if (reduce) { v.setValue(0); setMounted(false); } else Animated.timing(v, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => setMounted(false)); }
+    else if (mounted) { if (reduce) { v.setValue(0); setMounted(false); } else Animated.timing(v, { toValue: 0, duration: dur.icon - 10, useNativeDriver: true }).start(() => setMounted(false)); }
   }, [visible]); // eslint-disable-line
   if (!mounted) return null;
   return (
@@ -200,7 +200,7 @@ export function SaveStatus({ state, dirty, saved }: { state: 'idle' | 'saving' |
   const pulse = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     if (state !== 'saving' || reduce) { pulse.setValue(1); return; }
-    const a = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 0.35, duration: 450, useNativeDriver: true }), Animated.timing(pulse, { toValue: 1, duration: 450, useNativeDriver: true })]));
+    const a = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 0.35, duration: dur.pulse / 2, useNativeDriver: true }), Animated.timing(pulse, { toValue: 1, duration: dur.pulse / 2, useNativeDriver: true })]));
     a.start(); return () => a.stop();
   }, [state, reduce]); // eslint-disable-line
   const k = state === 'saving' ? 'saving' : state === 'error' ? 'error' : dirty ? 'dirty' : saved ? 'saved' : 'none';

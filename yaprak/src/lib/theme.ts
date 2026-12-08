@@ -11,7 +11,7 @@ export const radius = 14;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const rounds = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 /** Süreler (ms): dokunuş 100–160, ikon 150–220, kart 220–320, ekran 200–350, büyük görsel 300–450. */
-export const dur = { tap: 140, icon: 190, card: 260, screen: 300, modal: 250, hero: 400, celebrate: 700 } as const;
+export const dur = { tap: 140, icon: 190, card: 260, screen: 300, modal: 250, hero: 400, celebrate: 700, pulse: 800 } as const;
 export const shadow = (dark: boolean) => ({ shadowColor: dark ? '#000' : BRAND.plum, shadowOpacity: dark ? 0.4 : 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 });
 
 /** Tipografi ölçeği: başlık (serif), gövde (sistem sans), etiket. Okuyucu yazı tipi bundan bağımsızdır (fonts.ts: READER_*). */

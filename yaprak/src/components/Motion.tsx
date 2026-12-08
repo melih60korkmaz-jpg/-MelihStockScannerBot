@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors } from '../lib/theme';
+import { colors, dur } from '../lib/theme';
 import { useEntrance, useReduceMotion } from '../lib/motion';
 import { Icon } from './Icon';
 import { friendly } from '../lib/useAsync';
@@ -36,8 +36,8 @@ export function Skeleton({ w, h, r = 8, style }: { w: number | string; h: number
   useEffect(() => {
     if (reduce) return;
     const a = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(v, { toValue: 0.55, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
+      Animated.timing(v, { toValue: 1, duration: dur.pulse, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.55, duration: dur.pulse, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
     a.start(); return () => a.stop();
   }, [reduce]); // eslint-disable-line
   return <Animated.View accessibilityLabel="Yükleniyor" style={[{ width: w as number, height: h, borderRadius: r, backgroundColor: colors.line, opacity: v }, style]} />;
@@ -79,9 +79,9 @@ export function LikeButton({ liked, count, onPress }: { liked: boolean; count?: 
       if (shown) {
         burst.setValue(0);
         Animated.parallel([
-          Animated.sequence([Animated.timing(v, { toValue: 1.4, duration: 120, useNativeDriver: true }), Animated.spring(v, { toValue: 1, speed: 16, bounciness: 10, useNativeDriver: true })]),
-          Animated.timing(burst, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true })]).start();
-      } else Animated.sequence([Animated.timing(v, { toValue: 0.8, duration: 90, useNativeDriver: true }), Animated.timing(v, { toValue: 1, duration: 140, useNativeDriver: true })]).start();
+          Animated.sequence([Animated.timing(v, { toValue: 1.4, duration: dur.icon - 70, useNativeDriver: true }), Animated.spring(v, { toValue: 1, speed: 16, bounciness: 10, useNativeDriver: true })]),
+          Animated.timing(burst, { toValue: 1, duration: dur.hero + 20, easing: Easing.out(Easing.cubic), useNativeDriver: true })]).start();
+      } else Animated.sequence([Animated.timing(v, { toValue: 0.8, duration: dur.tap - 50, useNativeDriver: true }), Animated.timing(v, { toValue: 1, duration: dur.tap, useNativeDriver: true })]).start();
     }
     prev.current = shown;
   }, [shown]); // eslint-disable-line
@@ -110,7 +110,7 @@ export function FollowButton({ following, onPress, label = ['Takip et', 'Takipte
   useEffect(() => {
     if (reduce) { fill.setValue(shown ? 1 : 0); return; }
     Animated.timing(fill, { toValue: shown ? 1 : 0, duration: 220, useNativeDriver: false }).start();
-    Animated.sequence([Animated.timing(pop, { toValue: 1.05, duration: 110, useNativeDriver: true }), Animated.timing(pop, { toValue: 1, duration: 140, useNativeDriver: true })]).start();
+    Animated.sequence([Animated.timing(pop, { toValue: 1.05, duration: 110, useNativeDriver: true }), Animated.timing(pop, { toValue: 1, duration: dur.tap, useNativeDriver: true })]).start();
   }, [shown]); // eslint-disable-line
   const bg = fill.interpolate({ inputRange: [0, 1], outputRange: [colors.brand, colors.lavenderTint] });
   const fg = shown ? colors.ink : colors.onBrand;
@@ -155,7 +155,7 @@ export function PopCheck({ on }: { on: boolean }) {
 export function Badge({ n }: { n: number }) {
   const reduce = useReduceMotion();
   const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => { if (!reduce && n > 0) Animated.sequence([Animated.timing(v, { toValue: 1.35, duration: 120, useNativeDriver: true }), Animated.spring(v, { toValue: 1, speed: 14, bounciness: 12, useNativeDriver: true })]).start(); }, [n]); // eslint-disable-line
+  useEffect(() => { if (!reduce && n > 0) Animated.sequence([Animated.timing(v, { toValue: 1.35, duration: dur.icon - 70, useNativeDriver: true }), Animated.spring(v, { toValue: 1, speed: 14, bounciness: 12, useNativeDriver: true })]).start(); }, [n]); // eslint-disable-line
   if (!n) return null;
   return <Animated.View style={{ position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, transform: [{ scale: v }] }}><Animated.Text style={{ color: colors.onBrand, fontSize: 10, fontWeight: '700' }}>{n > 9 ? '9+' : n}</Animated.Text></Animated.View>;
 }
