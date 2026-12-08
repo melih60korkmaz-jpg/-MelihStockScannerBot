@@ -3,23 +3,12 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AuthorRow, BookRow } from '../../src/components/BookRow';
 import { Button, H } from '../../src/components/ui';
-import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, trendingBooks } from '../../src/lib/api';
+import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
 import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 import type { Book } from '../../src/lib/types';
-
-/** Kurallı, açıklanabilir öneri: okuduğun kitapların en sık kategorisi; okuduklarını ve kendi kitaplarını hariç tutar. */
-async function forYou(userId: string): Promise<Book[]> {
-  const seen = (await myProgress()).map((p) => p.book_id);
-  if (!seen.length) return [];
-  const read = await Promise.all(seen.slice(0, 10).map((id) => getBook(id).catch(() => null)));
-  const cats = read.filter((b): b is Book => !!b && b.category_id !== null).map((b) => b.category_id as number);
-  if (!cats.length) return [];
-  const top = Object.entries(cats.reduce<Record<number, number>>((m, c) => ((m[c] = (m[c] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0][0];
-  return (await listBooks({ categoryId: Number(top), sort: 'popular' })).filter((b) => !seen.includes(b.id) && b.author_id !== userId);
-}
 
 export default function Home() {
   const { userId } = useAuth();
@@ -27,7 +16,8 @@ export default function Home() {
   const lists = useAsync(async () => { await publishDue().catch(() => {}); return readingLists(); }, []);
   const current = { ...lists, data: lists.data ? lists.data.current.map((r) => r.book) : null };
   const dropped = { ...lists, data: lists.data ? lists.data.dropped.map((r) => r.book) : null };
-  const rec = useAsync(() => forYou(userId!), [userId]);
+  const recR = useAsync(() => recommendations(userId!), [userId]);
+  const rec = { ...recR, data: recR.data ? recR.data.map((r) => r.book) : null };
   const mine = useAsync(async () => { const ids = await followedAuthorIds(userId!); if (!ids.length) return []; return (await listBooks({ sort: 'new' })).filter((b) => ids.includes(b.author_id)); }, [userId]);
   const picks = useAsync(editorPicks, []);
   const trend = useAsync(trendingBooks, []);
@@ -36,7 +26,7 @@ export default function Home() {
   const fresh = useAsync(() => listBooks({ sort: 'new' }), []);
   const authors = useAsync(newAuthors, []);
   const chapters = useAsync(latestChapters, []);
-  const all = [lists, rec, mine, picks, trend, popular, liked, fresh, authors, chapters];
+  const all = [lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => { setRefreshing(true); await Promise.all(all.map((a) => a.reload())); setRefreshing(false); };
   useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); }, [])); // eslint-disable-line
@@ -54,6 +44,7 @@ export default function Home() {
       )}
       <BookRow title="Okumaya Devam Et" state={current} />
       <BookRow title="Sana Özel" state={rec} />
+      {!!recR.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 4, color: colors.sub, fontSize: 12 }}>Neden önerildi: {recR.data.slice(0, 3).map((r) => `“${r.book.title}” — ${r.reason}`).join(' · ')}</Text>}
       <BookRow title="Takip Ettiklerin" state={mine} />
       <BookRow title="Editörün Seçtikleri" state={picks} />
       <BookRow title="Trend Kitaplar" state={trend} />

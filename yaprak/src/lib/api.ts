@@ -349,3 +349,23 @@ export async function uploadImage(bucket: 'covers' | 'avatars' | 'chapter-images
   if (up.error) throw new Error(up.error.message);
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
+
+// Öneriler (nedenli)
+export async function recommendations(userId: string): Promise<{ book: Book; reason: string }[]> {
+  const { rank } = await import('./recommend');
+  const [prog, follows, likes] = await Promise.all([myProgress(), followedAuthorIds(userId), ok(await supabase.from('book_likes').select('book_id').eq('user_id', userId)) as { book_id: string }[]]);
+  const seenIds = prog.map((p) => p.book_id); const sigIds = [...new Set([...seenIds, ...likes.map((l) => l.book_id)])].slice(0, 30);
+  if (!sigIds.length && !follows.length) return [];
+  const [sigBooks, sigTags, pool] = await Promise.all([
+    sigIds.length ? listBooks({ ids: sigIds }) : Promise.resolve([] as Book[]),
+    sigIds.length ? (ok(await supabase.from('book_tags').select('tag').in('book_id', sigIds)) as { tag: string }[]) : Promise.resolve([] as { tag: string }[]),
+    Promise.all([listBooks({ sort: 'popular' }), listBooks({ sort: 'new' }), listBooks({ sort: 'liked' })]).then((a) => a.flat()),
+  ]);
+  const uniq = [...new Map(pool.map((b) => [b.id, b])).values()];
+  const ctags = uniq.length ? (ok(await supabase.from('book_tags').select('book_id, tag').in('book_id', uniq.map((b) => b.id))) as { book_id: string; tag: string }[]) : [];
+  const categories: Record<number, number> = {}; for (const b of sigBooks) if (b.category_id !== null) categories[b.category_id] = (categories[b.category_id] ?? 0) + 1;
+  const tags: Record<string, number> = {}; for (const t of sigTags) tags[t.tag] = (tags[t.tag] ?? 0) + 1;
+  const ranked = rank(uniq.map((b) => ({ id: b.id, authorId: b.author_id, categoryId: b.category_id, categoryName: b.book_categories?.name, tags: ctags.filter((t) => t.book_id === b.id).map((t) => t.tag), popularity: b.read_count })),
+    { categories, tags, followedAuthors: new Set(follows), seen: new Set(seenIds), me: userId });
+  return ranked.map((r) => ({ book: uniq.find((b) => b.id === r.id)!, reason: r.reason }));
+}

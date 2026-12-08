@@ -68,6 +68,50 @@ try {
   const p2 = must(await B2.from('reading_progress').select('scroll_offset').eq('book_id', book.id).single(), '18');
   const l2 = must(await B2.from('book_likes').select('book_id').eq('user_id', b), '18b');
   ck('18. yeni cihazdan girişte ilerleme, beğeni korunuyor', p2.scroll_offset === 321 && l2.length === 1);
+
+  // ===== Aşama 2–5 =====
+  // yer imi + vurgu: sahibine özel
+  must(await B.from('bookmarks').insert({ user_id: b, book_id: book.id, chapter_id: ch.id, para_index: 0 }), 'A1. yer imi');
+  must(await B.from('highlights').insert({ user_id: b, book_id: book.id, chapter_id: ch.id, para_index: 0, quote: 'bir varmış', note: 'not' }), 'A2. vurgu');
+  ck('A1. yer imi/vurgu kaydedildi', (await B.from('highlights').select('id')).data.length === 1);
+  ck('A2. yazar okurun vurgusunu göremez', (await A.from('highlights').select('id')).data.length === 0 && (await A.from('bookmarks').select('id')).data.length === 0);
+  // okuma süresi + istatistik + seri
+  must(await B.rpc('log_reading', { p_seconds: 600 }), 'A3. log_reading');
+  const rs = must(await B.rpc('reader_stats'), 'A3b. reader_stats');
+  ck('A3. okuma süresi tek çağrıda en çok 120 sn sayılır (sahteciliğe karşı), seri>=1', rs.total_seconds === 120 && rs.streak >= 1, JSON.stringify(rs));
+  const as = must(await A.rpc('author_stats', { p_days: 30 }), 'A4. author_stats');
+  ck('A4. yazar istatistiği RPC çalışır', as && typeof as === 'object', JSON.stringify(as));
+  // rozetler
+  must(await A.rpc('award_badges'), 'A5. award_badges');
+  const ub = must(await A.from('user_badges').select('badge_key'), 'A5b'); const keys = ub.map((x) => x.badge_key);
+  ck('A5. yazar "ilk kitap" ve "ilk bölüm" rozetlerini aldı', keys.includes('first_book') && keys.includes('first_chapter'), keys.join(','));
+  // gizli profil: bio yalnızca takipçiye
+  must(await A.from('profiles').update({ is_private: true, bio: 'gizli biyografi' }).eq('id', a), 'A6. gizli profil');
+  const C = mk(); const pubC = must(await C.rpc('get_profile', { p_id: a }), 'A6b');
+  ck('A6. gizli profilde bio yabancıya (anon) görünmez', !pubC[0]?.bio, JSON.stringify(pubC[0]));
+  const folB = must(await B.rpc('get_profile', { p_id: a }), 'A6c');
+  ck('A6b. takipçi bio\'yu görür', folB[0]?.bio === 'gizli biyografi', JSON.stringify(folB[0]));
+  must(await A.from('profiles').update({ is_private: false }).eq('id', a), 'A6d');
+  ck('A7. birth_date sütunu okunamaz', !!(await B.from('profiles').select('birth_date').eq('id', a)).error);
+  // zamanlı yayın
+  const ch2 = must(await A.from('book_chapters').insert({ book_id: book.id, position: 2, title: 'İki', content: 'zamanlı', status: 'scheduled', scheduled_at: new Date(Date.now() + 3600e3).toISOString() }).select('id').single(), 'A8. zamanlı bölüm');
+  must(await B.rpc('publish_due'), 'A8b');
+  ck('A8. zamanı gelmemiş bölüm yayımlanmadı', (await B.from('book_chapters').select('id').eq('id', ch2.id)).data.length === 0);
+  must(await A.from('book_chapters').update({ scheduled_at: new Date(Date.now() - 1000).toISOString() }).eq('id', ch2.id), 'A8c');
+  must(await B.rpc('publish_due'), 'A8d');
+  ck('A9. zamanı gelen bölüm yayımlandı', (await B.from('book_chapters').select('id').eq('id', ch2.id)).data.length === 1);
+  // bölüm sırası
+  must(await A.rpc('move_chapter', { p_chapter: ch2.id, p_dir: -1 }), 'A10. move_chapter');
+  ck('A10. bölüm yukarı taşındı', (await A.from('book_chapters').select('position').eq('id', ch2.id).single()).data.position === 1);
+  // kulüp
+  const club = must(await A.from('reading_groups').insert({ owner_id: a, name: 'E2E Kulüp ' + run, description: 'x', is_public: true }).select('id').single(), 'A11. kulüp');
+  must(await B.rpc('join_club', { p_group: club.id }), 'A12. kulübe katıl');
+  ck('A12. kulüp üye sayısı 2', (await B.from('reading_groups').select('member_count').eq('id', club.id).single()).data.member_count === 2);
+  must(await B.from('group_posts').insert({ group_id: club.id, user_id: b, body: 'merhaba' }), 'A13. kulüp mesajı');
+  ck('A13. üye kulüpte mesaj yazdı', (await A.from('group_posts').select('id').eq('group_id', club.id)).data.length === 1);
+  ck('A14. üye davet kodunu göremez', !(await B.rpc('club_invite_code', { p_group: club.id })).data);
+  ck('A15. kulüp sahibi davet kodunu alır', !!(await A.rpc('club_invite_code', { p_group: club.id })).data);
+  await A.from('reading_groups').delete().eq('id', club.id);
   // temizlik: kitabı sil (kullanıcılar auth panelinden silinebilir)
   await A.from('books').delete().eq('id', book.id); await A.storage.from('covers').remove([`${a}/kapak.png`]);
 } catch (e) { if (!/^(dur|kayıt|onay)/.test(e.message)) { console.log('HATA', e.message); fail++; } }
