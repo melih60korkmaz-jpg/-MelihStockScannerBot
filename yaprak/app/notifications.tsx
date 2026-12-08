@@ -12,7 +12,7 @@ import { colors } from '../src/lib/theme';
 import { dateTR } from '../src/lib/format';
 
 const TEXT: Record<string, string> = { follow: 'seni takip etmeye başladı', book_like: 'kitabını beğendi', comment: 'kitabına yorum yaptı', // bölüm yorumu için aşağıda ayrıca ele alınır
-   new_chapter: 'yeni bir bölüm yayımladı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın 🎉', goal: 'haftalık okuma hedefine ulaştın 🎉', goal_day: 'bugünkü okuma hedefine ulaştın 🎉', contest: 'katıldığın yarışmanın sonuçları açıklandı 🏆', collab: 'ortak yazarlık hakkında bir gelişme var', post_comment: 'gönderine yorum yaptı', garden: 'bahçeni ziyaret etti 🌳', club: 'kulübünde yeni bir gelişme var' };
+   new_chapter: 'yeni bir bölüm yayımladı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın', goal: 'haftalık okuma hedefine ulaştın', goal_day: 'bugünkü okuma hedefine ulaştın', contest: 'katıldığın yarışmanın sonuçları açıklandı', collab: 'ortak yazarlık hakkında bir gelişme var', post_comment: 'gönderine yorum yaptı', garden: 'bahçeni ziyaret etti', club: 'kulübünde yeni bir gelişme var' };
 
 const ICON: Record<string, IconName> = { follow: 'user', book_like: 'heart', comment: 'message', new_chapter: 'book', new_book: 'book', badge: 'sparkle', goal: 'check', goal_day: 'check', contest: 'sparkle', collab: 'user', post_comment: 'message', garden: 'leaf', club: 'leaf' };
 

@@ -18,7 +18,7 @@ export default function Notes() {
         <Pressable onPress={() => router.push(`/read/${x.chapter_id}`)} style={{ padding: 14, borderBottomWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{x.books?.title} · {dateTR(x.created_at)}</Text>
           <Text style={{ color: colors.ink, marginTop: 4, backgroundColor: '#E8C25C55' }} numberOfLines={4}>{x.quote}</Text>
-          {!!x.note && <Text style={{ color: colors.ink, marginTop: 4 }}>📝 {x.note}</Text>}
+          {!!x.note && <Text style={{ color: colors.ink, marginTop: 4 }}>{x.note}</Text>}
         </Pressable>)} />
   );
 }

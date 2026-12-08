@@ -6,7 +6,7 @@ export function buildPdfHtml(book: ExportBook): string {
   const chs = book.chapters.map((c, i) => ({ title: c.title.trim() || `Bölüm ${i + 1}`, it: items(c.content) }));
   return `<!DOCTYPE html><html lang="${esc(book.language)}"><head><meta charset="utf-8"/><title>${esc(book.title)}</title><style>
 @page { size: A5; margin: 18mm 16mm; }
-body { font-family: Georgia, 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.55; color: #202923; }
+body { font-family: Georgia, 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.55; color: #292530; }
 .pg { page-break-after: always; }
 .cover { text-align: center; } .cover img { max-width: 100%; max-height: 230mm; }
 .title { text-align: center; margin-top: 35%; } .title h1 { font-size: 26pt; margin: 0 0 10pt; } .title .a { font-size: 14pt; } .title .d { margin-top: 24pt; font-style: italic; font-size: 10.5pt; }

@@ -32,7 +32,7 @@ export default function Quotes() {
   if (list.loading && !list.data) return <ListSkeleton rows={2} />;
   return (
     <FlatList data={list.data ?? []} keyExtractor={(q) => q.id} contentContainerStyle={{ padding: 16 }} initialNumToRender={3} windowSize={5}
-      ListEmptyComponent={<EmptyArt kind="shelf" title="Henüz alıntı yok" text="Okurken bir paragrafa uzun bas, “Kelime seç” de ve ✦ Alıntı kartı ile ilk alıntını oluştur." />}
+      ListEmptyComponent={<EmptyArt kind="shelf" title="Henüz alıntı yok" text="Okurken bir paragrafa uzun bas, “Kelime seç” de ve “Alıntı kartı” ile ilk alıntını oluştur." />}
       renderItem={({ item }) => <Item q={item} mine={item.user_id === userId} onDelete={async () => { try { await v2.deleteQuote(item.id); await list.reload(); } catch (e) { Alert.alert('Silinemedi', friendly(e)); } }} />} />
   );
 }

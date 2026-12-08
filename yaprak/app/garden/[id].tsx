@@ -103,8 +103,8 @@ export default function GardenScreen() {
       <Grow grew={!!prev && (prev[t.book_id] ?? 0) > 0 && t.stage > (prev[t.book_id] ?? 0)} simple={simple}>
         <Animated.View style={{ transform: [{ rotate: rot }] }}><TreeSvg stage={t.stage} leaf={leafColors[t.book_id.charCodeAt(0) % leafColors.length]} tint={tint} /></Animated.View>
       </Grow>
-      <Text numberOfLines={2} style={{ color: colors.ink, fontSize: 12, textAlign: 'center' }}>{t.favorite ? '★ ' : ''}{t.title}</Text>
-      <Text style={{ color: colors.sub, fontSize: 11 }}>{t.read}/{t.total} bölüm{t.completed ? ' ✓' : ''}</Text>
+      <Text numberOfLines={2} style={{ color: colors.ink, fontSize: 12, textAlign: 'center' }}>{t.favorite ? 'Favori · ' : ''}{t.title}</Text>
+      <Text style={{ color: colors.sub, fontSize: 11 }}>{t.read}/{t.total} bölüm{t.completed ? ' · tamamlandı' : ''}</Text>
     </Pressable>);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
@@ -115,7 +115,7 @@ export default function GardenScreen() {
           <Avatar url={d.avatar_url} name={d.username} size={52} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#292530', fontWeight: '700', fontSize: 18 }}>{d.owner ? 'Okuma bahçem' : `@${d.username}`}</Text>
-            <Text style={{ color: '#5A5263' }}>{SEASON_NAME[season_]} · 🔥 {d.streak} gün seri · {d.completed} kitap bitti · {d.hours} sa okundu</Text>
+            <Text style={{ color: '#5A5263' }}>{SEASON_NAME[season_]} · {d.streak} gün seri · {d.completed} kitap bitti · {d.hours} sa okundu</Text>
           </View>
         </View>
         {d.trees.length === 0 ? <Text style={{ color: '#5A5263', padding: 16 }}>Bahçe henüz boş. Bir kitap okudukça burada ağaçlar büyür: ilk bölümden sonra fidan, ilerledikçe ağaç, bitirince meyveli ağaç.</Text> : (

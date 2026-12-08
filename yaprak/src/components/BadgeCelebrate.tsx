@@ -31,7 +31,7 @@ export function BadgeCelebrate({ badges, onClose }: { badges: BadgeRow[]; onClos
             {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={{ position: 'absolute', transform: [{ rotate: `${i * 60}deg` }, { translateY: -48 }] }}><Icon name="sparkle" size={14} color={colors.accent} fill /></View>)}
           </Animated.View>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center', marginTop: 20, borderWidth: 2, borderColor: colors.brand }}>
-            <Text style={{ fontSize: 40 }}>{b.kind === 'writer' ? '✒️' : '📖'}</Text>
+            <Icon name={b.kind === 'writer' ? 'feather' : 'book'} size={42} color={colors.brand} />
           </View>
           <Text style={{ color: colors.sub, marginTop: 16 }}>Yeni rozet kazandın!</Text>
           <Text accessibilityRole="header" style={{ color: colors.ink, fontSize: 22, fontFamily: DISPLAY, textAlign: 'center', marginTop: 4 }}>{b.name}</Text>

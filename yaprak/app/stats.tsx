@@ -26,7 +26,7 @@ export default function Stats() {
       <H>Haftalık hedef</H>
       {goal > 0 ? (
         <View style={{ marginHorizontal: 16 }}>
-          <Text style={{ color: colors.ink }}>{mins(d.week_seconds)} / {goal} dk (%{pctGoal}){pctGoal >= 100 ? ' · Hedef tamam 🎉' : ''}</Text>
+          <Text style={{ color: colors.ink }}>{mins(d.week_seconds)} / {goal} dk (%{pctGoal}){pctGoal >= 100 ? ' · Hedef tamam' : ''}</Text>
           <View style={{ height: 10, backgroundColor: colors.line, borderRadius: 5, marginTop: 6 }}><View style={{ height: 10, borderRadius: 5, backgroundColor: colors.brand, width: `${pctGoal}%` }} /></View>
         </View>
       ) : <Text style={{ marginHorizontal: 16, color: colors.sub }}>Hedef belirlenmemiş. Profil sekmesinden isteğe bağlı bir haftalık okuma hedefi koyabilirsin.</Text>}

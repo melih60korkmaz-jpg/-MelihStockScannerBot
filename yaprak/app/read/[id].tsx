@@ -332,7 +332,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { bloc
             <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Vurgula</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
-            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: colors.onBrand, fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: colors.onBrand, fontWeight: '700' }}>Alıntı kartı</Text></Pressable>
           </View>
         </View>
       </View>

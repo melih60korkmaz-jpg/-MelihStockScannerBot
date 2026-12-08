@@ -34,13 +34,13 @@ export default function LessonPage() {
       {l.body.split('\n\n').map((p, i) => <Text key={i} style={{ color: colors.ink, fontSize: 16, lineHeight: 25, marginBottom: 12 }}>{p}</Text>)}
       {!!l.exercise && (
         <View style={{ backgroundColor: colors.tint, borderRadius: 14, padding: 14, marginTop: 8 }}>
-          <Text style={{ color: colors.brandDark, fontWeight: '700', marginBottom: 4 }}>✎ Uygulama</Text>
+          <Text style={{ color: colors.brandDark, fontWeight: '700', marginBottom: 4 }}>Uygulama</Text>
           <Text style={{ color: colors.ink, lineHeight: 22 }}>{l.exercise}</Text>
           <TextInput value={draft} onChangeText={setDraft} multiline placeholder="Alıştırmanı buraya yazabilirsin (kaydedilmez, yalnızca sana özel çalışma alanı)…" placeholderTextColor={colors.sub}
             style={{ marginTop: 10, minHeight: 100, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, padding: 10, color: colors.ink, textAlignVertical: 'top' }} />
         </View>)}
       <View style={{ gap: 10, marginTop: 20 }}>
-        <Button title={busy ? 'Bekleyin…' : isDone ? '✓ Tamamlandı (geri al)' : 'Dersi tamamladım'} kind={isDone ? 'ghost' : 'primary'} onPress={toggle} disabled={busy} />
+        <Button title={busy ? 'Bekleyin…' : isDone ? 'Tamamlandı (geri al)' : 'Dersi tamamladım'} kind={isDone ? 'ghost' : 'primary'} onPress={toggle} disabled={busy} />
         {next && <Button kind="ghost" title={`Sonraki: ${next.title} ›`} onPress={() => router.replace(`/academy/${next.slug}`)} />}
         <Button kind="ghost" title="Kitabımı yazmaya git" onPress={() => router.push('/write/book')} />
       </View>

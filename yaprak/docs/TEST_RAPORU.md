@@ -158,3 +158,9 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Editörde yeni `SaveStatus`: Kaydediliyor / Kaydedildi / Kaydedilmedi / Kaydedilemedi göstergesi doğrudan gerçek kayıt durumundan (`state`, `dirty`, `saved`) beslenir; sahte animasyon yok.
 - Doğrulama: `tsc` temiz, `npm test` 32/32; Yazar sekmesi web derlemesinde örnek veriyle (taklit, gerçek değil) çizilip görüldü. Editör, profil ve alt ekranlar çizilip görülmedi, yalnızca tsc/derleme.
 - Yapılmadı: bölüm sıralama/yeni bölüm animasyonları, kalan emojiler (bildirim, mesaj, kulüp, gönderi vb. — Aşama 5), iPhone/iPad testi.
+
+## Görsel kimlik — Aşama 5 (bildirimler, mesajlar, diğer ekranlar)
+- Kalan tüm arayüz emojileri ve ✓/✕/→/★/☑ sembolleri ikonlara veya düz Türkçe metne çevrildi (bildirimler, gönderiler, kulüpler, akademi, yarışmalar, bahçe, rozet kutlaması, arama temizleme/kapat düğmeleri, yönetici). Tarama: `app/` ve `src/` .tsx dosyalarında arayüze ait emoji kalmadı (yalnızca kod yorumu). Kullanıcı içerikleri (kitap adı/açıklama/hikâye) dokunulmadı.
+- Mesaj balonları kısa solma girişiyle gelir. Okunmamış bildirim zaten tint zemin + nokta ile gösteriliyordu.
+- Doğrulama: `tsc` temiz, `npm test` 32/32. Bu aşamadaki ekranlar çizilip görülmedi (yalnızca tsc ve dışa aktarma derlemesi).
+- Yapılmadı: Aşama 6 (animasyonların tamamlanması), Aşama 7 (koyu tema tam tarama, erişilebilirlik ölçümü, iPhone/iPad).

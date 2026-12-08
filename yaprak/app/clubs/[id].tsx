@@ -1,3 +1,4 @@
+import { CheckRow } from '../../src/components/kit';
 import React, { useState } from 'react';
 import { Alert, ScrollView, Text, View, Pressable } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -40,7 +41,7 @@ export default function ClubPage() {
       <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink }}>{c.name}</Text>
       <Text style={{ color: colors.sub }}>{c.member_count} üye · {c.kind === 'private' ? 'Özel' : c.kind === 'invite' || !c.is_public ? 'Davetli' : 'Herkese açık'}</Text>
       {!!c.description && <Text style={{ color: colors.ink, marginTop: 8 }}>{c.description}</Text>}
-      {!!c.weekly_goal && <Text style={{ color: colors.brandDark, marginTop: 8 }}>🎯 Haftalık hedef: {c.weekly_goal}</Text>}
+      {!!c.weekly_goal && <Text style={{ color: colors.brandDark, marginTop: 8 }}>Haftalık hedef: {c.weekly_goal}</Text>}
       {c.book_id && <Button kind="ghost" title="Ortak kitaba git" onPress={() => router.push(`/book/${c.book_id}`)} />}
       <View style={{ marginVertical: 12, gap: 8 }}>
         {!isMember && <Button title="Kulübe katıl" onPress={() => guard(async () => { await api.rpcVoid('join_club', { p_group: id }); await reload(); })} />}
@@ -67,7 +68,7 @@ export default function ClubPage() {
               <Field label="Not" value={pNote} onChangeText={setPNote} maxLength={200} />
               <Button kind="ghost" title="Plan ekle" disabled={!pTitle.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(pWeek.trim())} onPress={() => guard(async () => { await v2.addPlan(id, userId!, { week_start: pWeek.trim(), title: pTitle.trim(), chapter_from: pFrom ? Number(pFrom) : null, chapter_to: pTo ? Number(pTo) : null, note: pNote.trim() }); setPTitle(''); setPFrom(''); setPTo(''); setPNote(''); await plan.reload(); })} />
             </View>)}
-          {!!c.book_id && <><H>Üye ilerlemesi</H>{(prog.data ?? []).map((m) => <Text key={m.user_id} style={{ color: colors.ink, paddingVertical: 2 }}>@{m.username}: {m.chapters_read}/{m.chapters_total} bölüm{m.completed ? ' ✓' : ''}</Text>)}</>}
+          {!!c.book_id && <><H>Üye ilerlemesi</H>{(prog.data ?? []).map((m) => <Text key={m.user_id} style={{ color: colors.ink, paddingVertical: 2 }}>@{m.username}: {m.chapters_read}/{m.chapters_total} bölüm{m.completed ? ' · tamamladı' : ''}</Text>)}</>}
           <H>Etkinlikler</H>
           {(events.data ?? []).map((e) => <View key={e.id} style={{ paddingVertical: 6 }}><Text style={{ color: colors.ink, fontWeight: '600' }}>{e.title}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(e.starts_at)}</Text></View>)}
           {!events.data?.length && <Text style={{ color: colors.sub }}>Planlanmış etkinlik yok.</Text>}
@@ -81,11 +82,11 @@ export default function ClubPage() {
             </View>)}
           <H>Tartışma</H>
           <Field label="Mesaj yaz" value={post} onChangeText={setPost} multiline maxLength={1000} />
-          {isAdmin && <Pressable onPress={() => setAnnounce(!announce)} style={{ paddingVertical: 6 }}><Text style={{ color: colors.brand }}>{announce ? '☑' : '☐'} Duyuru olarak gönder (tüm üyelere bildirim gider)</Text></Pressable>}
+          {isAdmin && <CheckRow on={announce} color={colors.brand} onPress={() => setAnnounce(!announce)} label="Duyuru olarak gönder (tüm üyelere bildirim gider)" style={{ marginVertical: 4 }} />}
           <Button title={posting ? '…' : 'Gönder'} disabled={!post.trim() || posting} onPress={() => lockPost(() => guard(async () => { await api.insertRow('group_posts', { group_id: id, user_id: userId, body: post.trim(), kind: announce && isAdmin ? 'announcement' : 'post' }); setPost(''); await posts.reload(); }))} />
           {(posts.data ?? []).map((p) => (
             <View key={p.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
-              <Text style={{ color: colors.sub, fontSize: 12 }}>{(p as { kind?: string }).kind === 'announcement' ? '📣 Duyuru · ' : ''}@{p.profiles?.username} · {dateTR(p.created_at)}</Text>
+              <Text style={{ color: colors.sub, fontSize: 12 }}>{(p as { kind?: string }).kind === 'announcement' ? 'Duyuru · ' : ''}@{p.profiles?.username} · {dateTR(p.created_at)}</Text>
               <Text style={{ color: colors.ink }}>{p.body}</Text>
               {(p.user_id === userId || isAdmin) && <Pressable onPress={() => guard(async () => { await api.deleteRow('group_posts', { id: p.id }); await posts.reload(); })}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
             </View>))}

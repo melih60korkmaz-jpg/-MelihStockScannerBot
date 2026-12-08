@@ -39,7 +39,7 @@ export default function Clubs() {
       ListEmptyComponent={<Empty text="Henüz herkese açık kulüp yok. İlk kulübü sen kur!" />}
       renderItem={({ item: c }) => (
         <Pressable onPress={() => router.push(`/clubs/${c.id}`)} style={{ backgroundColor: colors.card, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}>
-          <Text style={{ fontWeight: '700', color: colors.ink }}>{c.name}{mine.data!.includes(c.id) ? '  ✓ Üyesin' : ''}</Text>
+          <Text style={{ fontWeight: '700', color: colors.ink }}>{c.name}{mine.data!.includes(c.id) ? ' · Üyesin' : ''}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{c.member_count} üye · {c.kind === 'private' ? 'Özel' : c.kind === 'invite' || !c.is_public ? 'Davetli' : 'Herkese açık'}</Text>
           {!!c.description && <Text style={{ color: colors.ink, marginTop: 4 }} numberOfLines={2}>{c.description}</Text>}
         </Pressable>)} />

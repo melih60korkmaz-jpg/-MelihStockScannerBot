@@ -45,7 +45,7 @@ export default function ContestPage() {
 
       {ph === 'entries' && (<>
         <H>Başvuru</H>
-        {entry.data ? <View><Text style={{ color: colors.brand, marginBottom: 8 }}>✓ Başvurun alındı.</Text><Button kind="ghost" title="Başvuruyu geri çek" disabled={busy} onPress={() => act(() => v2.withdrawEntry(entry.data!.id), 'Başvuru geri çekildi')} /></View> : (
+        {entry.data ? <View><Text style={{ color: colors.brand, marginBottom: 8 }}>Başvurun alındı.</Text><Button kind="ghost" title="Başvuruyu geri çek" disabled={busy} onPress={() => act(() => v2.withdrawEntry(entry.data!.id), 'Başvuru geri çekildi')} /></View> : (
           eligible.length ? <View>
             <Text style={{ color: colors.sub, marginBottom: 6 }}>Katılacak kitabını seç:</Text>
             {eligible.map((b) => <Pressable key={b.id} onPress={() => setPickBook(b.id)} style={{ padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: pickBook === b.id ? colors.brand : colors.line, backgroundColor: colors.card, marginBottom: 6 }}><Text style={{ color: colors.ink }}>{b.title}</Text></Pressable>)}
@@ -66,7 +66,7 @@ export default function ContestPage() {
           {ph === 'voting' && e.author_id !== userId && (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <Button kind="ghost" title="Kitabı oku" onPress={() => router.push(`/book/${e.book_id}`)} />
-              <Button title={mine.data === e.entry_id ? '✓ Oyun bu' : 'Oy ver'} disabled={busy || mine.data === e.entry_id} onPress={() => act(() => v2.castVote(e.entry_id), 'Oyun kaydedildi')} />
+              <Button title={mine.data === e.entry_id ? 'Oyun bu' : 'Oy ver'} disabled={busy || mine.data === e.entry_id} onPress={() => act(() => v2.castVote(e.entry_id), 'Oyun kaydedildi')} />
             </View>)}
           {staff && !k.announced && (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, alignItems: 'center' }}>

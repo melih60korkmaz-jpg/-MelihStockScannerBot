@@ -46,7 +46,7 @@ function Reports() {
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
         {(['open', 'resolved', 'dismissed'] as const).map((s) => <Pressable key={s} onPress={() => setStatus(s)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, backgroundColor: status === s ? colors.tint : 'transparent', borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }}>{{ open: `Açık${ov.data ? ` (${ov.data.open_reports})` : ''}`, resolved: 'Çözülen', dismissed: 'Reddedilen' }[s]}</Text></Pressable>)}
       </View>
-      {!list.data ? <Loading /> : !list.data.length ? <Empty text={status === 'open' ? 'Açık bildirim yok. 🎉' : 'Kayıt yok.'} /> : list.data.map((r) => (
+      {!list.data ? <Loading /> : !list.data.length ? <Empty text={status === 'open' ? 'Açık bildirim yok.' : 'Kayıt yok.'} /> : list.data.map((r) => (
         <View key={r.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10 }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{TYPE[r.target_type]} · {dateTR(r.created_at)} · bildiren @{r.reporter}{r.same_target > 1 ? ` · bu içerik için ${r.same_target} bildirim` : ''}</Text>
           <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 4 }}>{r.summary ?? '(içerik silinmiş)'}</Text>
@@ -81,7 +81,7 @@ function Users({ isAdmin, me }: { isAdmin: boolean; me: string }) {
           {u.id !== me && (
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <Button kind="ghost" title={u.suspended ? 'Askıyı kaldır' : 'Askıya al'} onPress={() => guard(() => api.adminSetSuspended(u.id, !u.suspended, 'panel'))} />
-              {isAdmin && (['user', 'moderator', 'admin'] as const).filter((r) => r !== u.role).map((r) => <Button key={r} kind="ghost" title={`Rol: ${r}`} onPress={() => Alert.alert('Rol değişsin mi?', `@${u.username} → ${r}`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', onPress: () => guard(() => api.adminSetRole(u.id, r)) }])} />)}
+              {isAdmin && (['user', 'moderator', 'admin'] as const).filter((r) => r !== u.role).map((r) => <Button key={r} kind="ghost" title={`Rol: ${r}`} onPress={() => Alert.alert('Rol değişsin mi?', `@${u.username} için rol: ${r}`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', onPress: () => guard(() => api.adminSetRole(u.id, r)) }])} />)}
             </View>)}
         </View>))}
       {term.length >= 2 && res.data && !res.data.length && <Empty text="Kullanıcı bulunamadı." />}

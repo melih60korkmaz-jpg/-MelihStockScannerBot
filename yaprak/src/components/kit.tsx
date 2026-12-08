@@ -52,7 +52,7 @@ export function SearchBar({ value, onChangeText, placeholder, onFocus, onBlur, o
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.sub} autoCorrect={false} returnKeyType="search" accessibilityLabel={placeholder}
         onFocus={() => { to(1); onFocus?.(); }} onBlur={() => { to(0); onBlur?.(); }} onSubmitEditing={onSubmit}
         style={{ flex: 1, paddingVertical: 12, paddingHorizontal: space.sm, fontSize: 16, color: colors.ink }} />
-      {!!value && <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Aramayı temizle"><Text style={{ color: colors.sub, fontSize: 18 }}>✕</Text></Pressable>}
+      {!!value && <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Aramayı temizle"><Icon name="close" size={18} color={colors.sub} /></Pressable>}
     </Animated.View>
   );
 }
@@ -103,7 +103,7 @@ export function BottomSheet({ visible, onClose, title, children }: { visible: bo
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginTop: 8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingVertical: space.md }}>
           <Text accessibilityRole="header" style={{ fontSize: 18, fontFamily: DISPLAY, color: colors.ink }}>{title}</Text>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Kapat"><Text style={{ color: colors.sub, fontSize: 20 }}>✕</Text></Pressable>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Kapat"><Icon name="close" size={22} color={colors.sub} /></Pressable>
         </View>
         <View style={{ paddingHorizontal: space.lg }}>{children}</View>
       </Animated.View>

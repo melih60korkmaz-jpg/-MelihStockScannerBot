@@ -11,7 +11,7 @@ import { useBusy } from '../../src/lib/useBusy';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const KIND: Record<string, string> = { post: 'Gönderi', announcement: '📣 Duyuru', discussion: '💬 Tartışma', quote: '❝ Alıntı', event: '📅 Etkinlik', recommendation: '⭐ Kitap önerisi' };
+const KIND: Record<string, string> = { post: 'Gönderi', announcement: 'Duyuru', discussion: 'Tartışma', quote: 'Alıntı', event: 'Etkinlik', recommendation: 'Kitap önerisi' };
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,8 +30,8 @@ export default function PostScreen() {
         <Avatar url={x.profiles?.avatar_url} name={x.profiles?.username ?? '?'} size={40} />
         <View><Text style={{ color: colors.ink, fontWeight: '700' }}>@{x.profiles?.username}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{KIND[x.kind] ?? x.kind} · {dateTR(x.created_at)}</Text></View>
       </Pressable>
-      {!!x.books?.title && <Pressable onPress={() => router.push(`/book/${x.book_id}`)}><Text style={{ color: colors.brand }}>📖 {x.books.title}</Text></Pressable>}
-      {!!x.event_at && <Text style={{ color: colors.ink, fontWeight: '600' }}>📅 {new Date(x.event_at).toLocaleString('tr-TR')}</Text>}
+      {!!x.books?.title && <Pressable onPress={() => router.push(`/book/${x.book_id}`)}><Text style={{ color: colors.brand }}>{x.books.title}</Text></Pressable>}
+      {!!x.event_at && <Text style={{ color: colors.ink, fontWeight: '600' }}>{new Date(x.event_at).toLocaleString('tr-TR')}</Text>}
       <Text style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }}>{x.body}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <LikeButton liked={!!liked.data} count={x.like_count} onPress={() => guard(async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); })} />

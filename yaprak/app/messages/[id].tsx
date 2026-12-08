@@ -1,5 +1,6 @@
 import { useBusy } from '../../src/lib/useBusy';
 import { useRealtimeReload } from '../../src/lib/useRealtime';
+import { FadeIn } from '../../src/components/Motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -30,9 +31,9 @@ export default function Chat() {
       <FlatList ref={list} data={msgs.data} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, gap: 6 }}
         ListEmptyComponent={<Text style={{ color: colors.sub, textAlign: 'center', marginTop: 40 }}>Henüz mesaj yok. İlk mesajı sen yaz.</Text>}
         renderItem={({ item: m }) => { const mine = m.sender_id === userId; return (
-          <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.brand : colors.card, borderRadius: 14, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
+          <FadeIn duration={200} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%' }}><View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.brand : colors.card, borderRadius: 14, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
             <Text style={{ color: mine ? colors.onBrand : colors.ink }}>{m.body}</Text>
-          </View>); }} />
+          </View></FadeIn>); }} />
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line }}>
         <TextInput value={text} onChangeText={setText} placeholder="Mesaj yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100, color: colors.ink }} />

@@ -35,7 +35,7 @@ export default function BetaChapter() {
           if (b.type === 'img') return null;
           const txt = plain(b.text); const n = (mine.data ?? []).filter((x) => x.para_index === b.index).length;
           return <Pressable key={b.index} disabled={!c.can_comment} onPress={() => { setT({ para: b.index, quote: txt.slice(0, 300) }); }} accessibilityRole="button">
-            <Text style={{ fontFamily: b.type === 'h' ? SERIF_BOLD : SERIF, fontSize: b.type === 'h' ? 20 : 17, lineHeight: 28, color: colors.ink, marginBottom: 14, fontStyle: b.type === 'q' ? 'italic' : 'normal' }}>{txt}{n ? `  💬${n}` : ''}</Text></Pressable>;
+            <Text style={{ fontFamily: b.type === 'h' ? SERIF_BOLD : SERIF, fontSize: b.type === 'h' ? 20 : 17, lineHeight: 28, color: colors.ink, marginBottom: 14, fontStyle: b.type === 'q' ? 'italic' : 'normal' }}>{txt}{n ? `  (${n} not)` : ''}</Text></Pressable>;
         })}
         {!!(mine.data ?? []).length && <View style={{ gap: 8, marginTop: 16 }}>
           <Text style={{ fontWeight: '700', color: colors.ink }}>Notların</Text>
