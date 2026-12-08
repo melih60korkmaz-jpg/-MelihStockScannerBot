@@ -275,11 +275,11 @@ export async function earnedBadges(userId: string): Promise<string[]> {
 export async function awardBadges(): Promise<string[]> { const r = await supabase.rpc('award_badges'); return r.error ? [] : ((r.data ?? []) as string[]); }
 
 // Yer imi / vurgu / not
-export type Highlight = { id: string; para_index: number; quote: string; note: string | null };
+export type Highlight = { id: string; para_index: number; quote: string; note: string | null; start_char: number | null; end_char: number | null };
 export type BookmarkRow = { id: string; para_index: number; chapter_id: string };
 export async function chapterMarks(chapterId: string) {
   const [h, b] = await Promise.all([
-    supabase.from('highlights').select('id, para_index, quote, note').eq('chapter_id', chapterId),
+    supabase.from('highlights').select('id, para_index, quote, note, start_char, end_char').eq('chapter_id', chapterId).order('created_at'),
     supabase.from('bookmarks').select('id, para_index, chapter_id').eq('chapter_id', chapterId)]);
   return { highlights: (h.data ?? []) as Highlight[], bookmarks: (b.data ?? []) as BookmarkRow[] };
 }
@@ -288,8 +288,15 @@ export async function toggleBookmark(userId: string, bookId: string, chapterId: 
     : await supabase.from('bookmarks').delete().eq('user_id', userId).eq('chapter_id', chapterId).eq('para_index', para);
   if (r.error) throw new Error(r.error.message);
 }
-export async function saveHighlight(userId: string, bookId: string, chapterId: string, para: number, quote: string, note: string | null) {
-  const r = await supabase.from('highlights').upsert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para, quote: quote.slice(0, 2000), note }, { onConflict: 'user_id,chapter_id,para_index' });
+export async function saveHighlight(userId: string, bookId: string, chapterId: string, para: number, quote: string, note: string | null, range?: { start: number; end: number }) {
+  const del = supabase.from('highlights').delete().eq('user_id', userId).eq('chapter_id', chapterId).eq('para_index', para);
+  const d = range ? await del.eq('start_char', range.start).eq('end_char', range.end) : await del.is('start_char', null);
+  if (d.error) throw new Error(d.error.message);
+  const r = await supabase.from('highlights').insert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para, quote: quote.slice(0, 2000), note, start_char: range?.start ?? null, end_char: range?.end ?? null });
+  if (r.error) throw new Error(r.error.message);
+}
+export async function removeParagraphHighlights(userId: string, chapterId: string, para: number) {
+  const r = await supabase.from('highlights').delete().eq('user_id', userId).eq('chapter_id', chapterId).eq('para_index', para);
   if (r.error) throw new Error(r.error.message);
 }
 export async function removeHighlight(id: string) {
@@ -385,3 +392,18 @@ export async function markThreadRead(other: string) { await supabase.rpc('mark_t
 export async function userComments(userId: string): Promise<{ id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[]> {
   return ok(await supabase.from('comments').select('id, body, created_at, book_id, books(title)').eq('user_id', userId).order('created_at', { ascending: false }).limit(10)) as unknown as { id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[];
 }
+
+// Yönetim paneli (yalnızca moderatör/yönetici; yetki sunucuda denetlenir)
+export type AdminOverview = { users: number; suspended: number; books: number; removed_books: number; chapters: number; comments: number; open_reports: number; picks: number };
+export async function adminOverview(): Promise<AdminOverview> { return ok(await supabase.rpc('admin_overview')) as AdminOverview; }
+export type AdminReport = { id: string; target_type: 'book' | 'chapter' | 'comment' | 'user'; target_id: string; reason: string; status: string; created_at: string; reporter: string; summary: string | null; book_id: string | null; owner_id: string | null; owner_name: string | null; same_target: number };
+export async function adminReports(status: 'open' | 'resolved' | 'dismissed' | 'all'): Promise<AdminReport[]> { return (ok(await supabase.rpc('admin_reports', { p_status: status })) as AdminReport[]).map((r) => ({ ...r, same_target: Number(r.same_target) })); }
+export async function adminAct(report: string, action: 'dismiss' | 'resolve' | 'remove', note?: string) { await rpcVoid('admin_act', { p_report: report, p_action: action, p_note: note ?? null }); }
+export async function adminRemovedBooks() { return ok(await supabase.rpc('admin_removed_books')) as { id: string; title: string; author: string }[]; }
+export async function adminRestoreBook(id: string) { await rpcVoid('admin_restore_book', { p_book: id }); }
+export type AdminUser = { id: string; username: string; display_name: string | null; role: string; suspended: boolean; created_at: string; books: number };
+export async function adminFindUser(q: string): Promise<AdminUser[]> { return (ok(await supabase.rpc('admin_find_user', { p_q: q })) as AdminUser[]).map((u) => ({ ...u, books: Number(u.books) })); }
+export async function adminSetSuspended(id: string, on: boolean, note?: string) { await rpcVoid('admin_set_suspended', { p_user: id, p_on: on, p_note: note ?? null }); }
+export async function adminSetRole(id: string, role: 'user' | 'moderator' | 'admin') { await rpcVoid('admin_set_role', { p_user: id, p_role: role }); }
+export async function adminLog() { return ok(await supabase.rpc('admin_log')) as { id: string; actor: string | null; action: string; target_type: string | null; target_id: string | null; note: string | null; created_at: string }[]; }
+export async function pickedBooks(): Promise<Book[]> { return editorPicks(); }

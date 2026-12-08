@@ -10,7 +10,7 @@ import { loadChapter, offlineChapterList } from '../../src/lib/offline';
 import { friendly, useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { ErrorState, Loading } from '../../src/components/ui';
-import { Block, paginate, parseBlocks, parseInline, plain } from '../../src/lib/markup';
+import { Block, applyRanges, paginate, parseBlocks, parseInline, plain, tokenize } from '../../src/lib/markup';
 import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
 
@@ -18,6 +18,8 @@ const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8'
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
 const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'scroll' };
 const PREF_KEY = 'yaprak.reader.prefs';
+const HL_COLOR = '#E8C25C88';
+function groupHl(list: api.Highlight[]): Record<number, api.Highlight[]> { const o: Record<number, api.Highlight[]> = {}; for (const h of list) (o[h.para_index] ??= []).push(h); return o; }
 
 export default function Reader() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -31,8 +33,8 @@ export default function Reader() {
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
   const [panel, setPanel] = useState(false); const [speaking, setSpeaking] = useState(false);
   const [pct, setPct] = useState(0); const [secs, setSecs] = useState(0);
-  const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight>; bm: Set<number> }>({ hl: {}, bm: new Set() });
-  const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
+  const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number> }>({ hl: {}, bm: new Set() });
+  const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<{ b: Block; range?: { start: number; end: number } } | null>(null); const [picker, setPicker] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [page, setPage] = useState(0);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -49,7 +51,7 @@ export default function Reader() {
       const r = await loadChapter(id); setCh(r.chapter); setOffline(r.offline);
       try { setChapters(r.offline ? await offlineChapterList(r.chapter.book_id) : await api.listChapters(r.chapter.book_id)); }
       catch { setChapters(await offlineChapterList(r.chapter.book_id)); }
-      if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: Object.fromEntries(m.highlights.map((h) => [h.para_index, h])), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
+      if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
     } catch (e) { setErr(friendly(e)); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -96,7 +98,7 @@ export default function Reader() {
   };
 
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
-  const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: Object.fromEntries(m.highlights.map((h) => [h.para_index, h])), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); };
+  const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); };
 
   if (err) return <ErrorState message={err} onRetry={load} />;
   if (!ch) return <Loading />;
@@ -113,19 +115,23 @@ export default function Reader() {
       <Text style={{ color: th.fg }}>{label}</Text></Pressable>
   );
   const renderBlock = (b: Block, key: string) => {
-    const hl = marks.hl[b.index]; const bm = marks.bm.has(b.index);
+    const hls = marks.hl[b.index] ?? []; const bm = marks.bm.has(b.index);
     const base = { color: th.fg, fontSize: prefs.size, lineHeight: prefs.size * prefs.line, fontFamily: font };
     if (b.type === 'hr') return <Text key={key} style={{ ...base, textAlign: 'center', marginVertical: prefs.para }}>• • •</Text>;
     if (b.type === 'img') return <Image key={key} source={{ uri: b.text }} style={{ width: '100%', aspectRatio: 1.5, borderRadius: 8, marginVertical: prefs.para }} contentFit="contain" />;
     const style = b.type === 'h' ? { ...base, fontSize: prefs.size + 4, fontWeight: '700' as const }
       : b.type === 'q' ? { ...base, fontStyle: 'italic' as const, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: th.fg + '55' } : base;
+    // vurgu aralıkları: özgün paragraf koordinatlarından (sayfa modunda parça ofsetine göre) bu parçaya çevrilir
+    const orig = blocks.find((x) => x.index === b.index) ?? b;
+    const origLen = plain(orig.text).length; const shift = b.rawStart ? plain(orig.text.slice(0, b.rawStart)).length : 0; const pieceLen = plain(b.text).length;
+    const ranges = hls.map((h) => ({ start: (h.start_char ?? 0) - shift, end: (h.end_char ?? origLen) - shift })).map((r) => ({ start: Math.max(0, r.start), end: Math.min(pieceLen, r.end) })).filter((r) => r.end > r.start);
+    const spans = applyRanges(parseInline(b.text), ranges);
     return (
-      <Pressable key={key} onLongPress={() => !offline && setSheet(b)} delayLongPress={350}
-        style={{ marginBottom: prefs.para, backgroundColor: hl ? '#E8C25C55' : 'transparent', borderRadius: 4, paddingHorizontal: hl ? 4 : 0 }}>
+      <Pressable key={key} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
         <Text selectable style={style}>
-          {bm ? '🔖 ' : ''}{parseInline(b.text).map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined }}>{sp.t}</Text>)}
+          {bm ? '🔖 ' : ''}{spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
         </Text>
-        {hl?.note ? <Text style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>📝 {hl.note}</Text> : null}
+        {hls.filter((h) => h.note && (!b.rawStart)).map((h) => <Text key={h.id} style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>📝 {h.start_char !== null ? `“${h.quote.slice(0, 40)}” — ` : ''}{h.note}</Text>)}
       </Pressable>
     );
   };
@@ -134,9 +140,13 @@ export default function Reader() {
       {btn('‹ Önceki', () => go(chapters[idx - 1]?.id))}{btn('💬 Yorumlar', () => setCommentsOpen(true))}{btn('Sonraki ›', () => go(chapters[idx + 1]?.id))}
     </View>
   );
+  const sheetHl = sheet ? marks.hl[sheet.index] ?? [] : [];
   const sheetOpts = sheet ? [
-    { l: marks.hl[sheet.index] ? 'Vurguyu kaldır' : 'Vurgula', f: () => guard(async () => { if (marks.hl[sheet.index]) await api.removeHighlight(marks.hl[sheet.index].id); else await api.saveHighlight(userId!, ch.book_id, id, sheet.index, plain(sheet.text), null); await refreshMarks(); }) },
-    { l: 'Not ekle', f: () => { setNoteText(marks.hl[sheet.index]?.note ?? ''); setNoteFor(sheet); } },
+    { l: '✎ Kelime seç ve vurgula', f: () => setPicker(sheet) },
+    { l: sheetHl.some((h) => h.start_char === null) ? 'Tüm paragraf vurgusunu kaldır' : 'Tüm paragrafı vurgula', f: () => guard(async () => {
+      if (sheetHl.some((h) => h.start_char === null)) await api.removeHighlight(sheetHl.find((h) => h.start_char === null)!.id); else await api.saveHighlight(userId!, ch.book_id, id, sheet.index, plain(sheet.text), null); await refreshMarks(); }) },
+    ...(sheetHl.length ? [{ l: `Bu paragrafın tüm vurgularını kaldır (${sheetHl.length})`, f: () => guard(async () => { await api.removeParagraphHighlights(userId!, id, sheet.index); await refreshMarks(); }) }] : []),
+    { l: 'Paragrafa not ekle', f: () => { setNoteText(sheetHl.find((h) => h.start_char === null)?.note ?? ''); setNoteFor({ b: sheet }); } },
     { l: marks.bm.has(sheet.index) ? 'Yer imini kaldır' : 'Yer imi ekle', f: () => guard(async () => { await api.toggleBookmark(userId!, ch.book_id, id, sheet.index, !marks.bm.has(sheet.index)); await refreshMarks(); }) },
     { l: 'Alıntıyı paylaş', f: () => Share.share({ message: `“${plain(sheet.text).slice(0, 400)}”\n— ${ch.title}, Yaprak\nyaprak://book/${ch.book_id}` }) },
   ] : [];
@@ -200,11 +210,14 @@ export default function Reader() {
               style={{ color: th.fg, borderWidth: 1, borderColor: th.fg + '33', borderRadius: 10, padding: 10, minHeight: 90, textAlignVertical: 'top' }} />
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
               {btn('Vazgeç', () => setNoteFor(null))}
-              {btn('Kaydet', () => { const b = noteFor!; setNoteFor(null); guard(async () => { await api.saveHighlight(userId!, ch.book_id, id, b.index, plain(b.text), noteText.trim() || null); await refreshMarks(); }); })}
+              {btn('Kaydet', () => { const nf = noteFor!; setNoteFor(null); guard(async () => { const full = plain(nf.b.text); await api.saveHighlight(userId!, ch.book_id, id, nf.b.index, nf.range ? full.slice(nf.range.start, nf.range.end) : full, noteText.trim() || null, nf.range); await refreshMarks(); }); })}
             </View>
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <WordPicker block={picker} th={th} onClose={() => setPicker(null)}
+        onHighlight={(range) => { const b = picker!; setPicker(null); guard(async () => { await api.saveHighlight(userId!, ch.book_id, id, b.index, plain(b.text).slice(range.start, range.end), null, range); await refreshMarks(); }); }}
+        onNote={(range) => { const b = picker!; setPicker(null); setNoteText(''); setNoteFor({ b, range }); }} />
       <CommentsModal open={commentsOpen} onClose={() => setCommentsOpen(false)} bookId={ch.book_id} chapterId={id} th={th} disabled={offline} />
     </View>
   );
@@ -237,6 +250,36 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
           <Pressable onPress={send} disabled={!text.trim()} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#2F7055', opacity: text.trim() ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
         </View>}
       </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** Kelime seçici: önce başlangıç, sonra bitiş kelimesine dokunulur; seçili aralık vurgulanır veya nota bağlanır. */
+function WordPicker({ block, th, onClose, onHighlight, onNote }: { block: Block | null; th: { bg: string; fg: string }; onClose: () => void; onHighlight: (r: { start: number; end: number }) => void; onNote: (r: { start: number; end: number }) => void }) {
+  const insets = useSafeAreaInsets();
+  const [sel, setSel] = useState<{ a: number; z: number } | null>(null);
+  useEffect(() => { setSel(null); }, [block]);
+  const toks = useMemo(() => tokenize(block ? plain(block.text) : ''), [block]);
+  const tap = (i: number) => setSel((s) => (!s || s.a !== s.z ? { a: i, z: i } : { a: Math.min(s.a, i), z: Math.max(s.a, i) }));
+  const range = sel ? { start: toks[sel.a].start, end: toks[sel.z].end } : null;
+  return (
+    <Modal visible={!!block} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'flex-end' }}>
+        <View style={{ backgroundColor: th.bg, padding: 16, paddingBottom: insets.bottom + 16, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '80%' }}>
+          <Text style={{ color: th.fg, fontWeight: '700', marginBottom: 4 }}>Vurgulanacak kelimeleri seç</Text>
+          <Text style={{ color: th.fg + '99', fontSize: 12, marginBottom: 10 }}>Önce ilk kelimeye, sonra son kelimeye dokun. Tek kelime için aynı kelimeye iki kez dokun.</Text>
+          <ScrollView style={{ marginBottom: 12 }}>
+            <Text style={{ color: th.fg, fontSize: 18, lineHeight: 30 }}>
+              {toks.map((t, i) => <Text key={i} onPress={t.word ? () => tap(i) : undefined} style={{ backgroundColor: sel && i >= sel.a && i <= sel.z ? HL_COLOR : undefined }}>{t.t}</Text>)}
+            </Text>
+          </ScrollView>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: '#202923', fontWeight: '700' }}>Vurgula</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
+          </View>
+        </View>
+      </View>
     </Modal>
   );
 }

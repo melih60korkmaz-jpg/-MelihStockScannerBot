@@ -1,0 +1,137 @@
+import React, { useState } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Button, Empty, ErrorState, Field, H, Loading } from '../../src/components/ui';
+import * as api from '../../src/lib/api';
+import { useAsync, friendly } from '../../src/lib/useAsync';
+import { useAuth } from '../../src/lib/auth';
+import { colors } from '../../src/lib/theme';
+import { dateTR } from '../../src/lib/format';
+
+const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
+type Tab = typeof TABS[number][0];
+const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı' };
+
+export default function Admin() {
+  const { userId } = useAuth();
+  const role = useAsync(() => api.myRole(userId!), [userId]);
+  const [tab, setTab] = useState<Tab>('reports');
+  if (role.error) return <ErrorState message={role.error} onRetry={role.reload} />;
+  if (!role.data) return <Loading />;
+  if (role.data !== 'admin' && role.data !== 'moderator') return <Empty text="Bu sayfa yalnızca moderatör ve yöneticiler içindir." />;
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 8 }}>
+        {TABS.map(([k, l]) => <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: tab === k ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: tab === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}
+      </ScrollView>
+      {tab === 'reports' && <Reports />}
+      {tab === 'users' && <Users isAdmin={role.data === 'admin'} me={userId!} />}
+      {tab === 'removed' && <Removed />}
+      {tab === 'picks' && <Picks />}
+      {tab === 'log' && <Log />}
+    </View>
+  );
+}
+
+function Reports() {
+  const router = useRouter();
+  const [status, setStatus] = useState<'open' | 'resolved' | 'dismissed'>('open');
+  const ov = useAsync(api.adminOverview, []);
+  const list = useAsync(() => api.adminReports(status), [status]);
+  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); await Promise.all([list.reload(), ov.reload()]); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={list.loading} onRefresh={() => { list.reload(); ov.reload(); }} />}>
+      {ov.data && <Text style={{ color: colors.sub, marginBottom: 10 }}>{ov.data.users} kullanıcı · {ov.data.books} yayımlı kitap · {ov.data.chapters} bölüm · {ov.data.comments} yorum · {ov.data.suspended} askıda · {ov.data.removed_books} kaldırılmış kitap</Text>}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+        {(['open', 'resolved', 'dismissed'] as const).map((s) => <Pressable key={s} onPress={() => setStatus(s)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, backgroundColor: status === s ? colors.tint : 'transparent', borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }}>{{ open: `Açık${ov.data ? ` (${ov.data.open_reports})` : ''}`, resolved: 'Çözülen', dismissed: 'Reddedilen' }[s]}</Text></Pressable>)}
+      </View>
+      {!list.data ? <Loading /> : !list.data.length ? <Empty text={status === 'open' ? 'Açık bildirim yok. 🎉' : 'Kayıt yok.'} /> : list.data.map((r) => (
+        <View key={r.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10 }}>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{TYPE[r.target_type]} · {dateTR(r.created_at)} · bildiren @{r.reporter}{r.same_target > 1 ? ` · bu içerik için ${r.same_target} bildirim` : ''}</Text>
+          <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 4 }}>{r.summary ?? '(içerik silinmiş)'}</Text>
+          {!!r.owner_name && r.target_type !== 'user' && <Text style={{ color: colors.sub, fontSize: 12 }}>Sahibi: @{r.owner_name}</Text>}
+          <Text style={{ color: colors.ink, marginTop: 4 }}>Gerekçe: {r.reason}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            {r.book_id && <Button kind="ghost" title="Aç" onPress={() => router.push(`/book/${r.book_id}`)} />}
+            {r.target_type === 'user' && <Button kind="ghost" title="Profil" onPress={() => router.push(`/user/${r.target_id}`)} />}
+            {r.status === 'open' && <>
+              <Button kind="ghost" title="Reddet" onPress={() => guard(() => api.adminAct(r.id, 'dismiss'))} />
+              <Button kind="ghost" title="Çözüldü" onPress={() => guard(() => api.adminAct(r.id, 'resolve'))} />
+              <Button title={{ book: 'Kitabı kaldır', chapter: 'Bölümü gizle', comment: 'Yorumu sil', user: 'Askıya al' }[r.target_type]} onPress={() => Alert.alert('Emin misin?', 'Bu işlem kayıt altına alınır.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', style: 'destructive', onPress: () => guard(() => api.adminAct(r.id, 'remove')) }])} />
+            </>}
+          </View>
+        </View>))}
+    </ScrollView>
+  );
+}
+
+function Users({ isAdmin, me }: { isAdmin: boolean; me: string }) {
+  const [q, setQ] = useState(''); const [term, setTerm] = useState('');
+  const res = useAsync(() => (term.length >= 2 ? api.adminFindUser(term) : Promise.resolve([])), [term]);
+  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); await res.reload(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Field label="Kullanıcı adı ara (en az 2 harf)" value={q} onChangeText={setQ} autoCapitalize="none" onSubmitEditing={() => setTerm(q.trim())} returnKeyType="search" />
+      <Button title="Ara" onPress={() => setTerm(q.trim())} />
+      {res.error ? <ErrorState message={res.error} onRetry={res.reload} /> : (res.data ?? []).map((u) => (
+        <View key={u.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginTop: 10 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>@{u.username} <Text style={{ color: colors.sub, fontWeight: '400' }}>· {u.role}{u.suspended ? ' · askıda' : ''} · {u.books} kitap</Text></Text>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>Katılım: {dateTR(u.created_at)}</Text>
+          {u.id !== me && (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+              <Button kind="ghost" title={u.suspended ? 'Askıyı kaldır' : 'Askıya al'} onPress={() => guard(() => api.adminSetSuspended(u.id, !u.suspended, 'panel'))} />
+              {isAdmin && (['user', 'moderator', 'admin'] as const).filter((r) => r !== u.role).map((r) => <Button key={r} kind="ghost" title={`Rol: ${r}`} onPress={() => Alert.alert('Rol değişsin mi?', `@${u.username} → ${r}`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', onPress: () => guard(() => api.adminSetRole(u.id, r)) }])} />)}
+            </View>)}
+        </View>))}
+      {term.length >= 2 && res.data && !res.data.length && <Empty text="Kullanıcı bulunamadı." />}
+    </ScrollView>
+  );
+}
+
+function Removed() {
+  const list = useAsync(api.adminRemovedBooks, []);
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {!list.data.length ? <Empty text="Kaldırılmış kitap yok." /> : list.data.map((b) => (
+        <View key={b.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{b.title}</Text><Text style={{ color: colors.sub }}>@{b.author}</Text>
+          <View style={{ marginTop: 8 }}><Button kind="ghost" title="Taslak olarak geri yükle" onPress={async () => { try { await api.adminRestoreBook(b.id); await list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } }} /></View>
+        </View>))}
+    </ScrollView>
+  );
+}
+
+function Picks() {
+  const router = useRouter();
+  const list = useAsync(api.pickedBooks, []);
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <Text style={{ color: colors.sub, marginBottom: 10 }}>Yeni kitap eklemek için kitabın sayfasındaki “Editör seçkisine ekle” düğmesini kullan.</Text>
+      {!list.data.length ? <Empty text="Seçkide kitap yok." /> : list.data.map((b) => (
+        <View key={b.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10 }}>
+          <Pressable onPress={() => router.push(`/book/${b.id}`)}><Text style={{ color: colors.ink, fontWeight: '700' }}>{b.title}</Text><Text style={{ color: colors.sub }}>@{b.profiles?.username}</Text></Pressable>
+          <View style={{ marginTop: 8 }}><Button kind="ghost" title="Seçkiden çıkar" onPress={async () => { try { await api.setPick(b.id, false); await list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } }} /></View>
+        </View>))}
+    </ScrollView>
+  );
+}
+
+function Log() {
+  const list = useAsync(api.adminLog, []);
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {!list.data.length ? <Empty text="Henüz işlem kaydı yok." /> : list.data.map((a) => (
+        <View key={a.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.ink }}>@{a.actor ?? '?'} · {a.action}{a.target_type ? ` · ${TYPE[a.target_type] ?? a.target_type}` : ''}</Text>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(a.created_at)}{a.note ? ` · ${a.note}` : ''}</Text>
+        </View>))}
+    </ScrollView>
+  );
+}

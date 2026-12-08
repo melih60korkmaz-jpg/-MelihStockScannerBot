@@ -59,7 +59,7 @@ export default function BookDetail() {
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
         {!mine && <Button kind="ghost" title={following.data ? 'Takibi bırak' : 'Yazarı takip et'} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
         <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? '✓ İndirildi (kaldır)' : '⬇ Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
-        {(role.data === 'admin' || role.data === 'moderator' || role.data === 'editor') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
+        {(role.data === 'admin' || role.data === 'moderator') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
       </View>
       {shelfOpen && (

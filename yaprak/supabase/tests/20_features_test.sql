@@ -157,3 +157,39 @@ select pg_temp.as_user(:'A');
 call pg_temp.expect_fail($q$insert into messages(sender_id, recipient_id, body) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', 'engelli')$q$);
 do $$ begin assert (select count(*) from inbox()) = 0, 'engellenen konuşma gelen kutusunda görünmez'; end $$;
 reset role; delete from blocked_users; delete from messages;
+
+-- ---- kelime düzeyinde vurgu ----
+reset role; delete from highlights; set role authenticated;
+select pg_temp.as_user(:'B');
+insert into highlights(user_id, book_id, chapter_id, para_index, quote, start_char, end_char) values (:'B', :'BOOK', :'CH1', 0, 'bir', 0, 3);
+insert into highlights(user_id, book_id, chapter_id, para_index, quote, start_char, end_char) values (:'B', :'BOOK', :'CH1', 0, 'yokmuş', 12, 18);
+insert into highlights(user_id, book_id, chapter_id, para_index, quote) values (:'B', :'BOOK', :'CH1', 0, 'tüm paragraf');
+call pg_temp.expect_fail($q$insert into highlights(user_id, book_id, chapter_id, para_index, quote, start_char, end_char) values ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 0, 'x', 5, 5)$q$);
+call pg_temp.expect_fail($q$insert into highlights(user_id, book_id, chapter_id, para_index, quote) values ('00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 0, 'çift tüm paragraf')$q$);
+do $$ begin assert (select count(*) from highlights where user_id = '00000000-0000-0000-0000-00000000000b') >= 3, 'aynı paragrafta birden çok vurgu'; end $$;
+reset role; delete from highlights; set role authenticated;
+
+-- ---- yönetim paneli ----
+select pg_temp.as_user(:'B');
+call pg_temp.expect_fail($q$select admin_overview()$q$);
+call pg_temp.expect_fail($q$select * from admin_reports()$q$);
+call pg_temp.expect_fail($q$select admin_set_role('00000000-0000-0000-0000-00000000000b', 'admin')$q$);
+insert into reports(reporter_id, target_type, target_id, reason) values (:'B', 'book', :'BOOK', 'telif ihlali şüphesi');
+reset role; update profiles set role = 'moderator' where id = :'A'; set role authenticated;
+select pg_temp.as_user(:'A');
+do $$ declare rid uuid; begin
+  assert (admin_overview()->>'open_reports')::int >= 1, 'moderatör özeti görür';
+  select id into rid from admin_reports('open') where target_type = 'book' limit 1;
+  assert rid is not null, 'bildirim listelenir';
+  perform admin_act(rid, 'remove', 'test');
+  assert (select visibility from books where id = '10000000-0000-0000-0000-000000000001') = 'removed', 'kitap kaldırıldı';
+  assert (select count(*) from admin_removed_books()) = 1, 'kaldırılanlar listesi';
+  perform admin_restore_book('10000000-0000-0000-0000-000000000001');
+  assert (select visibility from books where id = '10000000-0000-0000-0000-000000000001') = 'draft', 'taslak olarak geri yüklendi';
+  assert (select count(*) from admin_log()) >= 2, 'işlem günlüğü';
+end $$;
+call pg_temp.expect_fail($q$select admin_set_role('00000000-0000-0000-0000-00000000000b', 'moderator')$q$);
+call pg_temp.expect_fail($q$select admin_set_suspended('00000000-0000-0000-0000-00000000000a', true)$q$);
+select admin_set_suspended(:'B', true, 'test');
+do $$ begin assert (select suspended from profiles where id = '00000000-0000-0000-0000-00000000000b'), 'kullanıcı askıya alındı'; end $$;
+reset role; update profiles set role = 'user', suspended = false where id in (:'A', :'B'); update books set visibility = 'published' where id = :'BOOK'; delete from reports;

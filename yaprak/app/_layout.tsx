@@ -47,6 +47,7 @@ function Gate() {
       <Stack.Screen name="stats" options={{ title: 'Okuma istatistiklerim' }} />
       <Stack.Screen name="follows" options={{ title: 'Takip' }} />
       <Stack.Screen name="notes" options={{ title: 'Notlarım ve vurgularım' }} />
+      <Stack.Screen name="admin/index" options={{ title: 'Yönetim paneli' }} />
       <Stack.Screen name="messages/index" options={{ title: 'Mesajlar' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />

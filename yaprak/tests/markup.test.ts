@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBlocks, parseInline, paginate, plain } from '../src/lib/markup.ts';
+import { parseBlocks, parseInline, paginate, plain, applyRanges, tokenize } from '../src/lib/markup.ts';
 
 test('bloklar', () => {
   const b = parseBlocks('# Başlık\n\nMerhaba **dünya**.\n\n> alıntı\n\n* * *\n\n![](https://x.co/a.png)');
@@ -18,4 +18,21 @@ test('sayfalama', () => {
   assert.ok(pages.length > 3);
   assert.equal(pages.flat().map((b) => b.text).join(' ').replace(/\s+/g, ' ').includes('son'), true);
   assert.equal(paginate([], 10, 30).length, 1);
+});
+
+test('kelime vurgusu aralıkları', () => {
+  const sp = applyRanges(parseInline('bir **kalın** kelime'), [{ start: 1, end: 7 }]); // "ir kal"
+  assert.equal(sp.map((x) => x.t).join(''), 'bir kalın kelime');
+  assert.deepEqual(sp.filter((x) => x.h).map((x) => x.t).join(''), 'ir kal');
+  assert.ok(sp.some((x) => x.b && x.h) && sp.some((x) => x.b && !x.h), 'kalın span bölünür, stil korunur');
+  assert.equal(applyRanges(parseInline('abc'), []).length, 1);
+});
+test('tokenize', () => {
+  const t = tokenize('bir  iki');
+  assert.deepEqual(t.map((x) => [x.t, x.word, x.start, x.end]), [['bir', true, 0, 3], ['  ', false, 3, 5], ['iki', true, 5, 8]]);
+});
+test('sayfalama rawStart parçaları art arda ve kayıpsız', () => {
+  const para = 'kelime '.repeat(300).trim(); const pages = paginate(parseBlocks(para), 10, 30);
+  const pieces = pages.flat(); assert.equal(pieces[0].rawStart, 0);
+  for (const p of pieces) assert.equal(para.startsWith(p.text, p.rawStart), true);
 });

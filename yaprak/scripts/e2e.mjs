@@ -124,6 +124,17 @@ try {
   ck('M5. raf adları güncel', ['Okuyacaklarım', 'Okuyorum', 'Okuduklarım', 'Yarım Bıraktıklarım', 'Favorilerim'].every((n) => shv.some((x) => x.name === n)), shv.map((x) => x.name).join(','));
   const subs = must(await B.from('book_categories').select('id').not('parent_id', 'is', null), 'M6'); ck('M6. alt türler ana kategorilerden ayrı (>=20)', subs.length >= 20, String(subs.length));
   const emb = await B.from('books').select('id, sub:book_categories!books_subcategory_id_fkey(name)').limit(1); ck('M7. alt tür sorgusu çalışır', !emb.error, emb.error?.message);
+  // ===== Kelime vurgusu + yönetim yetkisi =====
+  must(await B.from('highlights').insert({ user_id: b, book_id: book.id, chapter_id: ch.id, para_index: 0, quote: 'Bir', start_char: 0, end_char: 3 }), 'W1');
+  must(await B.from('highlights').insert({ user_id: b, book_id: book.id, chapter_id: ch.id, para_index: 0, quote: 'varmış', start_char: 4, end_char: 10 }), 'W2');
+  ck('W1. aynı paragrafta iki ayrı kelime vurgusu', (await B.from('highlights').select('id').eq('chapter_id', ch.id).not('start_char', 'is', null)).data.length === 2);
+  ck('W2. geçersiz aralık reddedilir', !!(await B.from('highlights').insert({ user_id: b, book_id: book.id, chapter_id: ch.id, para_index: 0, quote: 'x', start_char: 5, end_char: 5 })).error);
+  await B.from('highlights').delete().eq('chapter_id', ch.id);
+  ck('Y1. normal kullanıcı yönetim özetini göremez', !!(await B.rpc('admin_overview')).error);
+  ck('Y2. normal kullanıcı bildirimleri listeleyemez', !!(await B.rpc('admin_reports')).error);
+  ck('Y3. normal kullanıcı rol atayamaz', !!(await B.rpc('admin_set_role', { p_user: b, p_role: 'admin' })).error);
+  ck('Y4. normal kullanıcı askıya alamaz', !!(await B.rpc('admin_set_suspended', { p_user: a, p_on: true })).error);
+  ck('Y5. normal kullanıcı yönetim günlüğünü okuyamaz', !!(await B.rpc('admin_log')).error);
   // temizlik: kitabı sil (kullanıcılar auth panelinden silinebilir)
   await A.from('books').delete().eq('id', book.id); await A.storage.from('covers').remove([`${a}/kapak.png`]);
 } catch (e) { if (!/^(dur|kayıt|onay)/.test(e.message)) { console.log('HATA', e.message); fail++; } }

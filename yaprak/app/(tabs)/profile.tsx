@@ -78,7 +78,7 @@ export default function Profile() {
         </View>
       </View>
       <View style={{ marginHorizontal: 16 }}>
-        {row(`Mesajlar${unreadMsg.data ? ` (${unreadMsg.data} yeni)` : ''}`, '/messages')}{row('Okuma istatistiklerim', '/stats')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{row('Herkese açık profilim', `/user/${userId}`)}
+        {row(`Mesajlar${unreadMsg.data ? ` (${unreadMsg.data} yeni)` : ''}`, '/messages')}{row('Okuma istatistiklerim', '/stats')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{row('Herkese açık profilim', `/user/${userId}`)}
       </View>
       <BadgeGrid userId={userId!} />
       <BookRow title="Yayımladığım kitaplar" state={pubBooks} />
