@@ -3,6 +3,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, T
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Button, Cover, Field, Loading } from '../../src/components/ui';
+import { AppealPanel } from '../../src/components/AppealPanel';
 import * as api from '../../src/lib/api';
 import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
@@ -19,12 +20,13 @@ export default function BookForm() {
   const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
+  const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     Promise.all([api.getBook(id), api.getTags(id)]).then(([b, t]) => {
       setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, content_warning: b.content_warning ?? '', cover_url: b.cover_url, long_description: b.long_description ?? '', language: b.language ?? 'tr', series_id: b.series_id ?? null, series_order: b.series_order ?? null });
-      setTags(t.join(', ')); setReady(true);
+      setRemoved(b.visibility === 'removed'); setTags(t.join(', ')); setReady(true);
     }).catch((e) => Alert.alert('Hata', friendly(e)));
   }, [id]);
 
@@ -57,6 +59,7 @@ export default function BookForm() {
     <Pressable key={label} onPress={p} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, marginRight: 8, marginBottom: 8, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line }}>
       <Text style={{ color: on ? colors.onBrand : colors.ink }}>{label}</Text></Pressable>
   );
+  if (id && ready && removed) return <AppealPanel bookId={id} title={f.title} onRestored={() => router.back()} />;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">

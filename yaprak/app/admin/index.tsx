@@ -3,12 +3,13 @@ import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-
 import { useRouter } from 'expo-router';
 import { Button, Empty, ErrorState, Field, H, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
+import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
+const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
 type Tab = typeof TABS[number][0];
 const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı' };
 
@@ -27,6 +28,7 @@ export default function Admin() {
       {tab === 'reports' && <Reports />}
       {tab === 'users' && <Users isAdmin={role.data === 'admin'} me={userId!} />}
       {tab === 'removed' && <Removed />}
+      {tab === 'appeals' && <Appeals />}
       {tab === 'picks' && <Picks />}
       {tab === 'log' && <Log />}
     </View>
@@ -132,6 +134,34 @@ function Log() {
           <Text style={{ color: colors.ink }}>@{a.actor ?? '?'} · {a.action}{a.target_type ? ` · ${TYPE[a.target_type] ?? a.target_type}` : ''}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(a.created_at)}{a.note ? ` · ${a.note}` : ''}</Text>
         </View>))}
+    </ScrollView>
+  );
+}
+
+function Appeals() {
+  const list = useAsync(() => a3.adminAppeals('open'), []);
+  const [note, setNote] = useState('');
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  const resolve = async (id: string, accept: boolean) => {
+    try { await a3.adminResolveAppeal(id, accept, note.trim() || undefined); setNote(''); await list.reload(); }
+    catch (e) { Alert.alert('Hata', friendly(e)); }
+  };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {!list.data.length ? <Empty text="Bekleyen itiraz yok." /> : <>
+        <Field label="Moderatör notu (isteğe bağlı, yazara gösterilir)" value={note} onChangeText={setNote} maxLength={500} />
+        {list.data.map((a) => (
+          <View key={a.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10, gap: 4 }}>
+            <Text style={{ color: colors.ink, fontWeight: '700' }}>{a.title}</Text>
+            <Text style={{ color: colors.sub }}>@{a.author} · {dateTR(a.created_at)}</Text>
+            <Text style={{ color: colors.ink }}>{a.message}</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <View style={{ flex: 1 }}><Button title="Kabul et" onPress={() => resolve(a.id, true)} /></View>
+              <View style={{ flex: 1 }}><Button kind="ghost" title="Reddet" onPress={() => resolve(a.id, false)} /></View>
+            </View>
+          </View>))}
+      </>}
     </ScrollView>
   );
 }

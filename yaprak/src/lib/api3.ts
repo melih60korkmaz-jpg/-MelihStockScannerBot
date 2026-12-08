@@ -245,3 +245,11 @@ export async function publishCalendar(userId: string): Promise<CalendarItem[]> {
   return [...a.map((r) => ({ id: r.id, book_id: r.book_id, title: r.title, status: 'scheduled' as const, at: r.scheduled_at!, book_title: r.books.title })),
           ...b.map((r) => ({ id: r.id, book_id: r.book_id, title: r.title, status: 'published' as const, at: r.published_at!, book_title: r.books.title }))];
 }
+
+// ---- İtiraz süreci (m32) ----
+export type Appeal = { id: string; book_id: string; message: string; status: 'open' | 'accepted' | 'rejected'; admin_note: string | null; created_at: string };
+export type AdminAppeal = Appeal & { title: string; author: string };
+export const myAppeals = async (bookId: string) => ok(await supabase.from('appeals').select('id, book_id, message, status, admin_note, created_at').eq('book_id', bookId).order('created_at', { ascending: false })) as Appeal[];
+export async function createAppeal(bookId: string, message: string) { const r = await supabase.rpc('create_appeal', { p_book: bookId, p_message: message }); if (r.error) throw new Error(r.error.message); }
+export const adminAppeals = async (status: 'open' | 'accepted' | 'rejected' | 'all') => ok(await supabase.rpc('admin_appeals', { p_status: status })) as AdminAppeal[];
+export async function adminResolveAppeal(id: string, accept: boolean, note?: string) { const r = await supabase.rpc('admin_resolve_appeal', { p_appeal: id, p_accept: accept, p_note: note ?? null }); if (r.error) throw new Error(r.error.message); }

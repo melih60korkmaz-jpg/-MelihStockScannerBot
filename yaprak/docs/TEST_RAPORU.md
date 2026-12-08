@@ -192,3 +192,14 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 | Gerçek DB: `push_send` → pg_net → Expo Push API | Geçti: HTTP 200; sahte jeton Expo tarafından `DeviceNotRegistered` ile reddedildi (hat çalışıyor). Geçici satır silindi, `push_tokens` boş |
 | tsc, 72 birim testi | Geçti |
 | **Gerçek iPhone'a teslim** | **DOĞRULANMADI.** Expo Go'da Profil → "Anlık bildirimler"i aç, "Deneme bildirimi gönder"e bas. Üretim (App Store) push'u için Apple Developer hesabı/APNs anahtarı gerekir. |
+
+## İtiraz süreci (m32) — "Okuma Bahçem 2.0" prompt'u 15. madde
+
+Kontrolde bulunan eksik: kaldırılan kitaplar için itiraz süreci yoktu. Eklendi: `appeals` tablosu, `create_appeal`, `admin_appeals`, `admin_resolve_appeal`, yazar ekranında itiraz paneli, yönetici "İtirazlar" sekmesi, `appeal_result` bildirimi.
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99c_appeal_test.sql`: yayındaki kitaba itiraz yok; yazar kaldırılmış kitabı geri açamaz; başkası itiraz edemez/doğrudan insert yok; kısa gerekçe ve ikinci açık itiraz reddi; başkası itirazı görmez; normal kullanıcı yönetici RPC'lerini çağıramaz; moderatör reddi (kitap kaldırılmış kalır) ve kabulü (kitap taslak olur); yazara bildirim; işlem günlüğü | Geçti |
+| `scripts/audit.sql` | RLS kapalı tablo yok, anon yazma yetkisi yok, search_path'siz SECURITY DEFINER yok |
+| Gerçek DB: m32 uygulandı; RLS açık, anon erişemez, yetkiler doğru | Doğrulandı (yapı/yetki). Gerçek hesapla davranış testi yapılmadı: üretim DB'sine test hesabı eklemek izin sistemince engelleniyor. |
+| Cihazda itiraz formu ve yönetici sekmesi | **DOĞRULANMADI** |
