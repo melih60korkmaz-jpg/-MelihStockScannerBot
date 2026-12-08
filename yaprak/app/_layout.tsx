@@ -33,7 +33,7 @@ function Gate() {
   }
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink }, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenOptions={{ headerBackTitle: 'Geri', headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink }, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
