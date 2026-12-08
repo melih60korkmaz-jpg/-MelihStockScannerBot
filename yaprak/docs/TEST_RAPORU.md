@@ -51,3 +51,13 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 - Test kullanıcıları service_role olmadan silinemediği için veritabanında birikir.
 - Yasal metinler taslak; işletmeci adı ve iletişim e-postası girilmeli.
 - Yaprak, yukarıdaki "Test edilemedi" satırları cihazda/hesapla doğrulanmadan **yayına hazır ilan edilmemelidir.**
+
+## Yazar ekosistemi (m19–m20) — durum
+| Test | Ortam | Sonuç |
+|---|---|---|
+| Seri/plan/dünya/karakter-sır/profil RLS (supabase/tests/90_writer_test.sql) | yerel PG16 | **Passed** (okur planı ve sırları göremez, başkası seri/dünya yazamaz, taslak kitabın serisi/dünyası gizli) |
+| Dengeli sıralama, yükselen yazar, okur önerisi, kitap/bölüm analitiği (95_discovery_test.sql) | yerel PG16 | **Passed** |
+| Yerel şema denetimi (scripts/audit.sql) | yerel PG16 | **Passed** (RLS kapalı tablo yok, FK indeksi eksik yok, anon yazma yok) |
+| tsc, npm test (15) | yerel | **Passed** |
+| Gerçek Supabase: scripts/writer.mjs (W1–W11) | gerçek DB | **Henüz koşulmadı** — m19/m20 SQL'i kullanıcı tarafından uygulanmadı (ilk deneme "book_series bulunamadı" verdi, beklenen). |
+| Arayüz (yeni ekranlar) cihazda/web'de | — | **Henüz test edilmedi** (migration gerekli) |

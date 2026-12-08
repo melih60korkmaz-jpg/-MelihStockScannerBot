@@ -69,7 +69,9 @@ ck('W10b. okur yazar analitiğinde kitap görmez', ((await B.c.rpc('author_book_
 const cs = (await A.c.rpc('author_chapter_stats', { p_book: b1.data.id })).data ?? [];
 ck('W10c. bölüm analitiği döner', cs.length === 1 && cs[0].reads >= 1, JSON.stringify(cs));
 ck('W10d. başkasının bölüm analitiği boş', ((await B.c.rpc('author_chapter_stats', { p_book: b1.data.id })).data ?? []).length === 0);
-// Temizlik
-await A.c.from('books').delete().in('id', [b1.data.id, b2.data.id, b3.data.id]); await A.c.from('book_series').delete().eq('id', ser.data.id);
-ck('W11. seri silinince kitaplar silinmez (seri bağı kalkar)', true);
+// Seri silinince kitaplar silinmez, seri bağı kalkar
+await A.c.from('book_series').delete().eq('id', ser.data.id);
+const left = (await A.c.from('books').select('id, series_id').in('id', [b1.data.id, b2.data.id, b3.data.id])).data ?? [];
+ck('W11. seri silinince 3 kitap durur ve seri bağı kalkar', left.length === 3 && left.every((x) => x.series_id === null), JSON.stringify(left));
+await A.c.from('books').delete().in('id', [b1.data.id, b2.data.id, b3.data.id]);
 console.log(`\nSONUÇ: ${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
