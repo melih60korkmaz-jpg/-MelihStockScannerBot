@@ -112,6 +112,18 @@ try {
   ck('A14. üye davet kodunu göremez', !(await B.rpc('club_invite_code', { p_group: club.id })).data);
   ck('A15. kulüp sahibi davet kodunu alır', !!(await A.rpc('club_invite_code', { p_group: club.id })).data);
   await A.from('reading_groups').delete().eq('id', club.id);
+  // ===== Mesajlaşma, raflar, alt tür =====
+  must(await A.from('messages').insert({ sender_id: a, recipient_id: b, body: 'merhaba okur' }), 'M1. mesaj');
+  ck('M1. alıcı mesajı gelen kutusunda görür', ((await B.rpc('inbox')).data ?? []).some((r) => r.other_id === a && Number(r.unread) === 1));
+  ck('M2. başkası adına mesaj gönderilemez', !!(await B.from('messages').insert({ sender_id: a, recipient_id: b, body: 'sahte' })).error);
+  must(await B.rpc('mark_thread_read', { p_other: a }), 'M3'); ck('M3. okundu işaretlendi', Number((await B.rpc('unread_messages')).data) === 0);
+  must(await B.from('blocked_users').insert({ blocker_id: b, blocked_id: a }), 'M4');
+  ck('M4. engellenen kullanıcı mesaj gönderemez', !!(await A.from('messages').insert({ sender_id: a, recipient_id: b, body: 'engelli' })).error);
+  await B.from('blocked_users').delete().eq('blocker_id', b);
+  const sh = must(await B.from('reading_shelves').select('name').eq('user_id', b).order('name'), 'M5');
+  ck('M5. raf adları güncel', ['Okuyacaklarım', 'Okuyorum', 'Okuduklarım', 'Yarım Bıraktıklarım', 'Favorilerim'].every((n) => sh.some((x) => x.name === n)), sh.map((x) => x.name).join(','));
+  const subs = must(await B.from('book_categories').select('id').not('parent_id', 'is', null), 'M6'); ck('M6. alt türler ana kategorilerden ayrı (>=20)', subs.length >= 20, String(subs.length));
+  const emb = await B.from('books').select('id, sub:book_categories!books_subcategory_id_fkey(name)').limit(1); ck('M7. alt tür sorgusu çalışır', !emb.error, emb.error?.message);
   // temizlik: kitabı sil (kullanıcılar auth panelinden silinebilir)
   await A.from('books').delete().eq('id', book.id); await A.storage.from('covers').remove([`${a}/kapak.png`]);
 } catch (e) { if (!/^(dur|kayıt|onay)/.test(e.message)) { console.log('HATA', e.message); fail++; } }

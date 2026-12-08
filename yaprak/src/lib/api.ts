@@ -3,7 +3,7 @@ import type { Profile } from './types';
 import { safeTerm } from './format';
 import type { Book, Category, Chapter, Comment } from './types';
 
-const BOOK_SEL = '*, profiles!books_author_id_fkey(username, display_name), book_categories!books_category_id_fkey(name)';
+const BOOK_SEL = '*, profiles!books_author_id_fkey(username, display_name), book_categories!books_category_id_fkey(name), sub:book_categories!books_subcategory_id_fkey(name)';
 export const PAGE = 20;
 
 function ok<T>(r: { data: T | null; error: { message: string } | null }): T {
@@ -191,9 +191,9 @@ export async function report(userId: string, type: 'book' | 'chapter' | 'comment
 }
 
 // Bildirimler
-export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; actor: { username: string } | null; books: { title: string } | null };
+export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; chapter_id?: string | null; actor: { username: string } | null; books: { title: string } | null };
 export async function listNotifications(): Promise<Notif[]> {
-  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, actor:profiles!notifications_actor_id_fkey(username), books(title)')
+  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, chapter_id, actor:profiles!notifications_actor_id_fkey(username), books(title)')
     .order('created_at', { ascending: false }).limit(50)) as unknown as Notif[];
 }
 export async function unreadCount(): Promise<number> {
@@ -368,4 +368,20 @@ export async function recommendations(userId: string): Promise<{ book: Book; rea
   const ranked = rank(uniq.map((b) => ({ id: b.id, authorId: b.author_id, categoryId: b.category_id, categoryName: b.book_categories?.name, tags: ctags.filter((t) => t.book_id === b.id).map((t) => t.tag), popularity: b.read_count })),
     { categories, tags, followedAuthors: new Set(follows), seen: new Set(seenIds), me: userId });
   return ranked.map((r) => ({ book: uniq.find((b) => b.id === r.id)!, reason: r.reason }));
+}
+
+// Özel mesajlaşma
+export type InboxRow = { other_id: string; username: string; display_name: string | null; avatar_url: string | null; last_body: string; last_at: string; unread: number };
+export async function inbox(): Promise<InboxRow[]> { return (ok(await supabase.rpc('inbox')) as InboxRow[]).map((r) => ({ ...r, unread: Number(r.unread) })); }
+export async function unreadMessages(): Promise<number> { const r = await supabase.rpc('unread_messages'); return r.error ? 0 : Number(r.data ?? 0); }
+export type Msg = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null };
+export async function thread(me: string, other: string): Promise<Msg[]> {
+  const rows = ok(await supabase.from('messages').select('id, sender_id, recipient_id, body, created_at, read_at')
+    .or(`and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me})`).order('created_at', { ascending: false }).limit(100)) as Msg[];
+  return rows.reverse();
+}
+export async function sendMessage(me: string, other: string, body: string) { await insertRow('messages', { sender_id: me, recipient_id: other, body: body.trim() }); }
+export async function markThreadRead(other: string) { await supabase.rpc('mark_thread_read', { p_other: other }); }
+export async function userComments(userId: string): Promise<{ id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[]> {
+  return ok(await supabase.from('comments').select('id, body, created_at, book_id, books(title)').eq('user_id', userId).order('created_at', { ascending: false }).limit(10)) as unknown as { id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[];
 }

@@ -49,7 +49,7 @@ export default function BookDetail() {
           👁 {compact(b.read_count)}  ♥ {compact(b.like_count)}  💬 {compact(b.comment_count)}  ☰ {b.chapter_count} bölüm
         </Text>
         <Text style={{ color: colors.sub, marginTop: 4 }}>
-          {b.book_categories?.name ?? 'Kategorisiz'} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
+          {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>

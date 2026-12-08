@@ -24,8 +24,14 @@ export default function Library() {
   }, [active]);
   useFocusEffect(useCallback(() => { items.reload(); }, [active])); // eslint-disable-line
 
+  const recent = useAsync(async () => {
+    const prog = (await api.myProgress()).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 8);
+    if (!prog.length) return [];
+    const books = await api.listBooks({ ids: prog.map((p) => p.book_id) });
+    return prog.map((p) => books.find((b) => b.id === p.book_id)).filter((b): b is NonNullable<typeof b> => !!b);
+  }, []);
   const downloads = useAsync(offline.offlineIndex, []);
-  useFocusEffect(useCallback(() => { downloads.reload(); }, [])); // eslint-disable-line
+  useFocusEffect(useCallback(() => { downloads.reload(); recent.reload(); }, [])); // eslint-disable-line
   async function addShelf() {
     try { await api.createShelf(userId!, newName); setNewName(''); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
   }
@@ -38,6 +44,11 @@ export default function Library() {
           <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}>
             <Text style={{ color: s.id === active ? '#fff' : colors.ink }}>{s.name}</Text></Pressable>
         )} />
+      {!!recent.data?.length && (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>🕘 Okuma geçmişi · son okunanlar</Text>
+          <Text style={{ color: colors.ink }} numberOfLines={2}>{recent.data.map((b) => b.title).join(' · ')}</Text>
+        </View>)}
       {!!downloads.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>⬇ Çevrimdışı indirilenler</Text>

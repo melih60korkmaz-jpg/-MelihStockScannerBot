@@ -3,6 +3,7 @@ import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
+import { BookRow } from '../../src/components/BookRow';
 import { Button, ErrorState, Field, H, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
@@ -38,6 +39,9 @@ export default function Profile() {
   const router = useRouter();
   const { mode, setMode } = useThemeMode();
   const me = useAsync(() => api.getProfile(userId!), [userId]);
+  const pubBooks = useAsync(() => api.listBooks({ authorId: userId!, sort: 'new' }), [userId]);
+  const unreadMsg = useAsync(api.unreadMessages, []);
+  const myComments = useAsync(() => api.userComments(userId!), [userId]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [goal, setGoal] = useState('0'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { if (me.data) { setName(me.data.display_name ?? ''); setBio(me.data.bio ?? ''); setGoal(String(me.data.weekly_goal_minutes ?? 0)); setPriv(me.data.is_private); } }, [me.data]);
@@ -74,9 +78,13 @@ export default function Profile() {
         </View>
       </View>
       <View style={{ marginHorizontal: 16 }}>
-        {row('Okuma istatistiklerim', '/stats')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{row('Herkese açık profilim', `/user/${userId}`)}
+        {row(`Mesajlar${unreadMsg.data ? ` (${unreadMsg.data} yeni)` : ''}`, '/messages')}{row('Okuma istatistiklerim', '/stats')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{row('Herkese açık profilim', `/user/${userId}`)}
       </View>
       <BadgeGrid userId={userId!} />
+      <BookRow title="Yayımladığım kitaplar" state={pubBooks} />
+      {!!myComments.data?.length && (<><H>Son yorumlarım</H><View style={{ paddingHorizontal: 16 }}>{myComments.data.slice(0, 5).map((c) => (
+        <Pressable key={c.id} onPress={() => router.push(`/book/${c.book_id}`)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>“{c.books?.title ?? 'Kitap'}” kitabında</Text><Text style={{ color: colors.ink }} numberOfLines={2}>{c.body}</Text></Pressable>))}</View></>)}
       <H>Profil ve ayarlar</H>
       <View style={{ paddingHorizontal: 16 }}>
         <Field label="Görünen ad" value={name} onChangeText={setName} maxLength={50} />

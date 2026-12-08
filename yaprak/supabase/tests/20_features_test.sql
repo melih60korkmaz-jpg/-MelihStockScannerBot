@@ -138,3 +138,22 @@ insert into comments(book_id, user_id, body) select :'BOOK', :'B', 'spam ' || g 
 call pg_temp.expect_fail($q$insert into comments(book_id, user_id, body) select '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'spam' from generate_series(1, 6)$q$);
 reset role;
 \echo 'TÜM ÖZELLİK TESTLERİ GEÇTİ'
+
+-- ---- özel mesajlaşma ----
+reset role; delete from blocked_users; set role authenticated;
+select pg_temp.as_user(:'A');
+insert into messages(sender_id, recipient_id, body) values (:'A', :'B', 'selam');
+call pg_temp.expect_fail($q$insert into messages(sender_id, recipient_id, body) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a', 'sahte gönderici')$q$);
+call pg_temp.expect_fail($q$update messages set body = 'değişti'$q$);
+select pg_temp.as_user(:'B');
+do $$ begin
+  assert (select count(*) from messages) = 1, 'alıcı mesajı görür';
+  assert (select unread from inbox() limit 1) = 1, 'okunmamış sayısı 1';
+  perform mark_thread_read('00000000-0000-0000-0000-00000000000a');
+  assert unread_messages() = 0, 'okundu işaretlendi';
+end $$;
+insert into blocked_users(blocker_id, blocked_id) values (:'B', :'A');
+select pg_temp.as_user(:'A');
+call pg_temp.expect_fail($q$insert into messages(sender_id, recipient_id, body) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', 'engelli')$q$);
+do $$ begin assert (select count(*) from inbox()) = 0, 'engellenen konuşma gelen kutusunda görünmez'; end $$;
+reset role; delete from blocked_users; delete from messages;
