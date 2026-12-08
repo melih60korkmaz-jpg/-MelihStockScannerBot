@@ -27,6 +27,7 @@
     "expo-image": "*",
     "expo-image-picker": "*",
     "expo-linking": "*",
+    "expo-print": "~58.0.9",
     "expo-router": "~58.0.33",
     "expo-sharing": "~58.0.24",
     "expo-speech": "*",

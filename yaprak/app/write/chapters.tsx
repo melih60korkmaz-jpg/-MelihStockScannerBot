@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { Alert, FlatList, Share, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Empty, ErrorState, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
@@ -27,10 +27,6 @@ export default function Chapters() {
     Alert.alert('Bölüm silinsin mi?', 'Çöp kutusuna taşınır; 30 gün içinde geri getirebilirsin.', [{ text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => { try { await api.deleteChapter(cid); list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);
   }
-  async function backup() {
-    try { const text = await v3.manuscriptText(id); await Share.share({ title: book.data?.title, message: text }); }
-    catch (e) { Alert.alert('Yedek alınamadı', friendly(e)); }
-  }
   async function toggleComplete() {
     const b = book.data!; try { await api.updateRow('books', b.id, { status: b.status === 'completed' ? 'ongoing' : 'completed' }); await book.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
   }
@@ -56,7 +52,7 @@ export default function Chapters() {
           <Button kind="ghost" title="🎭 Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
           <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
           <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
-          <Button kind="ghost" title="💾 Yedekle / dışa aktar" onPress={backup} />
+          <Button kind="ghost" title="💾 Dışa aktar (EPUB/PDF/DOCX)" onPress={() => router.push({ pathname: '/write/export', params: { id } })} />
           <Button kind="ghost" title="🗂️ Bölüm panosu" onPress={() => router.push({ pathname: '/write/board', params: { id } })} />
           <Button kind="ghost" title="🕸️ İlişki haritası" onPress={() => router.push({ pathname: '/write/relmap', params: { id } })} />
           <Button kind="ghost" title="⏳ Zaman çizelgesi" onPress={() => router.push({ pathname: '/write/timeline', params: { id } })} />

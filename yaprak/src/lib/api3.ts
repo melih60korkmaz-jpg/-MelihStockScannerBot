@@ -217,3 +217,31 @@ export async function saveFeaturedQuotes(userId: string, q: string[]) {
   if (clean.join('').length > 900) throw new Error('Alıntılar toplamda en fazla 900 karakter olabilir.');
   const r = await supabase.from('profiles').update({ featured_quotes: clean }).eq('id', userId); if (r.error) throw new Error(r.error.message);
 }
+
+// ===== Dışa aktarma verisi (EPUB / PDF / DOCX) =====
+import type { ExportBook } from './export/common';
+export async function loadExportBook(bookId: string, includeDrafts: boolean): Promise<ExportBook> {
+  const { sniffImage } = await import('./export/common');
+  const b = ok(await supabase.from('books').select('id, title, description, long_description, language, cover_url, profiles!books_author_id_fkey(username, display_name)').eq('id', bookId).single()) as unknown as { id: string; title: string; description: string | null; long_description: string | null; language: string | null; cover_url: string | null; profiles: { username: string; display_name: string | null } | null };
+  let q = supabase.from('book_chapters').select('position, title, content, status').eq('book_id', bookId).order('position');
+  if (!includeDrafts) q = q.eq('status', 'published');
+  const ch = ok(await q) as { position: number; title: string; content: string; status: string }[];
+  if (!ch.length) throw new Error(includeDrafts ? 'Kitapta hiç bölüm yok.' : 'Yayımlanmış bölüm yok. Taslak bölümleri de dahil etmeyi dene.');
+  let cover = null;
+  if (b.cover_url) { try { const r = await fetch(b.cover_url); if (r.ok) cover = sniffImage(new Uint8Array(await r.arrayBuffer())); } catch { /* kapak alınamazsa kapaksız devam edilir */ } }
+  return { id: b.id, title: b.title, author: b.profiles?.display_name || b.profiles?.username || '', description: (b.description ?? b.long_description ?? '').slice(0, 2000), language: b.language ?? 'tr', cover, date: new Date(),
+    chapters: ch.map((c) => ({ title: c.status === 'published' ? c.title : `${c.title} (taslak)`, content: c.content })) };
+}
+
+// ===== Yayın takvimi (mevcut tablolardan) =====
+export type CalendarItem = { id: string; book_id: string; title: string; status: 'scheduled' | 'published'; at: string; book_title: string };
+export async function publishCalendar(userId: string): Promise<CalendarItem[]> {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [sch, pub] = await Promise.all([
+    supabase.from('book_chapters').select('id, book_id, title, scheduled_at, books!inner(title, author_id)').eq('status', 'scheduled').eq('books.author_id', userId).order('scheduled_at').limit(100),
+    supabase.from('book_chapters').select('id, book_id, title, published_at, books!inner(title, author_id)').eq('status', 'published').eq('books.author_id', userId).gte('published_at', since).order('published_at', { ascending: false }).limit(100)]);
+  type Row = { id: string; book_id: string; title: string; scheduled_at?: string; published_at?: string; books: { title: string } };
+  const a = ok(sch) as unknown as Row[], b = ok(pub) as unknown as Row[];
+  return [...a.map((r) => ({ id: r.id, book_id: r.book_id, title: r.title, status: 'scheduled' as const, at: r.scheduled_at!, book_title: r.books.title })),
+          ...b.map((r) => ({ id: r.id, book_id: r.book_id, title: r.title, status: 'published' as const, at: r.published_at!, book_title: r.books.title }))];
+}

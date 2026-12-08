@@ -84,6 +84,8 @@ function Gate() {
       <Stack.Screen name="beta/book/[id]" options={{ title: 'Beta okuma' }} />
       <Stack.Screen name="beta/chapter/[id]" options={{ title: 'Taslak okuma' }} />
       <Stack.Screen name="bonus/[id]" options={{ title: 'Bonus içerik' }} />
+      <Stack.Screen name="write/calendar" options={{ title: 'Yayın takvimi' }} />
+      <Stack.Screen name="write/export" options={{ title: 'Dışa aktar' }} />
       <Stack.Screen name="write/trash" options={{ title: 'Çöp kutusu' }} />
       <Stack.Screen name="write/goals" options={{ title: 'Yazma hedeflerim' }} />
       <Stack.Screen name="write/pick" options={{ title: 'Kitap seç' }} />

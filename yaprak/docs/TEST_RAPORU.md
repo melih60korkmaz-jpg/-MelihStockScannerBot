@@ -117,3 +117,17 @@ Not (bilgi): Gerçek Supabase'de `anon` rolünün birçok tabloda tablo düzeyin
 | Arayüz (iPhone/web): spoiler işareti ve gizleme, Bölüm yorumları bölümü, profil alıntıları, profil paylaşımı | — | **Denenmedi** |
 
 Not: Spoiler gizleme yalnızca "Bölüm yorumları" RPC'si üzerinden sunucuda zorlanır; kitap sayfasındaki genel yorum ve okuyucu penceresinde spoiler işaretli yorumlar arayüzde gizlenir (veri API'den doğrudan okunursa açık görünür). Yazar yeni bölüm yayımlayınca takipçi bildirimi daha önce de çalışıyordu (new_chapter).
+
+## Aşama 5 — Dışa aktarma ve yayın hazırlığı
+
+| Test | Sonuç | Kanıt |
+|---|---|---|
+| Birim testleri (ZIP/CRC32, EPUB, DOCX, PDF-HTML, manuscript, timeline) | 32/32 geçti | `npm test` |
+| `tsc --noEmit` | temiz | |
+| EPUB: zip bütünlüğü, XML iyi-biçimlilik, pandoc ile okuma | Geçti | unzip -t, xmllint, pandoc |
+| DOCX: python-docx ile açma, LibreOffice → PDF (99 sayfa, 210 bin karakterlik bölüm dahil) | Geçti | gerçek DB'den kitap, 27 ms üretim |
+| PDF-HTML → PDF görsel kontrol (kapak, künye, içindekiler, kalın/italik, alıntı, ayraç) | Geçti | Playwright + pdftotext |
+| Gerçek REST: `books→profiles` gömme | HTTP 200 (belirsiz gömme düzeltildi) | `profiles!books_author_id_fkey` |
+
+**Yapılmadı / doğrulanmadı:** katı EPUB doğrulayıcı (epubcheck kurulamadı); expo-print PDF, paylaşım ve dosya yazma iPhone'da denenmedi; yeni arayüzler iPhone'da denenmedi; push bildirimleri.
+Not: Bu rapor "yayına hazır" anlamına gelmez.

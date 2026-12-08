@@ -24,6 +24,8 @@ const HUB: { i: string; t: string; d: string; to: string | { pathname: string; p
   { i: '📬', t: 'Beta davetlerim', d: 'Okumam istenen taslaklar', to: '/beta' },
   { i: '🗺️', t: 'Kurgu dünyalarım', d: 'Mekân, kültür, nesne', to: { pathname: '/write/pick', params: { to: 'world' } } },
   { i: '📚', t: 'Serilerim', d: 'Çok kitaplı seriler', to: '/write/series' },
+  { i: '📅', t: 'Yayın takvimim', d: 'Zamanlanan ve yayımlanan', to: '/write/calendar' },
+  { i: '📈', t: 'Yazar istatistiklerim', d: 'Okunma, takipçi, bölüm', to: '/dashboard' },
   { i: '🎯', t: 'Yazma hedeflerim', d: 'Günlük/haftalık/aylık', to: '/write/goals' },
   { i: '🗑️', t: 'Çöp kutusu', d: 'Silinenleri geri getir', to: '/write/trash' },
   { i: '🎨', t: 'Kapak stüdyosu', d: 'Kapak tasarla', to: '/cover-studio' },
