@@ -135,6 +135,7 @@ delete from group_members where user_id = :'A' and group_id = '30000000-0000-000
 do $$ begin assert exists (select 1 from group_members where user_id = '00000000-0000-0000-0000-00000000000a'), 'sahip kulüpten ayrılamaz'; end $$;
 
 -- ---- spam koruması ----
+reset role; delete from blocked_users; set role authenticated;  -- test 10'dan kalan engeller (engelleme artık gerçekten uygulanıyor)
 select pg_temp.as_user(:'B');
 insert into comments(book_id, user_id, body) select :'BOOK', :'B', 'spam ' || g from generate_series(1, 3) g;
 call pg_temp.expect_fail($q$insert into comments(book_id, user_id, body) select '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'spam' from generate_series(1, 6)$q$);
