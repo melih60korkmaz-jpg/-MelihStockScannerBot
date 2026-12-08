@@ -77,6 +77,13 @@ function Gate() {
       <Stack.Screen name="write/timeline" options={{ title: 'Zaman çizelgesi' }} />
       <Stack.Screen name="write/relmap" options={{ title: 'İlişki haritası' }} />
       <Stack.Screen name="write/board" options={{ title: 'Bölüm panosu' }} />
+      <Stack.Screen name="write/research" options={{ title: 'Araştırma defteri' }} />
+      <Stack.Screen name="write/alt" options={{ title: 'Alternatif içerik' }} />
+      <Stack.Screen name="write/beta" options={{ title: 'Beta okuyucular' }} />
+      <Stack.Screen name="beta/index" options={{ title: 'Beta davetlerim' }} />
+      <Stack.Screen name="beta/book/[id]" options={{ title: 'Beta okuma' }} />
+      <Stack.Screen name="beta/chapter/[id]" options={{ title: 'Taslak okuma' }} />
+      <Stack.Screen name="bonus/[id]" options={{ title: 'Bonus içerik' }} />
       <Stack.Screen name="write/trash" options={{ title: 'Çöp kutusu' }} />
       <Stack.Screen name="write/goals" options={{ title: 'Yazma hedeflerim' }} />
       <Stack.Screen name="write/pick" options={{ title: 'Kitap seç' }} />

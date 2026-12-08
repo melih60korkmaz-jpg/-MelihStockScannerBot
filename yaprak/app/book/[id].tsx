@@ -30,6 +30,7 @@ export default function BookDetail() {
   const inShelves = useAsync(() => api.shelvesContaining(id), [id]);
   const following = useAsync(async () => (book.data ? api.isFollowing(userId!, book.data.author_id) : false), [book.data?.author_id, userId]);
   const similar = useAsync(async () => (book.data?.category_id ? (await api.listBooks({ categoryId: book.data.category_id, sort: 'popular' })).filter((b) => b.id !== id) : []), [book.data?.category_id]);
+  const bonus = useAsync(() => a3.bonusContents(id), [id]);
   const myStars = useAsync(() => api.myRating(userId!, id), [id, userId]);
   const dl = useAsync(() => offline.isDownloaded(id), [id]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
@@ -110,6 +111,9 @@ export default function BookDetail() {
       {!!interactive.data && <Text style={{ marginHorizontal: 16, marginTop: 6, color: colors.brand, textAlign: 'center' }}>🔀 Seçimli hikâye: bölüm sonlarında yolunu sen seçersin.</Text>}
       <H>Açıklama</H>
       <Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.description || 'Açıklama eklenmemiş.'}</Text>
+      {!!(bonus.data ?? []).length && <><H>Bonus içerik</H><View style={{ marginHorizontal: 16, gap: 6 }}>{(bonus.data ?? []).map((x) => (
+        <Pressable key={x.id} onPress={() => router.push({ pathname: '/bonus/[id]', params: { id: x.id } })} accessibilityRole="button" style={{ backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, padding: 10 }}>
+          <Text style={{ color: colors.brand, fontSize: 12 }}>{a3.ALT_KINDS.find((k) => k[0] === x.kind)?.[1] ?? 'Bonus'}</Text><Text style={{ color: colors.ink, fontWeight: '600' }}>{x.title}</Text></Pressable>))}</View></>}
       {!!b.long_description && <><H>Kitap hakkında</H><Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.long_description}</Text></>}
       {!!b.language && b.language !== 'tr' && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>Dil: {({ en: 'English', de: 'Deutsch', fr: 'Français', ar: 'العربية', az: 'Azərbaycanca' } as Record<string, string>)[b.language] ?? b.language}</Text>}
       {!!tags.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>{tags.data.map((t) => `#${t}`).join('  ')}</Text>}

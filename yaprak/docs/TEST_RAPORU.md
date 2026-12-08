@@ -90,3 +90,16 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | iPhone: Yazar Merkezi, çöp kutusu, hedefler, editör "Kaydet" | — | **Denenmedi** |
 
 Sınırlar: Kitap geri getirilirken yorum/beğeni/istatistik geri gelmez; bölüm sürüm geçmişi de geri gelmez. Yazılan kelime sayısı kayıt başladığı andan itibarendir.
+
+## YAPRAK 2.0 — Aşama 2–3 (m25 zaman çizelgesi, m26 araştırma/alternatif/beta)
+| Test | Ortam | Sonuç |
+|---|---|---|
+| 97_timeline_test: yalnızca sahip; başka kitaba bağlantı, geçersiz saat reddi; anon erişimi yok | yerel PG16 | **Passed** |
+| tests/timeline.test.ts: çelişki tespiti (aynı saat/farklı mekân, saat yoksa yumuşak uyarı, sıra uyumsuzluğu), saat ayrıştırma | npm test (25/25) | **Passed** |
+| 98_beta_test: taslak/araştırma/alt içerik başkasına kapalı; beta okur kabulden önce okuyamaz, yalnızca kapsamdaki bölümü okur, tablo politikası kapalı kalır; süre dolunca/iptalde erişim biter; yabancı hiçbir şey göremez; okur notu doğrudan ekleyemez/karar veremez; yazar karar verir; okur yalnızca bonus içeriği görür | yerel PG16 | **Passed** |
+| Tüm yerel testler + audit.sql | yerel PG16 | **Temiz** |
+| tsc | yerel | **Passed** |
+| Gerçek Supabase üzerinde m24–m26 | — | **Bekliyor** (tek SQL parçası) |
+| Arayüz (iPhone/web): zaman çizelgesi, ilişki haritası, bölüm panosu, araştırma, alternatif içerik, beta | — | **Denenmedi** (Confirm email açık: otomatik arayüz testleri yeni hesap açamıyor) |
+
+Bilinen sınırlar: Kartlarda sürükle-bırak yerine ↑↓ düğmeleri var. Seri için ortak karakter/mekân/zaman çizelgesi ve seri okuma sırası sayfası henüz yok. Beta davetinde bildirim gönderilmiyor (davetler Yazar sekmesindeki "Beta davetlerim"de görünür).

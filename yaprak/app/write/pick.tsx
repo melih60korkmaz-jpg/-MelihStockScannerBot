@@ -16,6 +16,9 @@ export const TOOLS: Record<string, { path: string; label: string }> = {
   timeline: { path: '/write/timeline', label: 'Zaman çizelgesi' },
   relmap: { path: '/write/relmap', label: 'Karakter ilişki haritası' },
   board: { path: '/write/board', label: 'Bölüm panosu' },
+  research: { path: '/write/research', label: 'Araştırma defteri' },
+  alt: { path: '/write/alt', label: 'Alternatif içerik' },
+  beta: { path: '/write/beta', label: 'Beta okuyucular' },
   chapters: { path: '/write/chapters', label: 'Bölümler' },
 };
 export default function Pick() {

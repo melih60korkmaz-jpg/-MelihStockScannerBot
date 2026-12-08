@@ -152,3 +152,58 @@ export async function saveTimelineEvent(bookId: string, e: Partial<TimelineRow>)
   if (r.error) throw new Error(r.error.message);
 }
 export async function deleteTimelineEvent(id: string) { const r = await supabase.from('timeline_events').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+
+// ===== Araştırma defteri (m26) =====
+export type ResearchNote = { id: string; book_id: string; category: string; title: string; body: string; source_url: string | null; image_url: string | null; character_ids: string[]; world_ids: string[]; chapter_ids: string[]; created_at: string };
+export const researchNotes = async (bookId: string) => ok(await supabase.from('research_notes').select('*').eq('book_id', bookId).order('created_at', { ascending: false })) as ResearchNote[];
+export async function saveResearchNote(bookId: string, n: Partial<ResearchNote>) {
+  const url = (n.source_url ?? '').trim();
+  if (!(n.title ?? '').trim()) throw new Error('Başlık gerekli.');
+  if (url && !/^https?:\/\//i.test(url)) throw new Error('Kaynak bağlantısı http:// veya https:// ile başlamalı.');
+  const row = { book_id: bookId, category: (n.category ?? '').trim() || 'Genel', title: n.title!.trim(), body: n.body ?? '', source_url: url || null, image_url: n.image_url ?? null, character_ids: n.character_ids ?? [], world_ids: n.world_ids ?? [], chapter_ids: n.chapter_ids ?? [], updated_at: new Date().toISOString() };
+  const r = n.id ? await supabase.from('research_notes').update(row).eq('id', n.id) : await supabase.from('research_notes').insert(row);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function deleteResearchNote(id: string) { const r = await supabase.from('research_notes').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+
+// ===== Alternatif içerik / bonus (m26) =====
+export const ALT_KINDS = [['alt_chapter', 'Alternatif bölüm'], ['alt_ending', 'Alternatif final'], ['deleted_scene', 'Silinmiş sahne'], ['extra_chapter', 'Ek bölüm'], ['author_note', 'Yazar notu']] as const;
+export type AltKind = (typeof ALT_KINDS)[number][0];
+export type AltContent = { id: string; book_id: string; kind: AltKind; title: string; content: string; related_chapter_id: string | null; is_bonus: boolean; published_at: string | null; created_at: string };
+export const altContents = async (bookId: string) => ok(await supabase.from('alt_content').select('*').eq('book_id', bookId).order('created_at', { ascending: false })) as AltContent[];
+export const bonusContents = async (bookId: string) => ok(await supabase.from('alt_content').select('id, book_id, kind, title, published_at').eq('book_id', bookId).eq('is_bonus', true).order('published_at', { ascending: false })) as Pick<AltContent, 'id' | 'book_id' | 'kind' | 'title' | 'published_at'>[];
+export const getAlt = async (id: string) => ok(await supabase.from('alt_content').select('*').eq('id', id).maybeSingle()) as AltContent | null;
+export async function saveAlt(bookId: string, a: Partial<AltContent>) {
+  if (!(a.title ?? '').trim()) throw new Error('Başlık gerekli.');
+  const row = { book_id: bookId, kind: a.kind ?? 'alt_chapter', title: a.title!.trim(), content: a.content ?? '', related_chapter_id: a.related_chapter_id ?? null, is_bonus: !!a.is_bonus };
+  const r = a.id ? await supabase.from('alt_content').update(row).eq('id', a.id) : await supabase.from('alt_content').insert(row);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function deleteAlt(id: string) { const r = await supabase.from('alt_content').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+
+// ===== Beta okuyucu (m26) =====
+export type BetaInvite = { id: string; book_id: string; reader_id: string; scope: 'all' | 'chapters'; chapter_ids: string[]; can_comment: boolean; status: 'invited' | 'accepted' | 'declined' | 'revoked'; expires_at: string; created_at: string; profiles?: { username: string } | null };
+export const betaInvites = async (bookId: string) => ok(await supabase.from('beta_invites').select('*, profiles:profiles!beta_invites_reader_id_fkey(username)').eq('book_id', bookId).order('created_at', { ascending: false })) as BetaInvite[];
+export async function betaInvite(bookId: string, username: string, o: { scope: 'all' | 'chapters'; chapter_ids: string[]; days: number; can_comment: boolean }) {
+  const u = ok(await supabase.from('profiles').select('id').eq('username', username.trim().toLowerCase().replace(/^@/, '')).maybeSingle()) as { id: string } | null;
+  if (!u) throw new Error('Bu kullanıcı adıyla biri bulunamadı.');
+  if (o.scope === 'chapters' && !o.chapter_ids.length) throw new Error('En az bir bölüm seç.');
+  const days = Math.max(1, Math.min(180, Math.round(o.days)));
+  const r = await supabase.from('beta_invites').insert({ book_id: bookId, reader_id: u.id, scope: o.scope, chapter_ids: o.scope === 'chapters' ? o.chapter_ids : [], can_comment: o.can_comment, expires_at: new Date(Date.now() + days * 864e5).toISOString() });
+  if (r.error) throw new Error(r.error.message.includes('duplicate') ? 'Bu kişi zaten davetli (iptal edip yeniden davet edebilirsin).' : r.error.message);
+}
+export async function betaRevoke(id: string) { const r = await supabase.from('beta_invites').update({ status: 'revoked' }).eq('id', id); if (r.error) throw new Error(r.error.message); }
+export async function betaRemove(id: string) { const r = await supabase.from('beta_invites').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+export type BetaNote = { id: string; book_id: string; chapter_id: string; reader_id: string; kind: 'comment' | 'suggestion'; para_index: number | null; quote: string; body: string; suggested_text: string | null; status: 'open' | 'accepted' | 'rejected'; created_at: string; profiles?: { username: string } | null };
+export const betaNotes = async (bookId: string) => ok(await supabase.from('beta_notes').select('*, profiles:profiles!beta_notes_reader_id_fkey(username)').eq('book_id', bookId).order('created_at', { ascending: false })) as BetaNote[];
+export const betaMyNotes = async (chapterId: string) => ok(await supabase.from('beta_notes').select('*').eq('chapter_id', chapterId).order('created_at')) as BetaNote[];
+export async function betaResolve(noteId: string, status: 'open' | 'accepted' | 'rejected') { const r = await supabase.rpc('beta_resolve', { p_note: noteId, p_status: status }); if (r.error) throw new Error(r.error.message); }
+export type MyBetaInvite = { id: string; book_id: string; book_title: string; cover_url: string | null; author: string; scope: string; can_comment: boolean; status: 'invited' | 'accepted'; expires_at: string };
+export const betaMyInvites = async () => ok(await supabase.rpc('beta_my_invites')) as MyBetaInvite[];
+export async function betaAnswer(id: string, accept: boolean) { const r = await supabase.rpc('beta_answer', { p_invite: id, p_accept: accept }); if (r.error) throw new Error(r.error.message); }
+export const betaChapters = async (bookId: string) => ok(await supabase.rpc('beta_chapters', { p_book: bookId })) as { id: string; pos: number; title: string; word_count: number }[];
+export async function betaChapter(id: string) { const rows = ok(await supabase.rpc('beta_chapter', { p_chapter: id })) as { id: string; book_id: string; book_title: string; pos: number; title: string; content: string; can_comment: boolean }[]; if (!rows?.[0]) throw new Error('Bu bölüme erişimin yok.'); return rows[0]; }
+export async function betaAddNote(chapterId: string, n: { kind: 'comment' | 'suggestion'; para: number | null; quote: string; body: string; suggested: string }) {
+  const r = await supabase.rpc('beta_add_note', { p_chapter: chapterId, p_kind: n.kind, p_para: n.para, p_quote: n.quote, p_body: n.body, p_suggested: n.suggested || null });
+  if (r.error) throw new Error(r.error.message);
+}
