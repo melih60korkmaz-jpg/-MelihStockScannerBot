@@ -1,4 +1,5 @@
 import { useBusy } from '../../src/lib/useBusy';
+import { useRealtimeReload } from '../../src/lib/useRealtime';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -16,7 +17,7 @@ export default function Chat() {
   const [text, setText] = useState(''); const [busy, lockSend] = useBusy();
   const list = useRef<FlatList>(null);
   // Gerçek zamanlı kanal yerine 6 sn'de bir yenileme (dürüst ve basit); ekran açıkken okundu işaretlenir.
-  useEffect(() => { const t = setInterval(() => msgs.reload(), 6000); return () => clearInterval(t); }, [id]); // eslint-disable-line
+  useRealtimeReload(`dm-${id}`, 'messages', `recipient_id=eq.${userId}`, () => msgs.reload(), 6000);
   useEffect(() => { if (msgs.data?.some((m) => m.recipient_id === userId && !m.read_at)) api.markThreadRead(id); list.current?.scrollToEnd({ animated: false }); }, [msgs.data]); // eslint-disable-line
   const send = () => lockSend(async () => {
     try { await api.sendMessage(userId!, id, text); setText(''); await msgs.reload(); } catch (e) { Alert.alert('Gönderilemedi', friendly(e)); }

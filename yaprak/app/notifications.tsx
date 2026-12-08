@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useAuth } from '../src/lib/auth';
 import { ErrorState } from '../src/components/ui';
 import { EmptyArt } from '../src/components/Illustrations';
 import { FadeIn, ListSkeleton, PressableScale } from '../src/components/Motion';
@@ -11,12 +12,21 @@ import { colors } from '../src/lib/theme';
 import { dateTR } from '../src/lib/format';
 
 const TEXT: Record<string, string> = { follow: 'seni takip etmeye başladı', book_like: 'kitabını beğendi', comment: 'kitabına yorum yaptı', // bölüm yorumu için aşağıda ayrıca ele alınır
-   new_chapter: 'yeni bir bölüm yayımladı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın 🎉', goal: 'haftalık okuma hedefine ulaştın 🎉', club: 'kulübünde yeni bir gelişme var' };
+   new_chapter: 'yeni bir bölüm yayımladı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın 🎉', goal: 'haftalık okuma hedefine ulaştın 🎉', goal_day: 'bugünkü okuma hedefine ulaştın 🎉', contest: 'katıldığın yarışmanın sonuçları açıklandı 🏆', collab: 'ortak yazarlık hakkında bir gelişme var', post_comment: 'gönderine yorum yaptı', garden: 'bahçeni ziyaret etti 🌳', club: 'kulübünde yeni bir gelişme var' };
 
-const ICON: Record<string, IconName> = { follow: 'user', book_like: 'heart', comment: 'message', new_chapter: 'book', new_book: 'book', badge: 'sparkle', goal: 'check', club: 'leaf' };
+const ICON: Record<string, IconName> = { follow: 'user', book_like: 'heart', comment: 'message', new_chapter: 'book', new_book: 'book', badge: 'sparkle', goal: 'check', goal_day: 'check', contest: 'sparkle', collab: 'user', post_comment: 'message', garden: 'leaf', club: 'leaf' };
 
 export default function Notifications() {
-  const router = useRouter();
+  const router = useRouter(); const { userId } = useAuth();
+  const go = (x: api.Notif) => {
+    if (x.type === 'goal' || x.type === 'goal_day') return router.push('/goals');
+    if (x.type === 'contest' && x.ref_id) return router.push(`/contests/${x.ref_id}`);
+    if (x.type === 'post_comment' && x.ref_id) return router.push(`/post/${x.ref_id}`);
+    if (x.type === 'garden') return router.push(`/garden/${userId}`);
+    if (x.type === 'club' && x.ref_id) return router.push(`/clubs/${x.ref_id}`);
+    if (x.type === 'collab') return router.push('/(tabs)/write');
+    if (x.book_id) return router.push(`/book/${x.book_id}`);
+  };
   const n = useAsync(api.listNotifications, []);
   useEffect(() => { if (n.data?.some((x) => !x.read)) api.markAllRead().catch(() => {}); }, [n.data]);
   if (n.error) return <ErrorState message={n.error} onRetry={n.reload} />;
@@ -26,7 +36,7 @@ export default function Notifications() {
       ListEmptyComponent={<EmptyArt kind="bell" title="Henüz bildirimin yok" text="Biri seni takip ettiğinde, kitabını beğendiğinde ya da yorum yaptığında burada göreceksin." />}
       renderItem={({ item: x, index }) => (
         <FadeIn delay={Math.min(index, 8) * 45}>
-          <PressableScale onPress={() => x.book_id && router.push(`/book/${x.book_id}`)} accessibilityRole="button" scaleTo={0.985}
+          <PressableScale onPress={() => go(x)} accessibilityRole="button" scaleTo={0.985}
             style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center', borderBottomWidth: 1, borderColor: colors.line, backgroundColor: x.read ? 'transparent' : colors.tint }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}><Icon name={ICON[x.type] ?? 'bell'} size={18} color={colors.brand} fill={x.type === 'book_like'} /></View>
             <View style={{ flex: 1 }}>

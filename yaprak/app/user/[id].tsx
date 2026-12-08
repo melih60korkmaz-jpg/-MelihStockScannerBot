@@ -10,6 +10,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { BadgeGrid } from '../(tabs)/profile';
+import * as v2 from '../../src/lib/api2';
 
 export default function UserPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,7 +18,12 @@ export default function UserPage() {
   const router = useRouter();
   const p = useAsync(() => api.getProfile(id), [id]);
   const fol = useAsync(() => api.isFollowing(userId!, id), [id, userId]);
-  const books = useAsync(() => api.listBooks({ authorId: id, sort: 'new' }), [id]);
+  const books = useAsync(async () => {
+    const own = await api.listBooks({ authorId: id, sort: 'new' });
+    const co = (await v2.coAuthoredBookIds(id)).filter((b) => !own.some((o) => o.id === b));
+    return co.length ? [...own, ...(await api.listBooks({ ids: co }))] : own;
+  }, [id]);
+  const posts = useAsync(() => v2.userPosts(id), [id]);
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
   if (p.error) return <ErrorState message={p.error} onRetry={p.reload} />;
   if (!p.data) return <Loading />;
@@ -44,6 +50,10 @@ export default function UserPage() {
               </View>)}
           </View>
           <BadgeGridPublic id={id} />
+          <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8 }}>
+            <Button kind="ghost" title="🌳 Bahçe" onPress={() => router.push(`/garden/${id}`)} />
+          </View>
+          {!!posts.data?.length && posts.data.slice(0, 3).map((x) => <Pressable key={x.id} onPress={() => router.push(`/post/${x.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text numberOfLines={2} style={{ color: colors.ink }}>{x.body}</Text></Pressable>)}
           <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginTop: 16, marginBottom: 10 }}>Yayımlanan kitaplar</Text>
         </View>}
       ListEmptyComponent={<EmptyArt kind="books" title="Henüz yayımlanmış kitap yok" />}

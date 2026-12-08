@@ -16,6 +16,7 @@ import type { Chapter } from '../../src/lib/types';
 import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
 import { FadeIn } from '../../src/components/Motion';
 import { useBusy } from '../../src/lib/useBusy';
+import * as v2 from '../../src/lib/api2';
 
 const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#15181A', fg: '#D8D8D2' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -40,6 +41,7 @@ export default function Reader() {
   const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<{ b: Block; range?: { start: number; end: number } } | null>(null); const [picker, setPicker] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [page, setPage] = useState(0);
+  const [story, setStory] = useState<{ interactive: boolean; choices: v2.Choice[]; hasAudio: boolean; firstId?: string }>({ interactive: false, choices: [], hasAudio: false });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pager = useRef<FlatList>(null);
   const pos = useRef({ offset: 0, percent: 0 });
@@ -54,6 +56,10 @@ export default function Reader() {
       const r = await loadChapter(id); setCh(r.chapter); setOffline(r.offline);
       try { setChapters(r.offline ? await offlineChapterList(r.chapter.book_id) : await api.listChapters(r.chapter.book_id)); }
       catch { setChapters(await offlineChapterList(r.chapter.book_id)); }
+      if (!r.offline) {
+        const [inter, choices, audio] = await Promise.all([v2.bookIsInteractive(r.chapter.book_id).catch(() => false), v2.chapterChoices(id).catch(() => []), v2.chapterAudio(id).catch(() => null)]);
+        setStory({ interactive: inter, choices, hasAudio: !!audio });
+      } else setStory({ interactive: false, choices: [], hasAudio: false });
       if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
     } catch (e) { setErr(friendly(e)); }
   }, [id]);
@@ -138,20 +144,28 @@ export default function Reader() {
       </Pressable>
     );
   };
-  const nav = (
+  const pick = (c: v2.Choice) => guard(async () => { await v2.pickChoice(userId!, c); go(c.to_chapter_id); });
+  const nav = story.interactive ? (
+    <View style={{ marginTop: 24, gap: 10 }}>
+      {story.choices.length > 0 ? <>
+        <Text style={{ color: th.fg, fontFamily: SERIF_BOLD, fontSize: prefs.size }}>Ne yapmalı?</Text>
+        {story.choices.map((c) => <Pressable key={c.id} onPress={() => pick(c)} accessibilityRole="button" style={{ padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#2F7055', backgroundColor: th.fg + '0D' }}><Text style={{ color: th.fg, fontSize: prefs.size - 1 }}>{c.label}</Text></Pressable>)}
+      </> : <Text style={{ color: th.fg, textAlign: 'center', fontFamily: SERIF_BOLD }}>{(ch as Chapter & { is_ending?: boolean }).is_ending ? '— Hikâyenin sonu —' : '— Bu yolun devamı henüz yazılmadı —'}</Text>}
+      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>{btn('⟲ Başa dön', () => go(chapters[0]?.id))}{btn('💬 Yorumlar', () => setCommentsOpen(true))}</View>
+    </View>
+  ) : (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 24 }}>
       {btn('‹ Önceki', () => go(chapters[idx - 1]?.id))}{btn('💬 Yorumlar', () => setCommentsOpen(true))}{btn('Sonraki ›', () => go(chapters[idx + 1]?.id))}
     </View>
   );
   const sheetHl = sheet ? marks.hl[sheet.index] ?? [] : [];
   const sheetOpts = sheet ? [
-    { l: '✎ Kelime seç ve vurgula', f: () => setPicker(sheet) },
+    { l: '✎ Kelime seç: vurgula, not al, alıntı kartı yap', f: () => setPicker(sheet) },
     { l: sheetHl.some((h) => h.start_char === null) ? 'Tüm paragraf vurgusunu kaldır' : 'Tüm paragrafı vurgula', f: () => guard(async () => {
       if (sheetHl.some((h) => h.start_char === null)) await api.removeHighlight(sheetHl.find((h) => h.start_char === null)!.id); else await api.saveHighlight(userId!, ch.book_id, id, sheet.index, plain(sheet.text), null); await refreshMarks(); }) },
     ...(sheetHl.length ? [{ l: `Bu paragrafın tüm vurgularını kaldır (${sheetHl.length})`, f: () => guard(async () => { await api.removeParagraphHighlights(userId!, id, sheet.index); await refreshMarks(); }) }] : []),
     { l: 'Paragrafa not ekle', f: () => { setNoteText(sheetHl.find((h) => h.start_char === null)?.note ?? ''); setNoteFor({ b: sheet }); } },
     { l: marks.bm.has(sheet.index) ? 'Yer imini kaldır' : 'Yer imi ekle', f: () => guard(async () => { await api.toggleBookmark(userId!, ch.book_id, id, sheet.index, !marks.bm.has(sheet.index)); await refreshMarks(); }) },
-    { l: 'Alıntıyı paylaş', f: () => Share.share({ message: `“${plain(sheet.text).slice(0, 400)}”\n— ${ch.title}, Yaprak\nyaprak://book/${ch.book_id}` }) },
   ] : [];
 
   return (
@@ -173,7 +187,8 @@ export default function Reader() {
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => btn({ light: 'Açık', sepia: 'Sepya', dark: 'Koyu' }[k], () => update({ theme: k }), prefs.theme === k))}
             {btn(prefs.mode === 'scroll' ? '↕ Kaydır' : '▭ Sayfa', () => update({ mode: prefs.mode === 'scroll' ? 'page' : 'scroll' }))}
-            {btn(speaking ? '■ Durdur' : '🔊 Dinle', toggleSpeak)}
+            {btn(speaking ? '■ Durdur' : '🔊 Cihaz sesi', toggleSpeak)}
+            {story.hasAudio && btn('🎧 Yazarın sesi', () => router.push(`/audio/${id}`))}
           </View>
         </View>
       )}
@@ -225,7 +240,8 @@ export default function Reader() {
       </Modal>
       <WordPicker block={picker} th={th} onClose={() => setPicker(null)}
         onHighlight={(range) => { const b = picker!; setPicker(null); guard(async () => { await api.saveHighlight(userId!, ch.book_id, id, b.index, plain(b.text).slice(range.start, range.end), null, range); await refreshMarks(); }); }}
-        onNote={(range) => { const b = picker!; setPicker(null); setNoteText(''); setNoteFor({ b, range }); }} />
+        onNote={(range) => { const b = picker!; setPicker(null); setNoteText(''); setNoteFor({ b, range }); }}
+        onQuote={(range) => { const b = picker!; setPicker(null); const t = plain(b.text).slice(range.start, range.end).trim(); save(); router.push({ pathname: '/quote/new', params: { bookId: ch.book_id, chapterId: id, text: t } }); }} />
       <CommentsModal open={commentsOpen} onClose={() => setCommentsOpen(false)} bookId={ch.book_id} chapterId={id} th={th} disabled={offline} />
     </View>
   );
@@ -264,7 +280,7 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
 }
 
 /** Kelime seçici: önce başlangıç, sonra bitiş kelimesine dokunulur; seçili aralık vurgulanır veya nota bağlanır. */
-function WordPicker({ block, th, onClose, onHighlight, onNote }: { block: Block | null; th: { bg: string; fg: string }; onClose: () => void; onHighlight: (r: { start: number; end: number }) => void; onNote: (r: { start: number; end: number }) => void }) {
+function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { block: Block | null; th: { bg: string; fg: string }; onClose: () => void; onHighlight: (r: { start: number; end: number }) => void; onNote: (r: { start: number; end: number }) => void; onQuote: (r: { start: number; end: number }) => void }) {
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<{ a: number; z: number } | null>(null);
   useEffect(() => { setSel(null); }, [block]);
@@ -276,7 +292,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote }: { block: Block 
       <View style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: th.bg, padding: 16, paddingBottom: insets.bottom + 16, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '80%' }}>
           <Text style={{ color: th.fg, fontWeight: '700', marginBottom: 4 }}>Vurgulanacak kelimeleri seç</Text>
-          <Text style={{ color: th.fg + '99', fontSize: 12, marginBottom: 10 }}>Önce ilk kelimeye, sonra son kelimeye dokun. Tek kelime için aynı kelimeye iki kez dokun.</Text>
+          <Text style={{ color: th.fg + '99', fontSize: 12, marginBottom: 10 }}>Önce ilk kelimeye, sonra son kelimeye dokun. Tek kelime için aynı kelimeye iki kez dokun. Alıntı kartı için en fazla 300 karakter seçebilirsin.</Text>
           <ScrollView style={{ marginBottom: 12 }}>
             <Text style={{ color: th.fg, fontSize: 18, lineHeight: 30 }}>
               {toks.map((t, i) => <Text key={i} onPress={t.word ? () => tap(i) : undefined} style={{ backgroundColor: sel && i >= sel.a && i <= sel.z ? HL_COLOR : undefined }}>{t.t}</Text>)}
@@ -286,6 +302,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote }: { block: Block 
             <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: '#202923', fontWeight: '700' }}>Vurgula</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#2F7055' }}><Text style={{ color: '#fff', fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
           </View>
         </View>
       </View>

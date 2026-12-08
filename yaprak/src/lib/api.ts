@@ -185,15 +185,15 @@ export async function setPinned(id: string, pinned: boolean) {
   const r = await supabase.from('comments').update({ pinned }).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }
-export async function report(userId: string, type: 'book' | 'chapter' | 'comment' | 'user', targetId: string, reason: string) {
+export async function report(userId: string, type: 'book' | 'chapter' | 'comment' | 'user' | 'post' | 'quote', targetId: string, reason: string) {
   const r = await supabase.from('reports').insert({ reporter_id: userId, target_type: type, target_id: targetId, reason });
   if (r.error) throw new Error(r.error.message);
 }
 
 // Bildirimler
-export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; chapter_id?: string | null; actor: { username: string } | null; books: { title: string } | null };
+export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; chapter_id?: string | null; ref_id?: string | null; actor: { username: string } | null; books: { title: string } | null };
 export async function listNotifications(): Promise<Notif[]> {
-  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, chapter_id, actor:profiles!notifications_actor_id_fkey(username), books(title)')
+  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, chapter_id, ref_id, actor:profiles!notifications_actor_id_fkey(username), books(title)')
     .order('created_at', { ascending: false }).limit(50)) as unknown as Notif[];
 }
 export async function unreadCount(): Promise<number> {
@@ -319,19 +319,19 @@ export async function setPick(bookId: string, on: boolean) {
 }
 
 // Okuma kulüpleri
-export type Club = { id: string; owner_id: string; name: string; description: string; is_public: boolean; book_id: string | null; weekly_goal: string | null; member_count: number; created_at: string };
-export async function listClubs(): Promise<Club[]> { return ok(await supabase.from('reading_groups').select('id, owner_id, name, description, is_public, book_id, weekly_goal, member_count, created_at').order('member_count', { ascending: false }).limit(50)) as Club[]; }
+export type Club = { id: string; owner_id: string; name: string; description: string; is_public: boolean; kind?: 'public' | 'invite' | 'private'; book_id: string | null; weekly_goal: string | null; member_count: number; created_at: string };
+export async function listClubs(): Promise<Club[]> { return ok(await supabase.from('reading_groups').select('id, owner_id, name, description, is_public, kind, book_id, weekly_goal, member_count, created_at').order('member_count', { ascending: false }).limit(50)) as Club[]; }
 export async function myClubIds(userId: string): Promise<string[]> {
   return (ok(await supabase.from('group_members').select('group_id').eq('user_id', userId)) as { group_id: string }[]).map((x) => x.group_id);
 }
-export async function createClub(userId: string, c: { name: string; description: string; is_public: boolean; weekly_goal: string | null }): Promise<string> {
+export async function createClub(userId: string, c: { name: string; description: string; is_public: boolean; kind?: 'public' | 'invite' | 'private'; weekly_goal: string | null }): Promise<string> {
   return (ok(await supabase.from('reading_groups').insert({ ...c, owner_id: userId }).select('id').single()) as { id: string }).id;
 }
 export async function clubMembers(id: string) {
   return ok(await supabase.from('group_members').select('role, user_id, profiles(username)').eq('group_id', id).order('joined_at')) as unknown as { role: string; user_id: string; profiles: { username: string } | null }[];
 }
 export async function clubPosts(id: string) {
-  return ok(await supabase.from('group_posts').select('id, user_id, body, created_at, profiles(username)').eq('group_id', id).order('created_at', { ascending: false }).limit(50)) as unknown as { id: string; user_id: string; body: string; created_at: string; profiles: { username: string } | null }[];
+  return ok(await supabase.from('group_posts').select('id, user_id, body, kind, created_at, profiles(username)').eq('group_id', id).order('created_at', { ascending: false }).limit(50)) as unknown as { id: string; user_id: string; body: string; created_at: string; profiles: { username: string } | null }[];
 }
 export async function clubEvents(id: string) {
   return ok(await supabase.from('group_events').select('id, title, description, starts_at').eq('group_id', id).order('starts_at')) as { id: string; title: string; description: string | null; starts_at: string }[];

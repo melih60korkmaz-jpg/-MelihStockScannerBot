@@ -12,6 +12,7 @@ import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
 import { SERIF_BOLD } from '../../src/lib/fonts';
 import { useBusy } from '../../src/lib/useBusy';
+import * as v2 from '../../src/lib/api2';
 
 export default function BookDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +31,12 @@ export default function BookDetail() {
   const dl = useAsync(() => offline.isDownloaded(id), [id]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const picked = useAsync(() => api.isPicked(id), [id]);
+  const collabs = useAsync(() => v2.bookCollaborators(id), [id]);
+  const chars = useAsync(() => v2.characters(id), [id]);
+  const rels = useAsync(() => v2.relations(id), [id]);
+  const quotes = useAsync(() => v2.bookQuotes(id), [id]);
+  const disc = useAsync(() => v2.bookDiscussions(id), [id]);
+  const interactive = useAsync(() => v2.bookIsInteractive(id), [id]);
   const [dlBusy, setDlBusy] = useState(false);
   const [sending, lockSend] = useBusy();
   const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
@@ -75,6 +82,8 @@ export default function BookDetail() {
           })}
         </View>
       )}
+      {!!collabs.data?.filter((c) => c.status === 'accepted').length && <Text style={{ marginHorizontal: 16, color: colors.sub, textAlign: 'center' }}>Ortak yazarlar: {collabs.data.filter((c) => c.status === 'accepted').map((c) => `@${c.profiles?.username}`).join(', ')}</Text>}
+      {!!interactive.data && <Text style={{ marginHorizontal: 16, marginTop: 6, color: colors.brand, textAlign: 'center' }}>🔀 Seçimli hikâye: bölüm sonlarında yolunu sen seçersin.</Text>}
       <H>Açıklama</H>
       <Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.description || 'Açıklama eklenmemiş.'}</Text>
       {!!tags.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>{tags.data.map((t) => `#${t}`).join('  ')}</Text>}
@@ -85,6 +94,22 @@ export default function BookDetail() {
           <Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(c.published_at)} · {c.word_count} kelime · Ücretsiz</Text>
         </Pressable>
       )) : <Empty text="Henüz yayımlanmış bölüm yok." />}
+      {!!chars.data?.length && <>
+        <H>Karakterler</H>
+        {chars.data.map((c) => (
+          <View key={c.id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}>
+            <Text style={{ color: colors.ink, fontWeight: '700' }}>{c.name}{c.role ? ` · ${c.role}` : ''}{c.age ? ` · ${c.age}` : ''}</Text>
+            {!!c.traits && <Text style={{ color: colors.sub, marginTop: 2 }}>{c.traits}</Text>}
+            {!!c.backstory && <Text style={{ color: colors.ink, marginTop: 4, lineHeight: 20 }}>{c.backstory}</Text>}
+            {(rels.data ?? []).filter((r) => r.a_id === c.id || r.b_id === c.id).map((r) => { const other = chars.data!.find((o) => o.id === (r.a_id === c.id ? r.b_id : r.a_id)); return other ? <Text key={r.id} style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>↔ {other.name}: {r.label}</Text> : null; })}
+          </View>))}</>}
+      {!!quotes.data?.length && <>
+        <H>Alıntılar</H>
+        {quotes.data.slice(0, 5).map((q) => <Text key={q.id} style={{ marginHorizontal: 16, marginBottom: 8, color: colors.ink, fontStyle: 'italic', lineHeight: 21 }}>“{q.body}” <Text style={{ color: colors.sub, fontStyle: 'normal', fontSize: 12 }}>— @{q.profiles?.username}</Text></Text>)}
+        <Pressable onPress={() => router.push({ pathname: '/quotes', params: { bookId: id } })} style={{ marginHorizontal: 16 }}><Text style={{ color: colors.brand }}>Tüm alıntılar ›</Text></Pressable></>}
+      <H>Tartışmalar</H>
+      {(disc.data ?? []).map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={2}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username} · 💬 {d.comment_count}</Text></Pressable>)}
+      <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'discussion' } })} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>+ Tartışma başlat</Text></Pressable>
       <H>Yorumlar</H>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
         <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline

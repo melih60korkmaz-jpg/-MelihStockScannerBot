@@ -55,6 +55,25 @@ function Gate() {
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />
       <Stack.Screen name="clubs/[id]" options={{ title: 'Kulüp' }} />
+      <Stack.Screen name="goals" options={{ title: 'Seri ve hedefler' }} />
+      <Stack.Screen name="summary" options={{ title: 'Yıllık özet' }} />
+      <Stack.Screen name="quote/new" options={{ title: 'Alıntı kartı' }} />
+      <Stack.Screen name="quotes" options={{ title: 'Alıntılar' }} />
+      <Stack.Screen name="academy/index" options={{ title: 'Yazarlık akademisi' }} />
+      <Stack.Screen name="academy/[slug]" options={{ title: 'Ders' }} />
+      <Stack.Screen name="cover-studio" options={{ title: 'Kapak stüdyosu' }} />
+      <Stack.Screen name="contests/index" options={{ title: 'Yarışmalar' }} />
+      <Stack.Screen name="contests/[id]" options={{ title: 'Yarışma' }} />
+      <Stack.Screen name="admin/contest" options={{ title: 'Yarışma yönetimi' }} />
+      <Stack.Screen name="garden/[id]" options={{ title: 'Bahçe' }} />
+      <Stack.Screen name="audio/index" options={{ title: 'Sesli kitaplar' }} />
+      <Stack.Screen name="audio/[chapterId]" options={{ title: 'Sesli bölüm' }} />
+      <Stack.Screen name="write/audio" options={{ title: 'Sesli anlatım' }} />
+      <Stack.Screen name="write/collab" options={{ title: 'Ortak yazarlar' }} />
+      <Stack.Screen name="write/story" options={{ title: 'Seçimli hikâye' }} />
+      <Stack.Screen name="write/characters" options={{ title: 'Karakterler' }} />
+      <Stack.Screen name="post/new" options={{ title: 'Yeni paylaşım' }} />
+      <Stack.Screen name="post/[id]" options={{ title: 'Gönderi' }} />
     </Stack>
   );
 }

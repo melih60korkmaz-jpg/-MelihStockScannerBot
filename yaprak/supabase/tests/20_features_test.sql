@@ -56,10 +56,12 @@ do $$ begin assert (select count(*) from highlights) = 0 and (select count(*) fr
 -- ---- okuma süresi, seri, hedef ----
 select pg_temp.as_user(:'B');
 update profiles set weekly_goal_minutes = 1 where id = :'B';
-select log_reading(120); select log_reading(9999);
+select log_reading(120);
+reset role; update reading_log_state set last_at = now() - interval '300 seconds'; set role authenticated; select pg_temp.as_user(:'B');
+select log_reading(9999);
 do $$ declare s jsonb; begin
   s := reader_stats();
-  assert (s->>'total_seconds')::int = 240, 'süre sınırlandırıldı (120+120): ' || (s->>'total_seconds');
+  assert (s->>'total_seconds')::int = 150, 'süre sınırlandırıldı (ilk çağrı 30 sn + tek çağrı en fazla 120 sn): ' || (s->>'total_seconds');
   assert (s->>'streak')::int = 1, 'seri 1 gün';
   assert jsonb_array_length(s->'daily') = 14, 'günlük grafik 14 gün';
   assert (select count(*) from notifications where type = 'goal') = 1, 'haftalık hedef bildirimi';

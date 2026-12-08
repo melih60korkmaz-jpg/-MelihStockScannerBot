@@ -6,6 +6,7 @@ import { Button, H } from '../../src/components/ui';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { PressableScale } from '../../src/components/Motion';
 import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
+import * as v2 from '../../src/lib/api2';
 import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
@@ -28,10 +29,11 @@ export default function Home() {
   const fresh = useAsync(() => listBooks({ sort: 'new' }), []);
   const authors = useAsync(newAuthors, []);
   const chapters = useAsync(latestChapters, []);
-  const all = [lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
+  const feed = useAsync(() => v2.homeFeed(), []);
+  const all = [feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => { setRefreshing(true); await Promise.all(all.map((a) => a.reload())); setRefreshing(false); };
-  useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); }, [])); // eslint-disable-line
+  useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); feed.reload(); }, [])); // eslint-disable-line
 
   const empty = !!fresh.data && fresh.data.length === 0;
   return (
@@ -41,6 +43,21 @@ export default function Home() {
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />
         </EmptyArt>
       )}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
+        <Pressable onPress={() => router.push('/goals')} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>🔥 Seri & hedefler</Text></Pressable>
+        <Pressable onPress={() => router.push(`/garden/${userId}`)} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>🌳 Bahçem</Text></Pressable>
+        <Pressable onPress={() => router.push('/post/new')} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>✍ Paylaş</Text></Pressable>
+      </View>
+      {!!feed.data?.length && <>
+        <H>Takip Akışı</H>
+        <View style={{ marginHorizontal: 16, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }}>
+          {feed.data.slice(0, 8).map((f) => (
+            <Pressable key={`${f.type}${f.id}`} onPress={() => router.push(f.type === 'chapter' ? `/read/${f.chapter_id}` : `/post/${f.id}`)} style={{ padding: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+              <Text style={{ color: colors.sub, fontSize: 12 }}>@{f.username} · {dateTR(f.created_at)}{f.type === 'post' && f.kind ? ` · ${f.kind}` : ''}</Text>
+              <Text style={{ color: colors.ink, marginTop: 2 }} numberOfLines={3}>{f.type === 'chapter' ? `📖 “${f.book_title}” kitabına yeni bölüm: ${f.chapter_title}` : f.body}</Text>
+              {f.type === 'post' && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>♥ {f.like_count}  💬 {f.comment_count}</Text>}
+            </Pressable>))}
+        </View></>}
       <BookRow title="Okumaya Devam Et" state={current} />
       <BookRow title="Sana Özel" state={rec} />
       {!!recR.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 4, color: colors.sub, fontSize: 12 }}>Neden önerildi: {recR.data.slice(0, 3).map((r) => `“${r.book.title}” — ${r.reason}`).join(' · ')}</Text>}

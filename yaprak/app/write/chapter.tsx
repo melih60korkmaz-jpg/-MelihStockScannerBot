@@ -6,6 +6,7 @@ import { Button, ErrorState, Field, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
+import * as v2 from '../../src/lib/api2';
 import { SERIF, SERIF_BOLD } from '../../src/lib/fonts';
 import { colors } from '../../src/lib/theme';
 import { countWords } from '../../src/lib/format';
@@ -23,7 +24,9 @@ export default function ChapterEditor() {
   const [saved, setSaved] = useState<Date | null>(null); const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'error'>('idle');
   const [status, setStatus] = useState<Status>('draft'); const [when, setWhen] = useState<string | null>(null);
-  const [versions, setVersions] = useState<{ id: string; title: string; content: string; created_at: string }[] | null>(null);
+  const [versions, setVersions] = useState<v2.Version[] | null>(null);
+  const bookInfo = useAsync(async () => (ch.data ? api.getBook(ch.data.book_id) : null), [ch.data?.book_id]);
+  const [inter, setInter] = useState(false); const [ending, setEnding] = useState(false);
   const [history, setHistory] = useState<string[]>([]); const [future, setFuture] = useState<string[]>([]);
   const [focus, setFocus] = useState(false);
   const [sched, setSched] = useState(false); const [schedText, setSchedText] = useState('');
@@ -75,11 +78,12 @@ export default function ChapterEditor() {
     if (+d <= Date.now() + 60000) return Alert.alert('Geçersiz tarih', 'Zamanlama gelecekte olmalı.');
     setSched(false); setStat('scheduled', d);
   }
-  async function showVersions() { try { setVersions(await api.listVersions(id)); } catch (e) { Alert.alert('Hata', friendly(e)); } }
+  async function showVersions() { try { setVersions(await v2.chapterVersions(id)); } catch (e) { Alert.alert('Hata', friendly(e)); } }
 
   if (ch.error) return <ErrorState message={ch.error} onRetry={ch.reload} />;
   if (ch.loading && !ch.data) return <Loading />;
   const tb = (l: string, on: () => void, bold = false) => <Pressable key={l} onPress={on} style={{ paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.card, borderRadius: 8, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: bold ? '800' : '400' }}>{l}</Text></Pressable>;
+  const isOwner = !bookInfo.data || bookInfo.data.author_id === userId;
   const statusText = status === 'published' ? 'Yayımlandı' : status === 'scheduled' && when ? `Zamanlandı · ${fmt(new Date(when))}` : 'Taslak';
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
@@ -90,7 +94,7 @@ export default function ChapterEditor() {
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
-        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
+        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}{tb('🎙 Sesli', async () => { if (await persist()) router.push({ pathname: '/write/audio', params: { id } }); })}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />
@@ -100,7 +104,7 @@ export default function ChapterEditor() {
         </Text>
         {!focus && <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />
-          {status === 'published' ? <Button kind="ghost" title="Taslağa al" style={{ flex: 1 }} onPress={() => setStat('draft')} /> : <>
+          {!isOwner ? null : status === 'published' ? <Button kind="ghost" title="Taslağa al" style={{ flex: 1 }} onPress={() => setStat('draft')} /> : <>
             <Button kind="ghost" title="Zamanla" style={{ flex: 1 }} onPress={() => { setSchedText(fmt(new Date(Date.now() + 864e5))); setSched(true); }} />
             <Button title="Yayımla" style={{ flex: 1 }} onPress={() => setStat('published')} /></>}
         </View>}
@@ -121,7 +125,7 @@ export default function ChapterEditor() {
             {versions.map((v) => (
               <Pressable key={v.id} onPress={() => Alert.alert('Bu sürüme dön?', 'Geçerli metin yeni bir sürüm olarak saklanır.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Geri yükle', onPress: () => { setTitle(v.title); edit(v.content); setVersions(null); } }])}
                 style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
-                <Text style={{ color: colors.ink }}>{new Date(v.created_at).toLocaleString('tr-TR')} · {countWords(v.content)} kelime</Text>
+                <Text style={{ color: colors.ink }}>{new Date(v.created_at).toLocaleString('tr-TR')} · {countWords(v.content)} kelime{v.profiles?.username ? ` · @${v.profiles.username}` : ''}</Text>
                 <Text style={{ color: colors.sub }} numberOfLines={2}>{v.content}</Text>
               </Pressable>))}
           </ScrollView>

@@ -13,7 +13,6 @@
     "android": {
       "package": "app.yaprak.reader",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -24,7 +23,16 @@
         {
           "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir."
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Yalnızca sen kayıt düğmesine bastığında, bölümünü seslendirmek için mikrofon kullanılır.",
+          "enableBackgroundPlayback": true,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false

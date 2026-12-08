@@ -4,14 +4,18 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Empty, ErrorState, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
+import { useAuth } from '../../src/lib/auth';
+import * as v2 from '../../src/lib/api2';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
 export default function Chapters() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const router = useRouter(); const { userId } = useAuth();
   const book = useAsync(() => api.getBook(id), [id]);
   const list = useAsync(() => api.listChapters(id, false), [id]);
+  const collab = useAsync(() => v2.myCollabs(userId!), [userId]);
+  const scope = collab.data?.find((c) => c.book_id === id && c.status === 'accepted')?.scope;
   useFocusEffect(useCallback(() => { list.reload(); }, [])); // eslint-disable-line
   async function add() {
     try { const pos = (list.data?.at(-1)?.position ?? 0) + 1; const cid = await api.createChapter(id, pos); router.push({ pathname: '/write/chapter', params: { id: cid } }); }
@@ -28,28 +32,37 @@ export default function Chapters() {
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   if (list.loading && !list.data) return <Loading />;
   const items = list.data ?? [];
+  const owner = book.data?.author_id === userId;
+  const canAdd = owner || scope === 'all';
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: 16, gap: 8 }}>
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink }}>{book.data?.title}</Text>
+        {!owner && !!book.data && <Text style={{ color: colors.sub, fontSize: 12 }}>Ortak yazar olarak çalışıyorsun: yalnızca sana atanan bölümleri düzenleyebilirsin{scope === 'all' ? ' (tüm bölümler ve yeni taslak bölümler)' : ''}. Yayımlamayı kitabın sahibi yapar.</Text>}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button style={{ flex: 1 }} title="+ Yeni bölüm" onPress={add} />
-          <Button kind="ghost" title="Kitap ayarları" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />
+          {canAdd && <Button style={{ flex: 1 }} title="+ Yeni bölüm" onPress={add} />}
+          {owner && <Button kind="ghost" title="Kitap ayarları" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
         </View>
-        {book.data && <Button kind="ghost" title={book.data.status === 'completed' ? '✓ Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
+        {owner && <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Button kind="ghost" title="👥 Ortak yazarlar" onPress={() => router.push({ pathname: '/write/collab', params: { id } })} />
+          <Button kind="ghost" title="🎭 Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
+          <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
+          <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
+        </View>}
+        {owner && book.data && <Button kind="ghost" title={book.data.status === 'completed' ? '✓ Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
       </View>
       <FlatList data={items} keyExtractor={(c) => c.id} contentContainerStyle={{ paddingHorizontal: 16 }}
         ListEmptyComponent={<Empty text="Henüz bölüm yok. İlk bölümü ekle." />}
         renderItem={({ item: c, index }) => (
           <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: colors.line }}>
-            <Pressable style={{ flex: 1, paddingVertical: 12 }} onPress={() => router.push({ pathname: '/write/chapter', params: { id: c.id } })} onLongPress={() => remove(c.id)}>
+            <Pressable style={{ flex: 1, paddingVertical: 12 }} onPress={() => router.push({ pathname: '/write/chapter', params: { id: c.id } })} onLongPress={() => owner && remove(c.id)}>
               <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
               <Text style={{ color: c.status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>
                 {c.status === 'published' ? 'Yayımlandı' : c.status === 'scheduled' ? 'Zamanlandı' : 'Taslak'} · {c.word_count} kelime · {dateTR(c.updated_at)}
               </Text>
             </Pressable>
-            <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↑</Text></Pressable>
-            <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↓</Text></Pressable>
+            {owner && <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↑</Text></Pressable>}
+            {owner && <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↓</Text></Pressable>}
           </View>
         )} />
       <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas. Sırayı ↑ ↓ ile değiştir.</Text>
