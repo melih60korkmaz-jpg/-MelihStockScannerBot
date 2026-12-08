@@ -169,8 +169,13 @@ export async function listComments(bookId: string, chapterId?: string): Promise<
   q = chapterId ? q.eq('chapter_id', chapterId) : q.is('chapter_id', null);
   return ok(await q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50)) as unknown as Comment[];
 }
-export async function addComment(bookId: string, userId: string, body: string, chapterId?: string) {
-  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim(), chapter_id: chapterId ?? null });
+export async function listReplies(bookId: string, parentIds: string[]): Promise<(Comment & { parent_id: string })[]> {
+  if (!parentIds.length) return [];
+  const r = await supabase.from('comments').select('id, user_id, body, pinned, created_at, parent_id, profiles(username)').eq('book_id', bookId).in('parent_id', parentIds).order('created_at', { ascending: true }).limit(200);
+  return ok(r) as unknown as (Comment & { parent_id: string })[];
+}
+export async function addComment(bookId: string, userId: string, body: string, chapterId?: string, parentId?: string) {
+  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim(), chapter_id: chapterId ?? null, parent_id: parentId ?? null });
   if (r.error) throw new Error(r.error.message);
 }
 export async function deleteComment(id: string) {
@@ -426,3 +431,18 @@ export async function deleteAccount(userId: string): Promise<void> {
 // Yaş kapısı: doğum tarihi yalnızca bir kez beyan edilir; sunucu geri vermez, yalnızca durum bilgisi döner.
 export async function myAgeStatus(): Promise<{ has_birth_date: boolean; adult: boolean }> { return ok(await supabase.rpc('my_age_status')) as { has_birth_date: boolean; adult: boolean }; }
 export async function setBirthDate(d: string): Promise<void> { const r = await supabase.rpc('set_birth_date', { p_date: d }); if (r.error) throw new Error(r.error.message); }
+
+// Puanlama (migration 15)
+export async function myRating(me: string, bookId: string): Promise<number | null> {
+  const r = await supabase.from('book_ratings').select('stars').eq('book_id', bookId).eq('user_id', me).maybeSingle();
+  if (r.error) return null; // tablo henüz yoksa puan alanı gizli kalır
+  return r.data?.stars ?? null;
+}
+export async function rateBook(bookId: string, stars: number) {
+  const r = await supabase.rpc('rate_book', { p_book: bookId, p_stars: stars });
+  if (r.error) throw new Error(r.error.message);
+}
+export async function clearRating(me: string, bookId: string) {
+  const r = await supabase.from('book_ratings').delete().eq('book_id', bookId).eq('user_id', me);
+  if (r.error) throw new Error(r.error.message);
+}

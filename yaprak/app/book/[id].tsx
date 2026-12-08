@@ -11,6 +11,7 @@ import { BookRow } from '../../src/components/BookRow';
 import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
 import { SERIF_BOLD } from '../../src/lib/fonts';
+import { Icon } from '../../src/components/Icon';
 import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
 
@@ -28,6 +29,7 @@ export default function BookDetail() {
   const inShelves = useAsync(() => api.shelvesContaining(id), [id]);
   const following = useAsync(async () => (book.data ? api.isFollowing(userId!, book.data.author_id) : false), [book.data?.author_id, userId]);
   const similar = useAsync(async () => (book.data?.category_id ? (await api.listBooks({ categoryId: book.data.category_id, sort: 'popular' })).filter((b) => b.id !== id) : []), [book.data?.category_id]);
+  const myStars = useAsync(() => api.myRating(userId!, id), [id, userId]);
   const dl = useAsync(() => offline.isDownloaded(id), [id]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const picked = useAsync(() => api.isPicked(id), [id]);
@@ -39,6 +41,8 @@ export default function BookDetail() {
   const interactive = useAsync(() => v2.bookIsInteractive(id), [id]);
   const [dlBusy, setDlBusy] = useState(false);
   const [sending, lockSend] = useBusy();
+  const replies = useAsync(() => api.listReplies(id, (comments.data ?? []).map((c) => c.id)), [id, comments.data]);
+  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
 
   if (book.loading && !book.data) return <Loading />;
@@ -61,6 +65,18 @@ export default function BookDetail() {
           {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
         </Text>
       </FadeIn>
+      {!mine && (
+        <View style={{ alignItems: 'center', marginBottom: 12 }}>
+          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>{(b.rating_count ?? 0) > 0 ? `${Number(b.rating_avg).toFixed(1)} ortalama · ${b.rating_count} puan` : 'Henüz puan yok'}</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={myStars.data ? `Senin puanın ${myStars.data} yıldız` : 'Puan ver'}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} yıldız ver`} hitSlop={6}
+                onPress={() => guard(async () => { await api.rateBook(id, n); await Promise.all([myStars.reload(), book.reload()]); })}>
+                <Icon name="sparkle" size={28} color={(myStars.data ?? 0) >= n ? colors.brand : colors.line} fill={(myStars.data ?? 0) >= n} />
+              </Pressable>))}
+          </View>
+          {!!myStars.data && <Pressable onPress={() => guard(async () => { await api.clearRating(userId!, id); await Promise.all([myStars.reload(), book.reload()]); })}><Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Puanımı kaldır</Text></Pressable>}
+        </View>)}
       {(b.mature || !!b.content_warning) && (
         <View accessibilityRole="alert" style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.accent }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>{b.mature ? '18+ içerik' : 'İçerik uyarısı'}</Text>
@@ -115,10 +131,11 @@ export default function BookDetail() {
       <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'discussion' } })} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>+ Tartışma başlat</Text></Pressable>
       <H>Yorumlar</H>
       <View style={{ marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
-        <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline
+        <TextInput value={text} onChangeText={setText} placeholder={replyTo ? `@${replyTo.name} kişisine yanıt…` : 'Yorum yaz…'} placeholderTextColor={colors.sub} maxLength={2000} multiline
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100 }} />
-        <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text); setText(''); await Promise.all([comments.reload(), book.reload()]); }))} />
+        <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text, undefined, replyTo?.id); setText(''); setReplyTo(null); await Promise.all([comments.reload(), replies.reload(), book.reload()]); }))} />
       </View>
+      {replyTo && <Pressable onPress={() => setReplyTo(null)} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.sub, fontSize: 12 }}>@{replyTo.name} kişisine yanıt veriliyor · vazgeç ✕</Text></Pressable>}
       {(comments.data ?? []).map((c) => (
         <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pinned ? '📌 ' : ''}@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
@@ -126,8 +143,15 @@ export default function BookDetail() {
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
             {mine && <Pressable onPress={() => guard(async () => { await api.setPinned(c.id, !c.pinned); await comments.reload(); })}><Text style={{ color: colors.brand, fontSize: 12 }}>{c.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></Pressable>}
             {(c.user_id === userId || mine) && <Pressable onPress={() => Alert.alert('Yorum silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await api.deleteComment(c.id); await Promise.all([comments.reload(), book.reload()]); }) }])}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
+            <Pressable onPress={() => setReplyTo({ id: c.id, name: c.profiles?.username ?? '' })}><Text style={{ color: colors.brand, fontSize: 12 }}>Yanıtla</Text></Pressable>
             {c.user_id !== userId && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'comment', c.id, 'Uygunsuz yorum'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })}><Text style={{ color: colors.sub, fontSize: 12 }}>Bildir</Text></Pressable>}
           </View>
+          {(replies.data ?? []).filter((r) => r.parent_id === c.id).map((r) => (
+            <View key={r.id} style={{ marginTop: 8, marginLeft: 14, paddingLeft: 10, borderLeftWidth: 2, borderColor: colors.line }}>
+              <Text style={{ color: colors.sub, fontSize: 12 }}>@{r.profiles?.username} · {dateTR(r.created_at)}</Text>
+              <Text style={{ color: colors.ink, marginTop: 2 }}>{r.body}</Text>
+              {(r.user_id === userId || mine) && <Pressable onPress={() => guard(async () => { await api.deleteComment(r.id); await Promise.all([replies.reload(), book.reload()]); })}><Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>Sil</Text></Pressable>}
+            </View>))}
         </View>
       ))}
       {!mine && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'book', id, 'Uygunsuz içerik / telif ihlali'); Alert.alert('Teşekkürler', 'Bildiriminiz alındı.'); })} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}

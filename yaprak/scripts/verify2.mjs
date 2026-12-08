@@ -77,6 +77,17 @@ ck('ses: ilgisiz kullanıcı bölüm sesi ekleyemez', !!(await C.from('chapter_a
 ck('sesli kitap listesi çalışır', !(await B.rpc('audiobooks', { p_limit: 5 })).error);
 // Yarışma
 ck('kullanıcı yarışma açamaz', !!(await B.from('contests').insert({ kind: 'readers_choice', title: 't', description: 'd', rules: 'r', starts_at: new Date().toISOString(), entries_close_at: new Date(Date.now() + 1e8).toISOString(), voting_ends_at: new Date(Date.now() + 2e8).toISOString(), created_by: idB })).error);
+// Yorum yanıtları
+const pc = (await B.from('comments').insert({ book_id: book.id, user_id: idB, body: 'Ana yorum' }).select('id').single());
+ck('yorum eklenir', !pc.error, pc.error?.message);
+const rp = await A.from('comments').insert({ book_id: book.id, user_id: idA, body: 'Yanıt', parent_id: pc.data?.id }).select('id').single();
+ck('yoruma yanıt eklenir', !rp.error, rp.error?.message);
+const topList = (await A.from('comments').select('id').eq('book_id', book.id).is('parent_id', null).is('chapter_id', null)).data ?? [];
+ck('yanıt üst listede görünmez', !topList.some((x) => x.id === rp.data?.id) && topList.some((x) => x.id === pc.data?.id));
+const rl = (await ANON.from('comments').select('id, parent_id').eq('book_id', book.id).in('parent_id', [pc.data?.id])).data ?? [];
+ck('yanıtlar üst yoruma göre listelenir (anon okur)', rl.length === 1 && rl[0].id === rp.data?.id);
+ck('başkasının yanıtını silemez', ((await C.from('comments').delete().eq('id', rp.data?.id).select('id')).data?.length ?? 0) === 0);
+ck('yanıt sahibi siler', ((await A.from('comments').delete().eq('id', rp.data?.id).select('id')).data?.length ?? 0) === 1);
 // 18+ yaş kapısı
 const sx = async (t, bd) => { const c = mk(); const r = await c.auth.signUp({ email: `yaprak.v2.${t}.${run}@gmail.com`, password: pw, options: { data: { username: `${t}_${run}`.slice(0, 24), ...(bd ? { birth_date: bd } : {}) } } }); return { c, id: r.data.user.id }; };
 const D = await sx('yd', new Date(Date.now() - 15 * 365.25 * 864e5).toISOString().slice(0, 10)); // 15 yaş
