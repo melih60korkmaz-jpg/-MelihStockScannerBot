@@ -171,11 +171,11 @@ export default function Reader() {
         <Text style={{ color: th.fg, fontFamily: SERIF_BOLD, fontSize: prefs.size }}>Ne yapmalı?</Text>
         {story.choices.map((c) => <Pressable key={c.id} onPress={() => pick(c)} accessibilityRole="button" style={{ padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#2F7055', backgroundColor: th.fg + '0D' }}><Text style={{ color: th.fg, fontSize: prefs.size - 1 }}>{c.label}</Text></Pressable>)}
       </> : <Text style={{ color: th.fg, textAlign: 'center', fontFamily: SERIF_BOLD }}>{(ch as Chapter & { is_ending?: boolean }).is_ending ? '— Hikâyenin sonu —' : '— Bu yolun devamı henüz yazılmadı —'}</Text>}
-      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>{btn('⟲ Başa dön', () => go(chapters[0]?.id))}{btn('💬 Yorumlar', () => setCommentsOpen(true))}</View>
+      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>{btn('Başa dön', () => go(chapters[0]?.id))}{btn('Yorumlar', () => setCommentsOpen(true))}</View>
     </View>
   ) : (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 24 }}>
-      {btn('‹ Önceki', () => go(chapters[idx - 1]?.id))}{btn('💬 Yorumlar', () => setCommentsOpen(true))}{btn('Sonraki ›', () => go(chapters[idx + 1]?.id))}
+      {btn('Önceki', () => go(chapters[idx - 1]?.id))}{btn('Yorumlar', () => setCommentsOpen(true))}{btn('Sonraki', () => go(chapters[idx + 1]?.id))}
     </View>
   );
   const sheetHl = sheet ? marks.hl[sheet.index] ?? [] : [];

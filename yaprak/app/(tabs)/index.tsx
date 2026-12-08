@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AuthorRow, BookRow } from '../../src/components/BookRow';
-import { Avatar, Button, H } from '../../src/components/ui';
+import { Avatar, Button, H, Stats } from '../../src/components/ui';
 import { IconButton } from '../../src/components/kit';
 import { Mark } from '../../src/components/Cards';
 import { SERIF_BOLD } from '../../src/lib/fonts';
@@ -75,7 +75,7 @@ export default function Home() {
             <Pressable key={`${f.type}${f.id}`} onPress={() => router.push(f.type === 'chapter' ? `/read/${f.chapter_id}` : `/post/${f.id}`)} style={{ padding: 12, borderBottomWidth: 1, borderColor: colors.line }}>
               <Text style={{ color: colors.sub, fontSize: 12 }}>@{f.username} · {dateTR(f.created_at)}{f.type === 'post' && f.kind ? ` · ${f.kind}` : ''}</Text>
               <Text style={{ color: colors.ink, marginTop: 2 }} numberOfLines={3}>{f.type === 'chapter' ? `📖 “${f.book_title}” kitabına yeni bölüm: ${f.chapter_title}` : f.body}</Text>
-              {f.type === 'post' && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>♥ {f.like_count}  💬 {f.comment_count}</Text>}
+              {f.type === 'post' && <View style={{ marginTop: 2 }}><Stats size={12} items={[{ icon: 'heart', n: f.like_count, label: 'beğeni' }, { icon: 'message', n: f.comment_count, label: 'yorum' }]} /></View>}
             </Pressable>))}
         </View></>}
       <BookRow title="Okumaya Devam Et" state={current} />

@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Button, Cover, ErrorState } from '../../src/components/ui';
+import { Button, Cover, ErrorState, Stats } from '../../src/components/ui';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, ListSkeleton, PressableScale } from '../../src/components/Motion';
 import { myBooks } from '../../src/lib/api';
@@ -53,7 +53,7 @@ export default function Write() {
                   {b.visibility === 'published' ? 'Yayında' : b.visibility === 'removed' ? 'Kaldırıldı' : 'Taslak'} · {b.chapter_count} yayımlı bölüm
                 </Text>
                 <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>Son düzenleme: {dateTR(b.created_at)}</Text>
-                <Text style={{ color: colors.sub, fontSize: 12 }}>👁 {b.read_count}  ♥ {b.like_count}</Text>
+                <Stats size={12} items={[{ icon: 'eye', n: b.read_count, label: 'okunma' }, { icon: 'heart', n: b.like_count, label: 'beğeni' }]} />
               </View>
             </PressableScale></FadeIn>
           )} />
