@@ -88,6 +88,22 @@ const rl = (await ANON.from('comments').select('id, parent_id').eq('book_id', bo
 ck('yanıtlar üst yoruma göre listelenir (anon okur)', rl.length === 1 && rl[0].id === rp.data?.id);
 ck('başkasının yanıtını silemez', ((await C.from('comments').delete().eq('id', rp.data?.id).select('id')).data?.length ?? 0) === 0);
 ck('yanıt sahibi siler', ((await A.from('comments').delete().eq('id', rp.data?.id).select('id')).data?.length ?? 0) === 1);
+// Puanlama
+const rg = async (c, n) => (await c.rpc('rate_book', { p_book: book.id, p_stars: n }));
+ck('puan: yazar kendini puanlayamaz', !!(await rg(A, 5)).error);
+ck('puan: okumayan puanlayamaz', !!(await rg(C, 5)).error);
+await C.rpc('record_read', { p_chapter: ch.id, p_percent: 10, p_offset: 0 });
+const rr = await rg(C, 4);
+ck('puan: okumaya başlayan puanlar', !rr.error, rr.error?.message);
+ck('puan: geçersiz değer reddedilir', !!(await rg(C, 9)).error);
+const bk = (await ANON.from('books').select('rating_avg, rating_count').eq('id', book.id).single()).data;
+ck('puan: ortalama ve sayı güncellenir (anon görür)', Number(bk?.rating_avg) === 4 && bk?.rating_count === 1, JSON.stringify(bk));
+ck('puan: sayaç elle değiştirilemez', (await A.from('books').update({ rating_avg: 5, rating_count: 99 }).eq('id', book.id).select('rating_count')).data?.[0]?.rating_count === 1);
+ck('puan: doğrudan insert reddedilir', !!(await B.from('book_ratings').insert({ book_id: book.id, user_id: idB, stars: 5 })).error);
+ck('puan: başkasının puanı görünmez', ((await B.from('book_ratings').select('stars').eq('book_id', book.id)).data?.length ?? 0) === 0);
+ck('puan: anon puanlayamaz', !!(await ANON.rpc('rate_book', { p_book: book.id, p_stars: 5 })).error);
+await C.from('book_ratings').delete().eq('book_id', book.id).eq('user_id', idC);
+ck('puan: silince ortalama sıfırlanır', (await ANON.from('books').select('rating_count').eq('id', book.id).single()).data?.rating_count === 0);
 // 18+ yaş kapısı
 const sx = async (t, bd) => { const c = mk(); const r = await c.auth.signUp({ email: `yaprak.v2.${t}.${run}@gmail.com`, password: pw, options: { data: { username: `${t}_${run}`.slice(0, 24), ...(bd ? { birth_date: bd } : {}) } } }); return { c, id: r.data.user.id }; };
 const D = await sx('yd', new Date(Date.now() - 15 * 365.25 * 864e5).toISOString().slice(0, 10)); // 15 yaş
