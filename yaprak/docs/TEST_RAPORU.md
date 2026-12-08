@@ -52,12 +52,14 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 - Yasal metinler taslak; işletmeci adı ve iletişim e-postası girilmeli.
 - Yaprak, yukarıdaki "Test edilemedi" satırları cihazda/hesapla doğrulanmadan **yayına hazır ilan edilmemelidir.**
 
-## Yazar ekosistemi (m19–m20) — durum
+## Yazar ekosistemi (m19–m21)
 | Test | Ortam | Sonuç |
 |---|---|---|
-| Seri/plan/dünya/karakter-sır/profil RLS (supabase/tests/90_writer_test.sql) | yerel PG16 | **Passed** (okur planı ve sırları göremez, başkası seri/dünya yazamaz, taslak kitabın serisi/dünyası gizli) |
-| Dengeli sıralama, yükselen yazar, okur önerisi, kitap/bölüm analitiği (95_discovery_test.sql) | yerel PG16 | **Passed** |
-| Yerel şema denetimi (scripts/audit.sql) | yerel PG16 | **Passed** (RLS kapalı tablo yok, FK indeksi eksik yok, anon yazma yok) |
-| tsc, npm test (15) | yerel | **Passed** |
-| Gerçek Supabase: scripts/writer.mjs (W1–W11) | gerçek DB | m19+m20 sonrası **30 geçti, 2 başarısız**: profil kapak/vurgu sütunlarında SELECT yetkisi eksikti (gerçek hata, yerel testte de yakalandı) → m21 ile düzeltildi; m21 uygulanınca yeniden koşulacak. |
-| Arayüz (yeni ekranlar) cihazda/web'de | — | **Henüz test edilmedi** (migration gerekli) |
+| RLS: seri/plan/dünya/karakter-sır/profil (90_writer_test), keşif/analitik (95_discovery_test) | yerel PG16 | **Passed** |
+| Şema denetimi (audit.sql), tsc, npm test (15) | yerel | **Passed** |
+| scripts/writer.mjs W1–W11 (32 kontrol) | gerçek Supabase | **Passed 32/32** (ilk koşuda 2 fail: profil kapak/vurgu sütun yetkisi → m21) |
+| Gerileme: verify (11 kategori), e2e 55, verify2 84, scenarios 53 | gerçek Supabase | **Passed** |
+| Arayüz ui_test5 (plan, dünya, karakter+sır, seri, kitap sayfası, açıklama, yazım süresi, profil, panel) | web derlemesi + gerçek DB | **Passed 19/19** |
+| Arayüz ui_test 1–4 (gerileme) | web + gerçek DB | **Passed 54/54** |
+| Bulunan ve düzeltilen: yazım süresi son yazıdan sonra biriken saniyeler kaydedilmiyordu | ui_test5 | düzeltildi |
+| iPhone cihaz testi (dokunuş, klavye, Alert pencereleri, performans) | — | **Yapılmadı** |

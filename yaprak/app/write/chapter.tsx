@@ -58,7 +58,7 @@ export default function ChapterEditor() {
     setState('saving');
     const sent = { ...latest.current };
     try {
-      base.current = await api.saveChapter(id, { ...sent, writing_seconds: wsec.current }, base.current);
+      base.current = await api.saveChapter(id, { ...sent, writing_seconds: wsec.current }, base.current); wSaved.current = wsec.current;
       setSaved(new Date()); setState('idle');
       if (latest.current.content === sent.content && latest.current.title === sent.title && latest.current.summary === sent.summary) { setDirty(false); AsyncStorage.removeItem(DRAFT).catch(() => {}); }
       return true;
@@ -77,7 +77,15 @@ export default function ChapterEditor() {
 
   useEffect(() => { if (state !== 'error' || !dirty) return; const t = setTimeout(persist, 8000); return () => clearTimeout(t); }, [state, dirty, persist]);
 
-  useEffect(() => { const t = setInterval(() => { if (Date.now() - lastEdit.current < 30000) { wsec.current += 5; setWshow(wsec.current); } }, 5000); return () => clearInterval(t); }, []);
+  const wSaved = useRef(0); const dirtyRef = useRef(false); dirtyRef.current = dirty;
+  useEffect(() => { // her 5 sn'de süre sayılır; yazı kaydı beklemiyorsa 15 sn'de bir yalnızca süre sunucuya yazılır
+    const t = setInterval(async () => {
+      if (Date.now() - lastEdit.current < 30000) { wsec.current += 5; setWshow(wsec.current); }
+      if (wsec.current - wSaved.current >= 15 && !dirtyRef.current && loaded.current) {
+        try { base.current = await api.saveChapter(id, { writing_seconds: wsec.current }, base.current); wSaved.current = wsec.current; } catch { /* çakışma/bağlantı: sonraki kayıtta tekrar denenir */ }
+      }
+    }, 5000); return () => clearInterval(t);
+  }, [id]);
   const edit = (t: string) => { lastEdit.current = Date.now(); setHistory((h) => [...h.slice(-49), content]); setFuture([]); setContent(t); setDirty(true); };
   const undo = () => { if (!history.length) return; setFuture((f) => [content, ...f]); setContent(history.at(-1)!); setHistory((h) => h.slice(0, -1)); setDirty(true); };
   const redo = () => { if (!future.length) return; setHistory((h) => [...h, content]); setContent(future[0]); setFuture((f) => f.slice(1)); setDirty(true); };

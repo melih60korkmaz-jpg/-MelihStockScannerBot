@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:ui": "node scripts/ui_test.mjs && node scripts/ui_test2.mjs && node scripts/ui_test3.mjs && node scripts/ui_test4.mjs"
+    "test:ui": "node scripts/ui_test.mjs && node scripts/ui_test2.mjs && node scripts/ui_test3.mjs && node scripts/ui_test4.mjs && node scripts/ui_test5.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/lora": "^0.4.2",
