@@ -134,4 +134,14 @@ ck('18+: tarih girince yetişkin görür', await sees(E.c));
 ck('set_birth_date ikinci kez reddedilir', !!(await E.c.rpc('set_birth_date', { p_date: '2010-01-01' })).error);
 ck('doğum tarihi doğrudan değiştirilemez', !!(await B.from('profiles').update({ birth_date: '2012-01-01' }).eq('id', idB).select('id')).error || (await B.rpc('my_age_status')).data?.adult === true);
 ck('içerik uyarısı 3 karakterden kısa reddedilir', !!(await A.from('books').update({ content_warning: 'a' }).eq('id', mb.id)).error);
+// Spam sınırları
+const F = await sx('yf', '1990-01-01');
+let okPosts = 0; for (let i = 0; i < 5; i++) { const r = await F.c.from('posts').insert({ author_id: F.id, kind: 'post', body: 'g' + i }); if (!r.error) okPosts++; }
+ck('spam: dakikada 5 gönderi serbest', okPosts === 5);
+const sixth = await F.c.from('posts').insert({ author_id: F.id, kind: 'post', body: 'fazla' });
+ck('spam: 6. gönderi reddedilir', !!sixth.error, 'hata yok');
+const r1 = await F.c.from('reports').insert({ reporter_id: F.id, target_type: 'book', target_id: book.id, reason: 'telif ihlali' });
+ck('rapor: ilk bildirim kabul', !r1.error, r1.error?.message);
+ck('rapor: aynı içerik ikinci kez reddedilir', !!(await F.c.from('reports').insert({ reporter_id: F.id, target_type: 'book', target_id: book.id, reason: 'tekrar' })).error);
+ck('normal kullanıcı etkilenmez (gönderi)', !(await B.from('posts').insert({ author_id: idB, kind: 'post', body: 'normal' })).error);
 console.log(`\nSonuç: ${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
