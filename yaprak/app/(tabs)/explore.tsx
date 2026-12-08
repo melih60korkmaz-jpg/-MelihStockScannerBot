@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-na
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BookCard, ErrorState } from '../../src/components/ui';
+import { BookListItem, BottomSheet, Chip, IconButton, SearchBar, SegmentedToggle } from '../../src/components/kit';
 import { CategoryTile, EmptyArt } from '../../src/components/Illustrations';
 import { ListSkeleton } from '../../src/components/Motion';
 import { listBooks, listCategories, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
@@ -13,13 +14,6 @@ import type { Book } from '../../src/lib/types';
 const SORTS: [BookSort, string][] = [['popular', 'En çok okunan'], ['new', 'En yeni'], ['liked', 'En çok beğenilen']];
 const HIST = 'yaprak.search.history';
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={4} style={{ paddingVertical: 7, paddingHorizontal: 13, borderRadius: 16, marginRight: 8, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line }}>
-      <Text style={{ color: on ? '#fff' : colors.ink, fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
-}
 const Row = ({ children }: { children: React.ReactNode }) => (
   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>{children}</ScrollView>
 );
@@ -38,6 +32,8 @@ export default function Explore() {
   const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
   const [users, setUsers] = useState<AuthorLite[]>([]);
   const [history, setHistory] = useState<string[]>([]);
+  const [view, setView] = useState<'grid' | 'list'>('grid'); const [sheet, setSheet] = useState(false);
+  const activeFilters = (status ? 1 : 0) + (free ? 1 : 0) + (many ? 1 : 0) + (sort !== 'popular' ? 1 : 0);
 
   useEffect(() => { AsyncStorage.getItem(HIST).then((v) => v && setHistory(JSON.parse(v))).catch(() => {}); }, []);
   useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 350); return () => clearTimeout(t); }, [q]);
@@ -61,9 +57,10 @@ export default function Explore() {
   const showHelp = focus && !q;
   return (
     <View style={{ flex: 1 }}>
-      <TextInput value={q} onChangeText={setQ} placeholder="Kitap, yazar, etiket veya kullanıcı ara" placeholderTextColor={colors.sub} autoCorrect={false}
-        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={() => remember(q.trim())} returnKeyType="search"
-        style={{ margin: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, fontSize: 16, color: colors.ink }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+        <View style={{ flex: 1 }}><SearchBar value={q} onChangeText={setQ} placeholder="Kitap, yazar, etiket veya kullanıcı ara" busy={loading && !!dq} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmit={() => remember(q.trim())} /></View>
+        <IconButton icon="sparkle" label={activeFilters ? `Filtreler, ${activeFilters} seçili` : 'Filtreler'} badge={activeFilters} onPress={() => setSheet(true)} style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }} />
+      </View>
       {showHelp && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           {history.length > 0 && <><Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Son aramalar</Text>
@@ -78,13 +75,10 @@ export default function Explore() {
         {top.map((c) => <CategoryTile key={c.id} slug={c.slug} name={c.name} active={root === c.id} onPress={() => setCat(root === c.id ? undefined : c.id)} />)}
       </ScrollView>
       {subs.length > 0 && <Row>{subs.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? root : c.id)} />)}</Row>}
-      <Row>
-        {SORTS.map(([k, l]) => <Chip key={k} label={l} on={sort === k} onPress={() => setSort(k)} />)}
-        <Chip label="Tamamlandı" on={status === 'completed'} onPress={() => setStatus(status === 'completed' ? undefined : 'completed')} />
-        <Chip label="Devam ediyor" on={status === 'ongoing'} onPress={() => setStatus(status === 'ongoing' ? undefined : 'ongoing')} />
-        <Chip label="Ücretsiz" on={free} onPress={() => setFree(!free)} />
-        <Chip label="10+ bölüm" on={many} onPress={() => setMany(!many)} />
-      </Row>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 }}>
+        <Text style={{ color: colors.sub, fontSize: 12 }}>{books.length} kitap{activeFilters ? ` · ${activeFilters} filtre` : ''}</Text>
+        <SegmentedToggle value={view} onChange={setView} options={[{ v: 'grid', icon: 'library', label: 'Izgara görünümü' }, { v: 'list', icon: 'clipboard', label: 'Liste görünümü' }]} />
+      </View>
       {!!dq && <Text style={{ color: colors.sub, fontSize: 12, marginHorizontal: 16 }}>Arama sonuçları benzerliğe göre sıralanır; sıralama seçimi arama sırasında uygulanmaz.</Text>}
       {users.length > 0 && (
         <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
@@ -94,13 +88,31 @@ export default function Explore() {
             </Pressable>))}
         </View>)}
       {error ? <ErrorState message={error} onRetry={() => load(0)} /> : loading && !books.length ? <ListSkeleton rows={4} /> : (
-        <FlatList data={books} keyExtractor={(b) => b.id} numColumns={2} columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 16 }}
-          renderItem={({ item }) => <View style={{ flex: 1 }}><BookCard book={item} width={150} /></View>}
+        <FlatList key={view} data={books} keyExtractor={(b) => b.id} numColumns={view === 'grid' ? 2 : 1} {...(view === 'grid' ? { columnWrapperStyle: { gap: 12, paddingHorizontal: 16, marginBottom: 16 } } : { contentContainerStyle: { paddingHorizontal: 16, gap: 10, paddingBottom: 16 } })}
+          renderItem={({ item }) => view === 'grid' ? <View style={{ flex: 1 }}><BookCard book={item} width={150} /></View> : <BookListItem book={item} onPress={() => router.push(`/book/${item.id}`)} />}
           ListEmptyComponent={<EmptyArt kind="search" title={dq ? 'Sonuç bulunamadı' : 'Bu filtrelerle kitap yok'} text={dq ? `“${dq}” için sonuç yok. Yazımı kontrol et ya da filtreleri gevşet.` : 'Filtreleri değiştirmeyi dene.'} />}
           initialNumToRender={6} windowSize={7} removeClippedSubviews
           onEndReached={() => { if (more && !loading) load(page + 1); }} onEndReachedThreshold={0.5}
           ListFooterComponent={loading && books.length ? <ListSkeleton rows={1} /> : undefined} keyboardShouldPersistTaps="handled" />
       )}
+      <BottomSheet visible={sheet} onClose={() => setSheet(false)} title="Filtrele ve sırala">
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Sıralama</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>{SORTS.map(([k, l]) => <Chip key={k} label={l} on={sort === k} onPress={() => setSort(k)} />)}</View>
+        <Text style={{ color: colors.sub, fontSize: 12, marginVertical: 6 }}>Durum</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+          <Chip label="Tamamlandı" on={status === 'completed'} onPress={() => setStatus(status === 'completed' ? undefined : 'completed')} />
+          <Chip label="Devam ediyor" on={status === 'ongoing'} onPress={() => setStatus(status === 'ongoing' ? undefined : 'ongoing')} />
+        </View>
+        <Text style={{ color: colors.sub, fontSize: 12, marginVertical: 6 }}>Diğer</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
+          <Chip label="Ücretsiz" on={free} onPress={() => setFree(!free)} />
+          <Chip label="10+ bölüm" on={many} onPress={() => setMany(!many)} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+          <Pressable onPress={() => { setSort('popular'); setStatus(undefined); setFree(false); setMany(false); }} accessibilityRole="button" style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.brand }}><Text style={{ color: colors.brand, fontWeight: '600' }}>Sıfırla</Text></Pressable>
+          <Pressable onPress={() => setSheet(false)} accessibilityRole="button" style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '600' }}>{books.length} kitabı göster</Text></Pressable>
+        </View>
+      </BottomSheet>
     </View>
   );
 }

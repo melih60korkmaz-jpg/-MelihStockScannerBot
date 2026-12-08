@@ -1,11 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AuthorRow, BookRow } from '../../src/components/BookRow';
-import { Button, H } from '../../src/components/ui';
+import { Avatar, Button, H } from '../../src/components/ui';
+import { IconButton } from '../../src/components/kit';
+import { Mark } from '../../src/components/Cards';
+import { SERIF_BOLD } from '../../src/lib/fonts';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { PressableScale } from '../../src/components/Motion';
-import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
+import { getProfile, unreadCount, unreadMessages, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
 import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -29,15 +33,31 @@ export default function Home() {
   const fresh = useAsync(() => listBooks({ sort: 'new' }), []);
   const authors = useAsync(newAuthors, []);
   const chapters = useAsync(latestChapters, []);
+  const insets = useSafeAreaInsets();
+  const me = useAsync(() => getProfile(userId!), [userId]);
+  const bell = useAsync(unreadCount, []);
+  const msgs = useAsync(unreadMessages, []);
+  const done = useAsync(() => listBooks({ sort: 'popular', status: 'completed' }), []);
+  const clubs = useAsync(listClubs, []);
   const feed = useAsync(() => v2.homeFeed(), []);
-  const all = [feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
+  const all = [done, clubs, bell, msgs, feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => { setRefreshing(true); await Promise.all(all.map((a) => a.reload())); setRefreshing(false); };
-  useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); feed.reload(); }, [])); // eslint-disable-line
+  useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); feed.reload(); bell.reload(); msgs.reload(); }, [])); // eslint-disable-line
 
   const empty = !!fresh.data && fresh.data.length === 0;
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand} />}>
+      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: colors.bg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}><Mark color={colors.brandDark} size={24} /></View>
+          <IconButton icon="message" label="Mesajlar" badge={msgs.data ?? 0} onPress={() => router.push('/messages')} />
+          <IconButton icon="bell" label="Bildirimler" badge={bell.data ?? 0} onPress={() => router.push('/notifications')} />
+          <Pressable onPress={() => router.push('/(tabs)/profile')} accessibilityRole="button" accessibilityLabel="Profilim" hitSlop={6} style={{ marginLeft: 4 }}><Avatar url={me.data?.avatar_url} name={me.data?.username ?? '?'} size={36} /></Pressable>
+        </View>
+        <Text style={{ marginTop: 14, fontSize: 13, color: colors.sub }}>Merhaba{me.data?.display_name || me.data?.username ? `, ${me.data.display_name ?? me.data.username}` : ''}</Text>
+        <Text style={{ marginTop: 2, fontSize: 24, lineHeight: 30, fontFamily: SERIF_BOLD, color: colors.ink }}>Bugün hangi dünyaya yolculuk edeceksin?</Text>
+      </View>
       {empty && (
         <EmptyArt kind="books" title="Yaprak’a hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />
@@ -67,7 +87,18 @@ export default function Home() {
       <BookRow title="En Çok Okunanlar" state={popular} />
       <BookRow title="En Çok Beğenilenler" state={liked} />
       <BookRow title="Yeni Yayımlananlar" state={fresh} />
+      <BookRow title="Tamamlanan Kitaplar" state={done} />
       <AuthorRow title="Yeni Yazarlar" state={authors} />
+      {!!clubs.data?.length && <>
+        <H>Okuma Kulüpleri</H>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+          {clubs.data.slice(0, 8).map((c) => (
+            <PressableScale key={c.id} onPress={() => router.push(`/clubs/${c.id}`)} accessibilityRole="button" accessibilityLabel={`${c.name} kulübü`} style={{ width: 200, padding: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
+              <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: SERIF_BOLD, fontSize: 15 }}>{c.name}</Text>
+              <Text numberOfLines={2} style={{ color: colors.sub, fontSize: 12, marginTop: 4, minHeight: 32 }}>{c.description || 'Birlikte okuyoruz.'}</Text>
+              <Text style={{ color: colors.brand, fontSize: 12, marginTop: 6, fontWeight: '600' }}>{c.member_count} üye</Text>
+            </PressableScale>))}
+        </ScrollView></>}
       <BookRow title="Yarım Bıraktığın Kitaplar" state={dropped} />
       {!!chapters.data?.length && <>
         <H>Yeni Bölümler</H>

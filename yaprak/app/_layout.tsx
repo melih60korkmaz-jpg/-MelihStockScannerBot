@@ -9,6 +9,7 @@ import { Loading } from '../src/components/ui';
 import { useFonts, Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold } from '@expo-google-fonts/lora';
 import { ThemeProvider } from '../src/lib/themeContext';
 import { colors } from '../src/lib/theme';
+import { ToastHost } from '../src/components/kit';
 
 function Gate() {
   const { session, loading } = useAuth();
@@ -82,6 +83,6 @@ export default function Root() {
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#FAF7F1' }} />;
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /></AuthProvider></>)}</ThemeProvider>
+      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider></>)}</ThemeProvider>
     </SafeAreaProvider>);
 }

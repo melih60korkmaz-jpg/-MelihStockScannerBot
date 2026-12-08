@@ -79,15 +79,20 @@ export function Avatar({ url, name, size = 44 }: { url?: string | null; name: st
 
 export function BookCard({ book, width = 132 }: { book: Book; width?: number }) {
   const router = useRouter();
+  const done = book.status === 'completed';
   return (
-    <PressableScale onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}`}>
-      <Cover url={book.cover_url} title={book.title} w={width} />
-      <Text style={s.cardTitle} numberOfLines={2}>{book.title}</Text>
+    <PressableScale onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}, ${done ? 'tamamlandı' : 'devam ediyor'}`}>
+      <View>
+        <Cover url={book.cover_url} title={book.title} w={width} />
+        <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: done ? colors.brand : '#000000AA' }}>
+          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
+        </View>
+      </View>
+      {/* Sabit yükseklikli başlık alanı: tüm kartlar aynı boyda kalır */}
+      <Text style={[s.cardTitle, { height: 36 }]} numberOfLines={2}>{book.title}</Text>
       <Text style={s.cardSub} numberOfLines={1}>{book.profiles?.display_name ?? book.profiles?.username ?? ''}</Text>
-      <Text style={s.cardSub} numberOfLines={1}>
-        {book.book_categories?.name ? `${book.book_categories.name} · ` : ''}{book.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}
-      </Text>
-      <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}  ☰ {book.chapter_count} bölüm</Text>
+      <Text style={s.cardSub} numberOfLines={1}>{book.book_categories?.name ?? 'Kategorisiz'}</Text>
+      <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}</Text>
     </PressableScale>
   );
 }

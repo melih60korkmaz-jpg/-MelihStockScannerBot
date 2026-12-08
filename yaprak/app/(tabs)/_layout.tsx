@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Animated } from 'react-native';
+import { useReduceMotion } from '../../src/lib/motion';
 import { Pressable, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { colors } from '../../src/lib/theme';
@@ -7,7 +9,12 @@ import { unreadCount } from '../../src/lib/api';
 import { Icon, IconName } from '../../src/components/Icon';
 import { Badge } from '../../src/components/Motion';
 
-const icon = (n: IconName) => ({ color, focused }: { color: unknown; focused: boolean }) => <Icon name={n} size={24} color={color as string} stroke={focused ? 2.2 : 1.7} />;
+function TabIcon({ n, color, focused }: { n: IconName; color: string; focused: boolean }) {
+  const reduce = useReduceMotion(); const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => { if (reduce) v.setValue(focused ? 1 : 0); else Animated.spring(v, { toValue: focused ? 1 : 0, friction: 6, tension: 140, useNativeDriver: true }).start(); }, [focused]); // eslint-disable-line
+  return <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] }}><Icon name={n} size={24} color={color} stroke={focused ? 2.2 : 1.7} /></Animated.View>;
+}
+const icon = (n: IconName) => ({ color, focused }: { color: unknown; focused: boolean }) => <TabIcon n={n} color={color as string} focused={focused} />;
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -20,9 +27,9 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       tabBarActiveTintColor: colors.brand, sceneStyle: { backgroundColor: colors.bg }, headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell, animation: 'fade',
-      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink, fontFamily: 'Lora_600SemiBold' }, tabBarInactiveTintColor: colors.sub,
+      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink, fontFamily: 'Lora_600SemiBold' }, tabBarInactiveTintColor: colors.sub, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
-      <Tabs.Screen name="index" options={{ title: 'Yaprak', tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="index" options={{ title: 'Yaprak', headerShown: false, tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('search') }} />
       <Tabs.Screen name="write" options={{ title: 'Yaz', tabBarIcon: icon('pen') }} />
       <Tabs.Screen name="library" options={{ title: 'Kitaplığım', tabBarIcon: icon('library') }} />
