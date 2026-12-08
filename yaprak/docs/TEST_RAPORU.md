@@ -137,3 +137,8 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Bulgu: `anon` rolünde 51 tabloda yazma yetkisi vardı (RLS koruyordu). m28 ile kaldırıldı; yazan RPC'ler (record_read, join_club, set_birth_date vb.) anon'dan alındı.
 - Doğrulama (gerçek REST): anon okuma 200; anon yazma → 42501 izin yok; anon RPC → erişilemez. Yerel suite + audit temiz.
 - Doğrulanmadı: giriş yapmış kullanıcıyla uçtan uca iPhone akışı (yetkiler `authenticated`te duruyor; yerel testler geçti).
+
+## Görsel kimlik yenileme — Aşama 1 (jetonlar, tipografi, logo, ikonlar)
+- Merkezi jetonlar `src/lib/theme.ts` (açık/koyu palet, tipografi ölçeği, süreler); ikon sistemi `src/components/Icon.tsx` (Lucide, dosya başına içe aktarma); logo `src/components/Logo.tsx` + açılış animasyonu `IntroSplash.tsx`; fontlar Fraunces (başlık/kitap adı) + Lora (yalnız okuyucu).
+- Doğrulama: `tsc` temiz, `npm test` 32/32; web dışa aktarımıyla giriş ekranı açık ve koyu temada gerçek render alındı (yeni palet, Fraunces, logo görüldü).
+- Yapılmadı: ekranlardaki dekoratif emojilerin (≈150 yer) ikonlara çevrilmesi (Aşama 2–5); kontrast ölçümü; iPhone/iPad testi. Uygulama ikonu/splash dosyaları yenilendi ama OTA ile değil, yalnızca yeni derlemede görünür.

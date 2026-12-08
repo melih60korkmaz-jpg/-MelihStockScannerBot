@@ -31,7 +31,7 @@ export default function Chat() {
         ListEmptyComponent={<Text style={{ color: colors.sub, textAlign: 'center', marginTop: 40 }}>Henüz mesaj yok. İlk mesajı sen yaz.</Text>}
         renderItem={({ item: m }) => { const mine = m.sender_id === userId; return (
           <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.brand : colors.card, borderRadius: 14, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
-            <Text style={{ color: mine ? '#fff' : colors.ink }}>{m.body}</Text>
+            <Text style={{ color: mine ? colors.onBrand : colors.ink }}>{m.body}</Text>
           </View>); }} />
       <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line }}>
         <TextInput value={text} onChangeText={setText} placeholder="Mesaj yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline

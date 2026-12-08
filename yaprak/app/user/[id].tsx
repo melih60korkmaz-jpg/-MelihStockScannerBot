@@ -6,7 +6,7 @@ import { Avatar, BookCard, Button, ErrorState, Loading, Stats } from '../../src/
 import * as a3 from '../../src/lib/api3';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, FollowButton } from '../../src/components/Motion';
-import { SERIF, SERIF_BOLD } from '../../src/lib/fonts';
+import { SERIF, DISPLAY } from '../../src/lib/fonts';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -42,7 +42,7 @@ export default function UserPage() {
           {u.cover_url ? <Image source={{ uri: u.cover_url }} style={{ width: '100%', height: 140 }} contentFit="cover" accessibilityLabel="Profil kapak görseli" /> : <View style={{ height: 70, backgroundColor: accent + '33' }} />}
           <View style={{ alignItems: 'center', padding: 16, marginTop: -46 }}>
             <Avatar url={u.avatar_url} name={u.username} size={92} />
-            <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: SERIF_BOLD, marginTop: 10, color: colors.ink }}>{u.display_name ?? u.username}{u.is_private ? ' 🔒' : ''}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: DISPLAY, marginTop: 10, color: colors.ink }}>{u.display_name ?? u.username}{u.is_private ? ' 🔒' : ''}</Text>
             <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
               <Pressable onPress={() => router.push({ pathname: '/follows', params: { id, kind: 'followers' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{u.followers}</Text> takipçi</Text></Pressable>
               <Pressable onPress={() => router.push({ pathname: '/follows', params: { id, kind: 'following' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{u.following}</Text> takip</Text></Pressable>
@@ -72,7 +72,7 @@ export default function UserPage() {
           <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginTop: 16, marginBottom: 6 }}>Yayımlanan kitaplar</Text>
           {all.length > 0 && <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 10 }}>
             {([['all', `Tümü (${all.length})`], ['ongoing', `Devam eden (${all.length - nDone})`], ['completed', `Tamamlanan (${nDone})`]] as const).map(([k, l]) => (
-              <Pressable key={k} onPress={() => setFlt(k)} accessibilityRole="button" accessibilityState={{ selected: flt === k }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: flt === k ? accent : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: flt === k ? '#fff' : colors.ink, fontSize: 13 }}>{l}</Text></Pressable>))}
+              <Pressable key={k} onPress={() => setFlt(k)} accessibilityRole="button" accessibilityState={{ selected: flt === k }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: flt === k ? accent : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: flt === k ? colors.onBrand : colors.ink, fontSize: 13 }}>{l}</Text></Pressable>))}
           </View>}
         </View>}
       ListEmptyComponent={<EmptyArt kind="books" title={all.length ? 'Bu filtreye uyan kitap yok' : 'Henüz yayımlanmış kitap yok'} />}

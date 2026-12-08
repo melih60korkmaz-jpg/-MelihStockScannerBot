@@ -55,12 +55,12 @@ export default function QuoteStudio() {
             <Text style={{ fontSize: 10, color: colors.sub, marginTop: 2 }}>{p.name}</Text></Pressable>)}
         </View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Yazı tipi</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{([['serif', 'Serif'], ['italic', 'İtalik'], ['sans', 'Sade']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setStyle({ ...style, font: k })} style={chip(style.font === k)}><Text style={{ color: style.font === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{([['serif', 'Serif'], ['italic', 'İtalik'], ['sans', 'Sade']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setStyle({ ...style, font: k })} style={chip(style.font === k)}><Text style={{ color: style.font === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Hizalama</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{([['left', 'Sola'], ['center', 'Ortala'], ['right', 'Sağa']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setStyle({ ...style, align: k })} style={chip(style.align === k)}><Text style={{ color: style.align === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{([['left', 'Sola'], ['center', 'Ortala'], ['right', 'Sağa']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setStyle({ ...style, align: k })} style={chip(style.align === k)}><Text style={{ color: style.align === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Renk</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[undefined, '#FFFFFF', '#202923', '#FFE9C7'].map((c) => <Pressable key={c ?? 'auto'} onPress={() => setStyle({ ...style, color: c })} accessibilityRole="button" accessibilityLabel={c ? `Yazı rengi ${c}` : 'Otomatik renk'}
+          {[undefined, '#FFFFFF', '#292530', '#F4E3E4'].map((c) => <Pressable key={c ?? 'auto'} onPress={() => setStyle({ ...style, color: c })} accessibilityRole="button" accessibilityLabel={c ? `Yazı rengi ${c}` : 'Otomatik renk'}
             style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c ?? colors.tint, borderWidth: style.color === c ? 3 : 1, borderColor: style.color === c ? colors.accent : colors.line, alignItems: 'center', justifyContent: 'center' }}>{!c && <Text style={{ fontSize: 10, color: colors.brand }}>Oto</Text>}</Pressable>)}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>

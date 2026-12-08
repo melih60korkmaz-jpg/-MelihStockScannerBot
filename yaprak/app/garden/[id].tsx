@@ -14,14 +14,14 @@ import { colors } from '../../src/lib/theme';
 function season(d = new Date()): 'spring' | 'summer' | 'autumn' | 'winter' {
   const m = d.getMonth(); return m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter';
 }
-const SEASON_LEAF: Record<string, string[]> = { spring: ['#7DBB8A', '#9AD0A5', '#F2B8C6'], summer: ['#2F7055', '#3F8A68', '#5BA37F'], autumn: ['#D08A3C', '#B8632B', '#E3B04B'], winter: ['#9DB8A8', '#B9CCC0', '#DCE7E0'] };
+const SEASON_LEAF: Record<string, string[]> = { spring: ['#7DBB8A', '#9AD0A5', '#F2B8C6'], summer: ['#6F8A64', '#8C9B83', '#A8B89F'], autumn: ['#D08A3C', '#B8632B', '#E3B04B'], winter: ['#9DB8A8', '#B9CCC0', '#DCE7E0'] };
 const SEASON_NAME = { spring: 'İlkbahar', summer: 'Yaz', autumn: 'Sonbahar', winter: 'Kış' } as const;
-const SEASON_SKY = { spring: '#E8F3EA', summer: '#E5EFE8', autumn: '#F6EBDD', winter: '#EEF2F3' } as const;
+const SEASON_SKY = { spring: '#EDF1E8', summer: '#E5EAE1', autumn: '#F4E8E1', winter: '#ECE8F0' } as const;
 // Kategori slug'ına göre bahçe teması: gövde/vurgu rengi.
 function themeTint(theme: string): string {
   const t = theme.toLowerCase();
   if (/fant|büyü|buyu/.test(t)) return '#6A5ACD'; if (/ask|aşk|roman/.test(t)) return '#D86A8A'; if (/korku|gerilim|polis/.test(t)) return '#6B6F76';
-  if (/bilim|uzay/.test(t)) return '#3E7FA6'; if (/tarih/.test(t)) return '#A27B4B'; return '#2F7055';
+  if (/bilim|uzay/.test(t)) return '#3E7FA6'; if (/tarih/.test(t)) return '#A27B4B'; return '#8C9B83';
 }
 
 function TreeSvg({ stage, leaf, tint, size = 84 }: { stage: 1 | 2 | 3 | 4; leaf: string; tint: string; size?: number }) {
@@ -114,11 +114,11 @@ export default function GardenScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
           <Avatar url={d.avatar_url} name={d.username} size={52} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#202923', fontWeight: '700', fontSize: 18 }}>{d.owner ? 'Okuma bahçem' : `@${d.username}`}</Text>
-            <Text style={{ color: '#4A5B51' }}>{SEASON_NAME[season_]} · 🔥 {d.streak} gün seri · {d.completed} kitap bitti · {d.hours} sa okundu</Text>
+            <Text style={{ color: '#292530', fontWeight: '700', fontSize: 18 }}>{d.owner ? 'Okuma bahçem' : `@${d.username}`}</Text>
+            <Text style={{ color: '#5A5263' }}>{SEASON_NAME[season_]} · 🔥 {d.streak} gün seri · {d.completed} kitap bitti · {d.hours} sa okundu</Text>
           </View>
         </View>
-        {d.trees.length === 0 ? <Text style={{ color: '#4A5B51', padding: 16 }}>Bahçe henüz boş. Bir kitap okudukça burada ağaçlar büyür: ilk bölümden sonra fidan, ilerledikçe ağaç, bitirince meyveli ağaç.</Text> : (
+        {d.trees.length === 0 ? <Text style={{ color: '#5A5263', padding: 16 }}>Bahçe henüz boş. Bir kitap okudukça burada ağaçlar büyür: ilk bölümden sonra fidan, ilerledikçe ağaç, bitirince meyveli ağaç.</Text> : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 }}>{d.trees.map((t) => <Tree key={t.book_id} t={t} />)}</View>)}
       </View>
       {!!favs.length && <><H>Favori köşe</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 }}>{favs.map((t) => <Tree key={t.book_id} t={t} />)}</View></>}

@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dur, rounds, space } from '../lib/theme';
-import { SERIF_BOLD } from '../lib/fonts';
+import { DISPLAY } from '../lib/fonts';
 import { useReduceMotion } from '../lib/motion';
 import { compact } from '../lib/format';
 import { PressableScale } from './Motion';
@@ -16,7 +16,7 @@ export function IconButton({ icon, onPress, label, badge, size = 22, color, styl
   return (
     <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge} yeni` : label} scaleTo={0.9} style={[{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, style]}>
       <View><Icon name={icon} size={size} color={color ?? colors.ink} />
-        {!!badge && <View style={{ position: 'absolute', top: -5, right: -7, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{badge > 9 ? '9+' : badge}</Text></View>}
+        {!!badge && <View style={{ position: 'absolute', top: -5, right: -7, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.onBrand, fontSize: 10, fontWeight: '700' }}>{badge > 9 ? '9+' : badge}</Text></View>}
       </View>
     </PressableScale>
   );
@@ -26,8 +26,8 @@ export function Chip({ label, on, onPress, icon }: { label: string; on: boolean;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={6}
       style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, marginRight: space.sm, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-      {!!icon && <Icon name={icon} size={14} color={on ? '#fff' : colors.sub} />}
-      <Text style={{ color: on ? '#fff' : colors.ink, fontSize: 13, fontWeight: '500' }}>{label}</Text>
+      {!!icon && <Icon name={icon} size={14} color={on ? colors.onBrand : colors.sub} />}
+      <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: '500' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -35,7 +35,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on: boolean;
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginHorizontal: space.lg, marginTop: space.xl, marginBottom: space.md }}>
-      <Text accessibilityRole="header" style={{ fontSize: 20, fontFamily: SERIF_BOLD, color: colors.ink, flexShrink: 1 }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontFamily: DISPLAY, color: colors.ink, flexShrink: 1 }}>{title}</Text>
       {!!action && <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button"><Text style={{ color: colors.brand, fontSize: 13, fontWeight: '600' }}>{action} ›</Text></Pressable>}
     </View>
   );
@@ -69,7 +69,7 @@ export function ProgressBar({ value, height = 6, style }: { value: number; heigh
 export function StatusPill({ completed }: { completed: boolean }) {
   return (
     <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: rounds.pill, backgroundColor: completed ? colors.brand : colors.tint }}>
-      <Text style={{ fontSize: 10, fontWeight: '700', color: completed ? '#fff' : colors.brandDark }}>{completed ? 'Tamamlandı' : 'Devam ediyor'}</Text>
+      <Text style={{ fontSize: 10, fontWeight: '700', color: completed ? colors.onBrand : colors.brandDark }}>{completed ? 'Tamamlandı' : 'Devam ediyor'}</Text>
     </View>
   );
 }
@@ -102,7 +102,7 @@ export function BottomSheet({ visible, onClose, title, children }: { visible: bo
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }) }] }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginTop: 8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingVertical: space.md }}>
-          <Text accessibilityRole="header" style={{ fontSize: 18, fontFamily: SERIF_BOLD, color: colors.ink }}>{title}</Text>
+          <Text accessibilityRole="header" style={{ fontSize: 18, fontFamily: DISPLAY, color: colors.ink }}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Kapat"><Text style={{ color: colors.sub, fontSize: 20 }}>✕</Text></Pressable>
         </View>
         <View style={{ paddingHorizontal: space.lg }}>{children}</View>
@@ -129,8 +129,8 @@ export function ToastHost() {
   if (!t) return null;
   return (
     <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: insets.bottom + 90, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
-      <View style={{ backgroundColor: t.kind === 'error' ? colors.danger : colors.forest, paddingVertical: 12, paddingHorizontal: 16, borderRadius: rounds.md }}>
-        <Text style={{ color: colors.bg === '#101713' ? '#0B120E' : '#fff', fontWeight: '600', textAlign: 'center' }}>{t.m}</Text>
+      <View style={{ backgroundColor: t.kind === 'error' ? colors.danger : colors.brand, paddingVertical: 12, paddingHorizontal: 16, borderRadius: rounds.md }}>
+        <Text style={{ color: colors.onBrand, fontWeight: '600', textAlign: 'center' }}>{t.m}</Text>
       </View>
     </Animated.View>
   );
@@ -153,7 +153,7 @@ export function BookListItem({ book, onPress }: { book: Book; onPress: () => voi
     <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={book.title} scaleTo={0.985} style={{ flexDirection: 'row', gap: space.md, padding: space.md, backgroundColor: colors.card, borderRadius: rounds.lg, borderWidth: 1, borderColor: colors.line }}>
       <Cover url={book.cover_url} title={book.title} w={64} />
       <View style={{ flex: 1, justifyContent: 'center', gap: 3 }}>
-        <Text numberOfLines={2} style={{ fontFamily: SERIF_BOLD, color: colors.ink, fontSize: 15, lineHeight: 20 }}>{book.title}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: DISPLAY, color: colors.ink, fontSize: 15, lineHeight: 20 }}>{book.title}</Text>
         <Text numberOfLines={1} style={{ color: colors.sub, fontSize: 12 }}>@{book.profiles?.username}{book.book_categories?.name ? ` · ${book.book_categories.name}` : ''}</Text>
         <Stats size={12} items={[{ icon: 'eye', n: compact(book.read_count), label: 'okunma' }, { icon: 'heart', n: compact(book.like_count), label: 'beğeni' }, { icon: 'list', n: `${book.chapter_count} bölüm`, label: 'bölüm' }]} />
         <StatusPill completed={book.status === 'completed'} />

@@ -6,7 +6,7 @@ import { AuthorRow, BookRow } from '../../src/components/BookRow';
 import { Avatar, Button, H, Stats } from '../../src/components/ui';
 import { IconButton } from '../../src/components/kit';
 import { Mark } from '../../src/components/Cards';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { DISPLAY } from '../../src/lib/fonts';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { PressableScale } from '../../src/components/Motion';
 import { getProfile, unreadCount, unreadMessages, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
@@ -64,7 +64,7 @@ export default function Home() {
           <Pressable onPress={() => router.push('/(tabs)/profile')} accessibilityRole="button" accessibilityLabel="Profilim" hitSlop={6} style={{ marginLeft: 4 }}><Avatar url={me.data?.avatar_url} name={me.data?.username ?? '?'} size={36} /></Pressable>
         </View>
         <Text style={{ marginTop: 14, fontSize: 13, color: colors.sub }}>Merhaba{me.data?.display_name || me.data?.username ? `, ${me.data.display_name ?? me.data.username}` : ''}</Text>
-        <Text style={{ marginTop: 2, fontSize: 24, lineHeight: 30, fontFamily: SERIF_BOLD, color: colors.ink }}>Bugün hangi dünyaya yolculuk edeceksin?</Text>
+        <Text style={{ marginTop: 2, fontSize: 24, lineHeight: 30, fontFamily: DISPLAY, color: colors.ink }}>Bugün hangi dünyaya yolculuk edeceksin?</Text>
       </View>
       {empty && (
         <EmptyArt kind="books" title="Yaprak’a hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
@@ -105,7 +105,7 @@ export default function Home() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
           {clubs.data.slice(0, 8).map((c) => (
             <PressableScale key={c.id} onPress={() => router.push(`/clubs/${c.id}`)} accessibilityRole="button" accessibilityLabel={`${c.name} kulübü`} style={{ width: 200, padding: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
-              <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: SERIF_BOLD, fontSize: 15 }}>{c.name}</Text>
+              <Text numberOfLines={1} style={{ color: colors.ink, fontFamily: DISPLAY, fontSize: 15 }}>{c.name}</Text>
               <Text numberOfLines={2} style={{ color: colors.sub, fontSize: 12, marginTop: 4, minHeight: 32 }}>{c.description || 'Birlikte okuyoruz.'}</Text>
               <Text style={{ color: colors.brand, fontSize: 12, marginTop: 6, fontWeight: '600' }}>{c.member_count} üye</Text>
             </PressableScale>))}

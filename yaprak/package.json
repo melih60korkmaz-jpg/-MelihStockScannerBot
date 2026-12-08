@@ -13,6 +13,7 @@
     "test:ui": "node scripts/ui_test.mjs && node scripts/ui_test2.mjs && node scripts/ui_test3.mjs && node scripts/ui_test4.mjs && node scripts/ui_test5.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/lora": "^0.4.2",
     "@expo/metro-runtime": "~58.0.18",
     "@react-native-async-storage/async-storage": "^2.2.0",
@@ -33,6 +34,7 @@
     "expo-speech": "*",
     "expo-status-bar": "~58.0.5",
     "expo-updates": "~58.0.23",
+    "lucide-react-native": "^1.89.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

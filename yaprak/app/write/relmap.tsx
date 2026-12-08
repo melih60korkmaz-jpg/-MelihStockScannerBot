@@ -54,9 +54,9 @@ export default function RelMap() {
         </View>)}
       {cs.length >= 2 && <View style={{ gap: 8 }}>
         <Text style={{ color: colors.ink, fontWeight: '700' }}>İlişki ekle</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setA(c.id)} style={chip(a === c.id)}><Text style={{ color: a === c.id ? '#fff' : colors.ink }}>{c.name}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setA(c.id)} style={chip(a === c.id)}><Text style={{ color: a === c.id ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>)}</View>
         <Text style={{ color: colors.sub }}>{a ? nm(a) : '…'} → ilişki → {b ? nm(b) : '…'}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setB(c.id)} style={chip(b === c.id)}><Text style={{ color: b === c.id ? '#fff' : colors.ink }}>{c.name}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setB(c.id)} style={chip(b === c.id)}><Text style={{ color: b === c.id ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>)}</View>
         <Field label="İlişki (ör. kardeşi, düşmanı, eski sevgilisi)" value={label} onChangeText={setLabel} maxLength={80} />
         <Button title="İlişkiyi ekle" disabled={!a || !b || a === b || !label.trim() || busy} onPress={add} />
       </View>}

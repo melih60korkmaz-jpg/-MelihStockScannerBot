@@ -1,5 +1,5 @@
-import { Illustration } from '../../src/components/Illustrations';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { LogoMark } from '../../src/components/Logo';
+import { DISPLAY } from '../../src/lib/fonts';
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -74,8 +74,8 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80 }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', marginBottom: 4 }}><Illustration kind="leaf" size={104} /></View>
-        <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: SERIF_BOLD, color: colors.brandDark, textAlign: 'center' }}>Yaprak</Text>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><View style={{ width: 104, height: 104, borderRadius: 30, backgroundColor: '#35243F', alignItems: 'center', justifyContent: 'center' }}><LogoMark size={70} /></View></View>
+        <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: DISPLAY, color: colors.brandDark, textAlign: 'center' }}>Yaprak</Text>
         <Text style={{ color: colors.sub, marginBottom: 28, textAlign: 'center' }}>Oku. Yaz. Paylaş.</Text>
         {mode === 'up' && <>
           <Field label="Kullanıcı adı" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />

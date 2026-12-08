@@ -70,13 +70,13 @@ export default function CoverStudio() {
         <Field label="Alt başlık (isteğe bağlı)" value={subtitle} onChangeText={setSubtitle} maxLength={80} />
         <Field label="Yazar adı" value={author} onChangeText={setAuthor} maxLength={40} />
         <Text style={{ color: colors.ink, fontWeight: '700', marginBottom: 8 }}>Şablon</Text>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{TEMPLATES.map((t) => <Pressable key={t.key} onPress={() => setTpl(t.key)} style={chip(tpl === t.key)}><Text style={{ color: tpl === t.key ? '#fff' : colors.ink }}>{t.name}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{TEMPLATES.map((t) => <Pressable key={t.key} onPress={() => setTpl(t.key)} style={chip(tpl === t.key)}><Text style={{ color: tpl === t.key ? colors.onBrand : colors.ink }}>{t.name}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Renk paleti</Text>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>{PRESETS.map((p) => <Pressable key={p.key} onPress={() => setBg(p.key)} accessibilityRole="button" accessibilityLabel={p.name} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: p.c1, borderWidth: bg === p.key ? 3 : 1, borderColor: bg === p.key ? colors.accent : colors.line }} />)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Yazı tipi</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{([['serif', 'Serif'], ['italic', 'İtalik'], ['sans', 'Sade']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setFont(k)} style={chip(font === k)}><Text style={{ color: font === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{([['serif', 'Serif'], ['italic', 'İtalik'], ['sans', 'Sade']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setFont(k)} style={chip(font === k)}><Text style={{ color: font === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Hizalama</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{([['left', 'Sola'], ['center', 'Ortala'], ['right', 'Sağa']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setAlign(k)} style={chip(align === k)}><Text style={{ color: align === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}</View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{([['left', 'Sola'], ['center', 'Ortala'], ['right', 'Sağa']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setAlign(k)} style={chip(align === k)}><Text style={{ color: align === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Arka plan görseli</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Button kind="ghost" title={image ? 'Görseli değiştir / kırp' : 'Galeriden görsel seç'} onPress={pick} />
@@ -84,7 +84,7 @@ export default function CoverStudio() {
         </View>
         {!!image && <>
           <Text style={{ color: colors.sub, fontSize: 12, marginTop: 10 }}>Yazı okunurluğu için zemin rengi katmanı</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>{[0.2, 0.45, 0.65].map((d) => <Pressable key={d} onPress={() => setDim(d)} style={chip(dim === d)}><Text style={{ color: dim === d ? '#fff' : colors.ink }}>{d === 0.2 ? 'Hafif' : d === 0.45 ? 'Orta' : 'Güçlü'}</Text></Pressable>)}</View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>{[0.2, 0.45, 0.65].map((d) => <Pressable key={d} onPress={() => setDim(d)} style={chip(dim === d)}><Text style={{ color: dim === d ? colors.onBrand : colors.ink }}>{d === 0.2 ? 'Hafif' : d === 0.45 ? 'Orta' : 'Güçlü'}</Text></Pressable>)}</View>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
             <Text style={{ flex: 1, color: colors.ink, paddingRight: 12, fontSize: 13, lineHeight: 18 }}>Bu görselin kullanım hakkı bana ait veya kullanma iznim var; başkasının telifli görselini kullanmıyorum.</Text>
             <Switch value={rights} onValueChange={setRights} />

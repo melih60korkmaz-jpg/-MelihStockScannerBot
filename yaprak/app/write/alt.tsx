@@ -50,14 +50,14 @@ export default function Alt() {
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingTop: 48, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
             <Text style={{ fontWeight: '800', fontSize: 18, color: colors.ink }}>{d?.id ? 'İçeriği düzenle' : 'Yeni içerik'}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{a3.ALT_KINDS.map(([k, l]) => <Pressable key={k} onPress={() => set({ kind: k })} style={chip(d?.kind === k)}><Text style={{ color: d?.kind === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{a3.ALT_KINDS.map(([k, l]) => <Pressable key={k} onPress={() => set({ kind: k })} style={chip(d?.kind === k)}><Text style={{ color: d?.kind === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
             <Field label="Başlık" value={d?.title ?? ''} onChangeText={(t) => set({ title: t })} maxLength={160} />
             <TextInput value={d?.content ?? ''} onChangeText={(t) => set({ content: t })} multiline placeholder="Metin…" placeholderTextColor={colors.sub} style={{ minHeight: 260, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, padding: 10, color: colors.ink, textAlignVertical: 'top', fontSize: 16, lineHeight: 24 }} />
             <Text style={{ color: colors.sub, fontSize: 12 }}>{countWords(d?.content ?? '')} kelime</Text>
             {!!(chaps.data ?? []).length && <><Text style={{ color: colors.sub, fontSize: 13 }}>Hangi bölümle ilgili? (isteğe bağlı)</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                <Pressable onPress={() => set({ related_chapter_id: null })} style={chip(!d?.related_chapter_id)}><Text style={{ color: !d?.related_chapter_id ? '#fff' : colors.ink }}>Yok</Text></Pressable>
-                {(chaps.data ?? []).map((c) => <Pressable key={c.id} onPress={() => set({ related_chapter_id: c.id })} style={chip(d?.related_chapter_id === c.id)}><Text style={{ color: d?.related_chapter_id === c.id ? '#fff' : colors.ink }}>{c.position}. {c.title}</Text></Pressable>)}
+                <Pressable onPress={() => set({ related_chapter_id: null })} style={chip(!d?.related_chapter_id)}><Text style={{ color: !d?.related_chapter_id ? colors.onBrand : colors.ink }}>Yok</Text></Pressable>
+                {(chaps.data ?? []).map((c) => <Pressable key={c.id} onPress={() => set({ related_chapter_id: c.id })} style={chip(d?.related_chapter_id === c.id)}><Text style={{ color: d?.related_chapter_id === c.id ? colors.onBrand : colors.ink }}>{c.position}. {c.title}</Text></Pressable>)}
               </View></>}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
               <Switch value={!!d?.is_bonus} onValueChange={(v) => set({ is_bonus: v })} />

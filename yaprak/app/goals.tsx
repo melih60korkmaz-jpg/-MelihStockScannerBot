@@ -10,7 +10,7 @@ import { useAsync, friendly } from '../src/lib/useAsync';
 import { useAuth } from '../src/lib/auth';
 import { useBusy } from '../src/lib/useBusy';
 import { colors } from '../src/lib/theme';
-import { SERIF_BOLD } from '../src/lib/fonts';
+import { DISPLAY } from '../src/lib/fonts';
 
 const mins = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : `${Math.floor(s / 60)} dk`);
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -58,10 +58,10 @@ export default function Goals() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <FadeIn><View style={{ backgroundColor: colors.brandDark, borderRadius: 20, padding: 20, alignItems: 'center' }}>
-        <Text style={{ color: '#E5EFE8', fontSize: 13 }}>Okuma serisi</Text>
-        <Text accessibilityLabel={`${o.streak} günlük seri`} style={{ color: '#FAF7F1', fontSize: 52, fontFamily: SERIF_BOLD }}>{o.streak}<Text style={{ fontSize: 18 }}> gün</Text></Text>
-        <Text style={{ color: '#E5EFE8', fontSize: 12 }}>En uzun seri: {o.longest_streak} gün · bugün {mins(o.today_seconds)}</Text>
-        <Text style={{ color: '#E5EFE899', fontSize: 11, marginTop: 6, textAlign: 'center' }}>Seri, okuyucu ekranında günde en az 1 dakika gerçekten okuyarak kazanılır; uygulamayı açmak yetmez.</Text>
+        <Text style={{ color: colors.onBrand, fontSize: 13 }}>Okuma serisi</Text>
+        <Text accessibilityLabel={`${o.streak} günlük seri`} style={{ color: colors.onBrand, fontSize: 52, fontFamily: DISPLAY }}>{o.streak}<Text style={{ fontSize: 18 }}> gün</Text></Text>
+        <Text style={{ color: colors.onBrand, fontSize: 12 }}>En uzun seri: {o.longest_streak} gün · bugün {mins(o.today_seconds)}</Text>
+        <Text style={{ color: colors.onBrand, opacity: 0.7, fontSize: 11, marginTop: 6, textAlign: 'center' }}>Seri, okuyucu ekranında günde en az 1 dakika gerçekten okuyarak kazanılır; uygulamayı açmak yetmez.</Text>
       </View></FadeIn>
       <H>Hedeflerim</H>
       <Bar label="Günlük" now={o.today_seconds / 60} goal={o.daily_goal} unit="dk" />

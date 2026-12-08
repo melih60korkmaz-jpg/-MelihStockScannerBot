@@ -20,7 +20,7 @@ import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
 import * as a3 from '../../src/lib/api3';
 
-const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#15181A', fg: '#D8D8D2' } } as const;
+const THEMES = { light: { bg: '#F7F2EA', fg: '#292530' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#211B27', fg: '#E6DFEA' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
 const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'scroll' };
 const PREF_KEY = 'yaprak.reader.prefs';
@@ -175,7 +175,7 @@ export default function Reader() {
     <View style={{ marginTop: 24, gap: 10 }}>
       {story.choices.length > 0 ? <>
         <Text style={{ color: th.fg, fontFamily: SERIF_BOLD, fontSize: prefs.size }}>Ne yapmalı?</Text>
-        {story.choices.map((c) => <Pressable key={c.id} onPress={() => pick(c)} accessibilityRole="button" style={{ padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: '#2F7055', backgroundColor: th.fg + '0D' }}><Text style={{ color: th.fg, fontSize: prefs.size - 1 }}>{c.label}</Text></Pressable>)}
+        {story.choices.map((c) => <Pressable key={c.id} onPress={() => pick(c)} accessibilityRole="button" style={{ padding: 14, borderRadius: 12, borderWidth: 1.5, borderColor: colors.brand, backgroundColor: th.fg + '0D' }}><Text style={{ color: th.fg, fontSize: prefs.size - 1 }}>{c.label}</Text></Pressable>)}
       </> : <Text style={{ color: th.fg, textAlign: 'center', fontFamily: SERIF_BOLD }}>{(ch as Chapter & { is_ending?: boolean }).is_ending ? '— Hikâyenin sonu —' : '— Bu yolun devamı henüz yazılmadı —'}</Text>}
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>{btn('Başa dön', () => go(chapters[0]?.id))}{btn('Yorumlar', () => setCommentsOpen(true))}</View>
     </View>
@@ -218,7 +218,7 @@ export default function Reader() {
         </View>
       )}
       <View accessibilityRole="progressbar" accessibilityLabel="Okuma ilerlemesi" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 3, backgroundColor: th.fg + '14' }}>
-        <View style={{ height: 3, width: `${Math.round(pct * 100)}%`, backgroundColor: '#2F7055' }} />
+        <View style={{ height: 3, width: `${Math.round(pct * 100)}%`, backgroundColor: colors.brand }} />
       </View>
       {prefs.mode === 'scroll' ? (
         <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ padding: prefs.margin, paddingBottom: 60 }}>
@@ -227,7 +227,7 @@ export default function Reader() {
           {blocks.length ? blocks.map((b) => renderBlock(b, String(b.index))) : <Text style={{ color: th.fg }}>Bu bölümün içeriği boş.</Text>}
           </FadeIn>
           {nav}
-          {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: '#2F7055' }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title} →</Text></Pressable>}
+          {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title} →</Text></Pressable>}
           <Text style={{ color: th.fg + '88', fontSize: 12, textAlign: 'center', marginTop: 12 }}>Vurgu, not ve yer imi için paragrafa uzun bas. {dateTR(ch.published_at)}</Text>
         </ScrollView>
       ) : (
@@ -299,7 +299,7 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
         {!disabled && <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ paddingHorizontal: 12 }}><Text style={{ color: th.fg }}>{spoil ? '☑' : '☐'} Spoiler içeriyor (sonraki bölümleri ele veriyor)</Text></Pressable>}
         {!disabled && <View style={{ flexDirection: 'row', gap: 8, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={th.fg + '88'} maxLength={2000} multiline style={{ flex: 1, color: th.fg, borderWidth: 1, borderColor: th.fg + '33', borderRadius: 10, padding: 10, maxHeight: 100 }} />
-          <Pressable onPress={send} disabled={!text.trim() || sending} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#2F7055', opacity: text.trim() && !sending ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
+          <Pressable onPress={send} disabled={!text.trim() || sending} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.brand, opacity: text.trim() && !sending ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
         </View>}
       </KeyboardAvoidingView>
     </Modal>
@@ -327,9 +327,9 @@ function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { bloc
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
-            <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: '#202923', fontWeight: '700' }}>Vurgula</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Vurgula</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
-            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#2F7055' }}><Text style={{ color: '#fff', fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
           </View>
         </View>
       </View>

@@ -44,12 +44,12 @@ export default function Beta() {
       <H>Davet et</H>
       <Field label="Kullanıcı adı" value={name} onChangeText={setName} autoCapitalize="none" />
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-        <Pressable onPress={() => setScope('all')} style={chip(scope === 'all')}><Text style={{ color: scope === 'all' ? '#fff' : colors.ink }}>Tüm bölümler</Text></Pressable>
-        <Pressable onPress={() => setScope('chapters')} style={chip(scope === 'chapters')}><Text style={{ color: scope === 'chapters' ? '#fff' : colors.ink }}>Seçili bölümler</Text></Pressable>
+        <Pressable onPress={() => setScope('all')} style={chip(scope === 'all')}><Text style={{ color: scope === 'all' ? colors.onBrand : colors.ink }}>Tüm bölümler</Text></Pressable>
+        <Pressable onPress={() => setScope('chapters')} style={chip(scope === 'chapters')}><Text style={{ color: scope === 'chapters' ? colors.onBrand : colors.ink }}>Seçili bölümler</Text></Pressable>
       </View>
-      {scope === 'chapters' && <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>{(chaps.data ?? []).map((c) => { const on = sel.includes(c.id); return <Pressable key={c.id} onPress={() => setSel(on ? sel.filter((x) => x !== c.id) : [...sel, c.id])} style={chip(on)}><Text style={{ color: on ? '#fff' : colors.ink }}>{c.position}. {c.title}</Text></Pressable>; })}</View>}
+      {scope === 'chapters' && <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>{(chaps.data ?? []).map((c) => { const on = sel.includes(c.id); return <Pressable key={c.id} onPress={() => setSel(on ? sel.filter((x) => x !== c.id) : [...sel, c.id])} style={chip(on)}><Text style={{ color: on ? colors.onBrand : colors.ink }}>{c.position}. {c.title}</Text></Pressable>; })}</View>}
       <Text style={{ color: colors.sub, fontSize: 13 }}>Erişim süresi</Text>
-      <View style={{ flexDirection: 'row', gap: 6 }}>{[7, 14, 30, 60].map((n) => <Pressable key={n} onPress={() => setDays(n)} style={chip(days === n)}><Text style={{ color: days === n ? '#fff' : colors.ink }}>{n} gün</Text></Pressable>)}</View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>{[7, 14, 30, 60].map((n) => <Pressable key={n} onPress={() => setDays(n)} style={chip(days === n)}><Text style={{ color: days === n ? colors.onBrand : colors.ink }}>{n} gün</Text></Pressable>)}</View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Switch value={canC} onValueChange={setCanC} /><Text style={{ color: colors.ink, flex: 1 }}>Yorum ve öneri bırakabilsin</Text></View>
       <Button title={busy ? 'Davet ediliyor…' : 'Davet et'} disabled={!name.trim() || busy} onPress={invite} />
       <H>Davetliler</H>

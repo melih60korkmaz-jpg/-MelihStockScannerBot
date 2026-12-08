@@ -1,14 +1,14 @@
 import React from 'react';
 import { ScrollView, Text } from 'react-native';
 import { colors } from '../lib/theme';
-import { SERIF_BOLD } from '../lib/fonts';
+import { DISPLAY } from '../lib/fonts';
 
 export type LegalSection = { h: string; p: string[] };
 
 export function LegalDoc({ title, updated, sections }: { title: string; updated: string; sections: LegalSection[] }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: SERIF_BOLD, color: colors.ink }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: DISPLAY, color: colors.ink }}>{title}</Text>
       <Text style={{ color: colors.sub, fontSize: 12, marginTop: 4, marginBottom: 12 }}>Son güncelleme: {updated}</Text>
       <Text style={{ color: colors.sub, fontSize: 12, lineHeight: 18, padding: 10, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, marginBottom: 8 }}>
         Bu metin yayın öncesi hukuki incelemeden geçirilmek üzere hazırlanmış bir taslaktır; işletmeci kimliği ve iletişim bilgileri yayından önce eklenecektir.

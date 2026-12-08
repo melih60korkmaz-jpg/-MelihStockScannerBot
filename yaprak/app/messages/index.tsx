@@ -26,7 +26,7 @@ export default function Inbox() {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ color: colors.sub, fontSize: 11 }}>{dateTR(r.last_at)}</Text>
-            {r.unread > 0 && <Text style={{ color: '#fff', backgroundColor: colors.brand, borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, fontSize: 12, marginTop: 4 }}>{r.unread}</Text>}
+            {r.unread > 0 && <Text style={{ color: colors.onBrand, backgroundColor: colors.brand, borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, fontSize: 12, marginTop: 4 }}>{r.unread}</Text>}
           </View>
         </PressableScale></FadeIn>)} />
   );

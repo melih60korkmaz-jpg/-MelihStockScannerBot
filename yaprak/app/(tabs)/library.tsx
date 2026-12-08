@@ -44,7 +44,7 @@ export default function Library() {
       <FlatList horizontal data={shelves.data ?? []} keyExtractor={(s) => s.id} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}
         renderItem={({ item: s }) => (
           <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}>
-            <Text style={{ color: s.id === active ? '#fff' : colors.ink }}>{s.name}</Text></Pressable>
+            <Text style={{ color: s.id === active ? colors.onBrand : colors.ink }}>{s.name}</Text></Pressable>
         )} />
       {!!recent.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>

@@ -22,7 +22,7 @@ export default function Admin() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 8 }}>
-        {TABS.map(([k, l]) => <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: tab === k ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: tab === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}
+        {TABS.map(([k, l]) => <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: tab === k ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: tab === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}
       </ScrollView>
       {tab === 'reports' && <Reports />}
       {tab === 'users' && <Users isAdmin={role.data === 'admin'} me={userId!} />}

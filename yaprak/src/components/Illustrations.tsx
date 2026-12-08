@@ -65,11 +65,11 @@ export function EmptyArt({ kind, title, text, children }: { kind: ArtKind; title
 
 /** Kategori karoları: her kategori için renk + ikon (kategori illüstrasyonu). */
 const CAT: Record<string, { icon: IconName; hue: string }> = {
-  roman: { icon: 'book', hue: '#2F7055' }, ask: { icon: 'heart', hue: '#B3402F' }, genclik: { icon: 'sparkle', hue: '#C9803A' },
+  roman: { icon: 'book', hue: '#35243F' }, ask: { icon: 'heart', hue: '#A5585D' }, genclik: { icon: 'sparkle', hue: '#8E6FA8' },
   fantastik: { icon: 'swirl', hue: '#6B5B95' }, 'bilim-kurgu': { icon: 'rocket', hue: '#3C6E8F' }, polisiye: { icon: 'search', hue: '#5B6770' },
   gizem: { icon: 'moon', hue: '#41506B' }, gerilim: { icon: 'clock', hue: '#8A4B3B' }, korku: { icon: 'mask', hue: '#4A3B47' },
-  dram: { icon: 'message', hue: '#7A5C3E' }, tarih: { icon: 'scroll', hue: '#8A6D3B' }, macera: { icon: 'pin', hue: '#2E7D6B' },
-  siir: { icon: 'feather', hue: '#A15C7B' }, deneme: { icon: 'pen', hue: '#556B4F' }, cocuk: { icon: 'leaf', hue: '#58A05C' }, akademik: { icon: 'clipboard', hue: '#3E5C76' },
+  dram: { icon: 'message', hue: '#6E4F63' }, tarih: { icon: 'scroll', hue: '#7A5C58' }, macera: { icon: 'pin', hue: '#6B7F63' },
+  siir: { icon: 'feather', hue: '#A15C7B' }, deneme: { icon: 'pen', hue: '#556B4F' }, cocuk: { icon: 'leaf', hue: '#6B7F63' }, akademik: { icon: 'clipboard', hue: '#3E5C76' },
 };
 export function CategoryTile({ slug, name, active, onPress }: { slug: string; name: string; active: boolean; onPress: () => void }) {
   const m = CAT[slug] ?? { icon: 'book' as IconName, hue: colors.brand };
@@ -77,9 +77,9 @@ export function CategoryTile({ slug, name, active, onPress }: { slug: string; na
     <PressableScale accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={name} onPress={onPress} scaleTo={0.94}
       style={{ width: 84, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: active ? m.hue : colors.card, borderWidth: 1, borderColor: active ? m.hue : colors.line }}>
       <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? '#FFFFFF33' : m.hue + '22' }}>
-        <Icon name={m.icon} size={20} color={active ? '#fff' : m.hue} />
+        <Icon name={m.icon} size={20} color={active ? colors.onBrand : m.hue} />
       </View>
-      <Text numberOfLines={1} style={{ marginTop: 6, fontSize: 12, fontWeight: '600', color: active ? '#fff' : colors.ink }}>{name}</Text>
+      <Text numberOfLines={1} style={{ marginTop: 6, fontSize: 12, fontWeight: '600', color: active ? colors.onBrand : colors.ink }}>{name}</Text>
     </PressableScale>
   );
 }

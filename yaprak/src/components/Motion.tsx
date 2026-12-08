@@ -85,8 +85,8 @@ export function FollowButton({ following, onPress, label = ['Takip et', 'Takipte
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: following }} onPress={() => { tap(); onPress(); }}>
       <Animated.View style={{ transform: [{ scale: pop }], backgroundColor: bg, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 18, flexDirection: 'row', gap: 6, alignItems: 'center', borderWidth: 1, borderColor: colors.brand }}>
-        <Icon name={following ? 'check' : 'plus'} size={16} color={following ? colors.brandDark : '#fff'} />
-        <Animated.Text style={{ color: following ? colors.brandDark : '#fff', fontWeight: '600', fontSize: 15 }}>{following ? label[1] : label[0]}</Animated.Text>
+        <Icon name={following ? 'check' : 'plus'} size={16} color={following ? colors.brandDark : colors.onBrand} />
+        <Animated.Text style={{ color: following ? colors.brandDark : colors.onBrand, fontWeight: '600', fontSize: 15 }}>{following ? label[1] : label[0]}</Animated.Text>
       </Animated.View>
     </Pressable>
   );
@@ -124,5 +124,5 @@ export function Badge({ n }: { n: number }) {
   const v = useRef(new Animated.Value(1)).current;
   useEffect(() => { if (!reduce && n > 0) Animated.sequence([Animated.timing(v, { toValue: 1.35, duration: 120, useNativeDriver: true }), Animated.spring(v, { toValue: 1, speed: 14, bounciness: 12, useNativeDriver: true })]).start(); }, [n]); // eslint-disable-line
   if (!n) return null;
-  return <Animated.View style={{ position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, transform: [{ scale: v }] }}><Animated.Text style={{ color: '#fff', fontSize: 10, fontWeight: '700' }}>{n > 9 ? '9+' : n}</Animated.Text></Animated.View>;
+  return <Animated.View style={{ position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, transform: [{ scale: v }] }}><Animated.Text style={{ color: colors.onBrand, fontSize: 10, fontWeight: '700' }}>{n > 9 ? '9+' : n}</Animated.Text></Animated.View>;
 }

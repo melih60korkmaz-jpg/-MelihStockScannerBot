@@ -63,7 +63,7 @@ export default function Explore() {
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
         <View style={{ flex: 1 }}><SearchBar value={q} onChangeText={setQ} placeholder="Kitap, yazar, etiket veya kullanıcı ara" busy={loading && !!dq} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmit={() => remember(q.trim())} /></View>
-        <IconButton icon="sparkle" label={activeFilters ? `Filtreler, ${activeFilters} seçili` : 'Filtreler'} badge={activeFilters} onPress={() => setSheet(true)} style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }} />
+        <IconButton icon="sliders" label={activeFilters ? `Filtreler, ${activeFilters} seçili` : 'Filtreler'} badge={activeFilters} onPress={() => setSheet(true)} style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }} />
       </View>
       {showHelp && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
@@ -112,7 +112,7 @@ export default function Explore() {
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Pressable onPress={() => { setSort('popular'); setStatus(undefined); setFree(false); setMany(false); }} accessibilityRole="button" style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.brand }}><Text style={{ color: colors.brand, fontWeight: '600' }}>Sıfırla</Text></Pressable>
-          <Pressable onPress={() => setSheet(false)} accessibilityRole="button" style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '600' }}>{books.length} kitabı göster</Text></Pressable>
+          <Pressable onPress={() => setSheet(false)} accessibilityRole="button" style={{ flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.brand }}><Text style={{ color: colors.onBrand, fontWeight: '600' }}>{books.length} kitabı göster</Text></Pressable>
         </View>
       </BottomSheet>
     </View>

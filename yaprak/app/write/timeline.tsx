@@ -46,10 +46,10 @@ export default function Timeline() {
         <Text style={{ color: colors.sub, lineHeight: 19 }}>Romanın olaylarını kurgudaki zamana göre sırala. Gün numarası sıralamayı belirler; saat ve mekân girersen karakterlerin çelişen yerlerde görünüp görünmediğine bakılır. Bu liste yalnızca sana görünür.</Text>
         <Button title="+ Olay ekle" onPress={() => setD({ ...blank, day: String((list.at(-1)?.day_index ?? 0) + 1) })} />
         {!!cs.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          <Pressable onPress={() => setWho(null)} style={chip(!who)}><Text style={{ color: !who ? '#fff' : colors.ink }}>Tüm olaylar</Text></Pressable>
-          {cs.map((c) => <Pressable key={c.id} onPress={() => setWho(who === c.id ? null : c.id)} style={chip(who === c.id)}><Text style={{ color: who === c.id ? '#fff' : colors.ink }}>{c.name}</Text></Pressable>)}
+          <Pressable onPress={() => setWho(null)} style={chip(!who)}><Text style={{ color: !who ? colors.onBrand : colors.ink }}>Tüm olaylar</Text></Pressable>
+          {cs.map((c) => <Pressable key={c.id} onPress={() => setWho(who === c.id ? null : c.id)} style={chip(who === c.id)}><Text style={{ color: who === c.id ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>)}
         </ScrollView>}
-        {!!conflicts.length && <View style={{ backgroundColor: '#FFF4E0', borderRadius: 12, padding: 12, gap: 6, borderWidth: 1, borderColor: '#F0D9A8' }}>
+        {!!conflicts.length && <View style={{ backgroundColor: colors.blushTint, borderRadius: 12, padding: 12, gap: 6, borderWidth: 1, borderColor: colors.blush }}>
           <Text style={{ color: colors.ink, fontWeight: '800' }}>İnceleme önerileri ({conflicts.length})</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>Bunlar otomatik tahmindir, kesin hata değildir; hikâyeni sen bilirsin.</Text>
           {conflicts.slice(0, 12).map((c, i) => <Text key={i} style={{ color: colors.ink, fontSize: 13, lineHeight: 18 }}>• {c.characterId ? `${name(c.characterId)}: ` : ''}{c.note} ({c.a.title} ↔ {c.b.title})</Text>)}
@@ -80,12 +80,12 @@ export default function Timeline() {
             <Text style={{ color: colors.sub, fontSize: 13 }}>İlgili karakterler</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {cs.length === 0 && <Text style={{ color: colors.sub }}>Önce karakter ekle.</Text>}
-              {cs.map((c) => { const on = d?.chars.includes(c.id); return <Pressable key={c.id} onPress={() => set({ chars: on ? d!.chars.filter((x) => x !== c.id) : [...(d?.chars ?? []), c.id] })} style={chip(!!on)}><Text style={{ color: on ? '#fff' : colors.ink }}>{c.name}</Text></Pressable>; })}
+              {cs.map((c) => { const on = d?.chars.includes(c.id); return <Pressable key={c.id} onPress={() => set({ chars: on ? d!.chars.filter((x) => x !== c.id) : [...(d?.chars ?? []), c.id] })} style={chip(!!on)}><Text style={{ color: on ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>; })}
             </View>
             <Text style={{ color: colors.sub, fontSize: 13 }}>Hangi olaydan sonra? (isteğe bağlı)</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Pressable onPress={() => set({ after: null })} style={chip(!d?.after)}><Text style={{ color: !d?.after ? '#fff' : colors.ink }}>Yok</Text></Pressable>
-              {list.filter((x) => x.id !== d?.id).map((x) => <Pressable key={x.id} onPress={() => set({ after: x.id })} style={chip(d?.after === x.id)}><Text style={{ color: d?.after === x.id ? '#fff' : colors.ink }} numberOfLines={1}>{x.title}</Text></Pressable>)}
+              <Pressable onPress={() => set({ after: null })} style={chip(!d?.after)}><Text style={{ color: !d?.after ? colors.onBrand : colors.ink }}>Yok</Text></Pressable>
+              {list.filter((x) => x.id !== d?.id).map((x) => <Pressable key={x.id} onPress={() => set({ after: x.id })} style={chip(d?.after === x.id)}><Text style={{ color: d?.after === x.id ? colors.onBrand : colors.ink }} numberOfLines={1}>{x.title}</Text></Pressable>)}
             </View>
             <Text style={{ color: colors.sub, fontSize: 13 }}>Açıklama</Text>
             <TextInput value={d?.description ?? ''} onChangeText={(t) => set({ description: t })} multiline maxLength={4000} placeholder="Ne oldu?" placeholderTextColor={colors.sub} style={{ minHeight: 90, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, padding: 10, color: colors.ink, textAlignVertical: 'top' }} />

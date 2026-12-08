@@ -9,12 +9,12 @@ import type { QuoteStyle } from '../lib/api2';
 export type ViewRef = React.ComponentRef<typeof View>;
 export type Preset = { key: string; name: string; c1: string; c2: string; fg: string; accent: string };
 export const PRESETS: Preset[] = [
-  { key: 'orman', name: 'Orman', c1: '#20543F', c2: '#2F7055', fg: '#FAF7F1', accent: '#E5EFE8' },
-  { key: 'krem', name: 'Krem', c1: '#FAF7F1', c2: '#EFE6D3', fg: '#202923', accent: '#2F7055' },
-  { key: 'gece', name: 'Gece', c1: '#15181A', c2: '#263238', fg: '#E8E6DF', accent: '#8FBFA5' },
-  { key: 'gunbatimi', name: 'Gün batımı', c1: '#8A4B3B', c2: '#D9A05B', fg: '#FFF8EC', accent: '#FFE9C7' },
-  { key: 'sis', name: 'Sis', c1: '#E5EFE8', c2: '#C9DCCF', fg: '#1D3A2D', accent: '#2F7055' },
-  { key: 'mor', name: 'Alacakaranlık', c1: '#3B3566', c2: '#6B5B95', fg: '#F5F0FF', accent: '#D8CCFF' },
+  { key: 'orman', name: 'Mürdüm', c1: '#35243F', c2: '#4F3A5E', fg: '#F7F2EA', accent: '#B8A9C9' },
+  { key: 'krem', name: 'Fildişi', c1: '#F7F2EA', c2: '#E9E1D3', fg: '#292530', accent: '#35243F' },
+  { key: 'gece', name: 'Gece', c1: '#211B27', c2: '#302838', fg: '#F5F0F6', accent: '#C4AED8' },
+  { key: 'gunbatimi', name: 'Pudra', c1: '#A5585D', c2: '#C98286', fg: '#FFF7F5', accent: '#F4E3E4' },
+  { key: 'sis', name: 'Adaçayı', c1: '#E5EAE1', c2: '#BFCAB8', fg: '#2F3A2E', accent: '#52614B' },
+  { key: 'mor', name: 'Lavanta', c1: '#6E5A87', c2: '#B8A9C9', fg: '#FBF8FF', accent: '#ECE6F2' },
 ];
 export const presetOf = (k?: string) => PRESETS.find((p) => p.key === k) ?? PRESETS[0];
 

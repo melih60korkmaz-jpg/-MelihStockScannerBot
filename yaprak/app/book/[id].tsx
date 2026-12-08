@@ -10,7 +10,7 @@ import { compact, dateTR } from '../../src/lib/format';
 import { BookRow } from '../../src/components/BookRow';
 import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { DISPLAY } from '../../src/lib/fonts';
 import { Icon } from '../../src/components/Icon';
 import { useBusy } from '../../src/lib/useBusy';
 import * as a3 from '../../src/lib/api3';
@@ -65,7 +65,7 @@ export default function BookDetail() {
       <Stack.Screen options={{ title: b.title }} />
       <FadeIn style={{ alignItems: 'center', padding: 16 }}>
         <Cover url={b.cover_url} title={b.title} w={190} />
-        <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 14, textAlign: 'center', lineHeight: 30 }}>{b.title}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: DISPLAY, color: colors.ink, marginTop: 14, textAlign: 'center', lineHeight: 30 }}>{b.title}</Text>
         <Pressable onPress={() => router.push(`/user/${b.author_id}`)}><Text style={{ color: colors.brand, marginTop: 4 }}>@{b.profiles?.username}</Text></Pressable>
         {!!ser.data?.s && <Pressable onPress={() => router.push(`/series/${ser.data!.s!.id}`)} accessibilityRole="link"><Text style={{ color: colors.brand, marginTop: 4, fontWeight: '700' }}>{ser.data.s.title} serisi · Kitap {b.series_order ?? '?'} / {ser.data.books.length}</Text></Pressable>}
         <View style={{ marginTop: 8 }}><Stats items={[{ icon: 'eye', n: compact(b.read_count), label: 'okunma' }, { icon: 'heart', n: compact(b.like_count), label: 'beğeni' }, { icon: 'message', n: compact(b.comment_count), label: 'yorum' }, { icon: 'list', n: `${b.chapter_count} bölüm`, label: 'bölüm sayısı' }]} /></View>
@@ -80,7 +80,7 @@ export default function BookDetail() {
             {[1, 2, 3, 4, 5].map((n) => (
               <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} yıldız ver`} hitSlop={6}
                 onPress={() => guard(async () => { await api.rateBook(id, n); await Promise.all([myStars.reload(), book.reload()]); })}>
-                <Icon name="sparkle" size={28} color={(myStars.data ?? 0) >= n ? colors.brand : colors.line} fill={(myStars.data ?? 0) >= n} />
+                <Icon name="star" size={28} color={(myStars.data ?? 0) >= n ? colors.brand : colors.line} fill={(myStars.data ?? 0) >= n} />
               </Pressable>))}
           </View>
           {!!myStars.data && <Pressable onPress={() => guard(async () => { await api.clearRating(userId!, id); await Promise.all([myStars.reload(), book.reload()]); })}><Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Puanımı kaldır</Text></Pressable>}

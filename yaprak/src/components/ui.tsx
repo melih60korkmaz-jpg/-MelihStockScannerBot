@@ -2,26 +2,26 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, type, shadow } from '../lib/theme';
 import { compact } from '../lib/format';
 import type { Book } from '../lib/types';
 import { PressableScale, Skeleton } from './Motion';
 import { Illustration } from './Illustrations';
 import { Icon, IconName } from './Icon';
-import { SERIF, SERIF_BOLD } from '../lib/fonts';
+import { SERIF, SERIF_BOLD, DISPLAY } from '../lib/fonts';
 
 export const COVER_RATIO = 1.5;
 const BLUR = 'L6Pj0^i_.AyE_3t7t7R**0o#DgR4';
-const PALETTE = ['#20543F', '#2F7055', '#3E5C76', '#6B5B95', '#8A4B3B', '#7A5C3E', '#41506B', '#556B4F'];
+const PALETTE = ['#35243F', '#4F3A5E', '#6E5A87', '#8A5A63', '#5E6B58', '#3F3A57', '#7A4E58', '#4A5A6B'];
 const hash = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
 
-export function Button({ title, onPress, kind = 'primary', disabled, style }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean; style?: ViewStyle }) {
-  const bg = kind === 'primary' ? colors.brand : kind === 'danger' ? colors.danger : 'transparent';
-  const fg = kind === 'ghost' ? colors.brand : '#fff';
+export function Button({ title, onPress, kind = 'primary', disabled, style }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'soft'; disabled?: boolean; style?: ViewStyle }) {
+  const bg = kind === 'primary' ? colors.brand : kind === 'danger' ? colors.danger : kind === 'soft' ? colors.lavenderTint : 'transparent';
+  const fg = kind === 'ghost' ? colors.brand : kind === 'soft' ? colors.ink : colors.onBrand;
   return (
     <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} scaleTo={0.97}
-      style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.brand }, style]}>
-      <Text style={{ color: fg, fontWeight: '600', fontSize: 15 }}>{title}</Text>
+      style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: colors.brand }, style]}>
+      <Text style={[type.button, { color: fg }]}>{title}</Text>
     </PressableScale>
   );
 }
@@ -58,9 +58,9 @@ export function Cover({ url, title, w, h, shadow = true }: { url: string | null;
       ) : (
         <View style={{ width: w, height: hh, borderRadius: r, backgroundColor: PALETTE[hash(title) % PALETTE.length], padding: Math.max(6, w / 12), justifyContent: 'space-between', overflow: 'hidden' }}>
           <View style={{ position: 'absolute', right: -w * 0.18, bottom: -w * 0.1, opacity: 0.18 }}><Icon name="leaf" size={w * 0.9} color="#fff" stroke={1.2} /></View>
-          <View style={{ height: 2, width: w * 0.22, backgroundColor: '#F3E9D2', opacity: 0.7 }} />
-          <Text style={{ color: '#F7EFD9', fontFamily: SERIF_BOLD, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
-          <Text style={{ color: '#F7EFD9AA', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
+          <View style={{ height: 2, width: w * 0.22, backgroundColor: '#B8A9C9', opacity: 0.9 }} />
+          <Text style={{ color: '#F7F2EA', fontFamily: DISPLAY, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
+          <Text style={{ color: '#F7F2EAB3', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
         </View>
       )}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.max(3, w / 28), borderTopLeftRadius: r, borderBottomLeftRadius: r, backgroundColor: '#00000022' }} />
@@ -99,11 +99,11 @@ export function BookCard({ book, width = 132 }: { book: Book; width?: number }) 
 }
 
 function build() { return StyleSheet.create({
-  btn: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
+  btn: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.sub, fontSize: 12, marginBottom: 4 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, fontSize: 16, color: colors.ink },
   center: { padding: 24, alignItems: 'center', justifyContent: 'center' },
-  h: { fontSize: 20, fontFamily: SERIF_BOLD, color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
+  h: { fontSize: 21, lineHeight: 27, fontFamily: DISPLAY, color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
   cardTitle: { marginTop: 8, fontFamily: SERIF_BOLD, color: colors.ink, fontSize: 14, lineHeight: 18 },
   cardSub: { color: colors.sub, fontSize: 11, marginTop: 1 },
 }); }

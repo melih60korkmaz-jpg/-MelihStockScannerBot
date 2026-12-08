@@ -55,7 +55,7 @@ export default function BookForm() {
   const subs = (cats.data ?? []).filter((c) => c.parent_id === f.category_id);
   const chip = (label: string, on: boolean, p: () => void) => (
     <Pressable key={label} onPress={p} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, marginRight: 8, marginBottom: 8, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line }}>
-      <Text style={{ color: on ? '#fff' : colors.ink }}>{label}</Text></Pressable>
+      <Text style={{ color: on ? colors.onBrand : colors.ink }}>{label}</Text></Pressable>
   );
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

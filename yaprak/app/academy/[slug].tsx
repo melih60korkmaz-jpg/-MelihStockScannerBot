@@ -9,7 +9,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { useBusy } from '../../src/lib/useBusy';
 import { colors } from '../../src/lib/theme';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { DISPLAY } from '../../src/lib/fonts';
 
 export default function LessonPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>(); const { userId } = useAuth(); const router = useRouter();
@@ -30,7 +30,7 @@ export default function LessonPage() {
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Yazar Akademisi' }} />
       <Text style={{ color: colors.sub, fontSize: 12 }}>Ders {idx + 1} / {ls.data.length} · ~{l.minutes} dk</Text>
-      <Text accessibilityRole="header" style={{ color: colors.ink, fontSize: 26, fontFamily: SERIF_BOLD, marginTop: 4, marginBottom: 12 }}>{l.title}</Text>
+      <Text accessibilityRole="header" style={{ color: colors.ink, fontSize: 26, fontFamily: DISPLAY, marginTop: 4, marginBottom: 12 }}>{l.title}</Text>
       {l.body.split('\n\n').map((p, i) => <Text key={i} style={{ color: colors.ink, fontSize: 16, lineHeight: 25, marginBottom: 12 }}>{p}</Text>)}
       {!!l.exercise && (
         <View style={{ backgroundColor: colors.tint, borderRadius: 14, padding: 14, marginTop: 8 }}>

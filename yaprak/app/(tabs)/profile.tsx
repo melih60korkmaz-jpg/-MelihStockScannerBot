@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BookRow } from '../../src/components/BookRow';
 import { Avatar, Button, ErrorState, Field, H, Loading } from '../../src/components/ui';
-import { SERIF_BOLD } from '../../src/lib/fonts';
+import { DISPLAY } from '../../src/lib/fonts';
 import { FadeIn, PressableScale } from '../../src/components/Motion';
 import { Icon } from '../../src/components/Icon';
 import * as api from '../../src/lib/api';
@@ -97,7 +97,7 @@ export default function Profile() {
           <Avatar url={me.data.avatar_url} name={me.data.username} size={100} />
         </Pressable>
         <Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Fotoğrafı değiştirmek için dokun</Text>
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 10 }}>@{me.data.username}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: DISPLAY, color: colors.ink, marginTop: 10 }}>@{me.data.username}</Text>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
           <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'followers' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.followers}</Text> takipçi</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'following' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.following}</Text> takip</Text></Pressable>
@@ -133,7 +133,7 @@ export default function Profile() {
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Görünüm</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
           {([['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu']] as const).map(([k, l]) => (
-            <Pressable key={k} onPress={() => setMode(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: mode === k ? colors.brand : colors.card, borderWidth: 1, borderColor: mode === k ? colors.brand : colors.line }}><Text style={{ color: mode === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>))}
+            <Pressable key={k} onPress={() => setMode(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: mode === k ? colors.brand : colors.card, borderWidth: 1, borderColor: mode === k ? colors.brand : colors.line }}><Text style={{ color: mode === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>))}
         </View>
         <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
         <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />

@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { Icon } from './Icon';
 import { colors } from '../lib/theme';
 import { useReduceMotion } from '../lib/motion';
-import { SERIF_BOLD } from '../lib/fonts';
+import { DISPLAY } from '../lib/fonts';
 import type { BadgeRow } from '../lib/api';
 
 /** Rozet kazanma: yaylı büyüme + dönen parıltılar (hareket azaltıldıysa yalnızca belirir). */
@@ -34,7 +34,7 @@ export function BadgeCelebrate({ badges, onClose }: { badges: BadgeRow[]; onClos
             <Text style={{ fontSize: 40 }}>{b.kind === 'writer' ? '✒️' : '📖'}</Text>
           </View>
           <Text style={{ color: colors.sub, marginTop: 16 }}>Yeni rozet kazandın!</Text>
-          <Text accessibilityRole="header" style={{ color: colors.ink, fontSize: 22, fontFamily: SERIF_BOLD, textAlign: 'center', marginTop: 4 }}>{b.name}</Text>
+          <Text accessibilityRole="header" style={{ color: colors.ink, fontSize: 22, fontFamily: DISPLAY, textAlign: 'center', marginTop: 4 }}>{b.name}</Text>
           <Text style={{ color: colors.sub, textAlign: 'center', marginTop: 6 }}>{b.description}</Text>
           {badges.length > 1 && <Text style={{ color: colors.brand, marginTop: 10 }}>+{badges.length - 1} rozet daha</Text>}
           <Text style={{ color: colors.brand, marginTop: 16, fontWeight: '600' }}>Devam et</Text>

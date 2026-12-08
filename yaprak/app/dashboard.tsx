@@ -20,7 +20,7 @@ export default function Dashboard() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-        {RANGES.map(([n, l]) => <Pressable key={n} onPress={() => setDays(n)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: days === n ? colors.brand : colors.card, borderWidth: 1, borderColor: days === n ? colors.brand : colors.line }}><Text style={{ color: days === n ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}
+        {RANGES.map(([n, l]) => <Pressable key={n} onPress={() => setDays(n)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: days === n ? colors.brand : colors.card, borderWidth: 1, borderColor: days === n ? colors.brand : colors.line }}><Text style={{ color: days === n ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Tile label="Bugün okunma" value={compact(d.reads_today)} /><Tile label="Haftalık okunma" value={compact(d.reads_week)} />

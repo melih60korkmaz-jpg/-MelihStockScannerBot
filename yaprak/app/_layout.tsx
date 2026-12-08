@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from '../src/lib/auth';
 import { isConfigured } from '../src/lib/supabase';
 import { Loading } from '../src/components/ui';
 import { useFonts, Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold } from '@expo-google-fonts/lora';
+import { Fraunces_600SemiBold, Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces';
+import { IntroSplash } from '../src/components/IntroSplash';
 import { ThemeProvider } from '../src/lib/themeContext';
 import { colors } from '../src/lib/theme';
 import { ToastHost } from '../src/components/kit';
@@ -35,7 +37,7 @@ function Gate() {
   }
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ animation: 'slide_from_right', animationDuration: 260, gestureEnabled: true, headerBackTitle: 'Geri', headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink, fontFamily: 'Lora_600SemiBold' }, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenOptions={{ animation: 'slide_from_right', animationDuration: 260, gestureEnabled: true, headerBackTitle: 'Geri', headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink, fontFamily: 'Fraunces_600SemiBold' }, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
@@ -99,20 +101,20 @@ function Gate() {
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   if (__DEV__) console.error(error);
   return (
-    <View style={{ flex: 1, backgroundColor: '#FAF7F1', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: '#202923' }}>Bir şeyler ters gitti</Text>
-      <Text style={{ color: '#4A5B51', textAlign: 'center' }}>Bu ekran açılamadı. Verilerin güvende. Tekrar deneyebilirsin.</Text>
-      <Pressable accessibilityRole="button" onPress={() => retry()} style={{ backgroundColor: '#20543F', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}>
-        <Text style={{ color: '#fff', fontWeight: '700' }}>Tekrar dene</Text>
+    <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: colors.ink }}>Bir şeyler ters gitti</Text>
+      <Text style={{ color: colors.sub, textAlign: 'center' }}>Bu ekran açılamadı. Verilerin güvende. Tekrar deneyebilirsin.</Text>
+      <Pressable accessibilityRole="button" onPress={() => retry()} style={{ backgroundColor: colors.brand, paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}>
+        <Text style={{ color: colors.onBrand, fontWeight: '700' }}>Tekrar dene</Text>
       </Pressable>
     </View>);
 }
 
 export default function Root() {
-  const [fontsLoaded, fontError] = useFonts({ Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold });
-  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#FAF7F1' }} />;
+  const [fontsLoaded, fontError] = useFonts({ Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold, Fraunces_600SemiBold, Fraunces_400Regular_Italic });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#35243F' }} />;
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider></>)}</ThemeProvider>
+      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider><IntroSplash /></>)}</ThemeProvider>
     </SafeAreaProvider>);
 }
