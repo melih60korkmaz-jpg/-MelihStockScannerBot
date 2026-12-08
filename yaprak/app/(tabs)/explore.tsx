@@ -11,7 +11,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
 import type { Book } from '../../src/lib/types';
 
-const SORTS: [BookSort, string][] = [['popular', 'En çok okunan'], ['new', 'En yeni'], ['liked', 'En çok beğenilen']];
+const SORTS: [BookSort, string][] = [['popular', 'En çok okunan'], ['new', 'En yeni'], ['liked', 'En çok beğenilen'], ['rated', 'En yüksek puanlı']];
 const HIST = 'yaprak.search.history';
 
 const Row = ({ children }: { children: React.ReactNode }) => (

@@ -11,7 +11,7 @@ function ok<T>(r: { data: T | null; error: { message: string } | null }): T {
   return r.data as T;
 }
 
-export type BookSort = 'popular' | 'new' | 'liked';
+export type BookSort = 'popular' | 'new' | 'liked' | 'rated';
 export type BookFilter = { sort?: BookSort; status?: 'ongoing' | 'completed'; categoryId?: number; q?: string; authorId?: string; page?: number; ids?: string[]; free?: boolean; minChapters?: number };
 
 export async function listBooks(f: BookFilter = {}): Promise<Book[]> {
@@ -28,6 +28,8 @@ export async function listBooks(f: BookFilter = {}): Promise<Book[]> {
   if (f.minChapters) q = q.gte('chapter_count', f.minChapters);
   if (term) return ok(await q) as unknown as Book[];
   const sort = f.sort ?? 'new';
+  if (sort === 'rated') q = q.gte('rating_count', 3).order('rating_avg', { ascending: false, nullsFirst: false }).order('rating_count', { ascending: false });
+  else
   q = sort === 'popular' ? q.order('read_count', { ascending: false })
     : sort === 'liked' ? q.order('like_count', { ascending: false })
     : q.order('published_at', { ascending: false });

@@ -104,6 +104,8 @@ ck('puan: başkasının puanı görünmez', ((await B.from('book_ratings').selec
 ck('puan: anon puanlayamaz', !!(await ANON.rpc('rate_book', { p_book: book.id, p_stars: 5 })).error);
 await C.from('book_ratings').delete().eq('book_id', book.id).eq('user_id', idC);
 ck('puan: silince ortalama sıfırlanır', (await ANON.from('books').select('rating_count').eq('id', book.id).single()).data?.rating_count === 0);
+const rated = await ANON.from('books').select('id, rating_avg, rating_count').eq('visibility', 'published').gte('rating_count', 3).order('rating_avg', { ascending: false, nullsFirst: false }).limit(5);
+ck('puana göre sıralama sorgusu çalışır', !rated.error, rated.error?.message);
 // 18+ yaş kapısı
 const sx = async (t, bd) => { const c = mk(); const r = await c.auth.signUp({ email: `yaprak.v2.${t}.${run}@gmail.com`, password: pw, options: { data: { username: `${t}_${run}`.slice(0, 24), ...(bd ? { birth_date: bd } : {}) } } }); return { c, id: r.data.user.id }; };
 const D = await sx('yd', new Date(Date.now() - 15 * 365.25 * 864e5).toISOString().slice(0, 10)); // 15 yaş
