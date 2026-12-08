@@ -17,14 +17,14 @@ export default function TabsLayout() {
   );
   return (
     <Tabs screenOptions={{
-      tabBarActiveTintColor: colors.brand, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell,
+      tabBarActiveTintColor: colors.brand, sceneStyle: { backgroundColor: colors.bg }, headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell,
       tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Yaprak', tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('⌂') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('⌕') }} />
       <Tabs.Screen name="write" options={{ title: 'Yaz', tabBarIcon: icon('✎') }} />
       <Tabs.Screen name="library" options={{ title: 'Kitaplığım', tabBarIcon: icon('☰') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('☺') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('◉') }} />
     </Tabs>
   );
 }
