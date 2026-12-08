@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import { isConfigured } from '../src/lib/supabase';
 import { Loading } from '../src/components/ui';
@@ -79,6 +79,19 @@ function Gate() {
     </Stack>
   );
 }
+/** Beklenmeyen bir ekran hatasında beyaz ekran yerine anlaşılır bir ekran ve yeniden deneme. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  if (__DEV__) console.error(error);
+  return (
+    <View style={{ flex: 1, backgroundColor: '#FAF7F1', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '800', color: '#202923' }}>Bir şeyler ters gitti</Text>
+      <Text style={{ color: '#4A5B51', textAlign: 'center' }}>Bu ekran açılamadı. Verilerin güvende. Tekrar deneyebilirsin.</Text>
+      <Pressable accessibilityRole="button" onPress={() => retry()} style={{ backgroundColor: '#20543F', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 12 }}>
+        <Text style={{ color: '#fff', fontWeight: '700' }}>Tekrar dene</Text>
+      </Pressable>
+    </View>);
+}
+
 export default function Root() {
   const [fontsLoaded, fontError] = useFonts({ Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold });
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#FAF7F1' }} />;
