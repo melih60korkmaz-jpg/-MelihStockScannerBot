@@ -1,7 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Button, Cover, ErrorState } from '../../src/components/ui';
+import { BookCard, Button, Cover, ErrorState } from '../../src/components/ui';
+import { Icon } from '../../src/components/Icon';
+import { DISPLAY } from '../../src/lib/fonts';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, ListSkeleton, PressableScale } from '../../src/components/Motion';
 import * as api from '../../src/lib/api';
@@ -17,6 +19,9 @@ export default function Library() {
   const shelves = useAsync(api.myShelves, []);
   const [sel, setSel] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
+  const [grid, setGrid] = useState(false);
+  const { width: sw } = useWindowDimensions();
+  const cw = Math.floor((sw - 32 - 24) / 3);
   const active = sel ?? shelves.data?.[0]?.id ?? null;
   const items = useAsync(async () => {
     if (!active) return [];
@@ -43,9 +48,13 @@ export default function Library() {
     <View style={{ flex: 1 }}>
       <FlatList horizontal data={shelves.data ?? []} keyExtractor={(s) => s.id} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}
         renderItem={({ item: s }) => (
-          <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}>
+          <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.lavenderTint, borderWidth: 1, borderColor: s.id === active ? colors.brand : 'transparent' }}>
             <Text style={{ color: s.id === active ? colors.onBrand : colors.ink }}>{s.name}</Text></Pressable>
         )} />
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, paddingHorizontal: 16, paddingBottom: 6 }}>
+        {([[false, 'list', 'Liste görünümü'], [true, 'library', 'Raf görünümü']] as const).map(([g, ic, lb]) => (
+          <Pressable key={lb} onPress={() => setGrid(g)} accessibilityRole="button" accessibilityState={{ selected: grid === g }} accessibilityLabel={lb} hitSlop={6} style={{ width: 40, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: grid === g ? colors.lavenderTint : 'transparent' }}><Icon name={ic} size={20} color={grid === g ? colors.brand : colors.sub} /></Pressable>))}
+      </View>
       {!!recent.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Okuma geçmişi · son okunanlar</Text>
@@ -57,23 +66,23 @@ export default function Library() {
           {downloads.data.map((d) => <Pressable key={d.bookId} onPress={() => router.push(`/book/${d.bookId}`)}><Text style={{ color: colors.ink, paddingVertical: 3 }}>{d.title} · {d.chapterIds.length} bölüm</Text></Pressable>)}
         </View>)}
       {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <ListSkeleton rows={3} /> : (
-        <FlatList data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
+        <FlatList key={grid ? 'g' : 'l'} numColumns={grid ? 3 : 1} columnWrapperStyle={grid ? { gap: 12 } : undefined} data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: grid ? 14 : 10 }}
           ListEmptyComponent={<EmptyArt kind="shelf" title="Bu raf henüz boş" text="Kitap sayfasından “Kitaplığa ekle” ile buraya kitap ekleyebilirsin." />}
-          renderItem={({ item: { book: b, p } }) => (
+          renderItem={({ item: { book: b, p }, index }) => grid ? <BookCard book={b} width={cw} index={index} /> : (
             <FadeIn><PressableScale onPress={() => router.push(`/book/${b.id}`)} accessibilityRole="button" accessibilityLabel={b.title} style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, padding: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}>
               <Cover url={b.cover_url} title={b.title} w={58} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: colors.ink }} numberOfLines={2}>{b.title}</Text>
+                <Text style={{ fontFamily: DISPLAY, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{b.title}</Text>
                 <Text style={{ color: colors.sub, fontSize: 12 }}>@{b.profiles?.username}</Text>
                 <View style={{ height: 6, backgroundColor: colors.line, borderRadius: 3, marginTop: 8 }}>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.brand, width: `${Math.round((p?.percent ?? 0) * 100)}%` }} />
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: p?.completed ? colors.sage : colors.brand, width: `${Math.round((p?.percent ?? 0) * 100)}%` }} />
                 </View>
-                <Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{p ? `${p.completed ? 'Tamamlandı' : 'Okunuyor'} · son okuma ${dateTR(p.updated_at)}` : 'Henüz başlanmadı'}</Text>
+                <Text style={{ color: p?.completed ? colors.sageText : colors.sub, fontSize: 11, marginTop: 4, fontWeight: p?.completed ? '600' : '400' }}>{p ? `${p.completed ? 'Tamamlandı' : 'Okunuyor'} · son okuma ${dateTR(p.updated_at)}` : 'Henüz başlanmadı'}</Text>
               </View>
             </PressableScale></FadeIn>
           )} />
       )}
-      <Pressable onPress={() => router.push('/notes')} style={{ paddingHorizontal: 16, paddingBottom: 4 }}><Text style={{ color: colors.brand }}>Notlarım ve vurgularım ›</Text></Pressable>
+      <Pressable onPress={() => router.push('/notes')} style={{ paddingHorizontal: 16, paddingBottom: 4 }}><Text style={{ color: colors.brand }}>Notlarım ve vurgularım</Text></Pressable>
       <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
         <TextInput value={newName} onChangeText={setNewName} placeholder="Yeni raf adı" maxLength={40} placeholderTextColor={colors.sub}
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line }} />

@@ -147,3 +147,8 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Yeni `TabBar` (yuvarlatılmış, kayan gösterge, "Yaz" vurgulu), yeni `BookCard` (durum rozeti, kategori etiketi, sıralı giriş animasyonu, 0.97 basma), ana sayfa kısayolları ikona çevrildi, kategori karoları tema uyumlu.
 - Doğrulama: `tsc` temiz, `npm test` 32/32. Web derlemesinde açık/koyu tema ekran görüntüsü alındı. DİKKAT: bu görüntülerde veriler gerçek değil; Supabase istekleri test düzeneğinde örnek verilerle taklit edildi (yalnızca görünüm denemesi). Gerçek hesapla iPhone testi yapılmadı.
 - Yapılmadı: kalan emojiler (yazar merkezi, kitap detayı, okuyucu vb.), uzun basma vurgusu, iPad.
+
+## Görsel kimlik — Aşama 3 (kitap detayı, okuyucu, kitaplık)
+- Kitap detayı ve okuyucudaki emojiler/semboller ikon bileşenlerine (`IText`, `CheckRow`, ikonlu okuyucu düğmeleri) çevrildi; yer imi paragrafta blush renkli dolu ikon; beğeni pudra pembesi; kitaplıkta liste/raf (3 sütun) görünümü, tamamlanan kitapta adaçayı ilerleme çubuğu.
+- Doğrulama: `tsc` temiz, `npm test` 32/32; kitap detayı ve kitaplık web derlemesinde (örnek veriyle taklit, gerçek veri değil) açık temada çizilip görüldü. Okuyucu ekranı çizilmedi (bölüm verisi taklidi yapılmadı) — yalnızca derleme/tsc ile denetlendi.
+- Yapılmadı: okuyucuda dokununca kontrol gizleme/gösterme, sayfa çevirme efekti, tamamlama başarı animasyonu (Aşama 6), iPhone/iPad testi.

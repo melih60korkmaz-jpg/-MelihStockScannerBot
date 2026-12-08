@@ -16,6 +16,8 @@ import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
 import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
 import { FadeIn } from '../../src/components/Motion';
+import { Icon, IconName } from '../../src/components/Icon';
+import { CheckRow } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
 import * as a3 from '../../src/lib/api3';
@@ -145,9 +147,9 @@ export default function Reader() {
     Speech.speak(blocks.map((b) => plain(b.text)).join('\n'), { language: 'tr-TR', onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); Alert.alert('Seslendirme', 'Cihazınızda Türkçe seslendirme başlatılamadı.'); } });
   };
   const font = prefs.serif ? SERIF : undefined;
-  const btn = (label: string, on: () => void, active = false) => (
+  const btn = (label: string, on: () => void, active = false, icon?: IconName) => (
     <Pressable key={label} onPress={on} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55', backgroundColor: active ? th.fg + '22' : 'transparent' }}>
-      <Text style={{ color: th.fg }}>{label}</Text></Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{!!icon && <Icon name={icon} size={16} color={th.fg} />}<Text style={{ color: th.fg }}>{label}</Text></View></Pressable>
   );
   const renderBlock = (b: Block, key: string) => {
     const hls = marks.hl[b.index] ?? []; const bm = marks.bm.has(b.index);
@@ -164,9 +166,10 @@ export default function Reader() {
     return (
       <Pressable key={key} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
         <Text selectable style={style}>
-          {bm ? '🔖 ' : ''}{spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
+          {spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
         </Text>
-        {hls.filter((h) => h.note && (!b.rawStart)).map((h) => <Text key={h.id} style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>📝 {h.start_char !== null ? `“${h.quote.slice(0, 40)}” — ` : ''}{h.note}</Text>)}
+        {bm && <View pointerEvents="none" accessibilityLabel="Yer imi" style={{ position: 'absolute', right: -4, top: -6 }}><Icon name="bookmark" size={18} color={colors.blush} fill /></View>}
+        {hls.filter((h) => h.note && (!b.rawStart)).map((h) => <Text key={h.id} style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>{h.start_char !== null ? `“${h.quote.slice(0, 40)}” — ` : ''}{h.note}</Text>)}
       </Pressable>
     );
   };
@@ -186,7 +189,7 @@ export default function Reader() {
   );
   const sheetHl = sheet ? marks.hl[sheet.index] ?? [] : [];
   const sheetOpts = sheet ? [
-    { l: '✎ Kelime seç: vurgula, not al, alıntı kartı yap', f: () => setPicker(sheet) },
+    { l: 'Kelime seç: vurgula, not al, alıntı kartı yap', f: () => setPicker(sheet) },
     { l: sheetHl.some((h) => h.start_char === null) ? 'Tüm paragraf vurgusunu kaldır' : 'Tüm paragrafı vurgula', f: () => guard(async () => {
       if (sheetHl.some((h) => h.start_char === null)) await api.removeHighlight(sheetHl.find((h) => h.start_char === null)!.id); else await api.saveHighlight(userId!, ch.book_id, id, sheet.index, plain(sheet.text), null); await refreshMarks(); }) },
     ...(sheetHl.length ? [{ l: `Bu paragrafın tüm vurgularını kaldır (${sheetHl.length})`, f: () => guard(async () => { await api.removeParagraphHighlights(userId!, id, sheet.index); await refreshMarks(); }) }] : []),
@@ -198,7 +201,7 @@ export default function Reader() {
     <View style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Text style={{ color: th.fg, fontSize: 16 }}>‹ Kapat</Text></Pressable>
-        <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>{offline ? '📴 çevrimdışı · ' : ''}%{Math.round(pct * 100)} · {Math.floor(secs / 60)} dk</Text>
+        <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>{offline ? 'çevrimdışı · ' : ''}%{Math.round(pct * 100)} · {Math.floor(secs / 60)} dk</Text>
         <Pressable onPress={() => setPanel(!panel)} hitSlop={12}><Text style={{ color: th.fg, fontSize: 16 }}>Aa</Text></Pressable>
       </View>
       {panel && (
@@ -212,8 +215,8 @@ export default function Reader() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => btn({ light: 'Açık', sepia: 'Sepya', dark: 'Koyu' }[k], () => update({ theme: k }), prefs.theme === k))}
-            {btn(prefs.mode === 'scroll' ? '↕ Kaydır' : '▭ Sayfa', () => update({ mode: prefs.mode === 'scroll' ? 'page' : 'scroll' }))}
-            {btn(speaking ? '■ Durdur' : '🔊 Cihaz sesi', toggleSpeak)}
+            {btn(prefs.mode === 'scroll' ? 'Kaydır' : 'Sayfa', () => update({ mode: prefs.mode === 'scroll' ? 'page' : 'scroll' }), false, prefs.mode === 'scroll' ? 'sort' : 'book')}
+            {btn(speaking ? 'Durdur' : 'Cihaz sesi', toggleSpeak, speaking, 'volume')}
           </View>
         </View>
       )}
@@ -227,7 +230,7 @@ export default function Reader() {
           {blocks.length ? blocks.map((b) => renderBlock(b, String(b.index))) : <Text style={{ color: th.fg }}>Bu bölümün içeriği boş.</Text>}
           </FadeIn>
           {nav}
-          {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title} →</Text></Pressable>}
+          {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title}</Text></Pressable>}
           <Text style={{ color: th.fg + '88', fontSize: 12, textAlign: 'center', marginTop: 12 }}>Vurgu, not ve yer imi için paragrafa uzun bas. {dateTR(ch.published_at)}</Text>
         </ScrollView>
       ) : (
@@ -292,11 +295,11 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
             {list.data?.map((c) => (
               <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
                 <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-                {c.is_spoiler && c.user_id !== userId && !shown[c.id] ? <Pressable onPress={() => setShown((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: th.fg + 'AA', marginTop: 2, fontStyle: 'italic' }}>⚠️ Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: th.fg, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
+                {c.is_spoiler && c.user_id !== userId && !shown[c.id] ? <Pressable onPress={() => setShown((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: th.fg + 'AA', marginTop: 2, fontStyle: 'italic' }}>Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: th.fg, marginTop: 2 }}>{c.is_spoiler ? 'Spoiler: ' : ''}{c.body}</Text>}
                 {c.user_id === userId && <Pressable onPress={async () => { await api.deleteComment(c.id).catch(() => {}); list.reload(); }}><Text style={{ color: '#C0553F', fontSize: 12, marginTop: 4 }}>Sil</Text></Pressable>}
               </View>))}
           </ScrollView>)}
-        {!disabled && <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ paddingHorizontal: 12 }}><Text style={{ color: th.fg }}>{spoil ? '☑' : '☐'} Spoiler içeriyor (sonraki bölümleri ele veriyor)</Text></Pressable>}
+        {!disabled && <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ paddingHorizontal: 12 }}><CheckRow on={spoil} color={th.fg} label="Spoiler içeriyor (sonraki bölümleri ele veriyor)" onPress={() => setSpoil(!spoil)} /></Pressable>}
         {!disabled && <View style={{ flexDirection: 'row', gap: 8, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={th.fg + '88'} maxLength={2000} multiline style={{ flex: 1, color: th.fg, borderWidth: 1, borderColor: th.fg + '33', borderRadius: 10, padding: 10, maxHeight: 100 }} />
           <Pressable onPress={send} disabled={!text.trim() || sending} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.brand, opacity: text.trim() && !sending ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
@@ -329,7 +332,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { bloc
             <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Vurgula</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
-            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: colors.onBrand, fontWeight: '700' }}>✦ Alıntı kartı</Text></Pressable>
           </View>
         </View>
       </View>

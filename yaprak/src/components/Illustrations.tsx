@@ -1,3 +1,4 @@
+import { DISPLAY } from '../lib/fonts';
 import React from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
@@ -56,7 +57,7 @@ export function EmptyArt({ kind, title, text, children }: { kind: ArtKind; title
   return (
     <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 32 }}>
       <Illustration kind={kind} />
-      <Text style={{ color: colors.ink, fontSize: 17, fontWeight: '700', marginTop: 10, textAlign: 'center' }}>{title}</Text>
+      <Text style={{ color: colors.ink, fontSize: 19, fontFamily: DISPLAY, marginTop: 10, textAlign: 'center' }}>{title}</Text>
       {!!text && <Text style={{ color: colors.sub, marginTop: 6, textAlign: 'center', lineHeight: 20 }}>{text}</Text>}
       {children ? <View style={{ marginTop: 14 }}>{children}</View> : null}
     </View>

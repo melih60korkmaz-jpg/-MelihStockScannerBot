@@ -12,6 +12,7 @@ import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
 import { DISPLAY } from '../../src/lib/fonts';
 import { Icon } from '../../src/components/Icon';
+import { CheckRow, IText } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
 import * as a3 from '../../src/lib/api3';
 import * as v2 from '../../src/lib/api2';
@@ -96,7 +97,7 @@ export default function BookDetail() {
         <ShelfButton added={!!inShelves.data?.length} onPress={() => setShelfOpen(!shelfOpen)} />
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
         {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
-        <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? '✓ İndirildi (kaldır)' : '⬇ Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
+        <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? 'İndirildi (kaldır)' : 'Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
         {(role.data === 'admin' || role.data === 'moderator') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
       </View>
@@ -110,7 +111,7 @@ export default function BookDetail() {
         </View>
       )}
       {!!collabs.data?.filter((c) => c.status === 'accepted').length && <Text style={{ marginHorizontal: 16, color: colors.sub, textAlign: 'center' }}>Ortak yazarlar: {collabs.data.filter((c) => c.status === 'accepted').map((c) => `@${c.profiles?.username}`).join(', ')}</Text>}
-      {!!interactive.data && <Text style={{ marginHorizontal: 16, marginTop: 6, color: colors.brand, textAlign: 'center' }}>🔀 Seçimli hikâye: bölüm sonlarında yolunu sen seçersin.</Text>}
+      {!!interactive.data && <IText icon="network" color={colors.brand} style={{ marginHorizontal: 16, marginTop: 6, justifyContent: 'center' }}>Seçimli hikâye: bölüm sonlarında yolunu sen seçersin.</IText>}
       <H>Açıklama</H>
       <Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.description || 'Açıklama eklenmemiş.'}</Text>
       {!!(bonus.data ?? []).length && <><H>Bonus içerik</H><View style={{ marginHorizontal: 16, gap: 6 }}>{(bonus.data ?? []).map((x) => (
@@ -137,7 +138,7 @@ export default function BookDetail() {
             {!!c.goals && <Text style={{ color: colors.sub, marginTop: 2 }}>Hedef: {c.goals}</Text>}
             {!!c.traits && <Text style={{ color: colors.sub, marginTop: 2 }}>{c.traits}</Text>}
             {!!c.backstory && <Text style={{ color: colors.ink, marginTop: 4, lineHeight: 20 }}>{c.backstory}</Text>}
-            {(rels.data ?? []).filter((r) => r.a_id === c.id || r.b_id === c.id).map((r) => { const other = chars.data!.find((o) => o.id === (r.a_id === c.id ? r.b_id : r.a_id)); return other ? <Text key={r.id} style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>↔ {other.name}: {r.label}</Text> : null; })}
+            {(rels.data ?? []).filter((r) => r.a_id === c.id || r.b_id === c.id).map((r) => { const other = chars.data!.find((o) => o.id === (r.a_id === c.id ? r.b_id : r.a_id)); return other ? <Text key={r.id} style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>{other.name}: {r.label}</Text> : null; })}
           </View>))}</>}
       {!!world.data?.some((e) => e.is_public) && <>
         <H>Dünya</H>
@@ -152,18 +153,18 @@ export default function BookDetail() {
         <Pressable onPress={() => router.push({ pathname: '/quotes', params: { bookId: id } })} style={{ marginHorizontal: 16 }}><Text style={{ color: colors.brand }}>Tüm alıntılar ›</Text></Pressable></>}
       {!!recs.data?.length && <><H>Okurların önerileri</H>
         {recs.data.map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={3}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username}</Text></Pressable>)}</>}
-      {!mine && !!progress.data && <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'recommendation' } })} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>⭐ Bu kitabı öner</Text></Pressable>}
+      {!mine && !!progress.data && <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'recommendation' } })} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 6 }}><IText icon="star" color={colors.brand}>Bu kitabı öner</IText></Pressable>}
       <H>Tartışmalar</H>
-      {(disc.data ?? []).map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={2}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username} · 💬 {d.comment_count}</Text></Pressable>)}
+      {(disc.data ?? []).map((d) => <Pressable key={d.id} onPress={() => router.push(`/post/${d.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }} numberOfLines={2}>{d.body}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>@{d.profiles?.username} · {d.comment_count} yorum</Text></Pressable>)}
       <Pressable onPress={() => router.push({ pathname: '/post/new', params: { bookId: id, kind: 'discussion' } })} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.brand }}>+ Tartışma başlat</Text></Pressable>
       {!!(cc.data ?? []).length && <>
         <H>Bölüm yorumları</H>
         <Text style={{ marginHorizontal: 16, color: colors.sub, fontSize: 12, lineHeight: 17 }}>Henüz okumadığın bölümlerin yorumları ve spoiler işaretli yorumlar gizlenir. Bitirdiğinde ya da istersen tümünü açabilirsin.</Text>
-        <Pressable onPress={() => setAllCc(!allCc)} accessibilityRole="switch" accessibilityState={{ checked: allCc }} style={{ marginHorizontal: 16, marginVertical: 6 }}><Text style={{ color: colors.brand }}>{allCc ? '☑' : '☐'} Tüm yorumları göster (spoiler riskli)</Text></Pressable>
+        <Pressable onPress={() => setAllCc(!allCc)} accessibilityRole="switch" accessibilityState={{ checked: allCc }} style={{ marginHorizontal: 16, marginVertical: 6 }}><CheckRow on={allCc} color={colors.brand} label="Tüm yorumları göster (spoiler riskli)" onPress={() => setAllCc(!allCc)} /></Pressable>
         {(cc.data ?? []).slice(0, 40).map((c) => (
           <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>
             <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pos}. {c.chapter_title} · @{c.username} · {dateTR(c.created_at)}</Text>
-            {c.locked ? <Text style={{ color: colors.sub, fontStyle: 'italic', marginTop: 2 }}>🔒 {c.is_spoiler ? 'Spoiler içerebilir' : `${c.pos}. bölüme ulaşınca görünür`}</Text> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
+            {c.locked ? <IText icon="lock" color={colors.sub} style={{ marginTop: 2 }}>{c.is_spoiler ? 'Spoiler içerebilir' : `${c.pos}. bölüme ulaşınca görünür`}</IText> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? 'Spoiler: ' : ''}{c.body}</Text>}
           </View>))}
       </>}
       <H>Yorumlar</H>
@@ -172,12 +173,12 @@ export default function BookDetail() {
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100 }} />
         <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text, undefined, replyTo?.id, spoil); setText(''); setSpoil(false); setReplyTo(null); await Promise.all([comments.reload(), replies.reload(), book.reload()]); }))} />
       </View>
-      <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.ink }}>{spoil ? '☑' : '☐'} Spoiler içeriyor</Text></Pressable>
-      {replyTo && <Pressable onPress={() => setReplyTo(null)} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.sub, fontSize: 12 }}>@{replyTo.name} kişisine yanıt veriliyor · vazgeç ✕</Text></Pressable>}
+      <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ marginHorizontal: 16, marginTop: 6 }}><CheckRow on={spoil} label="Spoiler içeriyor" onPress={() => setSpoil(!spoil)} /></Pressable>
+      {replyTo && <Pressable onPress={() => setReplyTo(null)} style={{ marginHorizontal: 16, marginTop: 6 }}><Text style={{ color: colors.sub, fontSize: 12 }}>@{replyTo.name} kişisine yanıt veriliyor · vazgeç</Text></Pressable>}
       {(comments.data ?? []).map((c) => (
         <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
-          <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pinned ? '📌 ' : ''}@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-          {c.is_spoiler && c.user_id !== userId && !openSp[c.id] ? <Pressable onPress={() => setOpenSp((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: colors.sub, marginTop: 2, fontStyle: 'italic' }}>⚠️ Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? '⚠️ ' : ''}{c.body}</Text>}
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pinned ? 'Sabitlendi · ' : ''}@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
+          {c.is_spoiler && c.user_id !== userId && !openSp[c.id] ? <Pressable onPress={() => setOpenSp((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><IText icon="warning" color={colors.sub} style={{ marginTop: 2 }}>Spoiler içerebilir. Göstermek için dokun.</IText></Pressable> : <Text style={{ color: colors.ink, marginTop: 2 }}>{c.is_spoiler ? 'Spoiler: ' : ''}{c.body}</Text>}
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
             {mine && <Pressable onPress={() => guard(async () => { await api.setPinned(c.id, !c.pinned); await comments.reload(); })}><Text style={{ color: colors.brand, fontSize: 12 }}>{c.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></Pressable>}
             {(c.user_id === userId || mine) && <Pressable onPress={() => Alert.alert('Yorum silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await api.deleteComment(c.id); await Promise.all([comments.reload(), book.reload()]); }) }])}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
@@ -194,7 +195,7 @@ export default function BookDetail() {
       ))}
       {!mine && <Pressable onPress={() => { const send = (reason: string) => guard(async () => { await api.report(userId!, 'book', id, reason); Alert.alert('Teşekkürler', 'Bildiriminiz alındı ve yönetici incelemesine gönderildi.'); });
         Alert.alert('Bildirim nedeni', 'Bu kitapla ilgili sorun nedir?', [{ text: 'Telif hakkı ihlali', onPress: () => send('Telif hakkı ihlali') }, { text: 'İzinsiz kopyalama (başkasının eseri)', onPress: () => send('İzinsiz kopyalama: başkasının eseri') },
-          { text: 'Uygunsuz içerik', onPress: () => send('Uygunsuz içerik') }, { text: 'Vazgeç', style: 'cancel' }]); }} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}
+          { text: 'Uygunsuz içerik', onPress: () => send('Uygunsuz içerik') }, { text: 'Vazgeç', style: 'cancel' }]); }} style={{ margin: 16 }}><IText icon="flag" color={colors.sub}>Bu kitabı bildir</IText></Pressable>}
       <BookRow title="Benzer Kitaplar" state={similar} />
     </ScrollView>
   );

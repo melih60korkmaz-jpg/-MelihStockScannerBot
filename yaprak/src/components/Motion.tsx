@@ -64,9 +64,9 @@ export function LikeButton({ liked, count, onPress }: { liked: boolean; count?: 
   }, [liked]); // eslint-disable-line
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={liked ? 'Beğeniyi geri al' : 'Beğen'} accessibilityState={{ selected: liked }} onPress={() => { tap(); onPress(); }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: liked ? colors.danger : colors.brand, backgroundColor: liked ? colors.danger + '14' : 'transparent' }}>
-      <Animated.View style={{ transform: [{ scale: v }] }}><Icon name="heart" size={20} color={liked ? colors.danger : colors.brand} fill={liked} /></Animated.View>
-      <Animated.Text style={{ color: liked ? colors.danger : colors.brand, fontWeight: '600', fontSize: 15 }}>{liked ? 'Beğenildi' : 'Beğen'}{count !== undefined ? ` · ${count}` : ''}</Animated.Text>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: liked ? colors.blush : colors.brand, backgroundColor: liked ? colors.blushTint : 'transparent' }}>
+      <Animated.View style={{ transform: [{ scale: v }] }}><Icon name="heart" size={20} color={liked ? colors.blush : colors.brand} fill={liked} /></Animated.View>
+      <Animated.Text style={{ color: liked ? colors.blush : colors.brand, fontWeight: '600', fontSize: 15 }}>{liked ? 'Beğenildi' : 'Beğen'}{count !== undefined ? ` · ${count}` : ''}</Animated.Text>
     </Pressable>
   );
 }

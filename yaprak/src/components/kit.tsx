@@ -182,3 +182,14 @@ export function NotificationItem({ icon, text, time, unread, onPress }: { icon: 
     </PressableScale>
   );
 }
+
+/** Satır içi ikon + metin (emoji yerine). */
+export function IText({ icon, children, color, size = 14, style, fs }: { icon: IconName; children: React.ReactNode; color?: string; size?: number; style?: StyleProp<ViewStyle>; fs?: number }) {
+  const c = color ?? colors.ink;
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}><Icon name={icon} size={size} color={c} /><Text style={{ color: c, fontSize: fs }}>{children}</Text></View>;
+}
+/** Onay kutusu satırı (☑/☐ yerine). */
+export function CheckRow({ on, label, color, onPress, style }: { on: boolean; label: string; color?: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const c = color ?? colors.ink;
+  return <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={6} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 }, style]}><Icon name={on ? 'checkbox' : 'square'} size={20} color={c} /><Text style={{ color: c }}>{label}</Text></Pressable>;
+}
