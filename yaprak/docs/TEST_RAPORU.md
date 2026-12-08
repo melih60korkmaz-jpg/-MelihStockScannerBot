@@ -177,3 +177,9 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Uygulama içi "Animasyonları azalt" anahtarı (Profil) + sistem "Hareketi azalt"; tüm animasyonlar `useReduceMotion` ile ikisine uyar.
 - iPad: `supportsTablet: true`, `requireFullScreen`; içerik 780 px'e ortalanır. Web'de 1024x1366 koyu tema ekran görüntüsü alındı (örnek veri, taklit sunucu). Gerçek iPad/iPhone cihaz testi yapılmadı.
 - Koyu tema: ana sayfa, keşfet, kitap detayı, giriş ekranı çizilip görüldü. Profil ekranı taklit sunucuyla çizilemedi (hata durumu görüldü).
+
+## Yaprak 2.0 kalanlar (seri dünyası, sürükle-bırak, beta bildirimleri)
+- Seri dünyası ekranı (`write/seriesworld`): serideki kitapların karakter/mekân/olayları tek ekranda, aynı adla geçenler ortak işaretli. Birleştirme mantığı `tests/seriesworld.test.ts` ile test edildi (2/2). Kitaplar arası zaman çelişkisi denetimi YOK (her kitabın olay günleri kendi içinde).
+- Bölüm panosunda sürükle-bırak tutacağı (PanResponder): sıra hesabı `tests/drag.test.ts` ile test edildi (4/4); gerçek dokunmatik sürükleme cihazda DENENMEDİ (taşıma gerçek `move_chapter` RPC'siyle, hata olursa liste yeniden yüklenir).
+- m29: beta daveti okura, beta notu yazara uygulama içi bildirim (tetikleyici). Yerel suite temiz; gerçek DB'ye uygulandı, test 98 `begin/rollback` içinde geçti, artık satır yok.
+- Bildirim türleri uygulamada: beta_invite → /beta, beta_note → yazarın beta ekranı.

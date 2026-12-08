@@ -76,6 +76,7 @@ function Gate() {
       <Stack.Screen name="write/plan" options={{ title: 'Hikâye planı' }} />
       <Stack.Screen name="write/world" options={{ title: 'Dünya ve mekânlar' }} />
       <Stack.Screen name="write/series" options={{ title: 'Serilerim' }} />
+      <Stack.Screen name="write/seriesworld" options={{ title: 'Seri dünyası' }} />
       <Stack.Screen name="write/timeline" options={{ title: 'Zaman çizelgesi' }} />
       <Stack.Screen name="write/relmap" options={{ title: 'İlişki haritası' }} />
       <Stack.Screen name="write/board" options={{ title: 'Bölüm panosu' }} />

@@ -12,9 +12,9 @@ import { colors } from '../src/lib/theme';
 import { dateTR } from '../src/lib/format';
 
 const TEXT: Record<string, string> = { follow: 'seni takip etmeye başladı', book_like: 'kitabını beğendi', comment: 'kitabına yorum yaptı', // bölüm yorumu için aşağıda ayrıca ele alınır
-   new_chapter: 'yeni bir bölüm yayımladı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın', goal: 'haftalık okuma hedefine ulaştın', goal_day: 'bugünkü okuma hedefine ulaştın', contest: 'katıldığın yarışmanın sonuçları açıklandı', collab: 'ortak yazarlık hakkında bir gelişme var', post_comment: 'gönderine yorum yaptı', garden: 'bahçeni ziyaret etti', club: 'kulübünde yeni bir gelişme var' };
+   new_chapter: 'yeni bir bölüm yayımladı', beta_invite: 'seni beta okuyucu olarak davet etti', beta_note: 'taslağına beta notu bıraktı', new_book: 'yeni bir kitap yayımladı', chapter_comment: 'bölümüne yorum yaptı', badge: 'yeni bir rozet kazandın', goal: 'haftalık okuma hedefine ulaştın', goal_day: 'bugünkü okuma hedefine ulaştın', contest: 'katıldığın yarışmanın sonuçları açıklandı', collab: 'ortak yazarlık hakkında bir gelişme var', post_comment: 'gönderine yorum yaptı', garden: 'bahçeni ziyaret etti', club: 'kulübünde yeni bir gelişme var' };
 
-const ICON: Record<string, IconName> = { follow: 'user', book_like: 'heart', comment: 'message', new_chapter: 'book', new_book: 'book', badge: 'sparkle', goal: 'check', goal_day: 'check', contest: 'sparkle', collab: 'user', post_comment: 'message', garden: 'leaf', club: 'leaf' };
+const ICON: Record<string, IconName> = { follow: 'user', book_like: 'heart', comment: 'message', new_chapter: 'book', new_book: 'book', beta_invite: 'glasses', beta_note: 'message', badge: 'sparkle', goal: 'check', goal_day: 'check', contest: 'sparkle', collab: 'user', post_comment: 'message', garden: 'leaf', club: 'leaf' };
 
 export default function Notifications() {
   const router = useRouter(); const { userId } = useAuth();
@@ -25,6 +25,8 @@ export default function Notifications() {
     if (x.type === 'garden') return router.push(`/garden/${userId}`);
     if (x.type === 'club' && x.ref_id) return router.push(`/clubs/${x.ref_id}`);
     if (x.type === 'collab') return router.push('/(tabs)/write');
+    if (x.type === 'beta_invite') return router.push('/beta');
+    if (x.type === 'beta_note' && x.book_id) return router.push({ pathname: '/write/beta', params: { id: x.book_id } });
     if (x.book_id) return router.push(`/book/${x.book_id}`);
   };
   const n = useAsync(api.listNotifications, []);

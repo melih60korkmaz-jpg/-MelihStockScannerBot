@@ -75,3 +75,10 @@ do $$ begin
   assert (select count(*) from alt_content)=1 and (select title from alt_content)='Silinen sahne', 'okur yalnızca bonusu görür';
   assert (select count(*) from research_notes)=0, 'araştırma yine gizli';
 end $$;
+-- m29: bildirimler
+reset role;
+do $$ begin
+  assert (select count(*) from notifications where type='beta_invite' and user_id='00000000-0000-0000-0000-00000000ae02') >= 1, 'davet bildirimi okura gitti';
+  assert (select count(*) from notifications where type='beta_invite' and user_id='00000000-0000-0000-0000-00000000ae01') = 0, 'yazara davet bildirimi gitmez';
+  assert (select count(*) from notifications where type='beta_note' and user_id='00000000-0000-0000-0000-00000000ae01') >= 1, 'not bildirimi yazara gitti';
+end $$;

@@ -93,6 +93,7 @@ import L_log_out from 'lucide-react-native/icons/log-out';
 import L_copy from 'lucide-react-native/icons/copy';
 import L_user_plus from 'lucide-react-native/icons/user-plus';
 import L_history from 'lucide-react-native/icons/history';
+import L_grip_vertical from 'lucide-react-native/icons/grip-vertical';
 
 /** Yaprak ikon sistemi: tek kütüphane (Lucide), tek çizgi stili. Dosya başına içe aktarma (paketi şişirmez). */
 const MAP: Record<string, LucideIcon> = {
@@ -189,8 +190,9 @@ const MAP: Record<string, LucideIcon> = {
   copy: L_copy,
   userplus: L_user_plus,
   history: L_history,
+  grip: L_grip_vertical,
 };
-export type IconName = 'home' | 'compass' | 'pen' | 'library' | 'user' | 'search' | 'bell' | 'messages' | 'heart' | 'bookmark' | 'message' | 'share' | 'settings' | 'back' | 'next' | 'edit' | 'trash' | 'users' | 'calendar' | 'plan' | 'export' | 'series' | 'leaf' | 'feather' | 'moon' | 'sun' | 'sparkle' | 'eye' | 'clock' | 'check' | 'plus' | 'book' | 'pin' | 'list' | 'scroll' | 'mask' | 'rocket' | 'clipboard' | 'swirl' | 'flame' | 'trophy' | 'lock' | 'star' | 'quote' | 'download' | 'mic' | 'flag' | 'network' | 'map' | 'target' | 'glasses' | 'link' | 'volume' | 'chart' | 'cap' | 'save' | 'close' | 'chevron' | 'up' | 'down' | 'undo' | 'redo' | 'warning' | 'party' | 'megaphone' | 'offline' | 'mail' | 'inbox' | 'folder' | 'file' | 'palette' | 'hourglass' | 'sort' | 'send' | 'camera' | 'globe' | 'shield' | 'info' | 'ok' | 'tree' | 'award' | 'zap' | 'checkbox' | 'square' | 'image' | 'type' | 'more' | 'sliders' | 'tag' | 'logout' | 'copy' | 'userplus' | 'history';
+export type IconName = 'home' | 'compass' | 'pen' | 'library' | 'user' | 'search' | 'bell' | 'messages' | 'heart' | 'bookmark' | 'message' | 'share' | 'settings' | 'back' | 'next' | 'edit' | 'trash' | 'users' | 'calendar' | 'plan' | 'export' | 'series' | 'leaf' | 'feather' | 'moon' | 'sun' | 'sparkle' | 'eye' | 'clock' | 'check' | 'plus' | 'book' | 'pin' | 'list' | 'scroll' | 'mask' | 'rocket' | 'clipboard' | 'swirl' | 'flame' | 'trophy' | 'lock' | 'star' | 'quote' | 'download' | 'mic' | 'flag' | 'network' | 'map' | 'target' | 'glasses' | 'link' | 'volume' | 'chart' | 'cap' | 'save' | 'close' | 'chevron' | 'up' | 'down' | 'undo' | 'redo' | 'warning' | 'party' | 'megaphone' | 'offline' | 'mail' | 'inbox' | 'folder' | 'file' | 'palette' | 'hourglass' | 'sort' | 'send' | 'camera' | 'globe' | 'shield' | 'info' | 'ok' | 'tree' | 'award' | 'zap' | 'checkbox' | 'square' | 'image' | 'type' | 'more' | 'sliders' | 'tag' | 'logout' | 'copy' | 'userplus' | 'history' | 'grip';
 export const ICON_NAMES = Object.keys(MAP);
 
 /** size: 20–24 px önerilir. fill: seçili/dolu durum (kalp, yer imi, yıldız). */

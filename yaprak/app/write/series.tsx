@@ -64,6 +64,7 @@ export default function SeriesManager() {
           </Pressable>))}
         {cur && <View style={{ gap: 8 }}>
           <H>{cur.title}</H>
+          <Button kind="ghost" icon="network" title="Seri dünyası (karakter, mekân, olaylar)" onPress={() => router.push({ pathname: '/write/seriesworld', params: { id: cur.id } })} />
           {inSeries.map((b, i) => (
             <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 6 }}>
               <Text style={{ flex: 1, color: colors.ink }}>Kitap {i + 1} · {b.title}{b.visibility !== 'published' ? ' (taslak)' : ''}</Text>
