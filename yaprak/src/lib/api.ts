@@ -32,7 +32,7 @@ export async function listBooks(f: BookFilter = {}): Promise<Book[]> {
   else
   q = sort === 'popular' ? q.order('read_count', { ascending: false })
     : sort === 'liked' ? q.order('like_count', { ascending: false })
-    : q.order('published_at', { ascending: false });
+    : q.order('published_at', { ascending: false, nullsFirst: false });
   const from = (f.page ?? 0) * PAGE;
   return ok(await q.range(from, from + PAGE - 1)) as unknown as Book[];
 }
@@ -85,7 +85,7 @@ export async function getChapter(id: string): Promise<Chapter> {
 }
 export async function latestChapters(): Promise<(Chapter & { books: { title: string } })[]> {
   return ok(await supabase.from('book_chapters').select('id, book_id, position, title, published_at, books!inner(title, visibility)')
-    .eq('status', 'published').eq('books.visibility', 'published').order('published_at', { ascending: false }).limit(10)) as never;
+    .eq('status', 'published').eq('books.visibility', 'published').order('published_at', { ascending: false, nullsFirst: false }).limit(10)) as never;
 }
 
 export async function searchUsers(term: string): Promise<AuthorLite[]> {

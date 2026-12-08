@@ -76,6 +76,12 @@ ck('W12. okur okuduğu kitabı önerir', !rr.error, rr.error?.message);
 ck('W12b. yazar kendi kitabını öneremez', !!(await A.c.from('posts').insert({ ...recBody, author_id: A.id }).select('id').single()).error);
 ck('W12c. okumadığı kitabı öneremez', !!(await A.c.from('posts').insert({ ...recBody, author_id: A.id, book_id: b3.data.id }).select('id').single()).error);
 ck('W12d. öneri kitap sayfasında listelenir', ((await ANON.from('posts').select('id').eq('book_id', b1.data.id).eq('kind', 'recommendation')).data ?? []).length === 1);
+// Doğrudan yayımlı oluşturma (m23)
+await B.c.from('follows').insert({ follower_id: B.id, followee_id: A.id });
+const dp = await A.c.from('books').insert({ author_id: A.id, title: 'Doğrudan yayımlı ' + run, visibility: 'published' }).select('id, published_at').single();
+ck('W13. doğrudan yayımlı kitap published_at alır', !dp.error && !!dp.data?.published_at, dp.error?.message);
+ck('W13b. takipçi "yeni kitap" bildirimi alır', ((await B.c.from('notifications').select('id').eq('book_id', dp.data?.id ?? '00000000-0000-0000-0000-000000000000').eq('type', 'new_book')).data ?? []).length === 1);
+await A.c.from('books').delete().eq('id', dp.data.id);
 // Seri silinince kitaplar silinmez, seri bağı kalkar
 await A.c.from('book_series').delete().eq('id', ser.data.id);
 const left = (await A.c.from('books').select('id, series_id').in('id', [b1.data.id, b2.data.id, b3.data.id])).data ?? [];

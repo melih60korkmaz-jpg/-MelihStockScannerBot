@@ -46,3 +46,12 @@ call pg_temp.expect_fail($$insert into posts(author_id,kind,body,book_id) values
 select pg_temp.as_user('00000000-0000-0000-0000-00000000ab01');
 call pg_temp.expect_fail($$insert into posts(author_id,kind,body,book_id) values ('00000000-0000-0000-0000-00000000ab01','recommendation','kendi kitabım','ab100000-0000-0000-0000-000000000001')$$);
 reset role;
+-- m23: yayımlı oluşturulan kitap published_at alır ve takipçiye bildirim gider
+reset role;
+insert into follows(follower_id,followee_id) values ('00000000-0000-0000-0000-00000000ab01','00000000-0000-0000-0000-00000000ab02') on conflict do nothing;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000ab02');
+insert into books(id,author_id,title,visibility) values ('ab100000-0000-0000-0000-000000000003','00000000-0000-0000-0000-00000000ab02','Doğrudan yayımlı','published');
+do $$ begin assert (select published_at from books where id='ab100000-0000-0000-0000-000000000003') is not null, 'published_at dolu'; end $$;
+reset role;
+do $$ begin assert (select count(*) from notifications where book_id='ab100000-0000-0000-0000-000000000003' and type='new_book' and user_id='00000000-0000-0000-0000-00000000ab01')=1, 'yeni kitap bildirimi takipçiye gitti'; end $$;
