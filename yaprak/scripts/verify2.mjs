@@ -77,4 +77,30 @@ ck('ses: ilgisiz kullanıcı bölüm sesi ekleyemez', !!(await C.from('chapter_a
 ck('sesli kitap listesi çalışır', !(await B.rpc('audiobooks', { p_limit: 5 })).error);
 // Yarışma
 ck('kullanıcı yarışma açamaz', !!(await B.from('contests').insert({ kind: 'readers_choice', title: 't', description: 'd', rules: 'r', starts_at: new Date().toISOString(), entries_close_at: new Date(Date.now() + 1e8).toISOString(), voting_ends_at: new Date(Date.now() + 2e8).toISOString(), created_by: idB })).error);
+// 18+ yaş kapısı
+const sx = async (t, bd) => { const c = mk(); const r = await c.auth.signUp({ email: `yaprak.v2.${t}.${run}@gmail.com`, password: pw, options: { data: { username: `${t}_${run}`.slice(0, 24), ...(bd ? { birth_date: bd } : {}) } } }); return { c, id: r.data.user.id }; };
+const D = await sx('yd', new Date(Date.now() - 15 * 365.25 * 864e5).toISOString().slice(0, 10)); // 15 yaş
+const E = await sx('ye', null); // doğum tarihi yok
+const mb = (await A.from('books').insert({ author_id: idA, title: 'Yetiskin Kitap ' + run, description: 'd', visibility: 'published', mature: true, content_warning: 'Şiddet içerir' }).select('id').single()).data;
+const mc = (await A.from('book_chapters').insert({ book_id: mb.id, position: 1, title: 'Bir', content: 'Yetişkin içerik.', status: 'published' }).select('id').single()).data;
+const sees = async (c) => (await c.from('books').select('id').eq('id', mb.id)).data?.length === 1;
+ck('18+: yetişkin okur görür', await sees(B));
+ck('18+: yazar görür', await sees(A));
+ck('18+: 15 yaşındaki görmez', !(await sees(D.c)));
+ck('18+: doğum tarihsiz görmez', !(await sees(E.c)));
+ck('18+: anon görmez', !(await sees(ANON)));
+ck('18+: küçük bölümü okuyamaz', ((await D.c.from('book_chapters').select('id').eq('id', mc.id)).data?.length ?? 0) === 0);
+ck('18+: yetişkin bölümü okur', ((await B.from('book_chapters').select('id').eq('id', mc.id)).data?.length ?? 0) === 1);
+const sr = async (c) => ((await c.rpc('search_books', { q: 'Yetiskin Kitap ' + run, p_limit: 10, p_offset: 0 })).data ?? []).some((x) => x.id === mb.id);
+ck('18+: aramada yetişkin görür', await sr(B));
+ck('18+: aramada küçük görmez', !(await sr(D.c)));
+ck('18+: aramada anon görmez', !(await sr(ANON)));
+const ag = (await E.c.rpc('my_age_status')).data;
+ck('yaş durumu: tarihsiz has_birth_date=false', ag?.has_birth_date === false && ag?.adult === false, JSON.stringify(ag));
+const sb1 = await E.c.rpc('set_birth_date', { p_date: '1990-01-01' });
+ck('set_birth_date ilk kez çalışır', !sb1.error, sb1.error?.message);
+ck('18+: tarih girince yetişkin görür', await sees(E.c));
+ck('set_birth_date ikinci kez reddedilir', !!(await E.c.rpc('set_birth_date', { p_date: '2010-01-01' })).error);
+ck('doğum tarihi doğrudan değiştirilemez', !!(await B.from('profiles').update({ birth_date: '2012-01-01' }).eq('id', idB).select('id')).error || (await B.rpc('my_age_status')).data?.adult === true);
+ck('içerik uyarısı 3 karakterden kısa reddedilir', !!(await A.from('books').update({ content_warning: 'a' }).eq('id', mb.id)).error);
 console.log(`\nSonuç: ${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
