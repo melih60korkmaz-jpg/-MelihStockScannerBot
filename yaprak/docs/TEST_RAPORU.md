@@ -142,3 +142,8 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Merkezi jetonlar `src/lib/theme.ts` (açık/koyu palet, tipografi ölçeği, süreler); ikon sistemi `src/components/Icon.tsx` (Lucide, dosya başına içe aktarma); logo `src/components/Logo.tsx` + açılış animasyonu `IntroSplash.tsx`; fontlar Fraunces (başlık/kitap adı) + Lora (yalnız okuyucu).
 - Doğrulama: `tsc` temiz, `npm test` 32/32; web dışa aktarımıyla giriş ekranı açık ve koyu temada gerçek render alındı (yeni palet, Fraunces, logo görüldü).
 - Yapılmadı: ekranlardaki dekoratif emojilerin (≈150 yer) ikonlara çevrilmesi (Aşama 2–5); kontrast ölçümü; iPhone/iPad testi. Uygulama ikonu/splash dosyaları yenilendi ama OTA ile değil, yalnızca yeni derlemede görünür.
+
+## Görsel kimlik — Aşama 2 (alt gezinme, ana sayfa, kitap kartları, keşfet)
+- Yeni `TabBar` (yuvarlatılmış, kayan gösterge, "Yaz" vurgulu), yeni `BookCard` (durum rozeti, kategori etiketi, sıralı giriş animasyonu, 0.97 basma), ana sayfa kısayolları ikona çevrildi, kategori karoları tema uyumlu.
+- Doğrulama: `tsc` temiz, `npm test` 32/32. Web derlemesinde açık/koyu tema ekran görüntüsü alındı. DİKKAT: bu görüntülerde veriler gerçek değil; Supabase istekleri test düzeneğinde örnek verilerle taklit edildi (yalnızca görünüm denemesi). Gerçek hesapla iPhone testi yapılmadı.
+- Yapılmadı: kalan emojiler (yazar merkezi, kitap detayı, okuyucu vb.), uzun basma vurgusu, iPad.

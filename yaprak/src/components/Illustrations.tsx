@@ -75,9 +75,9 @@ export function CategoryTile({ slug, name, active, onPress }: { slug: string; na
   const m = CAT[slug] ?? { icon: 'book' as IconName, hue: colors.brand };
   return (
     <PressableScale accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={name} onPress={onPress} scaleTo={0.94}
-      style={{ width: 84, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: active ? m.hue : colors.card, borderWidth: 1, borderColor: active ? m.hue : colors.line }}>
-      <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? '#FFFFFF33' : m.hue + '22' }}>
-        <Icon name={m.icon} size={20} color={active ? colors.onBrand : m.hue} />
+      style={{ width: 84, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: active ? colors.brand : colors.card, borderWidth: 1, borderColor: active ? colors.brand : colors.line }}>
+      <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? colors.onBrand + '26' : colors.lavenderTint }}>
+        <Icon name={m.icon} size={20} color={active ? colors.onBrand : colors.brand} />
       </View>
       <Text numberOfLines={1} style={{ marginTop: 6, fontSize: 12, fontWeight: '600', color: active ? colors.onBrand : colors.ink }}>{name}</Text>
     </PressableScale>

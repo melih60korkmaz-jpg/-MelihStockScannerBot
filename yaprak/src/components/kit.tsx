@@ -25,7 +25,7 @@ export function IconButton({ icon, onPress, label, badge, size = 22, color, styl
 export function Chip({ label, on, onPress, icon }: { label: string; on: boolean; onPress: () => void; icon?: IconName }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={6}
-      style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, marginRight: space.sm, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, marginRight: space.sm, backgroundColor: on ? colors.brand : colors.lavenderTint, borderWidth: 1, borderColor: on ? colors.brand : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
       {!!icon && <Icon name={icon} size={14} color={on ? colors.onBrand : colors.sub} />}
       <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: '500' }}>{label}</Text>
     </Pressable>

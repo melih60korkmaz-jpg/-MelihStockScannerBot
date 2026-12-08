@@ -3,7 +3,8 @@ import { Platform, Share, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
-import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../lib/fonts';
+import { SERIF, SERIF_BOLD, SERIF_ITALIC, DISPLAY } from '../lib/fonts';
+import { LogoMark } from './Logo';
 import type { QuoteStyle } from '../lib/api2';
 
 export type ViewRef = React.ComponentRef<typeof View>;
@@ -35,8 +36,8 @@ export function CardBg({ preset, w, h, pattern = true }: { preset: Preset; w: nu
 export function Mark({ color, size = 14 }: { color: string; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <Svg width={size + 2} height={size + 2} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><Path d={LEAF} /></Svg>
-      <Text style={{ color, fontFamily: SERIF_BOLD, fontSize: size }}>Yaprak</Text>
+      <LogoMark size={size + 6} color={color} accent={color} />
+      <Text style={{ color, fontFamily: DISPLAY, fontSize: size }}>Yaprak</Text>
     </View>
   );
 }

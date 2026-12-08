@@ -2,10 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { colors, radius, type, shadow } from '../lib/theme';
+import { colors, dur, type } from '../lib/theme';
 import { compact } from '../lib/format';
 import type { Book } from '../lib/types';
-import { PressableScale, Skeleton } from './Motion';
+import { FadeIn, PressableScale, Skeleton } from './Motion';
 import { Illustration } from './Illustrations';
 import { Icon, IconName } from './Icon';
 import { SERIF, SERIF_BOLD, DISPLAY } from '../lib/fonts';
@@ -50,7 +50,7 @@ export function H({ children }: { children: string }) { return <Text accessibili
 export function Cover({ url, title, w, h, shadow = true }: { url: string | null; title: string; w: number; h?: number; shadow?: boolean }) {
   const [failed, setFailed] = React.useState(false);
   const hh = h ?? Math.round(w * COVER_RATIO); const r = Math.max(6, Math.round(w / 14));
-  const sh = shadow ? { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 } : null;
+  const sh = shadow ? { shadowColor: '#35243F', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null;
   return (
     <View style={[{ width: w, height: hh, borderRadius: r }, sh]} accessibilityIgnoresInvertColors>
       {url && !failed ? (
@@ -78,23 +78,28 @@ export function Avatar({ url, name, size = 44 }: { url?: string | null; name: st
   );
 }
 
-export function BookCard({ book, width = 132 }: { book: Book; width?: number }) {
+export function BookCard({ book, width = 132, index = 0 }: { book: Book; width?: number; index?: number }) {
   const router = useRouter();
   const done = book.status === 'completed';
   return (
-    <PressableScale onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}, ${done ? 'tamamlandı' : 'devam ediyor'}`}>
-      <View>
-        <Cover url={book.cover_url} title={book.title} w={width} />
-        <View style={{ position: 'absolute', right: 6, top: 6, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: done ? colors.brand : '#000000AA' }}>
-          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
+    <FadeIn delay={Math.min(index, 6) * 45} duration={dur.card}>
+      <PressableScale onPress={() => router.push(`/book/${book.id}`)} scaleTo={0.97} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}, ${done ? 'tamamlandı' : 'devam ediyor'}`}>
+        <View>
+          <Cover url={book.cover_url} title={book.title} w={width} />
+          <View style={{ position: 'absolute', right: 6, top: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, backgroundColor: done ? colors.sage : '#292530CC', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            {done && <Icon name="check" size={10} color="#292530" stroke={3} />}
+            <Text style={{ color: done ? '#292530' : '#FFFFFF', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
+          </View>
         </View>
-      </View>
-      {/* Sabit yükseklikli başlık alanı: tüm kartlar aynı boyda kalır */}
-      <Text style={[s.cardTitle, { height: 36 }]} numberOfLines={2}>{book.title}</Text>
-      <Text style={s.cardSub} numberOfLines={1}>{book.profiles?.display_name ?? book.profiles?.username ?? ''}</Text>
-      <Text style={s.cardSub} numberOfLines={1}>{book.book_categories?.name ?? 'Kategorisiz'}</Text>
-      <Stats size={12} items={[{ icon: 'eye', n: compact(book.read_count), label: 'okunma' }, { icon: 'heart', n: compact(book.like_count), label: 'beğeni' }]} />
-    </PressableScale>
+        {/* Sabit yükseklikli başlık alanı: tüm kartlar aynı boyda kalır */}
+        <Text style={[s.cardTitle, { height: 38 }]} numberOfLines={2}>{book.title}</Text>
+        <Text style={s.cardAuthor} numberOfLines={1}>{book.profiles?.display_name ?? book.profiles?.username ?? ''}</Text>
+        <View style={{ alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: colors.lavenderTint, maxWidth: width }}>
+          <Text style={{ color: colors.ink, fontSize: 10, fontWeight: '600' }} numberOfLines={1}>{book.book_categories?.name ?? 'Kategorisiz'}</Text>
+        </View>
+        <View style={{ marginTop: 5 }}><Stats size={11} items={[{ icon: 'eye', n: compact(book.read_count), label: 'okunma' }, { icon: 'heart', n: compact(book.like_count), label: 'beğeni' }]} /></View>
+      </PressableScale>
+    </FadeIn>
   );
 }
 
@@ -104,7 +109,8 @@ function build() { return StyleSheet.create({
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, fontSize: 16, color: colors.ink },
   center: { padding: 24, alignItems: 'center', justifyContent: 'center' },
   h: { fontSize: 21, lineHeight: 27, fontFamily: DISPLAY, color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
-  cardTitle: { marginTop: 8, fontFamily: SERIF_BOLD, color: colors.ink, fontSize: 14, lineHeight: 18 },
+  cardTitle: { marginTop: 9, fontFamily: DISPLAY, color: colors.ink, fontSize: 14, lineHeight: 19 },
+  cardAuthor: { color: colors.sub, fontSize: 12, marginTop: 1 },
   cardSub: { color: colors.sub, fontSize: 11, marginTop: 1 },
 }); }
 let cacheKey = ''; let cache: ReturnType<typeof build>;

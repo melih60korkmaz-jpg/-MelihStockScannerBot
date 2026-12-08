@@ -8,6 +8,7 @@ import { useAsync } from '../../src/lib/useAsync';
 import { unreadCount } from '../../src/lib/api';
 import { Icon, IconName } from '../../src/components/Icon';
 import { Badge } from '../../src/components/Motion';
+import { TabBar } from '../../src/components/TabBar';
 
 function TabIcon({ n, color, focused }: { n: IconName; color: string; focused: boolean }) {
   const reduce = useReduceMotion(); const v = useRef(new Animated.Value(focused ? 1 : 0)).current;
@@ -25,9 +26,9 @@ export default function TabsLayout() {
     </Pressable>
   );
   return (
-    <Tabs screenOptions={{
+    <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{
       tabBarActiveTintColor: colors.brand, sceneStyle: { backgroundColor: colors.bg }, headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell, animation: 'fade',
-      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink, fontFamily: 'Lora_600SemiBold' }, tabBarInactiveTintColor: colors.sub, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink, fontFamily: 'Fraunces_600SemiBold' }, tabBarInactiveTintColor: colors.sub, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Yaprak', headerShown: false, tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('search') }} />

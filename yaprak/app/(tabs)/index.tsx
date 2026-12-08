@@ -7,6 +7,7 @@ import { Avatar, Button, H, Stats } from '../../src/components/ui';
 import { IconButton } from '../../src/components/kit';
 import { Mark } from '../../src/components/Cards';
 import { DISPLAY } from '../../src/lib/fonts';
+import { Icon } from '../../src/components/Icon';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { PressableScale } from '../../src/components/Motion';
 import { getProfile, unreadCount, unreadMessages, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
@@ -71,10 +72,13 @@ export default function Home() {
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />
         </EmptyArt>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-        <Pressable onPress={() => router.push('/goals')} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>🔥 Seri & hedefler</Text></Pressable>
-        <Pressable onPress={() => router.push(`/garden/${userId}`)} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>🌳 Bahçem</Text></Pressable>
-        <Pressable onPress={() => router.push('/post/new')} style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center' }}><Text style={{ color: colors.ink }}>✍ Paylaş</Text></Pressable>
+      <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8 }}>
+        {([['flame', 'Seri ve hedefler', '/goals'], ['tree', 'Bahçem', `/garden/${userId}`], ['feather', 'Paylaş', '/post/new']] as const).map(([ic, label, to]) => (
+          <PressableScale key={label} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.97}
+            style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.lavenderTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={ic} size={20} color={colors.brand} /></View>
+            <Text style={{ color: colors.ink, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{label}</Text>
+          </PressableScale>))}
       </View>
       {!!feed.data?.length && <>
         <H>Takip Akışı</H>
@@ -82,7 +86,7 @@ export default function Home() {
           {feed.data.slice(0, 8).map((f) => (
             <Pressable key={`${f.type}${f.id}`} onPress={() => router.push(f.type === 'chapter' ? `/read/${f.chapter_id}` : `/post/${f.id}`)} style={{ padding: 12, borderBottomWidth: 1, borderColor: colors.line }}>
               <Text style={{ color: colors.sub, fontSize: 12 }}>@{f.username} · {dateTR(f.created_at)}{f.type === 'post' && f.kind ? ` · ${f.kind}` : ''}</Text>
-              <Text style={{ color: colors.ink, marginTop: 2 }} numberOfLines={3}>{f.type === 'chapter' ? `📖 “${f.book_title}” kitabına yeni bölüm: ${f.chapter_title}` : f.body}</Text>
+              <Text style={{ color: colors.ink, marginTop: 2 }} numberOfLines={3}>{f.type === 'chapter' ? `“${f.book_title}” kitabına yeni bölüm: ${f.chapter_title}` : f.body}</Text>
               {f.type === 'post' && <View style={{ marginTop: 2 }}><Stats size={12} items={[{ icon: 'heart', n: f.like_count, label: 'beğeni' }, { icon: 'message', n: f.comment_count, label: 'yorum' }]} /></View>}
             </Pressable>))}
         </View></>}
@@ -124,7 +128,7 @@ export default function Home() {
       {!empty && !mine.data?.length && !!fresh.data?.length && (
         <PressableScale onPress={() => router.push('/(tabs)/explore')} accessibilityRole="button" accessibilityLabel="Yazarları keşfet" style={{ margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Yazarları keşfet</Text>
-          <Text style={{ color: colors.sub, marginTop: 2 }}>Beğendiğin yazarları takip et, yeni bölümleri burada gör. Keşfet’e git →</Text>
+          <Text style={{ color: colors.sub, marginTop: 2 }}>Beğendiğin yazarları takip et, yeni bölümleri burada gör. Keşfet’e git</Text>
         </PressableScale>)}
     </ScrollView>
   );

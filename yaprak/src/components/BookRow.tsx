@@ -19,7 +19,7 @@ export function BookRow({ title, state }: { title: string; state: State<Book> })
     <FadeIn>
       <H>{title}</H>
       <FlatList horizontal data={state.data} keyExtractor={(b) => b.id} showsHorizontalScrollIndicator={false} initialNumToRender={4} windowSize={5} maxToRenderPerBatch={4} removeClippedSubviews decelerationRate="fast"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 10, gap: 14 }} renderItem={({ item }) => <BookCard book={item} />} />
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 10, gap: 14 }} renderItem={({ item, index }) => <BookCard book={item} index={index} />} />
     </FadeIn>
   );
 }

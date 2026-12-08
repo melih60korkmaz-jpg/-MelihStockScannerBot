@@ -72,7 +72,7 @@ export default function Explore() {
           {!!tags.data?.length && <><Text style={{ color: colors.sub, fontSize: 12, marginVertical: 6 }}>Popüler etiketler</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{tags.data.map((t) => <Chip key={t.tag} label={`#${t.tag}`} on={false} onPress={() => { setQ(t.tag); remember(t.tag); }} />)}</View></>}
         </View>)}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, height: 100 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0, height: 100 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: 'center' }}>
         <CategoryTile slug="all" name="Tümü" active={!cat} onPress={() => setCat(undefined)} />
         {top.map((c) => <CategoryTile key={c.id} slug={c.slug} name={c.name} active={root === c.id} onPress={() => setCat(root === c.id ? undefined : c.id)} />)}
       </ScrollView>

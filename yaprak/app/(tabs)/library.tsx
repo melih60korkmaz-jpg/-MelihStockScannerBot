@@ -48,12 +48,12 @@ export default function Library() {
         )} />
       {!!recent.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>🕘 Okuma geçmişi · son okunanlar</Text>
+          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Okuma geçmişi · son okunanlar</Text>
           <Text style={{ color: colors.ink }} numberOfLines={2}>{recent.data.map((b) => b.title).join(' · ')}</Text>
         </View>)}
       {!!downloads.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>⬇ Çevrimdışı indirilenler</Text>
+          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Çevrimdışı indirilenler</Text>
           {downloads.data.map((d) => <Pressable key={d.bookId} onPress={() => router.push(`/book/${d.bookId}`)}><Text style={{ color: colors.ink, paddingVertical: 3 }}>{d.title} · {d.chapterIds.length} bölüm</Text></Pressable>)}
         </View>)}
       {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <ListSkeleton rows={3} /> : (
