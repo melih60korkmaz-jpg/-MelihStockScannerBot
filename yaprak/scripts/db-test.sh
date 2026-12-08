@@ -4,4 +4,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/../supabase"
 dropdb --if-exists yaprak_test; createdb yaprak_test
-for f in tests/00_supabase_stub.sql migrations/*.sql tests/10_rls_test.sql tests/20_features_test.sql tests/30_v2_test.sql tests/40_age_test.sql tests/50_ratings_test.sql; do psql -d yaprak_test -v ON_ERROR_STOP=1 -q -f "$f"; done
+for f in tests/00_supabase_stub.sql migrations/*.sql tests/10_rls_test.sql tests/20_features_test.sql tests/30_v2_test.sql tests/40_age_test.sql tests/50_ratings_test.sql tests/60_spam_test.sql; do psql -d yaprak_test -v ON_ERROR_STOP=1 -q -f "$f"; done
