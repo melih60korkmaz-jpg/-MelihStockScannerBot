@@ -120,8 +120,8 @@ try {
   must(await B.from('blocked_users').insert({ blocker_id: b, blocked_id: a }), 'M4');
   ck('M4. engellenen kullanıcı mesaj gönderemez', !!(await A.from('messages').insert({ sender_id: a, recipient_id: b, body: 'engelli' })).error);
   await B.from('blocked_users').delete().eq('blocker_id', b);
-  const sh = must(await B.from('reading_shelves').select('name').eq('user_id', b).order('name'), 'M5');
-  ck('M5. raf adları güncel', ['Okuyacaklarım', 'Okuyorum', 'Okuduklarım', 'Yarım Bıraktıklarım', 'Favorilerim'].every((n) => sh.some((x) => x.name === n)), sh.map((x) => x.name).join(','));
+  const shv = must(await B.from('reading_shelves').select('name').eq('user_id', b).order('name'), 'M5');
+  ck('M5. raf adları güncel', ['Okuyacaklarım', 'Okuyorum', 'Okuduklarım', 'Yarım Bıraktıklarım', 'Favorilerim'].every((n) => shv.some((x) => x.name === n)), shv.map((x) => x.name).join(','));
   const subs = must(await B.from('book_categories').select('id').not('parent_id', 'is', null), 'M6'); ck('M6. alt türler ana kategorilerden ayrı (>=20)', subs.length >= 20, String(subs.length));
   const emb = await B.from('books').select('id, sub:book_categories!books_subcategory_id_fkey(name)').limit(1); ck('M7. alt tür sorgusu çalışır', !emb.error, emb.error?.message);
   // temizlik: kitabı sil (kullanıcılar auth panelinden silinebilir)
