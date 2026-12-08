@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { supabase } from '../../src/lib/supabase';
 import { Button, Field } from '../../src/components/ui';
+import { CheckRow } from '../../src/components/kit';
+import { TERMS_VERSION } from '../../src/lib/legal';
 import { colors } from '../../src/lib/theme';
 import { ageFromBirth, validUsername } from '../../src/lib/format';
 import { friendly } from '../../src/lib/useAsync';
@@ -16,6 +18,7 @@ export default function Login() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [username, setUsername] = useState(''); const [birth, setBirth] = useState('');
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   async function submit() {
     if (mode === 'forgot') return sendReset();
@@ -29,10 +32,11 @@ export default function Login() {
         if (error) throw error;
       } else {
         const u = username.trim().toLowerCase();
+        if (!agreed) throw new Error('Hesap oluşturmak için Kullanım Koşulları’nı ve Gizlilik Politikası’nı kabul etmelisiniz.');
         if (!validUsername(u)) throw new Error('Kullanıcı adı 3-24 karakter; küçük harf, rakam ve _ içerebilir.');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || isNaN(Date.parse(birth))) throw new Error('Doğum tarihini YYYY-AA-GG biçiminde girin.');
         if (ageFromBirth(birth) < 13) throw new Error('Yaprak’ı kullanmak için en az 13 yaşında olmalısınız.');
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { username: u, display_name: u, birth_date: birth } } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { username: u, display_name: u, birth_date: birth, terms_version: TERMS_VERSION } } });
         if (error) throw error;
         if (!data.session) { setMode('verify'); setCode(''); Alert.alert('E-postanızı doğrulayın', 'E-postanıza gönderilen doğrulama kodunu bir sonraki ekranda girin.'); }
       }
@@ -86,17 +90,25 @@ export default function Login() {
         {(mode === 'verify' || mode === 'reset') && <Field label="E-postadaki kod" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} />}
         {mode === 'reset' && <Field label="Yeni şifre (en az 8 karakter)" value={newPw} onChangeText={setNewPw} secureTextEntry autoComplete="new-password" />}
         {mode === 'forgot' && <Text style={{ color: colors.sub, marginBottom: 12 }}>E-postanıza tek kullanımlık bir kod göndereceğiz.</Text>}
-        <Button title={busy ? 'Bekleyin…' : title} onPress={submit} disabled={busy} />
+        {mode === 'up' && (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 12 }}>
+            <CheckRow on={agreed} label="" onPress={() => setAgreed((v) => !v)} style={{ minHeight: 44, minWidth: 28 }} />
+            <Text style={{ flex: 1, color: colors.ink, lineHeight: 20, paddingTop: 10 }}>
+              <Text style={{ color: colors.brand, fontWeight: '700', textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/legal/terms')}>Kullanım Koşulları</Text>{'’nı ve '}
+              <Text style={{ color: colors.brand, fontWeight: '700', textDecorationLine: 'underline' }} accessibilityRole="link" onPress={() => router.push('/legal/privacy')}>Gizlilik Politikası</Text>{'’nı okudum, kabul ediyorum.'}
+            </Text>
+          </View>)}
+        <Button title={busy ? 'Bekleyin…' : title} onPress={submit} disabled={busy || (mode === 'up' && !agreed)} />
         <View style={{ height: 12 }} />
         {mode === 'in' && <><Button kind="ghost" title="Hesabın yok mu? Kayıt ol" onPress={() => setMode('up')} /><View style={{ height: 8 }} /><Button kind="ghost" title="Şifremi unuttum" onPress={() => setMode('forgot')} /></>}
         {mode === 'up' && <Button kind="ghost" title="Zaten hesabım var" onPress={() => setMode('in')} />}
         {mode === 'verify' && <><Button kind="ghost" title="Kodu tekrar gönder" onPress={resend} disabled={busy} /><View style={{ height: 8 }} /><Button kind="ghost" title="Giriş ekranına dön" onPress={() => setMode('in')} /></>}
         {(mode === 'forgot' || mode === 'reset') && <Button kind="ghost" title="Giriş ekranına dön" onPress={() => setMode('in')} />}
-        <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', marginTop: 24, lineHeight: 18 }}>
-          {mode === 'up' ? 'Hesap oluşturarak ' : 'Devam ederek '}
+        {mode !== 'up' && <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', marginTop: 24, lineHeight: 18 }}>
+          {'Devam ederek '}
           <Text style={{ color: colors.brand }} onPress={() => router.push('/legal/terms')}>Kullanım Koşulları</Text>{'’nı ve '}
           <Text style={{ color: colors.brand }} onPress={() => router.push('/legal/privacy')}>Gizlilik Politikası</Text>{'’nı kabul etmiş olursunuz.'}
-        </Text>
+        </Text>}
       </ScrollView>
     </KeyboardAvoidingView>
   );

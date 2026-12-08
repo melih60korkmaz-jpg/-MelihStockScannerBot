@@ -203,3 +203,14 @@ Kontrolde bulunan eksik: kaldırılan kitaplar için itiraz süreci yoktu. Eklen
 | `scripts/audit.sql` | RLS kapalı tablo yok, anon yazma yetkisi yok, search_path'siz SECURITY DEFINER yok |
 | Gerçek DB: m32 uygulandı; RLS açık, anon erişemez, yetkiler doğru | Doğrulandı (yapı/yetki). Gerçek hesapla davranış testi yapılmadı: üretim DB'sine test hesabı eklemek izin sistemince engelleniyor. |
 | Cihazda itiraz formu ve yönetici sekmesi | **DOĞRULANMADI** |
+
+## Kayıtta Koşul + Gizlilik onayı (m33)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99d_terms_test.sql`: sürüm kaydı; zaman damgasını sunucu verir (istemcinin sahte tarihi yok sayılır); onaysız kayıtta boş; istemci sütunu okuyamaz; istemci güncelleyemez (kilit tetikleyicisi); normal profil güncellemesi bozulmadı | Geçti |
+| `scripts/audit.sql` | Temiz |
+| Gerçek DB: m33 uygulandı, sütun yetkisi yok, kilit tetikleyicisi var | Doğrulandı (yapı/yetki) |
+| Web (örnek auth yanıtlarıyla): onay kutusu işaretsizken düğme pasif, tıklamada kayıt isteği GİTMİYOR; işaretliyken istek `terms_version: 2026-12` ile gidiyor; bağlantılar koşullar sayfasını açıyor | Geçti |
+| **Bilinen sınır:** onay zorunluluğu uygulamada uygulanıyor. Sunucu, onaysız kaydı reddetmiyor (Supabase API'sine doğrudan istek atan biri onaysız hesap açabilir; kaydı boş kalır). Mevcut 2 hesapta onay kaydı yok. | — |
+| Telefonda kayıt akışı | **DOĞRULANMADI** |
