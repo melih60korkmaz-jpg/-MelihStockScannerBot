@@ -67,8 +67,8 @@ export default function SeriesManager() {
           {inSeries.map((b, i) => (
             <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 6 }}>
               <Text style={{ flex: 1, color: colors.ink }}>Kitap {i + 1} · {b.title}{b.visibility !== 'published' ? ' (taslak)' : ''}</Text>
-              <Button kind="ghost" title="↑" disabled={i === 0 || busy} onPress={() => reorder(i, -1)} />
-              <Button kind="ghost" title="↓" disabled={i === inSeries.length - 1 || busy} onPress={() => reorder(i, 1)} />
+              <Button kind="ghost" icon="up" title="" disabled={i === 0 || busy} onPress={() => reorder(i, -1)} />
+              <Button kind="ghost" icon="down" title="" disabled={i === inSeries.length - 1 || busy} onPress={() => reorder(i, 1)} />
               <Button kind="ghost" title="Çıkar" disabled={busy} onPress={() => assign(b.id, null, null)} />
             </View>))}
           {!inSeries.length && <Text style={{ color: colors.sub }}>Bu seride henüz kitap yok.</Text>}

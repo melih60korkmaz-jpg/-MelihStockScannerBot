@@ -193,3 +193,22 @@ export function CheckRow({ on, label, color, onPress, style }: { on: boolean; la
   const c = color ?? colors.ink;
   return <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={6} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 34 }, style]}><Icon name={on ? 'checkbox' : 'square'} size={20} color={c} /><Text style={{ color: c }}>{label}</Text></Pressable>;
 }
+
+/** Otomatik kaydetme göstergesi: yalnızca gerçek kayıt durumunu yansıtır (kaydediliyor / kaydedildi / kaydedilmedi / hata). */
+export function SaveStatus({ state, dirty, saved }: { state: 'idle' | 'saving' | 'error'; dirty: boolean; saved: Date | null }) {
+  const reduce = useReduceMotion();
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (state !== 'saving' || reduce) { pulse.setValue(1); return; }
+    const a = Animated.loop(Animated.sequence([Animated.timing(pulse, { toValue: 0.35, duration: 450, useNativeDriver: true }), Animated.timing(pulse, { toValue: 1, duration: 450, useNativeDriver: true })]));
+    a.start(); return () => a.stop();
+  }, [state, reduce]); // eslint-disable-line
+  const k = state === 'saving' ? 'saving' : state === 'error' ? 'error' : dirty ? 'dirty' : saved ? 'saved' : 'none';
+  if (k === 'none') return null;
+  const cfg = { saving: { i: 'clock' as IconName, c: colors.sub, t: 'Kaydediliyor' }, error: { i: 'warning' as IconName, c: colors.danger, t: 'Kaydedilemedi' }, dirty: { i: 'edit' as IconName, c: colors.sub, t: 'Kaydedilmedi' }, saved: { i: 'ok' as IconName, c: colors.sageText, t: 'Kaydedildi' } }[k];
+  return (
+    <Animated.View accessibilityLiveRegion="polite" accessibilityLabel={cfg.t} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, opacity: pulse }}>
+      <Icon name={cfg.i} size={14} color={cfg.c} /><Text style={{ color: cfg.c, fontSize: 12, fontWeight: '600' }}>{cfg.t}</Text>
+    </Animated.View>
+  );
+}

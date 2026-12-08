@@ -26,9 +26,9 @@ export function BadgeGrid({ userId }: { userId: string }) {
         {all.data.map((b) => {
           const got = mine.data!.includes(b.key);
           return (
-            <Pressable key={b.key} onPress={() => Alert.alert(b.name, `${b.description}${got ? '\n\nKazanıldı ✓' : '\n\nHenüz kazanılmadı.'}`)}
+            <Pressable key={b.key} onPress={() => Alert.alert(b.name, `${b.description}${got ? '\n\nKazanıldı' : '\n\nHenüz kazanılmadı.'}`)}
               style={{ width: '31%', padding: 10, borderRadius: 12, backgroundColor: got ? colors.tint : colors.card, borderWidth: 1, borderColor: got ? colors.brand : colors.line, opacity: got ? 1 : 0.55, alignItems: 'center' }}>
-              <Text style={{ fontSize: 22 }}>{got ? (b.kind === 'writer' ? '✒️' : '📖') : '🔒'}</Text>
+              <Icon name={got ? (b.kind === 'writer' ? 'feather' : 'book') : 'lock'} size={24} color={got ? colors.brand : colors.sub} />
               <Text style={{ fontSize: 11, color: colors.ink, textAlign: 'center', marginTop: 2 }} numberOfLines={2}>{b.name}</Text>
             </Pressable>);
         })}

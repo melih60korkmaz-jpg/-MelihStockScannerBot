@@ -1,3 +1,4 @@
+import { Icon } from '../src/components/Icon';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -21,7 +22,7 @@ function Bar({ label, now, goal, unit }: { label: string; now: number; goal: num
   return (
     <View style={{ marginBottom: 14 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.ink, fontWeight: '600' }}>{label}</Text>
-        <Text style={{ color: colors.sub }}>{goal > 0 ? `${Math.round(now)} / ${goal} ${unit}${p >= 100 ? ' ✓' : ''}` : 'Hedef yok'}</Text></View>
+        <Text style={{ color: colors.sub }}>{goal > 0 ? `${Math.round(now)} / ${goal} ${unit}${p >= 100 ? ' · hedef tamam' : ''}` : 'Hedef yok'}</Text></View>
       <View style={{ height: 10, backgroundColor: colors.line, borderRadius: 5, marginTop: 6 }}><View style={{ height: 10, borderRadius: 5, backgroundColor: p >= 100 ? colors.accent : colors.brand, width: `${p}%` }} /></View>
     </View>);
 }
@@ -82,7 +83,7 @@ export default function Goals() {
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {MILES.map((n) => { const ok = o.longest_streak >= n; return (
           <View key={n} style={{ width: '18%', minWidth: 58, alignItems: 'center', padding: 8, borderRadius: 12, backgroundColor: ok ? colors.tint : colors.card, borderWidth: 1, borderColor: ok ? colors.brand : colors.line, opacity: ok ? 1 : 0.6 }}>
-            <Text style={{ fontSize: 20 }}>{ok ? '🔥' : '🔒'}</Text><Text style={{ color: colors.ink, fontWeight: '700' }}>{n}</Text><Text style={{ color: colors.sub, fontSize: 10 }}>gün</Text></View>); })}
+            <Icon name={ok ? 'flame' : 'lock'} size={20} color={ok ? colors.blush : colors.sub} /><Text style={{ color: colors.ink, fontWeight: '700' }}>{n}</Text><Text style={{ color: colors.sub, fontSize: 10 }}>gün</Text></View>); })}
       </View>
       <H>Toplamlar</H>
       <View style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 }}>
@@ -92,8 +93,8 @@ export default function Goals() {
         <Text style={{ color: colors.ink }}>Kazanılan rozet: <Text style={{ fontWeight: '700' }}>{earned.size} / {badges.data?.all.length ?? '…'}</Text></Text>
       </View>
       <View style={{ gap: 10, marginTop: 16 }}>
-        <PressableScale onPress={() => router.push('/summary')} accessibilityRole="button" accessibilityLabel="Yıllık okuma özetim" style={{ padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: '700' }}>📅 Yıllık okuma özetim</Text><Text style={{ color: colors.sub }}>Paylaşılabilir kartla yılını gör →</Text></PressableScale>
-        <PressableScale onPress={() => router.push(`/garden/${userId}`)} accessibilityRole="button" accessibilityLabel="Bahçem" style={{ padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: '700' }}>🌳 Bahçem</Text><Text style={{ color: colors.sub }}>Okuduğun her kitap bir ağaç →</Text></PressableScale>
+        <PressableScale onPress={() => router.push('/summary')} accessibilityRole="button" accessibilityLabel="Yıllık okuma özetim" style={{ padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Yıllık okuma özetim</Text><Text style={{ color: colors.sub }}>Paylaşılabilir kartla yılını gör</Text></PressableScale>
+        <PressableScale onPress={() => router.push(`/garden/${userId}`)} accessibilityRole="button" accessibilityLabel="Bahçem" style={{ padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Bahçem</Text><Text style={{ color: colors.sub }}>Okuduğun her kitap bir ağaç</Text></PressableScale>
       </View>
       <BadgeCelebrate badges={fresh} onClose={() => setFresh([])} />
     </ScrollView>

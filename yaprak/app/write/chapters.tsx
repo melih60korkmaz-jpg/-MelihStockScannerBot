@@ -1,3 +1,4 @@
+import { Icon } from '../../src/components/Icon';
 import React, { useCallback } from 'react';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -45,24 +46,24 @@ export default function Chapters() {
           {owner && <Button kind="ghost" title="Kitap ayarları" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
         </View>
         {owner && <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Button kind="ghost" title="👥 Ortak yazarlar" onPress={() => router.push({ pathname: '/write/collab', params: { id } })} />
-          <Button kind="ghost" title="📝 Hikâye planı" onPress={() => router.push({ pathname: '/write/plan', params: { id } })} />
-          <Button kind="ghost" title="🗺️ Dünya ve mekânlar" onPress={() => router.push({ pathname: '/write/world', params: { id } })} />
-          <Button kind="ghost" title="📚 Serilerim" onPress={() => router.push('/write/series')} />
-          <Button kind="ghost" title="🎭 Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
+          <Button kind="ghost" icon="users" title="Ortak yazarlar" onPress={() => router.push({ pathname: '/write/collab', params: { id } })} />
+          <Button kind="ghost" icon="plan" title="Hikâye planı" onPress={() => router.push({ pathname: '/write/plan', params: { id } })} />
+          <Button kind="ghost" icon="map" title="Dünya ve mekânlar" onPress={() => router.push({ pathname: '/write/world', params: { id } })} />
+          <Button kind="ghost" icon="series" title="Serilerim" onPress={() => router.push('/write/series')} />
+          <Button kind="ghost" icon="mask" title="Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
           <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
-          <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
-          <Button kind="ghost" title="💾 Dışa aktar (EPUB/PDF/DOCX)" onPress={() => router.push({ pathname: '/write/export', params: { id } })} />
-          <Button kind="ghost" title="🗂️ Bölüm panosu" onPress={() => router.push({ pathname: '/write/board', params: { id } })} />
-          <Button kind="ghost" title="🕸️ İlişki haritası" onPress={() => router.push({ pathname: '/write/relmap', params: { id } })} />
-          <Button kind="ghost" title="⏳ Zaman çizelgesi" onPress={() => router.push({ pathname: '/write/timeline', params: { id } })} />
-          <Button kind="ghost" title="🔎 Araştırma defteri" onPress={() => router.push({ pathname: '/write/research', params: { id } })} />
-          <Button kind="ghost" title="🔀 Alternatif içerik" onPress={() => router.push({ pathname: '/write/alt', params: { id } })} />
-          <Button kind="ghost" title="👓 Beta okuyucular" onPress={() => router.push({ pathname: '/write/beta', params: { id } })} />
-          <Button kind="ghost" title="🗑️ Çöp kutusu" onPress={() => router.push('/write/trash')} />
-          <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
+          <Button kind="ghost" icon="sparkle" title="Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
+          <Button kind="ghost" icon="export" title="Dışa aktar (EPUB/PDF/DOCX)" onPress={() => router.push({ pathname: '/write/export', params: { id } })} />
+          <Button kind="ghost" icon="folder" title="Bölüm panosu" onPress={() => router.push({ pathname: '/write/board', params: { id } })} />
+          <Button kind="ghost" icon="network" title="İlişki haritası" onPress={() => router.push({ pathname: '/write/relmap', params: { id } })} />
+          <Button kind="ghost" icon="calendar" title="Zaman çizelgesi" onPress={() => router.push({ pathname: '/write/timeline', params: { id } })} />
+          <Button kind="ghost" icon="search" title="Araştırma defteri" onPress={() => router.push({ pathname: '/write/research', params: { id } })} />
+          <Button kind="ghost" icon="sparkle" title="Alternatif içerik" onPress={() => router.push({ pathname: '/write/alt', params: { id } })} />
+          <Button kind="ghost" icon="glasses" title="Beta okuyucular" onPress={() => router.push({ pathname: '/write/beta', params: { id } })} />
+          <Button kind="ghost" icon="trash" title="Çöp kutusu" onPress={() => router.push('/write/trash')} />
+          <Button kind="ghost" icon="palette" title="Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
         </View>}
-        {owner && book.data && <Button kind="ghost" title={book.data.status === 'completed' ? '✓ Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
+        {owner && book.data && <Button kind="ghost" title={book.data.status === 'completed' ? 'Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
       </View>
       <FlatList data={items} keyExtractor={(c) => c.id} contentContainerStyle={{ paddingHorizontal: 16 }}
         ListEmptyComponent={<Empty text="Henüz bölüm yok. İlk bölümü ekle." />}
@@ -75,11 +76,11 @@ export default function Chapters() {
               </Text>
               {!!c.summary && <Text style={{ color: colors.sub, fontSize: 12 }} numberOfLines={2}>{c.summary}</Text>}
             </Pressable>
-            {owner && <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↑</Text></Pressable>}
-            {owner && <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↓</Text></Pressable>}
+            {owner && <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Icon name="up" size={20} color={colors.ink} /></Pressable>}
+            {owner && <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Icon name="down" size={20} color={colors.ink} /></Pressable>}
           </View>
         )} />
-      <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas. Sırayı ↑ ↓ ile değiştir.</Text>
+      <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas. Sırayı yukarı/aşağı oklarıyla değiştir.</Text>
     </View>
   );
 }

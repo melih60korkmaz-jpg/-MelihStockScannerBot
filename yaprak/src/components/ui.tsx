@@ -15,13 +15,13 @@ const BLUR = 'L6Pj0^i_.AyE_3t7t7R**0o#DgR4';
 const PALETTE = ['#35243F', '#4F3A5E', '#6E5A87', '#8A5A63', '#5E6B58', '#3F3A57', '#7A4E58', '#4A5A6B'];
 const hash = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
 
-export function Button({ title, onPress, kind = 'primary', disabled, style }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'soft'; disabled?: boolean; style?: ViewStyle }) {
+export function Button({ title, onPress, kind = 'primary', disabled, style, icon }: { icon?: IconName; title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'soft'; disabled?: boolean; style?: ViewStyle }) {
   const bg = kind === 'primary' ? colors.brand : kind === 'danger' ? colors.danger : kind === 'soft' ? colors.lavenderTint : 'transparent';
   const fg = kind === 'ghost' ? colors.brand : kind === 'soft' ? colors.ink : colors.onBrand;
   return (
     <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} scaleTo={0.97}
       style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: colors.brand }, style]}>
-      <Text style={[type.button, { color: fg }]}>{title}</Text>
+      {!!icon && <Icon name={icon} size={18} color={fg} />}{!!title && <Text style={[type.button, { color: fg }]}>{title}</Text>}
     </PressableScale>
   );
 }
@@ -104,7 +104,7 @@ export function BookCard({ book, width = 132, index = 0 }: { book: Book; width?:
 }
 
 function build() { return StyleSheet.create({
-  btn: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  btn: { flexDirection: 'row', gap: 8, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.sub, fontSize: 12, marginBottom: 4 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, fontSize: 16, color: colors.ink },
   center: { padding: 24, alignItems: 'center', justifyContent: 'center' },

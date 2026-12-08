@@ -1,3 +1,4 @@
+import { Icon, IconName } from '../../src/components/Icon';
 import React, { useCallback } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -12,25 +13,25 @@ import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const HUB: { i: string; t: string; d: string; to: string | { pathname: string; params: Record<string, string> } }[] = [
-  { i: '📝', t: 'Hikâye planlayıcısı', d: 'Konu, çatışma, final', to: { pathname: '/write/pick', params: { to: 'plan' } } },
-  { i: '🎭', t: 'Karakterlerim', d: 'Roller ve ilişkiler', to: { pathname: '/write/pick', params: { to: 'characters' } } },
-  { i: '🕸️', t: 'İlişki haritası', d: 'Karakter bağlantıları', to: { pathname: '/write/pick', params: { to: 'relmap' } } },
-  { i: '⏳', t: 'Zaman çizelgesi', d: 'Olaylar ve çelişki kontrolü', to: { pathname: '/write/pick', params: { to: 'timeline' } } },
-  { i: '🗂️', t: 'Bölüm panosu', d: 'Kartlar, sıra, plan', to: { pathname: '/write/pick', params: { to: 'board' } } },
-  { i: '🔎', t: 'Araştırma defteri', d: 'Notlar, kaynaklar', to: { pathname: '/write/pick', params: { to: 'research' } } },
-  { i: '🔀', t: 'Alternatif içerik', d: 'Final, silinen sahne, bonus', to: { pathname: '/write/pick', params: { to: 'alt' } } },
-  { i: '👓', t: 'Beta okuyucular', d: 'Taslağı seçtiklerine okut', to: { pathname: '/write/pick', params: { to: 'beta' } } },
-  { i: '📬', t: 'Beta davetlerim', d: 'Okumam istenen taslaklar', to: '/beta' },
-  { i: '🗺️', t: 'Kurgu dünyalarım', d: 'Mekân, kültür, nesne', to: { pathname: '/write/pick', params: { to: 'world' } } },
-  { i: '📚', t: 'Serilerim', d: 'Çok kitaplı seriler', to: '/write/series' },
-  { i: '📅', t: 'Yayın takvimim', d: 'Zamanlanan ve yayımlanan', to: '/write/calendar' },
-  { i: '📈', t: 'Yazar istatistiklerim', d: 'Okunma, takipçi, bölüm', to: '/dashboard' },
-  { i: '🎯', t: 'Yazma hedeflerim', d: 'Günlük/haftalık/aylık', to: '/write/goals' },
-  { i: '🗑️', t: 'Çöp kutusu', d: 'Silinenleri geri getir', to: '/write/trash' },
-  { i: '🎨', t: 'Kapak stüdyosu', d: 'Kapak tasarla', to: '/cover-studio' },
-  { i: '🎓', t: 'Akademi', d: 'Yazarlık dersleri', to: '/academy' },
-  { i: '🏆', t: 'Yarışmalar', d: 'Yarış ve ödüller', to: '/contests' },
+const HUB: { i: IconName; t: string; d: string; to: string | { pathname: string; params: Record<string, string> } }[] = [
+  { i: 'plan', t: 'Hikâye planlayıcısı', d: 'Konu, çatışma, final', to: { pathname: '/write/pick', params: { to: 'plan' } } },
+  { i: 'mask', t: 'Karakterlerim', d: 'Roller ve ilişkiler', to: { pathname: '/write/pick', params: { to: 'characters' } } },
+  { i: 'network', t: 'İlişki haritası', d: 'Karakter bağlantıları', to: { pathname: '/write/pick', params: { to: 'relmap' } } },
+  { i: 'calendar', t: 'Zaman çizelgesi', d: 'Olaylar ve çelişki kontrolü', to: { pathname: '/write/pick', params: { to: 'timeline' } } },
+  { i: 'folder', t: 'Bölüm panosu', d: 'Kartlar, sıra, plan', to: { pathname: '/write/pick', params: { to: 'board' } } },
+  { i: 'search', t: 'Araştırma defteri', d: 'Notlar, kaynaklar', to: { pathname: '/write/pick', params: { to: 'research' } } },
+  { i: 'history', t: 'Alternatif içerik', d: 'Final, silinen sahne, bonus', to: { pathname: '/write/pick', params: { to: 'alt' } } },
+  { i: 'glasses', t: 'Beta okuyucular', d: 'Taslağı seçtiklerine okut', to: { pathname: '/write/pick', params: { to: 'beta' } } },
+  { i: 'mail', t: 'Beta davetlerim', d: 'Okumam istenen taslaklar', to: '/beta' },
+  { i: 'map', t: 'Kurgu dünyalarım', d: 'Mekân, kültür, nesne', to: { pathname: '/write/pick', params: { to: 'world' } } },
+  { i: 'series', t: 'Serilerim', d: 'Çok kitaplı seriler', to: '/write/series' },
+  { i: 'calendar', t: 'Yayın takvimim', d: 'Zamanlanan ve yayımlanan', to: '/write/calendar' },
+  { i: 'chart', t: 'Yazar istatistiklerim', d: 'Okunma, takipçi, bölüm', to: '/dashboard' },
+  { i: 'target', t: 'Yazma hedeflerim', d: 'Günlük/haftalık/aylık', to: '/write/goals' },
+  { i: 'trash', t: 'Çöp kutusu', d: 'Silinenleri geri getir', to: '/write/trash' },
+  { i: 'palette', t: 'Kapak stüdyosu', d: 'Kapak tasarla', to: '/cover-studio' },
+  { i: 'cap', t: 'Akademi', d: 'Yazarlık dersleri', to: '/academy' },
+  { i: 'trophy', t: 'Yarışmalar', d: 'Yarış ve ödüller', to: '/contests' },
 ];
 export default function Write() {
   const { userId } = useAuth();
@@ -47,7 +48,7 @@ export default function Write() {
       <ScrollView style={{ flexGrow: 0, maxHeight: 330 }} contentContainerStyle={{ padding: 16, paddingBottom: 4, gap: 10 }}>
         <Pressable onPress={() => router.push('/write/goals')} accessibilityRole="button" accessibilityLabel="Yazma hedeflerim" style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 12 }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>Bugün yazdığın</Text>
-          <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 18 }}>{ov.data ? `${ov.data.today} kelime${ov.data.daily_goal ? ` / ${ov.data.daily_goal}` : ''}` : '…'}{ov.data && ov.data.streak > 0 ? `  ·  🔥 ${ov.data.streak} gün` : ''}</Text>
+          <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 18 }}>{ov.data ? `${ov.data.today} kelime${ov.data.daily_goal ? ` / ${ov.data.daily_goal}` : ''}` : '…'}{ov.data && ov.data.streak > 0 ? `  ·  ${ov.data.streak} gün seri` : ''}</Text>
           {!!ov.data?.daily_goal && <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.line, marginTop: 6 }}><View style={{ width: `${Math.min(100, Math.round((ov.data.today / ov.data.daily_goal) * 100))}%`, height: 6, borderRadius: 3, backgroundColor: colors.brand }} /></View>}
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -56,7 +57,7 @@ export default function Write() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {HUB.map((h) => <Pressable key={h.t} onPress={() => router.push(h.to as never)} accessibilityRole="button" style={{ width: '48.5%', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingVertical: 12, paddingHorizontal: 10 }}>
-            <Text style={{ color: colors.ink, fontWeight: '700' }}>{h.i} {h.t}</Text><Text style={{ color: colors.sub, fontSize: 11, marginTop: 2 }}>{h.d}</Text></Pressable>)}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={h.i} size={17} color={colors.brand} /></View><Text style={{ flex: 1, color: colors.ink, fontWeight: '700' }} numberOfLines={1}>{h.t}</Text></View><Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{h.d}</Text></Pressable>)}
         </View>
       </ScrollView>
       {invites.map((c) => (
@@ -66,7 +67,7 @@ export default function Write() {
         </View>))}
       {!!shared.length && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Ortak yazdığın kitaplar</Text>
-        {shared.map((c) => <Pressable key={c.book_id} onPress={() => router.push({ pathname: '/write/chapters', params: { id: c.book_id } })}><Text style={{ color: colors.brand, paddingVertical: 4 }}>✎ {c.books?.title}</Text></Pressable>)}
+        {shared.map((c) => <Pressable key={c.book_id} onPress={() => router.push({ pathname: '/write/chapters', params: { id: c.book_id } })}><Text style={{ color: colors.brand, paddingVertical: 4 }}>{c.books?.title}</Text></Pressable>)}
       </View>}
       {books.error ? <ErrorState message={books.error} onRetry={books.reload} /> : books.loading && !books.data ? <ListSkeleton rows={3} /> : (
         <FlatList data={books.data ?? []} keyExtractor={(b) => b.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}

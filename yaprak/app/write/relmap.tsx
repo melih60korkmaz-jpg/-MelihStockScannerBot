@@ -55,14 +55,14 @@ export default function RelMap() {
       {cs.length >= 2 && <View style={{ gap: 8 }}>
         <Text style={{ color: colors.ink, fontWeight: '700' }}>İlişki ekle</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setA(c.id)} style={chip(a === c.id)}><Text style={{ color: a === c.id ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>)}</View>
-        <Text style={{ color: colors.sub }}>{a ? nm(a) : '…'} → ilişki → {b ? nm(b) : '…'}</Text>
+        <Text style={{ color: colors.sub }}>{a ? nm(a) : '…'} ile {b ? nm(b) : '…'} arasındaki ilişki</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{cs.map((c) => <Pressable key={c.id} onPress={() => setB(c.id)} style={chip(b === c.id)}><Text style={{ color: b === c.id ? colors.onBrand : colors.ink }}>{c.name}</Text></Pressable>)}</View>
         <Field label="İlişki (ör. kardeşi, düşmanı, eski sevgilisi)" value={label} onChangeText={setLabel} maxLength={80} />
         <Button title="İlişkiyi ekle" disabled={!a || !b || a === b || !label.trim() || busy} onPress={add} />
       </View>}
       {rs.map((r) => (
         <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 8 }}>
-          <Text style={{ flex: 1, color: colors.ink }}>{nm(r.a_id)} → <Text style={{ fontWeight: '700' }}>{r.label}</Text> → {nm(r.b_id)}</Text>
+          <Text style={{ flex: 1, color: colors.ink }}>{nm(r.a_id)}, {nm(r.b_id)} ile: <Text style={{ fontWeight: '700' }}>{r.label}</Text></Text>
           <Pressable onPress={async () => { try { await v2.deleteRelation(r.id); await rels.reload(); } catch (e) { Alert.alert('Silinemedi', friendly(e)); } }} accessibilityRole="button" accessibilityLabel="İlişkiyi sil" hitSlop={8}><Text style={{ color: colors.danger }}>Sil</Text></Pressable>
         </View>))}
     </ScrollView>

@@ -152,3 +152,9 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Kitap detayı ve okuyucudaki emojiler/semboller ikon bileşenlerine (`IText`, `CheckRow`, ikonlu okuyucu düğmeleri) çevrildi; yer imi paragrafta blush renkli dolu ikon; beğeni pudra pembesi; kitaplıkta liste/raf (3 sütun) görünümü, tamamlanan kitapta adaçayı ilerleme çubuğu.
 - Doğrulama: `tsc` temiz, `npm test` 32/32; kitap detayı ve kitaplık web derlemesinde (örnek veriyle taklit, gerçek veri değil) açık temada çizilip görüldü. Okuyucu ekranı çizilmedi (bölüm verisi taklidi yapılmadı) — yalnızca derleme/tsc ile denetlendi.
 - Yapılmadı: okuyucuda dokununca kontrol gizleme/gösterme, sayfa çevirme efekti, tamamlama başarı animasyonu (Aşama 6), iPhone/iPad testi.
+
+## Görsel kimlik — Aşama 4 (Yazar Merkezi, editör, profil)
+- Yazar Merkezi kutucukları, kitap araçları (Button `icon` özelliği), sıralama okları, editör araç çubuğu (geri al/yinele ikonlu), profil rozetleri, hedefler ve diğer yazar ekranlarındaki emoji/semboller ikonlara veya düz metne çevrildi.
+- Editörde yeni `SaveStatus`: Kaydediliyor / Kaydedildi / Kaydedilmedi / Kaydedilemedi göstergesi doğrudan gerçek kayıt durumundan (`state`, `dirty`, `saved`) beslenir; sahte animasyon yok.
+- Doğrulama: `tsc` temiz, `npm test` 32/32; Yazar sekmesi web derlemesinde örnek veriyle (taklit, gerçek değil) çizilip görüldü. Editör, profil ve alt ekranlar çizilip görülmedi, yalnızca tsc/derleme.
+- Yapılmadı: bölüm sıralama/yeni bölüm animasyonları, kalan emojiler (bildirim, mesaj, kulüp, gönderi vb. — Aşama 5), iPhone/iPad testi.

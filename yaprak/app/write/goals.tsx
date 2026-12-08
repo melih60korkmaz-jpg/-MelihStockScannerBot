@@ -13,7 +13,7 @@ function Bar({ label, now, goal }: { label: string; now: number; goal: number })
   return (
     <View style={{ marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.ink, fontWeight: '600' }}>{label}</Text>
-        <Text style={{ color: colors.sub }}>{goal > 0 ? `${now} / ${goal} kelime${p >= 100 ? ' ✓' : ''}` : `${now} kelime · hedef yok`}</Text></View>
+        <Text style={{ color: colors.sub }}>{goal > 0 ? `${now} / ${goal} kelime${p >= 100 ? ' · hedef tamam' : ''}` : `${now} kelime · hedef yok`}</Text></View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.line, marginTop: 4 }}><View style={{ width: `${p}%`, height: 8, borderRadius: 4, backgroundColor: colors.brand }} /></View>
     </View>);
 }

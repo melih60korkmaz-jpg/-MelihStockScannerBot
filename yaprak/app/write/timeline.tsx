@@ -52,7 +52,7 @@ export default function Timeline() {
         {!!conflicts.length && <View style={{ backgroundColor: colors.blushTint, borderRadius: 12, padding: 12, gap: 6, borderWidth: 1, borderColor: colors.blush }}>
           <Text style={{ color: colors.ink, fontWeight: '800' }}>İnceleme önerileri ({conflicts.length})</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>Bunlar otomatik tahmindir, kesin hata değildir; hikâyeni sen bilirsin.</Text>
-          {conflicts.slice(0, 12).map((c, i) => <Text key={i} style={{ color: colors.ink, fontSize: 13, lineHeight: 18 }}>• {c.characterId ? `${name(c.characterId)}: ` : ''}{c.note} ({c.a.title} ↔ {c.b.title})</Text>)}
+          {conflicts.slice(0, 12).map((c, i) => <Text key={i} style={{ color: colors.ink, fontSize: 13, lineHeight: 18 }}>{c.characterId ? `${name(c.characterId)}: ` : ''}{c.note} ({c.a.title} ↔ {c.b.title})</Text>)}
         </View>}
         {!list.length && <Empty text="Henüz olay yok. İlk olayı ekle." />}
         {shown.map((e) => (
@@ -61,7 +61,7 @@ export default function Timeline() {
             <Text style={{ color: colors.sub, fontSize: 12 }}>{e.story_date || `Gün ${e.day_index}`}{e.start_min != null ? ` · ${fmtMin(e.start_min)}${e.end_min != null ? `–${fmtMin(e.end_min)}` : ''}` : ''}{e.place ? ` · ${e.place}` : ''}</Text>
             <Text style={{ color: colors.ink, fontWeight: '700' }}>{e.title}</Text>
             {!!e.character_ids.length && <Text style={{ color: colors.brand, fontSize: 12 }}>{e.character_ids.map(name).join(', ')}</Text>}
-            {!!e.after_id && <Text style={{ color: colors.sub, fontSize: 12 }}>↳ “{list.find((x) => x.id === e.after_id)?.title ?? 'silinmiş olay'}” olayından sonra</Text>}
+            {!!e.after_id && <Text style={{ color: colors.sub, fontSize: 12 }}>Önceki olay: “{list.find((x) => x.id === e.after_id)?.title ?? 'silinmiş olay'}” olayından sonra</Text>}
             {!!e.description && <Text style={{ color: colors.sub, fontSize: 13 }} numberOfLines={3}>{e.description}</Text>}
           </Pressable>))}
       </ScrollView>

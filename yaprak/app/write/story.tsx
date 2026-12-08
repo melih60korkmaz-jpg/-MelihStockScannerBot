@@ -60,7 +60,7 @@ export default function StoryEditor() {
       {!cs.length && <Text style={{ color: colors.sub }}>Henüz seçim yok.</Text>}
       {cs.map((c) => (
         <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, color: colors.ink }}>{title(c.from_chapter_id)} → {title(c.to_chapter_id)}: “{c.label}”</Text>
+          <Text style={{ flex: 1, color: colors.ink }}>{title(c.from_chapter_id)} yönlendirir: {title(c.to_chapter_id)}: “{c.label}”</Text>
           <Button kind="ghost" title="Sil" onPress={() => guard(async () => { await v2.deleteChoice(c.id); await reload(); })} />
         </View>))}
       <H>Bitişler</H>
@@ -71,7 +71,7 @@ export default function StoryEditor() {
         </View>))}
       <H>Okur seçim istatistikleri</H>
       {!stats.data?.length && <Text style={{ color: colors.sub }}>Henüz seçim yapılmadı.</Text>}
-      {(stats.data ?? []).map((s) => <Text key={s.choice_id} style={{ color: colors.ink }}>{s.from_title} → {s.to_title} “{s.label}”: {s.picks} okur</Text>)}
+      {(stats.data ?? []).map((s) => <Text key={s.choice_id} style={{ color: colors.ink }}>{s.from_title} yönlendirir: {s.to_title} “{s.label}”: {s.picks} okur</Text>)}
       <Button kind="ghost" title="Kitabı önizle" disabled={!list.length} onPress={() => router.push(`/read/${list[0].id}`)} />
     </ScrollView>
   );

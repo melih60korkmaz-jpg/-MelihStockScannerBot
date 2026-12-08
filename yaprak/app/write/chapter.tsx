@@ -1,3 +1,5 @@
+import { Icon, IconName } from '../../src/components/Icon';
+import { SaveStatus } from '../../src/components/kit';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -129,7 +131,7 @@ export default function ChapterEditor() {
 
   if (ch.error) return <ErrorState message={ch.error} onRetry={ch.reload} />;
   if (ch.loading && !ch.data) return <Loading />;
-  const tb = (l: string, on: () => void, bold = false) => <Pressable key={l} onPress={on} style={{ paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.card, borderRadius: 8, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: bold ? '800' : '400' }}>{l}</Text></Pressable>;
+  const tb = (l: string, on: () => void, bold = false, icon?: IconName, label?: string) => <Pressable key={l} onPress={on} accessibilityRole="button" accessibilityLabel={label ?? l} style={{ minHeight: 36, justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.lavenderTint, borderRadius: 10 }}>{icon ? <Icon name={icon} size={18} color={colors.ink} /> : <Text style={{ color: colors.ink, fontWeight: bold ? '800' : '500' }}>{l}</Text>}</Pressable>;
   const isOwner = !bookInfo.data || bookInfo.data.author_id === userId;
   const statusText = status === 'published' ? 'Yayımlandı' : status === 'scheduled' && when ? `Zamanlandı · ${fmt(new Date(when))}` : 'Taslak';
   return (
@@ -138,18 +140,19 @@ export default function ChapterEditor() {
       {!focus && (showSum || !!summary) && <TextInput value={summary} onChangeText={(t) => { setSummary(t); setDirty(true); }} placeholder="Bölüm açıklaması (isteğe bağlı, bölüm listesinde görünür)" placeholderTextColor={colors.sub} maxLength={500} multiline accessibilityLabel="Bölüm açıklaması" style={{ marginHorizontal: 16, marginBottom: 6, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.line, color: colors.ink, fontSize: 14 }} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6 }}>
         <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>{statusText}</Text>
-        <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? '✕ Odak modundan çık' : '◎ Odak modu'}</Text></Pressable>
+        <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? 'Odak modundan çık' : 'Odak modu'}</Text></Pressable>
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
-        {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
+        {tb('Geri al', undo, false, 'undo')}{tb('Yinele', redo, false, 'redo')}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
         {tb('Açıklama', () => setShowSum((v) => !v))}{tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}{tb('Kaydet', async () => { if (await persist()) Alert.alert('Kaydedildi'); else Alert.alert('Kaydedilemedi', 'Bağlantı yoksa yazın cihazında yedekte durur ve tekrar denenir.'); })}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />
       <View style={{ padding: 10, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
         <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12 }}>
-          {countWords(content)} kelime · {content.length} karakter · {today !== null ? `bugün ${today}${goal ? `/${goal}` : ''} · ` : ''}{wshow >= 60 ? `${Math.floor(wshow / 60)} dk yazım` : 'yazım süresi başlıyor'} · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          {countWords(content)} kelime · {content.length} karakter · {today !== null ? `bugün ${today}${goal ? `/${goal}` : ''} · ` : ''}{wshow >= 60 ? `${Math.floor(wshow / 60)} dk yazım` : 'yazım süresi başlıyor'} {state === 'error' ? ' · tekrar denenecek' : saved && state === 'idle' && !dirty ? ` · ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </Text>
+        <SaveStatus state={state} dirty={dirty} saved={saved} />
         {!focus && <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />
           {!isOwner ? null : status === 'published' ? <Button kind="ghost" title="Taslağa al" style={{ flex: 1 }} onPress={() => setStat('draft')} /> : <>

@@ -42,7 +42,7 @@ export default function UserPage() {
           {u.cover_url ? <Image source={{ uri: u.cover_url }} style={{ width: '100%', height: 140 }} contentFit="cover" accessibilityLabel="Profil kapak görseli" /> : <View style={{ height: 70, backgroundColor: accent + '33' }} />}
           <View style={{ alignItems: 'center', padding: 16, marginTop: -46 }}>
             <Avatar url={u.avatar_url} name={u.username} size={92} />
-            <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: DISPLAY, marginTop: 10, color: colors.ink }}>{u.display_name ?? u.username}{u.is_private ? ' 🔒' : ''}</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: DISPLAY, marginTop: 10, color: colors.ink }}>{u.display_name ?? u.username}{u.is_private ? ' (gizli hesap)' : ''}</Text>
             <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
               <Pressable onPress={() => router.push({ pathname: '/follows', params: { id, kind: 'followers' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{u.followers}</Text> takipçi</Text></Pressable>
               <Pressable onPress={() => router.push({ pathname: '/follows', params: { id, kind: 'following' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{u.following}</Text> takip</Text></Pressable>
@@ -61,7 +61,7 @@ export default function UserPage() {
           {!!(fq.data ?? []).length && <View style={{ marginHorizontal: 16, marginTop: 8, gap: 8 }}>{(fq.data ?? []).map((q, i) => <Text key={i} style={{ color: colors.ink, fontFamily: SERIF, fontStyle: 'italic', fontSize: 16, lineHeight: 24, borderLeftWidth: 3, borderLeftColor: accent, paddingLeft: 10 }}>“{q}”</Text>)}</View>}
           <BadgeGridPublic id={id} />
           <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8 }}>
-            <Button kind="ghost" title="🌳 Bahçe" onPress={() => router.push(`/garden/${id}`)} />
+            <Button kind="ghost" icon="tree" title="Bahçe" onPress={() => router.push(`/garden/${id}`)} />
             <Button kind="ghost" title="Profili paylaş" onPress={() => Share.share({ message: `${u.display_name ?? u.username} — Yaprak’ta yazar profili: yaprak://user/${id}` }).catch(() => {})} />
           </View>
           {!!posts.data?.length && posts.data.slice(0, 3).map((x) => <Pressable key={x.id} onPress={() => router.push(`/post/${x.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text numberOfLines={2} style={{ color: colors.ink }}>{x.body}</Text></Pressable>)}
@@ -89,5 +89,5 @@ function BadgeGridPublic({ id }: { id: string }) {
   const all = useAsync(api.allBadges, []); const mine = useAsync(() => api.earnedBadges(id), [id]);
   const got = (all.data ?? []).filter((b) => mine.data?.includes(b.key));
   if (!got.length) return null;
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16 }}>{got.map((b) => <Text key={b.key} style={{ fontSize: 12, color: colors.brandDark, backgroundColor: colors.tint, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12 }}>{b.kind === 'writer' ? '✒️' : '📖'} {b.name}</Text>)}</View>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16 }}>{got.map((b) => <Text key={b.key} style={{ fontSize: 12, color: colors.brandDark, backgroundColor: colors.tint, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12 }}>{b.name}</Text>)}</View>;
 }

@@ -53,7 +53,7 @@ export default function Research() {
               <Text style={{ color: colors.ink, fontWeight: '700' }}>{n.title}</Text>
               {!!n.body && <Text style={{ color: colors.sub }} numberOfLines={3}>{n.body}</Text>}
               {(!!n.character_ids.length || !!n.chapter_ids.length) && <Text style={{ color: colors.sub, fontSize: 12 }}>{n.character_ids.length ? `${n.character_ids.length} karakter` : ''}{n.character_ids.length && n.chapter_ids.length ? ' · ' : ''}{n.chapter_ids.length ? `${n.chapter_ids.length} bölüm` : ''} bağlı</Text>}
-              {!!n.source_url && <Text style={{ color: colors.brand, fontSize: 12 }} numberOfLines={1} onPress={() => Linking.openURL(n.source_url!).catch(() => {})}>🔗 {n.source_url}</Text>}
+              {!!n.source_url && <Text style={{ color: colors.brand, fontSize: 12 }} numberOfLines={1} onPress={() => Linking.openURL(n.source_url!).catch(() => {})}>{n.source_url}</Text>}
             </View>
             {!!n.image_url && <Cover url={n.image_url} title={n.title} w={48} />}
           </Pressable>))}

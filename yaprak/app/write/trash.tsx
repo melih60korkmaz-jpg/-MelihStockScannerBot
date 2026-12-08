@@ -26,7 +26,7 @@ export default function Trash() {
       ListEmptyComponent={<Empty text="Çöp kutusu boş." />}
       renderItem={({ item: t }) => (
         <View style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 6 }}>
-          <Text style={{ color: colors.ink, fontWeight: '700' }}>{t.kind === 'book' ? '📕 ' : '📄 '}{t.title || 'Adsız'}</Text>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{t.kind === 'book' ? 'Kitap · ' : 'Bölüm · '}{t.title || 'Adsız'}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{t.kind === 'book' ? `Kitap · ${(t.payload as { chapters?: unknown[] })?.chapters?.length ?? 0} bölümüyle` : `Bölüm · “${t.book_title}” kitabından`} · silindi {dateTR(t.deleted_at)} · {a3.trashDaysLeft(t.deleted_at)} gün kaldı</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button style={{ flex: 1 }} title="Geri getir" onPress={() => restore(t)} />
