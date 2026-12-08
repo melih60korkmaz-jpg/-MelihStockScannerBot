@@ -78,7 +78,7 @@ try {
   // okuma süresi + istatistik + seri
   must(await B.rpc('log_reading', { p_seconds: 600 }), 'A3. log_reading');
   const rs = must(await B.rpc('reader_stats'), 'A3b. reader_stats');
-  ck('A3. okuma süresi tek çağrıda en çok 120 sn sayılır (sahteciliğe karşı), seri>=1', rs.total_seconds === 120 && rs.streak >= 1, JSON.stringify(rs));
+  ck('A3. okuma süresi duvar saatiyle sınırlı: ilk çağrıda en çok 30 sn sayılır (sahteciliğe karşı); seri için günde >=60 sn gerekir', rs.total_seconds === 30 && rs.streak === 0, JSON.stringify(rs));
   const as = must(await A.rpc('author_stats', { p_days: 30 }), 'A4. author_stats');
   ck('A4. yazar istatistiği RPC çalışır', as && typeof as === 'object', JSON.stringify(as));
   // rozetler

@@ -365,3 +365,9 @@ do $$ declare rid uuid; begin select id into rid from admin_reports('open') wher
   perform admin_act(rid, 'remove', 'test');
   assert (select count(*) from posts where id = 'a0000000-0000-0000-0000-0000000000c1') = 0, 'gönderi kaldırıldı';
 end $$;
+
+-- Gergerileme testi: oturumsuz (anon) yayımlı kitap/bölüm okuyabilmeli (politikalardaki yardımcı fonksiyonlar anon'a açık olmalı)
+reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);
+do $$ begin perform count(*) from public.books where visibility = 'published'; perform count(*) from public.book_chapters; end $$;
+reset role;
+select 'anon kitap okuma OK' as anon_regresyon;
