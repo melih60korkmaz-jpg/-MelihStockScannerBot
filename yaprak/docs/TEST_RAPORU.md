@@ -99,7 +99,11 @@ Sınırlar: Kitap geri getirilirken yorum/beğeni/istatistik geri gelmez; bölü
 | 98_beta_test: taslak/araştırma/alt içerik başkasına kapalı; beta okur kabulden önce okuyamaz, yalnızca kapsamdaki bölümü okur, tablo politikası kapalı kalır; süre dolunca/iptalde erişim biter; yabancı hiçbir şey göremez; okur notu doğrudan ekleyemez/karar veremez; yazar karar verir; okur yalnızca bonus içeriği görür | yerel PG16 | **Passed** |
 | Tüm yerel testler + audit.sql | yerel PG16 | **Temiz** |
 | tsc | yerel | **Passed** |
-| Gerçek Supabase üzerinde m24–m26 | — | **Bekliyor** (tek SQL parçası) |
+| Gerçek Supabase üzerinde m24–m26 uygulandı (Management API, tek sorgu) | gerçek Supabase | **Passed**: 8 tablo, 10 fonksiyon, RLS kapalı tablo 0 |
+| 96/97/98 RLS testleri gerçek veritabanında (işlem içinde, sonunda geri alındı) | gerçek Supabase | **Passed**, kalıcı test verisi yok |
+| Gerçek DB denetimi: indekssiz FK, search_path'siz SECURITY DEFINER | gerçek Supabase | **Temiz** |
 | Arayüz (iPhone/web): zaman çizelgesi, ilişki haritası, bölüm panosu, araştırma, alternatif içerik, beta | — | **Denenmedi** (Confirm email açık: otomatik arayüz testleri yeni hesap açamıyor) |
 
 Bilinen sınırlar: Kartlarda sürükle-bırak yerine ↑↓ düğmeleri var. Seri için ortak karakter/mekân/zaman çizelgesi ve seri okuma sırası sayfası henüz yok. Beta davetinde bildirim gönderilmiyor (davetler Yazar sekmesindeki "Beta davetlerim"de görünür).
+
+Not (bilgi): Gerçek Supabase'de `anon` rolünün birçok tabloda tablo düzeyinde INSERT/UPDATE/DELETE yetkisi var (Supabase varsayılanı). Tüm tablolarda RLS açık ve politikalar `auth.uid()` ister; önceki RLS testleri (anon yazamaz) geçti. Sıkılaştırma için bu yetkiler ileride toplu geri alınabilir.
