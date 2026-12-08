@@ -7,6 +7,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
+import * as offline from '../../src/lib/offline';
 
 export default function Library() {
   const { userId } = useAuth();
@@ -23,6 +24,8 @@ export default function Library() {
   }, [active]);
   useFocusEffect(useCallback(() => { items.reload(); }, [active])); // eslint-disable-line
 
+  const downloads = useAsync(offline.offlineIndex, []);
+  useFocusEffect(useCallback(() => { downloads.reload(); }, [])); // eslint-disable-line
   async function addShelf() {
     try { await api.createShelf(userId!, newName); setNewName(''); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
   }
@@ -35,6 +38,11 @@ export default function Library() {
           <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}>
             <Text style={{ color: s.id === active ? '#fff' : colors.ink }}>{s.name}</Text></Pressable>
         )} />
+      {!!downloads.data?.length && (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>⬇ Çevrimdışı indirilenler</Text>
+          {downloads.data.map((d) => <Pressable key={d.bookId} onPress={() => router.push(`/book/${d.bookId}`)}><Text style={{ color: colors.ink, paddingVertical: 3 }}>{d.title} · {d.chapterIds.length} bölüm</Text></Pressable>)}
+        </View>)}
       {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <Loading /> : (
         <FlatList data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
           ListEmptyComponent={<Empty text="Bu rafta henüz kitap yok. Kitap sayfasından “Kitaplığa ekle” ile ekleyebilirsin." />}
@@ -52,6 +60,7 @@ export default function Library() {
             </Pressable>
           )} />
       )}
+      <Pressable onPress={() => router.push('/notes')} style={{ paddingHorizontal: 16, paddingBottom: 4 }}><Text style={{ color: colors.brand }}>Notlarım ve vurgularım ›</Text></Pressable>
       <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
         <TextInput value={newName} onChangeText={setNewName} placeholder="Yeni raf adı" maxLength={40} placeholderTextColor={colors.sub}
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line }} />

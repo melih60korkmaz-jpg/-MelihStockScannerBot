@@ -9,7 +9,7 @@ export type Book = {
 };
 export type Chapter = {
   id: string; book_id: string; position: number; title: string; content: string; word_count: number;
-  status: 'draft' | 'published'; published_at: string | null; read_count: number; updated_at: string;
+  status: 'draft' | 'scheduled' | 'published'; published_at: string | null; read_count: number; updated_at: string;
 };
 export type Profile = {
   id: string; username: string; display_name: string | null; bio: string | null; avatar_url: string | null;

@@ -17,12 +17,17 @@ export default function Chapters() {
     try { const pos = (list.data?.at(-1)?.position ?? 0) + 1; const cid = await api.createChapter(id, pos); router.push({ pathname: '/write/chapter', params: { id: cid } }); }
     catch (e) { Alert.alert('Bölüm eklenemedi', friendly(e)); }
   }
+  async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
   function remove(cid: string) {
     Alert.alert('Bölüm silinsin mi?', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => { try { await api.deleteChapter(cid); list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);
   }
+  async function toggleComplete() {
+    const b = book.data!; try { await api.updateRow('books', b.id, { status: b.status === 'completed' ? 'ongoing' : 'completed' }); await book.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
+  }
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   if (list.loading && !list.data) return <Loading />;
+  const items = list.data ?? [];
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: 16, gap: 8 }}>
@@ -31,19 +36,23 @@ export default function Chapters() {
           <Button style={{ flex: 1 }} title="+ Yeni bölüm" onPress={add} />
           <Button kind="ghost" title="Kitap ayarları" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />
         </View>
+        {book.data && <Button kind="ghost" title={book.data.status === 'completed' ? '✓ Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
       </View>
-      <FlatList data={list.data ?? []} keyExtractor={(c) => c.id} contentContainerStyle={{ paddingHorizontal: 16 }}
+      <FlatList data={items} keyExtractor={(c) => c.id} contentContainerStyle={{ paddingHorizontal: 16 }}
         ListEmptyComponent={<Empty text="Henüz bölüm yok. İlk bölümü ekle." />}
-        renderItem={({ item: c }) => (
-          <Pressable onPress={() => router.push({ pathname: '/write/chapter', params: { id: c.id } })} onLongPress={() => remove(c.id)}
-            style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
-            <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
-            <Text style={{ color: c.status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>
-              {c.status === 'published' ? 'Yayımlandı' : 'Taslak'} · {c.word_count} kelime · son düzenleme {dateTR(c.updated_at)}
-            </Text>
-          </Pressable>
+        renderItem={({ item: c, index }) => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: colors.line }}>
+            <Pressable style={{ flex: 1, paddingVertical: 12 }} onPress={() => router.push({ pathname: '/write/chapter', params: { id: c.id } })} onLongPress={() => remove(c.id)}>
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
+              <Text style={{ color: c.status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>
+                {c.status === 'published' ? 'Yayımlandı' : c.status === 'scheduled' ? 'Zamanlandı' : 'Taslak'} · {c.word_count} kelime · {dateTR(c.updated_at)}
+              </Text>
+            </Pressable>
+            <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↑</Text></Pressable>
+            <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↓</Text></Pressable>
+          </View>
         )} />
-      <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas.</Text>
+      <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas. Sırayı ↑ ↓ ile değiştir.</Text>
     </View>
   );
 }

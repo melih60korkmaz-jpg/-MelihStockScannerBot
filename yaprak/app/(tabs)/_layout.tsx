@@ -18,7 +18,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       tabBarActiveTintColor: colors.brand, sceneStyle: { backgroundColor: colors.bg }, headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell,
-      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line },
+      tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink }, tabBarInactiveTintColor: colors.sub,
     }}>
       <Tabs.Screen name="index" options={{ title: 'Yaprak', tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('⌂') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('⌕') }} />

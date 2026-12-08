@@ -63,7 +63,7 @@ export function BookCard({ book, width = 132 }: { book: Book; width?: number }) 
   );
 }
 
-const s = StyleSheet.create({
+function build() { return StyleSheet.create({
   btn: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.sub, fontSize: 12, marginBottom: 4 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, fontSize: 16, color: colors.ink },
@@ -71,4 +71,8 @@ const s = StyleSheet.create({
   h: { fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
   cardTitle: { marginTop: 6, fontWeight: '600', color: colors.ink, fontSize: 13 },
   cardSub: { color: colors.sub, fontSize: 11, marginTop: 1 },
-});
+}); }
+let cacheKey = ''; let cache: ReturnType<typeof build>;
+/** Tema değişince yeniden oluşturulan stiller. */
+const s = new Proxy({} as ReturnType<typeof build>, { get: (_t, k: string) => { if (cacheKey !== colors.bg) { cache = build(); cacheKey = colors.bg; } return (cache as Record<string, unknown>)[k]; } });
+

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AuthorRow, BookRow } from '../../src/components/BookRow';
 import { Button, H } from '../../src/components/ui';
-import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, readingLists, trendingBooks } from '../../src/lib/api';
+import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, trendingBooks } from '../../src/lib/api';
 import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
@@ -24,7 +24,7 @@ async function forYou(userId: string): Promise<Book[]> {
 export default function Home() {
   const { userId } = useAuth();
   const router = useRouter();
-  const lists = useAsync(readingLists, []);
+  const lists = useAsync(async () => { await publishDue().catch(() => {}); return readingLists(); }, []);
   const current = { ...lists, data: lists.data ? lists.data.current.map((r) => r.book) : null };
   const dropped = { ...lists, data: lists.data ? lists.data.dropped.map((r) => r.book) : null };
   const rec = useAsync(() => forYou(userId!), [userId]);

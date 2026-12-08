@@ -1,26 +1,52 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View, Pressable } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { Button, ErrorState, Field, Loading } from '../../src/components/ui';
+import { Button, ErrorState, Field, H, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/lib/theme';
+import { useThemeMode } from '../../src/lib/themeContext';
+
+export function BadgeGrid({ userId }: { userId: string }) {
+  const all = useAsync(api.allBadges, []);
+  const mine = useAsync(async () => { if (userId) await api.awardBadges(); return api.earnedBadges(userId); }, [userId]);
+  if (!all.data || !mine.data) return null;
+  return (
+    <>
+      <H>Rozetler</H>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 }}>
+        {all.data.map((b) => {
+          const got = mine.data!.includes(b.key);
+          return (
+            <Pressable key={b.key} onPress={() => Alert.alert(b.name, `${b.description}${got ? '\n\nKazanıldı ✓' : '\n\nHenüz kazanılmadı.'}`)}
+              style={{ width: '31%', padding: 10, borderRadius: 12, backgroundColor: got ? colors.tint : colors.card, borderWidth: 1, borderColor: got ? colors.brand : colors.line, opacity: got ? 1 : 0.55, alignItems: 'center' }}>
+              <Text style={{ fontSize: 22 }}>{got ? (b.kind === 'writer' ? '✒️' : '📖') : '🔒'}</Text>
+              <Text style={{ fontSize: 11, color: colors.ink, textAlign: 'center', marginTop: 2 }} numberOfLines={2}>{b.name}</Text>
+            </Pressable>);
+        })}
+      </View>
+    </>
+  );
+}
 
 export default function Profile() {
   const { userId } = useAuth();
   const router = useRouter();
+  const { mode, setMode } = useThemeMode();
   const me = useAsync(() => api.getProfile(userId!), [userId]);
-  const counts = useAsync(() => api.followCounts(userId!), [userId]);
-  const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [busy, setBusy] = useState(false);
-  useEffect(() => { if (me.data) { setName(me.data.display_name ?? ''); setBio(me.data.bio ?? ''); } }, [me.data]);
+  const role = useAsync(() => api.myRole(userId!), [userId]);
+  const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [goal, setGoal] = useState('0'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
+  useEffect(() => { if (me.data) { setName(me.data.display_name ?? ''); setBio(me.data.bio ?? ''); setGoal(String(me.data.weekly_goal_minutes ?? 0)); setPriv(me.data.is_private); } }, [me.data]);
 
   async function save() {
+    const g = parseInt(goal || '0', 10);
+    if (isNaN(g) || g < 0 || g > 1680) return Alert.alert('Geçersiz hedef', 'Haftalık hedef 0 (kapalı) ile 1680 dakika arasında olmalı.');
     setBusy(true);
-    try { await api.updateProfile(userId!, { display_name: name.trim() || null, bio }); await me.reload(); Alert.alert('Profil güncellendi'); } catch (e) { Alert.alert('Hata', friendly(e)); }
+    try { await api.updateProfile(userId!, { display_name: name.trim() || null, bio, is_private: priv, weekly_goal_minutes: g }); await me.reload(); Alert.alert('Kaydedildi'); } catch (e) { Alert.alert('Hata', friendly(e)); }
     setBusy(false);
   }
   async function pickAvatar() {
@@ -32,24 +58,43 @@ export default function Profile() {
   }
   if (me.error) return <ErrorState message={me.error} onRetry={me.reload} />;
   if (!me.data) return <Loading />;
+  const row = (l: string, to: string) => <Pressable key={l} onPress={() => router.push(to as never)} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub }}>›</Text></Pressable>;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <View style={{ alignItems: 'center', marginBottom: 16 }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <View style={{ alignItems: 'center', margin: 16 }}>
         <Pressable onPress={pickAvatar}>
           {me.data.avatar_url ? <Image source={{ uri: me.data.avatar_url }} style={{ width: 96, height: 96, borderRadius: 48 }} />
             : <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 36 }}>{me.data.username[0].toUpperCase()}</Text></View>}
         </Pressable>
         <Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Fotoğrafı değiştirmek için dokun</Text>
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: 8 }}>@{me.data.username}</Text>
-        <Text style={{ color: colors.sub }}>{counts.data?.followers ?? 0} takipçi · {counts.data?.following ?? 0} takip</Text>
+        <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
+          <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'followers' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.followers}</Text> takipçi</Text></Pressable>
+          <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'following' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.following}</Text> takip</Text></Pressable>
+        </View>
       </View>
-      <Field label="Görünen ad" value={name} onChangeText={setName} maxLength={50} />
-      <Field label="Hakkımda" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 90, textAlignVertical: 'top' }} />
-      <Button title={busy ? 'Bekleyin…' : 'Profili kaydet'} onPress={save} disabled={busy} />
-      <View style={{ height: 12 }} />
-      <Button kind="ghost" title="Herkese açık profilim" onPress={() => router.push(`/user/${userId}`)} />
-      <View style={{ height: 12 }} />
-      <Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />
+      <View style={{ marginHorizontal: 16 }}>
+        {row('Okuma istatistiklerim', '/stats')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{row('Herkese açık profilim', `/user/${userId}`)}
+      </View>
+      <BadgeGrid userId={userId!} />
+      <H>Profil ve ayarlar</H>
+      <View style={{ paddingHorizontal: 16 }}>
+        <Field label="Görünen ad" value={name} onChangeText={setName} maxLength={50} />
+        <Field label="Hakkımda" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Özel profil</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Hakkımda ve takip listeleri yalnızca takipçilerine görünür. Yayımladığın kitaplar herkese açık kalır.</Text></View>
+          <Switch value={priv} onValueChange={setPriv} />
+        </View>
+        <Field label="Haftalık okuma hedefi (dakika, 0 = kapalı)" value={goal} onChangeText={setGoal} keyboardType="number-pad" />
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Görünüm</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+          {([['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu']] as const).map(([k, l]) => (
+            <Pressable key={k} onPress={() => setMode(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: mode === k ? colors.brand : colors.card, borderWidth: 1, borderColor: mode === k ? colors.brand : colors.line }}><Text style={{ color: mode === k ? '#fff' : colors.ink }}>{l}</Text></Pressable>))}
+        </View>
+        <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
+        <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />
+        {role.data && role.data !== 'user' && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 12 }}>Hesap yetkisi: {role.data}</Text>}
+      </View>
     </ScrollView>
   );
 }

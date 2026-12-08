@@ -8,6 +8,7 @@ import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { compact, dateTR } from '../../src/lib/format';
 import { BookRow } from '../../src/components/BookRow';
+import * as offline from '../../src/lib/offline';
 
 export default function BookDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,6 +24,10 @@ export default function BookDetail() {
   const inShelves = useAsync(() => api.shelvesContaining(id), [id]);
   const following = useAsync(async () => (book.data ? api.isFollowing(userId!, book.data.author_id) : false), [book.data?.author_id, userId]);
   const similar = useAsync(async () => (book.data?.category_id ? (await api.listBooks({ categoryId: book.data.category_id, sort: 'popular' })).filter((b) => b.id !== id) : []), [book.data?.category_id]);
+  const dl = useAsync(() => offline.isDownloaded(id), [id]);
+  const role = useAsync(() => api.myRole(userId!), [userId]);
+  const picked = useAsync(() => api.isPicked(id), [id]);
+  const [dlBusy, setDlBusy] = useState(false);
   const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
 
   if (book.loading && !book.data) return <Loading />;
@@ -53,6 +58,8 @@ export default function BookDetail() {
         <Button kind="ghost" title="Kitaplığa ekle" onPress={() => setShelfOpen(!shelfOpen)} />
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
         {!mine && <Button kind="ghost" title={following.data ? 'Takibi bırak' : 'Yazarı takip et'} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
+        <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? '✓ İndirildi (kaldır)' : '⬇ Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
+        {(role.data === 'admin' || role.data === 'moderator' || role.data === 'editor') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
       </View>
       {shelfOpen && (
@@ -86,6 +93,7 @@ export default function BookDetail() {
           <Text style={{ color: colors.ink, marginTop: 2 }}>{c.body}</Text>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
             {mine && <Pressable onPress={() => guard(async () => { await api.setPinned(c.id, !c.pinned); await comments.reload(); })}><Text style={{ color: colors.brand, fontSize: 12 }}>{c.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></Pressable>}
+            {(c.user_id === userId || mine) && <Pressable onPress={() => Alert.alert('Yorum silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await api.deleteComment(c.id); await Promise.all([comments.reload(), book.reload()]); }) }])}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
             {c.user_id !== userId && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'comment', c.id, 'Uygunsuz yorum'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })}><Text style={{ color: colors.sub, fontSize: 12 }}>Bildir</Text></Pressable>}
           </View>
         </View>

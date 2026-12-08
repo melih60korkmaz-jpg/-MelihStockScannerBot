@@ -1,76 +1,122 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, ErrorState, Loading } from '../../src/components/ui';
+import { Button, ErrorState, Field, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
+import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { countWords } from '../../src/lib/format';
+
+type Status = 'draft' | 'scheduled' | 'published';
+const pad = (n: number) => String(n).padStart(2, '0');
+const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export default function ChapterEditor() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { userId } = useAuth();
   const ch = useAsync(() => api.getChapter(id), [id]);
   const [title, setTitle] = useState(''); const [content, setContent] = useState('');
   const [saved, setSaved] = useState<Date | null>(null); const [dirty, setDirty] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'error'>('idle');
-  const [published, setPublished] = useState(false);
+  const [status, setStatus] = useState<Status>('draft'); const [when, setWhen] = useState<string | null>(null);
   const [versions, setVersions] = useState<{ id: string; title: string; content: string; created_at: string }[] | null>(null);
   const [history, setHistory] = useState<string[]>([]); const [future, setFuture] = useState<string[]>([]);
+  const [sched, setSched] = useState(false); const [schedText, setSchedText] = useState('');
+  const sel = useRef({ start: 0, end: 0 });
   const latest = useRef({ title, content }); latest.current = { title, content };
   const loaded = useRef(false);
 
-  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; setTitle(ch.data.title); setContent(ch.data.content); setPublished(ch.data.status === 'published'); } }, [ch.data]);
+  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; setTitle(ch.data.title); setContent(ch.data.content); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
 
   const persist = useCallback(async () => {
     setState('saving');
     try { await api.saveChapter(id, { title: latest.current.title, content: latest.current.content }); setSaved(new Date()); setDirty(false); setState('idle'); return true; }
-    catch (e) { setState('error'); return false; }
+    catch { setState('error'); return false; }
   }, [id]);
-  // otomatik taslak kaydı: yazmayı bıraktıktan 2 sn sonra
   useEffect(() => { if (!dirty) return; const t = setTimeout(persist, 2000); return () => clearTimeout(t); }, [dirty, title, content, persist]);
 
   const edit = (t: string) => { setHistory((h) => [...h.slice(-49), content]); setFuture([]); setContent(t); setDirty(true); };
   const undo = () => { if (!history.length) return; setFuture((f) => [content, ...f]); setContent(history.at(-1)!); setHistory((h) => h.slice(0, -1)); setDirty(true); };
   const redo = () => { if (!future.length) return; setHistory((h) => [...h, content]); setContent(future[0]); setFuture((f) => f.slice(1)); setDirty(true); };
-  // seçim yoksa metne biçim işaretleri ekler (okuyucu düz metin gösterir; ** ve _ yazarın notu olarak kalır)
-  const insert = (s: string) => edit(content + s);
 
-  async function setStatus(status: 'draft' | 'published') {
+  // Seçili metni sarar (kalın/italik); seçim yoksa imleç konumuna işaretleri ekler
+  const wrap = (a: string, b: string) => { const { start, end } = sel.current; edit(content.slice(0, start) + a + content.slice(start, end) + b + content.slice(end)); };
+  // Bulunduğu paragrafın başına biçim öneki koyar (başlık/alıntı)
+  const linePrefix = (p: string) => {
+    const at = sel.current.start; const ps = content.lastIndexOf('\n\n', at - 1); const from = ps < 0 ? 0 : ps + 2;
+    const cur = content.slice(from).replace(/^(# |> )/, ''); const same = content.slice(from).startsWith(p);
+    edit(content.slice(0, from) + (same ? '' : p) + cur);
+  };
+  const insertAt = (s: string) => { const at = sel.current.end; edit(content.slice(0, at) + s + content.slice(at)); };
+  async function addImage() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    if (r.canceled) return;
+    try { const url = await api.uploadImage('chapter-images', userId!, r.assets[0].uri); insertAt(`\n\n![](${url})\n\n`); }
+    catch (e) { Alert.alert('Görsel yüklenemedi', friendly(e)); }
+  }
+
+  async function setStat(next: Status, at?: Date) {
     if (!(await persist())) return Alert.alert('Kaydedilemedi', 'Bağlantınızı kontrol edip tekrar deneyin.');
-    try { await api.saveChapter(id, { status }); setPublished(status === 'published'); Alert.alert(status === 'published' ? 'Yayımlandı' : 'Taslağa alındı'); }
-    catch (e) { Alert.alert('Hata', friendly(e)); }
+    try {
+      await api.saveChapter(id, { status: next, scheduled_at: next === 'scheduled' ? at!.toISOString() : null });
+      setStatus(next); setWhen(next === 'scheduled' ? at!.toISOString() : null);
+      Alert.alert(next === 'published' ? 'Yayımlandı' : next === 'scheduled' ? `Zamanlandı: ${fmt(at!)}` : 'Taslağa alındı');
+    } catch (e) { Alert.alert('Hata', friendly(e)); }
+  }
+  function submitSchedule() {
+    const m = schedText.trim().match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
+    const d = m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+    if (!d || isNaN(+d)) return Alert.alert('Geçersiz tarih', 'Biçim: YYYY-AA-GG SS:DD (ör. 2026-12-20 09:00)');
+    if (+d <= Date.now() + 60000) return Alert.alert('Geçersiz tarih', 'Zamanlama gelecekte olmalı.');
+    setSched(false); setStat('scheduled', d);
   }
   async function showVersions() { try { setVersions(await api.listVersions(id)); } catch (e) { Alert.alert('Hata', friendly(e)); } }
 
   if (ch.error) return <ErrorState message={ch.error} onRetry={ch.reload} />;
   if (ch.loading && !ch.data) return <Loading />;
-  const tb = (l: string, on: () => void) => <Pressable key={l} onPress={on} style={{ paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.card, borderRadius: 8, borderWidth: 1, borderColor: colors.line }}><Text>{l}</Text></Pressable>;
+  const tb = (l: string, on: () => void, bold = false) => <Pressable key={l} onPress={on} style={{ paddingVertical: 6, paddingHorizontal: 12, backgroundColor: colors.card, borderRadius: 8, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink, fontWeight: bold ? '800' : '400' }}>{l}</Text></Pressable>;
+  const statusText = status === 'published' ? 'Yayımlandı' : status === 'scheduled' && when ? `Zamanlandı · ${fmt(new Date(when))}` : 'Taslak';
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-      <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" maxLength={160} style={{ fontSize: 20, fontWeight: '700', padding: 16, paddingBottom: 8, color: colors.ink }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
-        {tb('↶', undo)}{tb('↷', redo)}{tb('Başlık', () => insert('\n\n# '))}{tb('Alıntı', () => insert('\n\n> '))}{tb('Ara çizgi', () => insert('\n\n* * *\n\n'))}{tb('Sürümler', showVersions)}
+      <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" placeholderTextColor={colors.sub} maxLength={160} style={{ fontSize: 20, fontWeight: '700', padding: 16, paddingBottom: 4, color: colors.ink }} />
+      <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12, paddingHorizontal: 16, paddingBottom: 6 }}>{statusText}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+        {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
+        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
       </ScrollView>
-      <TextInput value={content} onChangeText={edit} multiline placeholder="Hikâyeni yaz…" textAlignVertical="top" scrollEnabled
+      <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         style={{ flex: 1, paddingHorizontal: 16, fontSize: 17, lineHeight: 27, color: colors.ink }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 10, borderTopWidth: 1, borderColor: colors.line }}>
-        <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12, flex: 1 }}>
-          {countWords(content)} kelime · {content.length} karakter{'\n'}
-          {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+      <View style={{ padding: 10, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
+        <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12 }}>
+          {countWords(content)} kelime · {content.length} karakter · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </Text>
-        <Button kind="ghost" title="Önizle" onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />
-        <View style={{ width: 8 }} />
-        <Button title={published ? 'Taslağa al' : 'Yayımla'} kind={published ? 'ghost' : 'primary'} onPress={() => setStatus(published ? 'draft' : 'published')} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />
+          {status === 'published' ? <Button kind="ghost" title="Taslağa al" style={{ flex: 1 }} onPress={() => setStat('draft')} /> : <>
+            <Button kind="ghost" title="Zamanla" style={{ flex: 1 }} onPress={() => { setSchedText(fmt(new Date(Date.now() + 864e5))); setSched(true); }} />
+            <Button title="Yayımla" style={{ flex: 1 }} onPress={() => setStat('published')} /></>}
+        </View>
       </View>
+      <Modal visible={sched} transparent animationType="fade" onRequestClose={() => setSched(false)}>
+        <View style={{ flex: 1, backgroundColor: '#0007', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: colors.bg, padding: 16, borderRadius: 16 }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: colors.ink, marginBottom: 8 }}>Yayın zamanı</Text>
+            <Field label="Tarih ve saat (YYYY-AA-GG SS:DD)" value={schedText} onChangeText={setSchedText} keyboardType="numbers-and-punctuation" />
+            <View style={{ flexDirection: 'row', gap: 8 }}><Button kind="ghost" title="Vazgeç" style={{ flex: 1 }} onPress={() => setSched(false)} /><Button title="Zamanla" style={{ flex: 1 }} onPress={submitSchedule} /></View>
+          </View>
+        </View>
+      </Modal>
       {versions && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 80, backgroundColor: colors.bg, padding: 16 }}>
-          <Text style={{ fontWeight: '700', fontSize: 16, marginBottom: 8 }}>Sürüm geçmişi</Text>
+          <Text style={{ fontWeight: '700', fontSize: 16, marginBottom: 8, color: colors.ink }}>Sürüm geçmişi</Text>
           <ScrollView>{versions.length === 0 && <Text style={{ color: colors.sub }}>Henüz eski sürüm yok.</Text>}
             {versions.map((v) => (
               <Pressable key={v.id} onPress={() => Alert.alert('Bu sürüme dön?', 'Geçerli metin yeni bir sürüm olarak saklanır.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Geri yükle', onPress: () => { setTitle(v.title); edit(v.content); setVersions(null); } }])}
                 style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
-                <Text>{new Date(v.created_at).toLocaleString('tr-TR')} · {countWords(v.content)} kelime</Text>
+                <Text style={{ color: colors.ink }}>{new Date(v.created_at).toLocaleString('tr-TR')} · {countWords(v.content)} kelime</Text>
                 <Text style={{ color: colors.sub }} numberOfLines={2}>{v.content}</Text>
               </Pressable>))}
           </ScrollView>

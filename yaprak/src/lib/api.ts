@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
+import type { Profile } from './types';
 import { safeTerm } from './format';
-import type { Book, Category, Chapter, Comment, Profile } from './types';
+import type { Book, Category, Chapter, Comment } from './types';
 
 const BOOK_SEL = '*, profiles!books_author_id_fkey(username, display_name), book_categories!books_category_id_fkey(name)';
 export const PAGE = 20;
@@ -90,15 +91,21 @@ export async function searchUsers(term: string): Promise<AuthorLite[]> {
   if (!t) return [];
   return ok(await supabase.rpc('search_profiles', { q: t, p_limit: 10 })) as AuthorLite[];
 }
-export async function getProfile(id: string): Promise<Profile> {
-  return ok(await supabase.from('profiles').select('id, username, display_name, bio, avatar_url').eq('id', id).single()) as Profile;
+export type FullProfile = Profile & { is_private: boolean; followers: number; following: number; weekly_goal_minutes: number | null };
+export async function getProfile(id: string): Promise<FullProfile> {
+  const rows = ok(await supabase.rpc('get_profile', { p_id: id })) as FullProfile[];
+  if (!rows?.length) throw new Error('Kullanıcı bulunamadı');
+  return rows[0];
 }
 export async function followCounts(id: string) {
-  const [a, b] = await Promise.all([
-    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', id),
-    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', id),
-  ]);
-  return { followers: a.count ?? 0, following: b.count ?? 0 };
+  const p = await getProfile(id);
+  return { followers: Number(p.followers), following: Number(p.following) };
+}
+export async function followList(id: string, kind: 'followers' | 'following'): Promise<AuthorLite[]> {
+  const col = kind === 'followers' ? 'followee_id' : 'follower_id';
+  const other = kind === 'followers' ? 'follower' : 'followee';
+  const rows = ok(await supabase.from('follows').select(`u:profiles!follows_${other}_id_fkey(id, username, display_name, avatar_url)`).eq(col, id).order('created_at', { ascending: false }).limit(100)) as unknown as { u: AuthorLite }[];
+  return rows.map((r) => r.u);
 }
 export async function isFollowing(me: string, other: string): Promise<boolean> {
   const r = await supabase.from('follows').select('follower_id').eq('follower_id', me).eq('followee_id', other).maybeSingle();
@@ -157,12 +164,21 @@ export async function recordRead(chapterId: string, percent: number, offset: num
 }
 
 // Yorumlar
-export async function listComments(bookId: string): Promise<Comment[]> {
-  return ok(await supabase.from('comments').select('id, user_id, body, pinned, created_at, profiles(username)').eq('book_id', bookId)
-    .is('parent_id', null).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50)) as unknown as Comment[];
+export async function listComments(bookId: string, chapterId?: string): Promise<Comment[]> {
+  let q = supabase.from('comments').select('id, user_id, body, pinned, created_at, profiles(username)').eq('book_id', bookId).is('parent_id', null);
+  q = chapterId ? q.eq('chapter_id', chapterId) : q.is('chapter_id', null);
+  return ok(await q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50)) as unknown as Comment[];
 }
-export async function addComment(bookId: string, userId: string, body: string) {
-  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim() });
+export async function addComment(bookId: string, userId: string, body: string, chapterId?: string) {
+  const r = await supabase.from('comments').insert({ book_id: bookId, user_id: userId, body: body.trim(), chapter_id: chapterId ?? null });
+  if (r.error) throw new Error(r.error.message);
+}
+export async function deleteComment(id: string) {
+  const r = await supabase.from('comments').delete().eq('id', id);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function blockUser(me: string, other: string) {
+  const r = await supabase.from('blocked_users').insert({ blocker_id: me, blocked_id: other });
   if (r.error) throw new Error(r.error.message);
 }
 export async function setPinned(id: string, pinned: boolean) {
@@ -217,7 +233,7 @@ export async function deleteBook(id: string) {
 export async function createChapter(bookId: string, position: number): Promise<string> {
   return (ok(await supabase.from("book_chapters").insert({ book_id: bookId, position, title: `Bölüm ${position}` }).select("id").single()) as { id: string }).id;
 }
-export async function saveChapter(id: string, patch: { title?: string; content?: string; status?: 'draft' | 'published' }) {
+export async function saveChapter(id: string, patch: { title?: string; content?: string; status?: 'draft' | 'published' | 'scheduled'; scheduled_at?: string | null }) {
   const r = await supabase.from('book_chapters').update(patch).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }
@@ -229,32 +245,104 @@ export async function listVersions(chapterId: string) {
   return ok(await supabase.from('chapter_versions').select('id, title, content, created_at').eq('chapter_id', chapterId).order('created_at', { ascending: false }).limit(20)) as { id: string; title: string; content: string; created_at: string }[];
 }
 
-// Yazar paneli — gerçek kayıtlardan hesaplanır
-export async function authorStats(userId: string, sinceDays: number) {
-  const since = new Date(Date.now() - sinceDays * 864e5).toISOString();
-  const books = await myBooks(userId);
-  const ids = books.map((b) => b.id);
-  const none = '00000000-0000-0000-0000-000000000000';
-  const [reads, followers, shelf] = await Promise.all([
-    supabase.from('chapter_reads').select('*', { count: 'exact', head: true }).in('book_id', ids.length ? ids : [none]).gte('first_read_at', since),
-    supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', userId),
-    supabase.from('shelf_books').select('*', { count: 'exact', head: true }).in('book_id', ids.length ? ids : [none]),
-  ]);
-  const sum = (k: 'read_count' | 'like_count' | 'comment_count') => books.reduce((s, b) => s + b[k], 0);
-  const top = [...books].sort((a, b) => b.read_count - a.read_count)[0] ?? null;
-  return { books, totalReads: sum('read_count'), likes: sum('like_count'), comments: sum('comment_count'),
-    readsInRange: reads.count ?? 0, followers: followers.count ?? 0, shelfAdds: shelf.count ?? 0, top };
+// Yazar paneli — gerçek kayıtlardan, sunucu tarafında hesaplanır
+export type AuthorStats = {
+  reads_in_range: number; reads_today: number; reads_week: number; reads_month: number;
+  daily_reads: { day: string; n: number }[]; daily_followers: { day: string; n: number }[];
+  followers: number; likes: number; comments: number; shelf_adds: number;
+  top_book: { id: string; title: string; reads: number } | null;
+  top_chapters: { id: string; title: string; book: string; reads: number }[];
+  completion: { id: string; title: string; readers: number; completed: number }[];
+};
+export async function authorStats(days: number): Promise<AuthorStats> {
+  return ok(await supabase.rpc('author_stats', { p_days: days })) as AuthorStats;
+}
+export type ReaderStats = { total_seconds: number; books_completed: number; chapters_read: number; week_seconds: number; streak: number; daily: { day: string; seconds: number }[] };
+export async function readerStats(): Promise<ReaderStats> { return ok(await supabase.rpc('reader_stats')) as ReaderStats; }
+export async function logReading(seconds: number) { await supabase.rpc('log_reading', { p_seconds: Math.round(seconds) }); }
+export async function publishDue() { await supabase.rpc('publish_due'); }
+export async function moveChapter(id: string, dir: -1 | 1) {
+  const r = await supabase.rpc('move_chapter', { p_chapter: id, p_dir: dir });
+  if (r.error) throw new Error(r.error.message);
 }
 
+// Rozetler
+export type BadgeRow = { key: string; kind: 'reader' | 'writer'; name: string; description: string };
+export async function allBadges(): Promise<BadgeRow[]> { return ok(await supabase.from('badges').select('*').order('sort')) as BadgeRow[]; }
+export async function earnedBadges(userId: string): Promise<string[]> {
+  return (ok(await supabase.from('user_badges').select('badge_key').eq('user_id', userId)) as { badge_key: string }[]).map((x) => x.badge_key);
+}
+export async function awardBadges(): Promise<string[]> { const r = await supabase.rpc('award_badges'); return r.error ? [] : ((r.data ?? []) as string[]); }
+
+// Yer imi / vurgu / not
+export type Highlight = { id: string; para_index: number; quote: string; note: string | null };
+export type BookmarkRow = { id: string; para_index: number; chapter_id: string };
+export async function chapterMarks(chapterId: string) {
+  const [h, b] = await Promise.all([
+    supabase.from('highlights').select('id, para_index, quote, note').eq('chapter_id', chapterId),
+    supabase.from('bookmarks').select('id, para_index, chapter_id').eq('chapter_id', chapterId)]);
+  return { highlights: (h.data ?? []) as Highlight[], bookmarks: (b.data ?? []) as BookmarkRow[] };
+}
+export async function toggleBookmark(userId: string, bookId: string, chapterId: string, para: number, on: boolean) {
+  const r = on ? await supabase.from('bookmarks').insert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para })
+    : await supabase.from('bookmarks').delete().eq('user_id', userId).eq('chapter_id', chapterId).eq('para_index', para);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function saveHighlight(userId: string, bookId: string, chapterId: string, para: number, quote: string, note: string | null) {
+  const r = await supabase.from('highlights').upsert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para, quote: quote.slice(0, 2000), note }, { onConflict: 'user_id,chapter_id,para_index' });
+  if (r.error) throw new Error(r.error.message);
+}
+export async function removeHighlight(id: string) {
+  const r = await supabase.from('highlights').delete().eq('id', id);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function myNotes() {
+  return ok(await supabase.from('highlights').select('id, quote, note, created_at, book_id, chapter_id, books(title)').order('created_at', { ascending: false }).limit(100)) as unknown as
+    { id: string; quote: string; note: string | null; created_at: string; book_id: string; chapter_id: string; books: { title: string } | null }[];
+}
+
+// Editör seçkisi (yalnızca moderatör/yönetici; RLS uygular)
+export async function myRole(userId: string): Promise<string> {
+  return ((await supabase.from('profiles').select('role').eq('id', userId).single()).data as { role: string } | null)?.role ?? 'user';
+}
+export async function isPicked(bookId: string) { return !!(await supabase.from('editor_picks').select('book_id').eq('book_id', bookId).maybeSingle()).data; }
+export async function setPick(bookId: string, on: boolean) {
+  const r = on ? await supabase.from('editor_picks').insert({ book_id: bookId }) : await supabase.from('editor_picks').delete().eq('book_id', bookId);
+  if (r.error) throw new Error(r.error.message);
+}
+
+// Okuma kulüpleri
+export type Club = { id: string; owner_id: string; name: string; description: string; is_public: boolean; book_id: string | null; weekly_goal: string | null; member_count: number; created_at: string };
+export async function listClubs(): Promise<Club[]> { return ok(await supabase.from('reading_groups').select('id, owner_id, name, description, is_public, book_id, weekly_goal, member_count, created_at').order('member_count', { ascending: false }).limit(50)) as Club[]; }
+export async function myClubIds(userId: string): Promise<string[]> {
+  return (ok(await supabase.from('group_members').select('group_id').eq('user_id', userId)) as { group_id: string }[]).map((x) => x.group_id);
+}
+export async function createClub(userId: string, c: { name: string; description: string; is_public: boolean; weekly_goal: string | null }): Promise<string> {
+  return (ok(await supabase.from('reading_groups').insert({ ...c, owner_id: userId }).select('id').single()) as { id: string }).id;
+}
+export async function clubMembers(id: string) {
+  return ok(await supabase.from('group_members').select('role, user_id, profiles(username)').eq('group_id', id).order('joined_at')) as unknown as { role: string; user_id: string; profiles: { username: string } | null }[];
+}
+export async function clubPosts(id: string) {
+  return ok(await supabase.from('group_posts').select('id, user_id, body, created_at, profiles(username)').eq('group_id', id).order('created_at', { ascending: false }).limit(50)) as unknown as { id: string; user_id: string; body: string; created_at: string; profiles: { username: string } | null }[];
+}
+export async function clubEvents(id: string) {
+  return ok(await supabase.from('group_events').select('id, title, description, starts_at').eq('group_id', id).order('starts_at')) as { id: string; title: string; description: string | null; starts_at: string }[];
+}
+export async function rpcVoid(fn: string, args: Record<string, unknown>) { const r = await supabase.rpc(fn, args); if (r.error) throw new Error(r.error.message); return r.data; }
+export async function insertRow(table: string, row: Record<string, unknown>) { const r = await supabase.from(table).insert(row); if (r.error) throw new Error(r.error.message); }
+export async function deleteRow(table: string, match: Record<string, unknown>) { const r = await supabase.from(table).delete().match(match); if (r.error) throw new Error(r.error.message); }
+export async function updateRow(table: string, id: string, patch: Record<string, unknown>) { const r = await supabase.from(table).update(patch).eq('id', id); if (r.error) throw new Error(r.error.message); }
+
 // Profil / yükleme
-export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url'>>) {
+export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url'> & { is_private: boolean; weekly_goal_minutes: number }>) {
   const r = await supabase.from('profiles').update(patch).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }
-export async function uploadImage(bucket: 'covers' | 'avatars', userId: string, uri: string): Promise<string> {
+export async function uploadImage(bucket: 'covers' | 'avatars' | 'chapter-images', userId: string, uri: string): Promise<string> {
   const res = await fetch(uri);
   const buf = await res.arrayBuffer();
-  if (buf.byteLength > (bucket === 'covers' ? 5 : 2) * 1048576) throw new Error('Görsel çok büyük (kapak en fazla 5 MB, profil 2 MB).');
+  if (buf.byteLength > (bucket === 'avatars' ? 2 : 5) * 1048576) throw new Error('Görsel çok büyük (kapak en fazla 5 MB, profil 2 MB).');
   const ext = uri.toLowerCase().includes('.png') ? 'png' : uri.toLowerCase().includes('.webp') ? 'webp' : 'jpg';
   const path = `${userId}/${Date.now()}.${ext}`;
   const up = await supabase.storage.from(bucket).upload(path, buf, { contentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` });

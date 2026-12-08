@@ -1,42 +1,46 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View, Pressable } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ErrorState, H, Loading } from '../src/components/ui';
+import { Bars, Tile, dayLabel } from '../src/components/Charts';
 import { authorStats } from '../src/lib/api';
 import { useAsync } from '../src/lib/useAsync';
-import { useAuth } from '../src/lib/auth';
 import { colors } from '../src/lib/theme';
 import { compact } from '../src/lib/format';
 
-const RANGES: [number, string][] = [[1, 'Bugün'], [7, '7 gün'], [30, '30 gün']];
+const RANGES: [number, string][] = [[7, '7 gün'], [14, '14 gün'], [30, '30 gün']];
 export default function Dashboard() {
-  const { userId } = useAuth();
   const [days, setDays] = useState(7);
-  const s = useAsync(() => authorStats(userId!, days), [userId, days]);
+  const s = useAsync(() => authorStats(days), [days]);
   if (s.error) return <ErrorState message={s.error} onRetry={s.reload} />;
   if (!s.data) return <Loading />;
   const d = s.data;
-  const tile = (l: string, v: number) => (
-    <View key={l} style={{ width: '48%', backgroundColor: colors.card, borderRadius: 12, padding: 14, marginBottom: 10 }}>
-      <Text style={{ color: colors.sub, fontSize: 12 }}>{l}</Text><Text style={{ fontSize: 24, fontWeight: '800', color: colors.ink }}>{compact(v)}</Text></View>);
-  const max = Math.max(1, ...d.books.map((b) => b.read_count));
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-        {RANGES.map(([n, l]) => <Pressable key={n} onPress={() => setDays(n)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: days === n ? colors.brand : colors.card }}><Text style={{ color: days === n ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}
+        {RANGES.map(([n, l]) => <Pressable key={n} onPress={() => setDays(n)} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 16, backgroundColor: days === n ? colors.brand : colors.card, borderWidth: 1, borderColor: days === n ? colors.brand : colors.line }}><Text style={{ color: days === n ? '#fff' : colors.ink }}>{l}</Text></Pressable>)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-        {tile('Toplam okunma', d.totalReads)}{tile(`Seçili aralıkta okunma`, d.readsInRange)}{tile('Takipçi', d.followers)}{tile('Beğeni', d.likes)}{tile('Yorum', d.comments)}{tile('Kitaplığa eklenme', d.shelfAdds)}
+        <Tile label="Bugün okunma" value={compact(d.reads_today)} /><Tile label="Haftalık okunma" value={compact(d.reads_week)} />
+        <Tile label="Aylık okunma" value={compact(d.reads_month)} /><Tile label={`Son ${days} gün`} value={compact(d.reads_in_range)} />
+        <Tile label="Takipçi" value={compact(d.followers)} /><Tile label="Beğeni" value={compact(d.likes)} />
+        <Tile label="Yorum" value={compact(d.comments)} /><Tile label="Kitaplığa eklenme" value={compact(d.shelf_adds)} />
       </View>
-      <H>Kitap başına okunma</H>
-      {d.books.length === 0 && <Text style={{ marginHorizontal: 16, color: colors.sub }}>Henüz kitabın yok.</Text>}
-      {d.books.map((b) => (
-        <View key={b.id} style={{ marginHorizontal: 16, marginBottom: 10 }}>
-          <Text style={{ color: colors.ink }} numberOfLines={1}>{b.title} — {b.read_count}</Text>
-          <View style={{ height: 8, backgroundColor: colors.line, borderRadius: 4, marginTop: 4 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: colors.brand, width: `${(b.read_count / max) * 100}%` }} /></View>
-        </View>
-      ))}
-      {d.top && d.top.read_count > 0 && <Text style={{ margin: 16, color: colors.ink }}>En popüler kitabın: <Text style={{ fontWeight: '700' }}>{d.top.title}</Text></Text>}
-      <Text style={{ color: colors.sub, fontSize: 12, marginTop: 8 }}>Tüm sayılar veritabanındaki gerçek kayıtlardan hesaplanır. Günlük grafik ve bölüm tamamlama oranı sonraki aşamada eklenecek.</Text>
+      <H>Günlük okunma</H><Bars data={d.daily_reads.map((x) => ({ label: dayLabel(x.day), v: x.n }))} />
+      <H>Yeni takipçi (günlük)</H><Bars data={d.daily_followers.map((x) => ({ label: dayLabel(x.day), v: x.n }))} />
+      <H>En çok okunan bölümler</H>
+      {d.top_chapters.length === 0 ? <Text style={{ marginHorizontal: 16, color: colors.sub }}>Henüz yayımlanmış bölüm yok.</Text> : d.top_chapters.map((c) => (
+        <Text key={c.id} style={{ marginHorizontal: 16, marginBottom: 6, color: colors.ink }}>{c.book} · {c.title} — <Text style={{ fontWeight: '700' }}>{c.reads}</Text></Text>))}
+      <H>Okuyucu tamamlama oranı</H>
+      {d.completion.length === 0 ? <Text style={{ marginHorizontal: 16, color: colors.sub }}>Henüz kitabın yok.</Text> : d.completion.map((c) => {
+        const rate = c.readers ? Math.round((c.completed / c.readers) * 100) : 0;
+        return (
+          <View key={c.id} style={{ marginHorizontal: 16, marginBottom: 10 }}>
+            <Text style={{ color: colors.ink }} numberOfLines={1}>{c.title} — {c.readers} okuyucu, {c.completed} bitirdi (%{rate})</Text>
+            <View style={{ height: 8, backgroundColor: colors.line, borderRadius: 4, marginTop: 4 }}><View style={{ height: 8, borderRadius: 4, backgroundColor: colors.brand, width: `${rate}%` }} /></View>
+          </View>);
+      })}
+      {d.top_book && d.top_book.reads > 0 && <Text style={{ margin: 16, color: colors.ink }}>En popüler kitabın: <Text style={{ fontWeight: '700' }}>{d.top_book.title}</Text> ({d.top_book.reads} okunma)</Text>}
+      <Text style={{ color: colors.sub, fontSize: 12, marginTop: 8 }}>Tüm sayılar veritabanındaki gerçek kayıtlardan hesaplanır. “Okunma”, bir okurun bir bölümü ilk kez açmasıdır (tekrar açmalar sayılmaz).</Text>
     </ScrollView>
   );
 }

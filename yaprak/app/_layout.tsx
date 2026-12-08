@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import { isConfigured } from '../src/lib/supabase';
 import { Loading } from '../src/components/ui';
+import { ThemeProvider } from '../src/lib/themeContext';
 import { colors } from '../src/lib/theme';
 
 function Gate() {
@@ -32,7 +33,7 @@ function Gate() {
   }
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink }, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
@@ -43,9 +44,17 @@ function Gate() {
       <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
       <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
       <Stack.Screen name="dashboard" options={{ title: 'Yazar paneli' }} />
+      <Stack.Screen name="stats" options={{ title: 'Okuma istatistiklerim' }} />
+      <Stack.Screen name="follows" options={{ title: 'Takip' }} />
+      <Stack.Screen name="notes" options={{ title: 'Notlarım ve vurgularım' }} />
+      <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />
+      <Stack.Screen name="clubs/[id]" options={{ title: 'Kulüp' }} />
     </Stack>
   );
 }
 export default function Root() {
-  return <SafeAreaProvider><StatusBar style="dark" /><AuthProvider><Gate /></AuthProvider></SafeAreaProvider>;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /></AuthProvider></>)}</ThemeProvider>
+    </SafeAreaProvider>);
 }
