@@ -59,8 +59,8 @@ export default function Reader() {
       try { setChapters(r.offline ? await offlineChapterList(r.chapter.book_id) : await api.listChapters(r.chapter.book_id)); }
       catch { setChapters(await offlineChapterList(r.chapter.book_id)); }
       if (!r.offline) {
-        const [inter, choices, audio] = await Promise.all([v2.bookIsInteractive(r.chapter.book_id).catch(() => false), v2.chapterChoices(id).catch(() => []), v2.chapterAudio(id).catch(() => null)]);
-        setStory({ interactive: inter, choices, hasAudio: !!audio });
+        const [inter, choices] = await Promise.all([v2.bookIsInteractive(r.chapter.book_id).catch(() => false), v2.chapterChoices(id).catch(() => [])]);
+        setStory({ interactive: inter, choices, hasAudio: false });
       } else setStory({ interactive: false, choices: [], hasAudio: false });
       if (!r.offline) {
         try {
@@ -208,7 +208,6 @@ export default function Reader() {
             {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => btn({ light: 'Açık', sepia: 'Sepya', dark: 'Koyu' }[k], () => update({ theme: k }), prefs.theme === k))}
             {btn(prefs.mode === 'scroll' ? '↕ Kaydır' : '▭ Sayfa', () => update({ mode: prefs.mode === 'scroll' ? 'page' : 'scroll' }))}
             {btn(speaking ? '■ Durdur' : '🔊 Cihaz sesi', toggleSpeak)}
-            {story.hasAudio && btn('🎧 Yazarın sesi', () => router.push(`/audio/${id}`))}
           </View>
         </View>
       )}

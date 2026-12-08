@@ -16,9 +16,9 @@ export type BookFilter = { sort?: BookSort; status?: 'ongoing' | 'completed'; ca
 
 export async function listBooks(f: BookFilter = {}): Promise<Book[]> {
   const term = f.q ? safeTerm(f.q) : '';
-  // Arama varken sonuçlar benzerlik sırasıyla gelir (yazım hatası toleranslı, RPC); sayfalama yok (en çok 50)
+  // Arama varken sonuçlar benzerlik sırasıyla gelir (yazım hatası toleranslı, RPC); sayfa başına PAGE sonuç
   let q = term
-    ? supabase.rpc('search_books', { q: term, p_limit: 50 }).select(BOOK_SEL)
+    ? supabase.rpc('search_books', { q: term, p_limit: PAGE, p_offset: (f.page ?? 0) * PAGE }).select(BOOK_SEL)
     : supabase.from('books').select(BOOK_SEL).eq('visibility', 'published');
   if (f.status) q = q.eq('status', f.status);
   if (f.categoryId) q = q.or(`category_id.eq.${f.categoryId},subcategory_id.eq.${f.categoryId}`);
@@ -241,9 +241,15 @@ export async function deleteBook(id: string) {
 export async function createChapter(bookId: string, position: number): Promise<string> {
   return (ok(await supabase.from("book_chapters").insert({ book_id: bookId, position, title: `Bölüm ${position}` }).select("id").single()) as { id: string }).id;
 }
-export async function saveChapter(id: string, patch: { title?: string; content?: string; status?: 'draft' | 'published' | 'scheduled'; scheduled_at?: string | null }) {
-  const r = await supabase.from('book_chapters').update(patch).eq('id', id);
+export class ConflictError extends Error { constructor() { super('Bu bölüm başka bir yerden değiştirilmiş.'); this.name = 'ConflictError'; } }
+/** Bölümü kaydeder. `base` verilirse yalnızca o sürümün üzerine yazar (eşzamanlı düzenleme çakışmasını yakalar); yeni updated_at döner. */
+export async function saveChapter(id: string, patch: { title?: string; content?: string; status?: 'draft' | 'published' | 'scheduled'; scheduled_at?: string | null }, base?: string): Promise<string> {
+  let q = supabase.from('book_chapters').update(patch).eq('id', id);
+  if (base) q = q.eq('updated_at', base);
+  const r = await q.select('updated_at');
   if (r.error) throw new Error(r.error.message);
+  if (!r.data?.length) { if (base) throw new ConflictError(); throw new Error('Kaydedilemedi'); }
+  return r.data[0].updated_at as string;
 }
 export async function deleteChapter(id: string) {
   const r = await supabase.from('book_chapters').delete().eq('id', id);

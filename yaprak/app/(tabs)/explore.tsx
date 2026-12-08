@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useWindowDimensions, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -37,17 +37,20 @@ export default function Explore() {
   const activeFilters = (status ? 1 : 0) + (free ? 1 : 0) + (many ? 1 : 0) + (sort !== 'popular' ? 1 : 0);
 
   useEffect(() => { AsyncStorage.getItem(HIST).then((v) => v && setHistory(JSON.parse(v))).catch(() => {}); }, []);
-  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 350); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim().length >= 2 ? q.trim() : ''), 350); return () => clearTimeout(t); }, [q]);
   const remember = (term: string) => { if (term.length < 2) return; const h = [term, ...history.filter((x) => x !== term)].slice(0, 8); setHistory(h); AsyncStorage.setItem(HIST, JSON.stringify(h)).catch(() => {}); };
 
+  const reqId = useRef(0);
   async function load(p: number) {
+    const my = ++reqId.current; // eski istek yeni sonucu ezmesin
     setLoading(true); setError(null);
     try {
       const r = await listBooks({ sort, status, categoryId: cat, q: dq || undefined, page: p, free: free || undefined, minChapters: many ? 10 : undefined });
-      setBooks((prev) => (p === 0 ? r : [...prev, ...r])); setMore(!dq && r.length === PAGE); setPage(p);
-      if (p === 0) setUsers(dq ? await searchUsers(dq) : []);
-    } catch (e) { setError(friendly(e)); }
-    setLoading(false);
+      if (my !== reqId.current) return;
+      setBooks((prev) => (p === 0 ? r : [...prev, ...r])); setMore(r.length === PAGE); setPage(p);
+      if (p === 0) { const u = dq ? await searchUsers(dq) : []; if (my !== reqId.current) return; setUsers(u); }
+    } catch (e) { if (my === reqId.current) setError(friendly(e)); }
+    if (my === reqId.current) setLoading(false);
   }
   useEffect(() => { load(0); }, [sort, status, cat, dq, free, many]); // eslint-disable-line
 

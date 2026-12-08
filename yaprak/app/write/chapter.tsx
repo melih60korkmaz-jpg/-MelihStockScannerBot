@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -33,15 +34,45 @@ export default function ChapterEditor() {
   const sel = useRef({ start: 0, end: 0 });
   const latest = useRef({ title, content }); latest.current = { title, content };
   const loaded = useRef(false);
+  const base = useRef<string | undefined>(undefined);
+  const DRAFT = `yaprak.draft.${id}`;
 
-  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; setTitle(ch.data.title); setContent(ch.data.content); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
+  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; base.current = ch.data.updated_at; setTitle(ch.data.title); setContent(ch.data.content); restoreLocal(ch.data); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
 
+  // Yerel yedek: her değişiklikte cihaza yazılır; sunucuya kayıt başarılı olunca silinir.
+  const restoreLocal = (server: { title: string; content: string; updated_at: string }) => {
+    AsyncStorage.getItem(DRAFT).then((raw) => {
+      if (!raw) return; const d = JSON.parse(raw) as { title: string; content: string; at: number };
+      if (d.content === server.content && d.title === server.title) { AsyncStorage.removeItem(DRAFT); return; }
+      if (d.at <= Date.parse(server.updated_at)) { AsyncStorage.removeItem(DRAFT); return; }
+      Alert.alert('Kaydedilmemiş yazı bulundu', 'Bu bölümün cihazında sunucuya ulaşmamış daha yeni bir hâli var. Geri yüklensin mi?', [
+        { text: 'Sil', style: 'destructive', onPress: () => AsyncStorage.removeItem(DRAFT) },
+        { text: 'Geri yükle', onPress: () => { setTitle(d.title); setContent(d.content); setDirty(true); } }]);
+    }).catch(() => {});
+  };
+  useEffect(() => { if (!dirty) return; const t = setTimeout(() => AsyncStorage.setItem(DRAFT, JSON.stringify({ ...latest.current, at: Date.now() })).catch(() => {}), 400); return () => clearTimeout(t); }, [dirty, title, content]); // eslint-disable-line
   const persist = useCallback(async () => {
     setState('saving');
-    try { await api.saveChapter(id, { title: latest.current.title, content: latest.current.content }); setSaved(new Date()); setDirty(false); setState('idle'); return true; }
-    catch { setState('error'); return false; }
+    const sent = { ...latest.current };
+    try {
+      base.current = await api.saveChapter(id, sent, base.current);
+      setSaved(new Date()); setState('idle');
+      if (latest.current.content === sent.content && latest.current.title === sent.title) { setDirty(false); AsyncStorage.removeItem(DRAFT).catch(() => {}); }
+      return true;
+    } catch (e) {
+      if (e instanceof api.ConflictError) {
+        setState('error'); setDirty(false); // otomatik tekrarı durdur; kullanıcı karar verir
+        Alert.alert('Çakışma', 'Bu bölüm başka bir cihazdan veya ortak yazar tarafından değiştirilmiş. Senin yazdığın metin cihazında yedekte duruyor.', [
+          { text: 'Benimkini kaydet', onPress: async () => { try { const fresh = await api.getChapter(id); base.current = await api.saveChapter(id, latest.current, fresh.updated_at); setSaved(new Date()); setState('idle'); AsyncStorage.removeItem(DRAFT).catch(() => {}); } catch { setState('error'); setDirty(true); } } },
+          { text: 'Sunucudakini yükle', style: 'destructive', onPress: async () => { try { const fresh = await api.getChapter(id); base.current = fresh.updated_at; setTitle(fresh.title); setContent(fresh.content); setState('idle'); AsyncStorage.removeItem(DRAFT).catch(() => {}); } catch { /* yedek kalır */ } } }]);
+        return false;
+      }
+      setState('error'); return false;
+    }
   }, [id]);
   useEffect(() => { if (!dirty) return; const t = setTimeout(persist, 2000); return () => clearTimeout(t); }, [dirty, title, content, persist]);
+
+  useEffect(() => { if (state !== 'error' || !dirty) return; const t = setTimeout(persist, 8000); return () => clearTimeout(t); }, [state, dirty, persist]);
 
   const edit = (t: string) => { setHistory((h) => [...h.slice(-49), content]); setFuture([]); setContent(t); setDirty(true); };
   const undo = () => { if (!history.length) return; setFuture((f) => [content, ...f]); setContent(history.at(-1)!); setHistory((h) => h.slice(0, -1)); setDirty(true); };
@@ -66,7 +97,7 @@ export default function ChapterEditor() {
   async function setStat(next: Status, at?: Date) {
     if (!(await persist())) return Alert.alert('Kaydedilemedi', 'Bağlantınızı kontrol edip tekrar deneyin.');
     try {
-      await api.saveChapter(id, { status: next, scheduled_at: next === 'scheduled' ? at!.toISOString() : null });
+      base.current = await api.saveChapter(id, { status: next, scheduled_at: next === 'scheduled' ? at!.toISOString() : null });
       setStatus(next); setWhen(next === 'scheduled' ? at!.toISOString() : null);
       Alert.alert(next === 'published' ? 'Yayımlandı' : next === 'scheduled' ? `Zamanlandı: ${fmt(at!)}` : 'Taslağa alındı');
     } catch (e) { Alert.alert('Hata', friendly(e)); }
@@ -94,7 +125,7 @@ export default function ChapterEditor() {
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
-        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}{tb('🎙 Sesli', async () => { if (await persist()) router.push({ pathname: '/write/audio', params: { id } }); })}
+        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />

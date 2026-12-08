@@ -67,9 +67,6 @@ function Gate() {
       <Stack.Screen name="contests/[id]" options={{ title: 'Yarışma' }} />
       <Stack.Screen name="admin/contest" options={{ title: 'Yarışma yönetimi' }} />
       <Stack.Screen name="garden/[id]" options={{ title: 'Bahçe' }} />
-      <Stack.Screen name="audio/index" options={{ title: 'Sesli kitaplar' }} />
-      <Stack.Screen name="audio/[chapterId]" options={{ title: 'Sesli bölüm' }} />
-      <Stack.Screen name="write/audio" options={{ title: 'Sesli anlatım' }} />
       <Stack.Screen name="write/collab" options={{ title: 'Ortak yazarlar' }} />
       <Stack.Screen name="write/performance" options={{ title: 'Bölüm performansı' }} />
       <Stack.Screen name="write/story" options={{ title: 'Seçimli hikâye' }} />

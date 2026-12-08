@@ -144,4 +144,23 @@ const r1 = await F.c.from('reports').insert({ reporter_id: F.id, target_type: 'b
 ck('rapor: ilk bildirim kabul', !r1.error, r1.error?.message);
 ck('rapor: aynı içerik ikinci kez reddedilir', !!(await F.c.from('reports').insert({ reporter_id: F.id, target_type: 'book', target_id: book.id, reason: 'tekrar' })).error);
 ck('normal kullanıcı etkilenmez (gönderi)', !(await B.from('posts').insert({ author_id: idB, kind: 'post', body: 'normal' })).error);
+// Eşzamanlı düzenleme çakışması (updated_at ile iyimser kilit)
+const u1 = (await A.from('book_chapters').select('updated_at').eq('id', ch.id).single()).data.updated_at;
+const w1 = await A.from('book_chapters').update({ content: text + ' A1' }).eq('id', ch.id).eq('updated_at', u1).select('updated_at');
+ck('çakışma: güncel sürümün üstüne kayıt başarılı', w1.data?.length === 1 && w1.data[0].updated_at !== u1, w1.error?.message);
+const w2 = await A.from('book_chapters').update({ content: text + ' A2' }).eq('id', ch.id).eq('updated_at', u1).select('updated_at');
+ck('çakışma: eski sürümün üstüne kayıt reddedilir (0 satır)', !w2.error && w2.data?.length === 0);
+ck('çakışma: eski sürüm içeriği ezmedi', (await A.from('book_chapters').select('content').eq('id', ch.id).single()).data.content.endsWith('A1'));
+// Arama davranışı (gerçek veritabanı)
+const sTitle = 'Gümüş Ormanın Şarkısı ' + run;
+const sb = (await A.from('books').insert({ author_id: idA, title: sTitle, description: 'd', visibility: 'published' }).select('id').single()).data;
+const srch = async (qq, off = 0) => ((await ANON.rpc('search_books', { q: qq, p_limit: 20, p_offset: off })).data ?? []).map((x) => x.id);
+ck('arama: tam ad', (await srch(sTitle)).includes(sb.id));
+ck('arama: eksik ad (ilk kelimeler)', (await srch('Gümüş Orman ' + run)).includes(sb.id));
+ck('arama: Türkçe karaktersiz', (await srch('gumus ormanin sarkisi ' + run)).includes(sb.id));
+ck('arama: büyük/küçük harf', (await srch('GÜMÜŞ ORMANIN ŞARKISI ' + run.toUpperCase())).includes(sb.id));
+ck('arama: yazım hatası', (await srch('Gumus Ormanin Sarkisii ' + run)).includes(sb.id));
+ck('arama: sonuç yok → boş liste (hata yok)', ((await ANON.rpc('search_books', { q: 'zzqxjkvwpq', p_limit: 20, p_offset: 0 })).data ?? []).length === 0);
+const pg1 = await srch('Kitap'), pg2 = await srch('Kitap', 20);
+ck('arama: sayfalama sayfaları birbirinden farklı', pg1.length === 0 || pg2.every((x) => !pg1.includes(x)));
 console.log(`\nSonuç: ${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);

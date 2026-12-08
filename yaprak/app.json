@@ -12,9 +12,6 @@
     },
     "android": {
       "package": "app.yaprak.reader",
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#20543F"
@@ -26,14 +23,6 @@
         "expo-image-picker",
         {
           "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir."
-        }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": "Yalnızca sen kayıt düğmesine bastığında, bölümünü seslendirmek için mikrofon kullanılır.",
-          "enableBackgroundPlayback": true,
-          "enableBackgroundRecording": false
         }
       ],
       "expo-sharing"

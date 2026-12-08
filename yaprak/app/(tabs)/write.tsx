@@ -30,7 +30,6 @@ export default function Write() {
         <Button kind="ghost" title="🎓 Akademi" onPress={() => router.push('/academy')} />
         <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push('/cover-studio')} />
         <Button kind="ghost" title="🏆 Yarışmalar" onPress={() => router.push('/contests')} />
-        <Button kind="ghost" title="🎙 Sesli kitaplar" onPress={() => router.push('/audio')} />
       </View>
       {invites.map((c) => (
         <View key={c.book_id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 8 }}>
