@@ -7,6 +7,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
+import { useBusy } from '../../src/lib/useBusy';
 
 export default function ClubPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,6 +17,7 @@ export default function ClubPage() {
   const members = useAsync(() => api.clubMembers(id), [id]);
   const posts = useAsync(() => api.clubPosts(id).catch(() => []), [id]);
   const events = useAsync(() => api.clubEvents(id).catch(() => []), [id]);
+  const [posting, lockPost] = useBusy();
   const [post, setPost] = useState(''); const [evTitle, setEvTitle] = useState(''); const [evAt, setEvAt] = useState('');
   const [invite, setInvite] = useState<string | null>(null);
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
@@ -60,7 +62,7 @@ export default function ClubPage() {
             </View>)}
           <H>Tartışma</H>
           <Field label="Mesaj yaz" value={post} onChangeText={setPost} multiline maxLength={1000} />
-          <Button title="Gönder" disabled={!post.trim()} onPress={() => guard(async () => { await api.insertRow('group_posts', { group_id: id, user_id: userId, body: post.trim() }); setPost(''); await posts.reload(); })} />
+          <Button title={posting ? '…' : 'Gönder'} disabled={!post.trim() || posting} onPress={() => lockPost(() => guard(async () => { await api.insertRow('group_posts', { group_id: id, user_id: userId, body: post.trim() }); setPost(''); await posts.reload(); }))} />
           {(posts.data ?? []).map((p) => (
             <View key={p.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
               <Text style={{ color: colors.sub, fontSize: 12 }}>@{p.profiles?.username} · {dateTR(p.created_at)}</Text>

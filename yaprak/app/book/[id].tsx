@@ -11,6 +11,7 @@ import { BookRow } from '../../src/components/BookRow';
 import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
 import { SERIF_BOLD } from '../../src/lib/fonts';
+import { useBusy } from '../../src/lib/useBusy';
 
 export default function BookDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,6 +31,7 @@ export default function BookDetail() {
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const picked = useAsync(() => api.isPicked(id), [id]);
   const [dlBusy, setDlBusy] = useState(false);
+  const [sending, lockSend] = useBusy();
   const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
 
   if (book.loading && !book.data) return <Loading />;
@@ -87,7 +89,7 @@ export default function BookDetail() {
       <View style={{ marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
         <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100 }} />
-        <Button title="Gönder" disabled={!text.trim()} onPress={() => guard(async () => { await api.addComment(id, userId!, text); setText(''); await Promise.all([comments.reload(), book.reload()]); })} />
+        <Button title={sending ? '…' : 'Gönder'} disabled={!text.trim() || sending} onPress={() => lockSend(() => guard(async () => { await api.addComment(id, userId!, text); setText(''); await Promise.all([comments.reload(), book.reload()]); }))} />
       </View>
       {(comments.data ?? []).map((c) => (
         <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>

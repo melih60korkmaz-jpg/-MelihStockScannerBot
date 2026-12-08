@@ -207,3 +207,21 @@ do $$ begin
 end $$;
 call pg_temp.expect_fail($q$insert into book_chapters(book_id, position, title, content) values ('10000000-0000-0000-0000-000000000001', 77, '  ', 'x')$q$);
 reset role; delete from comments;
+
+-- ---- hesap silme (7. migration) ----
+reset role; update profiles set role = 'admin' where id = :'A'; set role authenticated;
+select pg_temp.as_user(:'A');
+call pg_temp.expect_fail($q$select delete_my_account()$q$);  -- son yönetici silinemez
+reset role; set role anon; select set_config('request.jwt.claim.sub', '', false);
+call pg_temp.expect_fail($q$select delete_my_account()$q$);  -- anon çağıramaz
+reset role; set role authenticated;
+select pg_temp.as_user(:'B');
+insert into comments(book_id, user_id, body) values (:'BOOK', :'B', 'silinecek yorum');
+select delete_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000b'), 'kullanıcı silindi';
+  assert not exists (select 1 from profiles where id = '00000000-0000-0000-0000-00000000000b'), 'profil silindi';
+  assert not exists (select 1 from comments where user_id = '00000000-0000-0000-0000-00000000000b'), 'yorumlar silindi';
+  assert exists (select 1 from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'diğer kullanıcı etkilenmedi';
+end $$;

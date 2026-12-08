@@ -407,3 +407,17 @@ export async function adminSetSuspended(id: string, on: boolean, note?: string) 
 export async function adminSetRole(id: string, role: 'user' | 'moderator' | 'admin') { await rpcVoid('admin_set_role', { p_user: id, p_role: role }); }
 export async function adminLog() { return ok(await supabase.rpc('admin_log')) as { id: string; actor: string | null; action: string; target_type: string | null; target_id: string | null; note: string | null; created_at: string }[]; }
 export async function pickedBooks(): Promise<Book[]> { return editorPicks(); }
+
+/** Hesabı kalıcı siler: önce kullanıcının depolama dosyaları, sonra delete_my_account() RPC (tüm veri zincirleme silinir). */
+export async function deleteAccount(userId: string): Promise<void> {
+  for (const bucket of ['covers', 'avatars', 'chapter-images'] as const) {
+    const { data, error } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
+    if (error) throw new Error(error.message);
+    if (data?.length) {
+      const rm = await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`));
+      if (rm.error) throw new Error(rm.error.message);
+    }
+  }
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw new Error(error.message);
+}

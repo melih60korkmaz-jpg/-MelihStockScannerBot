@@ -15,6 +15,7 @@ import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
 import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
 import { FadeIn } from '../../src/components/Motion';
+import { useBusy } from '../../src/lib/useBusy';
 
 const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#15181A', fg: '#D8D8D2' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -234,7 +235,8 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
   const { userId } = useAuth(); const insets = useSafeAreaInsets();
   const list = useAsync(() => (open && !disabled ? api.listComments(bookId, chapterId) : Promise.resolve([])), [open, chapterId]);
   const [text, setText] = useState('');
-  const send = async () => { try { await api.addComment(bookId, userId!, text, chapterId); setText(''); await list.reload(); } catch (e) { Alert.alert('Yorum gönderilemedi', friendly(e)); } };
+  const [sending, lockSend] = useBusy();
+  const send = () => lockSend(async () => { try { await api.addComment(bookId, userId!, text, chapterId); setText(''); await list.reload(); } catch (e) { Alert.alert('Yorum gönderilemedi', friendly(e)); } });
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top + 8 }}>
@@ -254,7 +256,7 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
           </ScrollView>)}
         {!disabled && <View style={{ flexDirection: 'row', gap: 8, padding: 12, paddingBottom: insets.bottom + 12 }}>
           <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={th.fg + '88'} maxLength={2000} multiline style={{ flex: 1, color: th.fg, borderWidth: 1, borderColor: th.fg + '33', borderRadius: 10, padding: 10, maxHeight: 100 }} />
-          <Pressable onPress={send} disabled={!text.trim()} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#2F7055', opacity: text.trim() ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
+          <Pressable onPress={send} disabled={!text.trim() || sending} style={{ justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#2F7055', opacity: text.trim() && !sending ? 1 : 0.5 }}><Text style={{ color: '#fff' }}>Gönder</Text></Pressable>
         </View>}
       </KeyboardAvoidingView>
     </Modal>

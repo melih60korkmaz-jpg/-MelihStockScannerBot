@@ -55,6 +55,17 @@ export default function Profile() {
     try { await api.updateProfile(userId!, { display_name: name.trim() || null, bio, is_private: priv, weekly_goal_minutes: g }); await me.reload(); Alert.alert('Kaydedildi'); } catch (e) { Alert.alert('Hata', friendly(e)); }
     setBusy(false);
   }
+  const [deleting, setDeleting] = useState(false);
+  function confirmDelete() {
+    Alert.alert('Hesabın silinsin mi?', 'Kitapların, bölümlerin, yorumların, mesajların, raflarının ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Hesabımı sil', style: 'destructive', onPress: async () => {
+        setDeleting(true);
+        try { await api.deleteAccount(userId!); await supabase.auth.signOut(); } catch (e) { Alert.alert('Hesap silinemedi', friendly(e)); }
+        setDeleting(false);
+      } },
+    ]);
+  }
   async function pickAvatar() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 });
     if (r.canceled) return;
@@ -102,6 +113,9 @@ export default function Profile() {
         </View>
         <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
         <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />
+        <View style={{ marginTop: 20 }}>{row('Gizlilik Politikası', '/legal/privacy')}{row('Kullanım Koşulları', '/legal/terms')}</View>
+        <View style={{ height: 16 }} />
+        <Button kind="ghost" title={deleting ? 'Siliniyor…' : 'Hesabımı sil'} disabled={deleting} onPress={confirmDelete} />
         {role.data && role.data !== 'user' && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 12 }}>Hesap yetkisi: {role.data}</Text>}
       </View>
     </ScrollView>
