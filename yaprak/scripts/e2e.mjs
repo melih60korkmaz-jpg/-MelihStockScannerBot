@@ -19,7 +19,7 @@ try {
   const a = await signup(A, 'yazar'), b = await signup(B, 'okur');
   const pa = must(await A.from('profiles').select('username').eq('id', a).single(), 'profil'); ck('3. profil tetikleyiciyle oluştu', !!pa.username);
   must(await A.from('profiles').update({ bio: 'Merhaba' }).eq('id', a), 'profil düzenle');
-  ck('3. profil düzenlendi', (await A.from('profiles').select('bio').eq('id', a).single()).data.bio === 'Merhaba');
+  ck('3. profil düzenlendi', (await A.rpc('get_profile', { p_id: a })).data?.bio === 'Merhaba');
   const sh = must(await A.from('reading_shelves').select('id').eq('user_id', a), 'raflar'); ck('sistem rafları (5)', sh.length === 5, sh.length);
 
   const cat = must(await A.from('book_categories').select('id').eq('slug', 'fantastik').single(), 'kategori');
