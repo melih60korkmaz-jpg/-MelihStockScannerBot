@@ -71,3 +71,10 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | verify (11 kategori), e2e 55, verify2 84, scenarios 53 | gerçek Supabase | **Passed** |
 | ui_test 1–5 (73 kontrol) | web + gerçek DB | **Passed** |
 | Bulunan hata: doğrudan yayımlı kitapta published_at boş, "yeni kitap" bildirimi yok (verify yakaladı) | — | m23 ile düzeltildi |
+
+## Kitabı yedekle / dışa aktar (istemci, DB değişikliği yok)
+| Test | Ortam | Sonuç |
+|---|---|---|
+| buildManuscript birim testleri (sıra, taslak etiketi, CRLF, boş başlık) | npm test (18/18) | **Passed** |
+| tsc | yerel | **Passed** |
+| Paylaşım penceresi ve gerçek kitapla dışa aktarma | iPhone | **Henüz denenmedi** (Confirm email açık olduğundan otomatik arayüz testi yeni hesap açamıyor) |

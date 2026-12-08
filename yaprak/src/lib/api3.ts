@@ -111,3 +111,11 @@ export type ReaderComment = { id: string; body: string; created_at: string; prof
 export const authorReaderComments = async (authorId: string) => ok(await supabase.from('comments')
   .select('id, body, created_at, profiles(username), books!inner(id, title, author_id, visibility)')
   .eq('books.author_id', authorId).eq('books.visibility', 'published').is('parent_id', null).order('created_at', { ascending: false }).limit(5)) as unknown as ReaderComment[];
+
+// ===== Yedek / dışa aktarma =====
+export async function manuscriptText(bookId: string): Promise<string> {
+  const { buildManuscript } = await import('./manuscript');
+  const b = ok(await supabase.from('books').select('title, description').eq('id', bookId).single()) as { title: string; description: string | null };
+  const ch = ok(await supabase.from('book_chapters').select('position, title, content, status').eq('book_id', bookId).order('position')) as { position: number; title: string; content: string; status: string }[];
+  return buildManuscript(b, ch, true);
+}
