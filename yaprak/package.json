@@ -9,10 +9,12 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:ui": "node scripts/ui_test.mjs && node scripts/ui_test2.mjs && node scripts/ui_test3.mjs && node scripts/ui_test4.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/lora": "^0.4.2",
+    "@expo/metro-runtime": "~58.0.18",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
@@ -31,12 +33,14 @@
     "expo-status-bar": "~58.0.5",
     "expo-updates": "~58.0.23",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "*",
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
     "react-native-url-polyfill": "^2.0.0",
-    "react-native-view-shot": "6.1.1"
+    "react-native-view-shot": "6.1.1",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

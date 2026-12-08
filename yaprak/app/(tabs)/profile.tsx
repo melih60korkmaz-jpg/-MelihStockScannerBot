@@ -77,7 +77,7 @@ export default function Profile() {
   }
   if (me.error) return <ErrorState message={me.error} onRetry={me.reload} />;
   if (!me.data) return <Loading />;
-  const row = (l: string, to: string) => <PressableScale key={l} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={l} scaleTo={0.985} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub, fontSize: 18 }}>›</Text></PressableScale>;
+  const row = (l: string, to: string) => <PressableScale key={l} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={l} scaleTo={0.985} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub, fontSize: 18 }}>›</Text></View></PressableScale>;
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ alignItems: 'center', margin: 16 }}>
@@ -92,7 +92,7 @@ export default function Profile() {
         </View>
       </View>
       <View style={{ marginHorizontal: 16 }}>
-        {row(`Mesajlar${unreadMsg.data ? ` (${unreadMsg.data} yeni)` : ''}`, '/messages')}{row('Seri ve okuma hedeflerim', '/goals')}{row('Yıllık okuma özetim', '/summary')}{row('Bahçem', `/garden/${userId}`)}{row('Alıntılarım', '/quotes')}{row('Okuma istatistiklerim', '/stats')}{row('Sesli kitaplar', '/audio')}{row('Yarışmalar', '/contests')}{row('Yazarlık akademisi', '/academy')}{row('Kapak stüdyosu', '/cover-studio')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{(role.data === 'admin' || role.data === 'moderator') && row('Yarışma yönetimi', '/admin/contest')}{row('Herkese açık profilim', `/user/${userId}`)}
+        {row(`Mesajlar${unreadMsg.data ? ` (${unreadMsg.data} yeni)` : ''}`, '/messages')}{row('Seri ve okuma hedeflerim', '/goals')}{row('Yıllık okuma özetim', '/summary')}{row('Bahçem', `/garden/${userId}`)}{row('Alıntılarım', '/quotes')}{row('Okuma istatistiklerim', '/stats')}{row('Yarışmalar', '/contests')}{row('Yazarlık akademisi', '/academy')}{row('Kapak stüdyosu', '/cover-studio')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{(role.data === 'admin' || role.data === 'moderator') && row('Yarışma yönetimi', '/admin/contest')}{row('Herkese açık profilim', `/user/${userId}`)}
       </View>
       <BadgeGrid userId={userId!} />
       <BookRow title="Yayımladığım kitaplar" state={pubBooks} />

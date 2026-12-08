@@ -91,6 +91,8 @@ export default function Reader() {
     if (!ch || restored.current || offline) return;
     api.getProgress(ch.book_id).then((p) => {
       restored.current = true;
+      // Yeni bölüm açıldı: ilerleme 20 sn beklemeden kaydedilsin (uygulama hemen kapansa bile "kaldığı yer" doğru olur)
+      if (!p || p.chapter_id !== id) setTimeout(() => api.recordRead(id, pos.current.percent, pos.current.offset).catch(() => {}), 1500);
       if (p && p.chapter_id === id) {
         if (prefs.mode === 'scroll' && p.scroll_offset > 0) setTimeout(() => scroll.current?.scrollTo({ y: p.scroll_offset, animated: false }), 200);
         if (prefs.mode === 'page' && pages.length > 1) { const i = Math.min(pages.length - 1, Math.round(p.percent * (pages.length - 1))); setPage(i); setTimeout(() => pager.current?.scrollToIndex({ index: i, animated: false }), 200); }

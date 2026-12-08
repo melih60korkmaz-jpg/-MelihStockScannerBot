@@ -49,13 +49,18 @@
     },
     "platforms": [
       "ios",
-      "android"
+      "android",
+      "web"
     ],
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#FAF7F1"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

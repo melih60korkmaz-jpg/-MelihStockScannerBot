@@ -1,9 +1,9 @@
 # Yaprak — Test Raporu (2026-12-08)
 
-Ortam: **gerçek Supabase projesi**, yalnızca anon anahtar ve her koşuda yeni açılan test kullanıcıları (service_role kullanılmadı).
-Yerel: PostgreSQL 16 üzerinde migration + RLS testleri. iPhone/Expo Go üzerinde **otomatik test yoktur**; cihaz kontrolleri kullanıcı elindedir.
+Ortam: **gerçek Supabase projesi** (+ uygulamanın WEB derlemesi, Chromium/Playwright ile gerçek arayüz testleri; `scripts/ui_test*.mjs`, önkoşul `npx expo export --platform web --output-dir /tmp/webout`), yalnızca anon anahtar ve her koşuda yeni açılan test kullanıcıları (service_role kullanılmadı).
+Yerel: PostgreSQL 16 üzerinde migration + RLS testleri. Arayüz testleri react-native-web üzerinde koşar: ekran akışı, kayıt/okuma/yazma, veri kalıcılığı gerçektir; ancak iOS'a özgü davranış (dokunuş hissi, klavye, uygulama arka plana alma, Alert pencereleri, performans) **iPhone'da ayrıca doğrulanmadı**.
 
-Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs` 55/55 · `verify2.mjs` 84/84 · `scenarios.mjs` 53/53 · yerel `db-test.sh` + `audit.sql` temiz · `npm test` 15/15 · `tsc` temiz.
+Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs` 55/55 · `verify2.mjs` 84/84 · `scenarios.mjs` 53/53 · yerel `db-test.sh` + `audit.sql` temiz · `npm test` 15/15 · `tsc` temiz · arayüz testleri (web): `ui_test` 12/12 (yazar stüdyosu), `ui_test2` 15/15 (okuyucu+arama), `ui_test3` 14/14 (okuyucu senaryosu, arayüzden kayıttan itibaren), `ui_test4` 13/13 (yazar senaryosu, arayüzden kayıttan itibaren).
 
 | Alan | Sonuç | Hangi test |
 |---|---|---|
@@ -11,9 +11,9 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | Kayıt doğrulama kodu / şifre sıfırlama | **Test edilemedi** | Supabase e-posta şablonu (`{{ .Token }}`) ve "Confirm email" ayarı yapılmadı |
 | Kitap oluşturma (kapak dahil) | **Passed** | e2e 4–5b (kitap, kapak yükleme, başkasının klasörüne yüklemenin reddi), verify "Kitap oluşturma" (11) |
 | Kitap yayımlama / taslak / yeni bölüm | **Passed** | e2e 6–9, A8–A10 (zamanlı yayın, bölüm sıralama), verify "Bölüm oluşturma" (11) |
-| Kitap okuma | **Passed** | e2e 11, verify "Kitap okuma" (8) |
+| Kitap okuma (bölüm sırası, geçişler) | **Passed** | e2e 11, verify "Kitap okuma" (8), ui_test2 R1–R5 (Sonraki/Önceki, kaldığı yerden devam) |
 | Okuma ilerlemesi, yer imi, vurgu, yeni cihazdan devam | **Passed** | e2e 12, 18, A1–A3; scenarios B1–B4 (kitap tamamlanınca kitaplık/özet/bahçe güncellenir) |
-| Yazı tipi/tema ayarının kalıcılığı | **Test edilemedi** | Cihazdaki AsyncStorage; otomatik test yok (kod incelemesi) |
+| Yazı tipi/tema ayarının kalıcılığı | **Passed (web)** | ui_test2 R6–R7b: A+ ve Koyu tema seçilir, sayfa yeniden açılınca korunur |
 | Arama (tam/eksik/yanlış yazım/Türkçe karaktersiz/büyük-küçük/yazar/sonuçsuz/sayfalama) | **Passed** | verify2 "arama:" 7 kontrol + yerel 70_search_test; 30 bin kitapla yerel süre 5–90 ms |
 | Takip sistemi (takip, çıkma, sayı, mükerrer engeli, bildirim) | **Passed** | scenarios C4–C4e, e2e 14 |
 | Beğeni ve yorum (mükerrer beğeni engeli, yanıt, sayaç) | **Passed** | scenarios C2–C3b, verify2 yorum yanıtları, e2e 13, 15 |
@@ -24,7 +24,9 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | RLS güvenliği (taslak, başkasının kitabı/profili, mesaj, özel kulüp, anon, engelleme, 18+) | **Passed** | scenarios S1–S6f (engelleme S5–S5f), e2e S1–S4, verify "RLS güvenliği" (35), verify2 18+ kapısı (16) |
 | Spam / hız sınırları | **Passed** | verify2 spam testleri (gönderi, mükerrer bildirim); saatlik rapor (15) ve takip (100) sınırları yalnızca yerelde |
 | Eşzamanlı düzenleme çakışması | **Passed (sunucu)** | verify2 "çakışma" 3 kontrol; **arayüz akışı (uyarı penceresi) cihazda denenmedi** |
-| Yazar stüdyosu yerel yedek / otomatik kayıt | **Test edilemedi** | Cihaz depolaması; otomatik test yok, yalnızca derleme ve tip denetimi |
+| Yazar stüdyosu: otomatik kayıt, çevrimdışı yedek, çakışma | **Passed (web)** | ui_test U1–U7: "Kaydedildi" göstergesi, sunucuda metin, çevrimdışı yedek + "tekrar denenecek", kapanınca yedek durur, çakışmada başka cihazın metni ezilmez. **Alert (geri yükle/çakışma) pencereleri web'de çizilmediği için görülmedi.** |
+| Senaryo A arayüzden (kayıt → kitap → bölüm → yayın → yeni bölüm) | **Passed (web)** | ui_test4 A1–A8 |
+| Senaryo B arayüzden (kayıt → arama → kitap → takip/kitaplık/beğeni/yorum → yeniden açılış) | **Passed (web)** | ui_test3 B1–B10 |
 | Yönetici paneli / moderasyon | **Yalnızca yerelde Passed** | Yerel 20_features_test; gerçek DB'de yönetici hesabı açılamıyor (service_role gerekir) |
 | Sunucu performansı | **Ölçüldü** | `scripts/perf.mjs`: ortanca 134–283 ms (ağ gecikmesi ~185 ms dahil) |
 | Mobil (iPhone) performansı | **Test edilemedi** | Cihaz yok; açılış süresi/akıcılık kullanıcı gözlemiyle |
@@ -36,6 +38,11 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 4. Kaydedilmemiş bölüm metni bağlantı kopunca/uygulama kapanınca kaybolabiliyordu → yerel yedek + çakışma koruması.
 5. Ham SQL hataları kullanıcıya gösteriliyordu → Türkçe iletiler.
 6. Eski bir yerel test engelin işlemediği varsayımına dayanıyordu (düzeltildi).
+
+## Arayüz testlerinde bulunup düzeltilenler
+7. Yeni açılan bölümün okuma ilerlemesi 20 sn sonra kaydediliyordu; hemen kapatılırsa "kaldığı yer" eski bölümde kalıyordu → açılışta 1,5 sn içinde kaydediliyor.
+8. Profilde kaldırılan "Sesli kitaplar" satırı hâlâ duruyordu (açılmayan sayfaya gidiyordu) → kaldırıldı.
+9. Profil satırlarının yerleşimi (ok işareti alt satıra düşüyordu, web'de) → iç içe düzenle sağlamlaştırıldı.
 
 ## Bilinen eksikler / riskler
 - E-posta şablonları ve "Confirm email" yapılmadı → kayıt kodu ve şifre sıfırlama gerçek ortamda doğrulanmadı.
