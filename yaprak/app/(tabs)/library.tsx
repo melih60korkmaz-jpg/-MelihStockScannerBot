@@ -1,0 +1,62 @@
+import React, { useCallback, useState } from 'react';
+import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { Button, Cover, Empty, ErrorState, Loading } from '../../src/components/ui';
+import * as api from '../../src/lib/api';
+import { useAsync, friendly } from '../../src/lib/useAsync';
+import { useAuth } from '../../src/lib/auth';
+import { colors } from '../../src/lib/theme';
+import { dateTR } from '../../src/lib/format';
+
+export default function Library() {
+  const { userId } = useAuth();
+  const router = useRouter();
+  const shelves = useAsync(api.myShelves, []);
+  const [sel, setSel] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
+  const active = sel ?? shelves.data?.[0]?.id ?? null;
+  const items = useAsync(async () => {
+    if (!active) return [];
+    const ids = await api.shelfBookIds(active);
+    const [books, prog] = await Promise.all([api.listBooks({ ids }), api.myProgress()]);
+    return ids.map((id) => books.find((b) => b.id === id)).filter((b) => !!b).map((b) => ({ book: b!, p: prog.find((p) => p.book_id === b!.id) }));
+  }, [active]);
+  useFocusEffect(useCallback(() => { items.reload(); }, [active])); // eslint-disable-line
+
+  async function addShelf() {
+    try { await api.createShelf(userId!, newName); setNewName(''); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
+  }
+  if (shelves.error) return <ErrorState message={shelves.error} onRetry={shelves.reload} />;
+  if (shelves.loading && !shelves.data) return <Loading />;
+  return (
+    <View style={{ flex: 1 }}>
+      <FlatList horizontal data={shelves.data ?? []} keyExtractor={(s) => s.id} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}
+        renderItem={({ item: s }) => (
+          <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.card, borderWidth: 1, borderColor: colors.line }}>
+            <Text style={{ color: s.id === active ? '#fff' : colors.ink }}>{s.name}</Text></Pressable>
+        )} />
+      {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <Loading /> : (
+        <FlatList data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
+          ListEmptyComponent={<Empty text="Bu rafta henüz kitap yok. Kitap sayfasından “Kitaplığa ekle” ile ekleyebilirsin." />}
+          renderItem={({ item: { book: b, p } }) => (
+            <Pressable onPress={() => router.push(`/book/${b.id}`)} style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, padding: 10, borderRadius: 12 }}>
+              <Cover url={b.cover_url} title={b.title} w={56} h={82} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: colors.ink }} numberOfLines={2}>{b.title}</Text>
+                <Text style={{ color: colors.sub, fontSize: 12 }}>@{b.profiles?.username}</Text>
+                <View style={{ height: 6, backgroundColor: colors.line, borderRadius: 3, marginTop: 8 }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.brand, width: `${Math.round((p?.percent ?? 0) * 100)}%` }} />
+                </View>
+                <Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{p ? `${p.completed ? 'Tamamlandı' : 'Okunuyor'} · son okuma ${dateTR(p.updated_at)}` : 'Henüz başlanmadı'}</Text>
+              </View>
+            </Pressable>
+          )} />
+      )}
+      <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
+        <TextInput value={newName} onChangeText={setNewName} placeholder="Yeni raf adı" maxLength={40} placeholderTextColor={colors.sub}
+          style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line }} />
+        <Button title="Raf ekle" disabled={!newName.trim()} onPress={addShelf} />
+      </View>
+    </View>
+  );
+}

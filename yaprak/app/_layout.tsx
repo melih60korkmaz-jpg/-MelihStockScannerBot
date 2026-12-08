@@ -1,0 +1,51 @@
+import React, { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
+import { AuthProvider, useAuth } from '../src/lib/auth';
+import { isConfigured } from '../src/lib/supabase';
+import { Loading } from '../src/components/ui';
+import { colors } from '../src/lib/theme';
+
+function Gate() {
+  const { session, loading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+  useEffect(() => {
+    if (loading || !isConfigured) return;
+    const inAuth = segments[0] === '(auth)';
+    if (!session && !inAuth) router.replace('/(auth)/login');
+    else if (session && inAuth) router.replace('/(tabs)');
+  }, [session, loading, segments, router]);
+
+  if (!isConfigured) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: colors.bg }}>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink, marginBottom: 12 }}>Yaprak yapılandırılmadı</Text>
+        <Text style={{ color: colors.sub, lineHeight: 22 }}>
+          Çevrimiçi sistem için Supabase bağlantısı gerekiyor. `.env` dosyasında EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_ANON_KEY
+          değerlerini tanımlayın (örnek: `.env.example`) ve `supabase/migrations` dosyalarını projeye uygulayın. Bağlantı olmadan sahte veri gösterilmez.
+        </Text>
+      </View>
+    );
+  }
+  if (loading) return <Loading />;
+  return (
+    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="book/[id]" options={{ title: '' }} />
+      <Stack.Screen name="read/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="write/book" options={{ title: 'Kitap' }} />
+      <Stack.Screen name="write/chapters" options={{ title: 'Bölümler' }} />
+      <Stack.Screen name="write/chapter" options={{ title: 'Bölüm' }} />
+      <Stack.Screen name="user/[id]" options={{ title: 'Profil' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
+      <Stack.Screen name="dashboard" options={{ title: 'Yazar paneli' }} />
+    </Stack>
+  );
+}
+export default function Root() {
+  return <SafeAreaProvider><StatusBar style="dark" /><AuthProvider><Gate /></AuthProvider></SafeAreaProvider>;
+}

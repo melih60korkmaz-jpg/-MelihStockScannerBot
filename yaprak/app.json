@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Yaprak",
+    "slug": "yaprak",
+    "scheme": "yaprak",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "app.yaprak.reader" },
+    "android": { "package": "app.yaprak.reader" },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      ["expo-image-picker", { "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir." }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

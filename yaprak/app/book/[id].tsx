@@ -1,0 +1,97 @@
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Button, Cover, Empty, ErrorState, H, Loading } from '../../src/components/ui';
+import * as api from '../../src/lib/api';
+import { useAsync, friendly } from '../../src/lib/useAsync';
+import { useAuth } from '../../src/lib/auth';
+import { colors } from '../../src/lib/theme';
+import { compact, dateTR } from '../../src/lib/format';
+import { BookRow } from '../../src/components/BookRow';
+
+export default function BookDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { userId } = useAuth();
+  const router = useRouter();
+  const book = useAsync(() => api.getBook(id), [id]);
+  const chapters = useAsync(() => api.listChapters(id), [id]);
+  const tags = useAsync(() => api.getTags(id), [id]);
+  const liked = useAsync(() => api.isLiked(userId!, id), [id, userId]);
+  const progress = useAsync(() => api.getProgress(id), [id]);
+  const comments = useAsync(() => api.listComments(id), [id]);
+  const shelves = useAsync(api.myShelves, []);
+  const inShelves = useAsync(() => api.shelvesContaining(id), [id]);
+  const following = useAsync(async () => (book.data ? api.isFollowing(userId!, book.data.author_id) : false), [book.data?.author_id, userId]);
+  const similar = useAsync(async () => (book.data?.category_id ? (await api.listBooks({ categoryId: book.data.category_id, sort: 'popular' })).filter((b) => b.id !== id) : []), [book.data?.category_id]);
+  const [text, setText] = useState(''); const [shelfOpen, setShelfOpen] = useState(false);
+
+  if (book.loading && !book.data) return <Loading />;
+  if (book.error || !book.data) return <ErrorState message={book.error ?? 'Kitap bulunamadı'} onRetry={book.reload} />;
+  const b = book.data;
+  const mine = b.author_id === userId;
+  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
+  const firstCh = chapters.data?.[0];
+  const resumeCh = progress.data?.chapter_id ?? firstCh?.id;
+
+  return (
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <Stack.Screen options={{ title: b.title }} />
+      <View style={{ alignItems: 'center', padding: 16 }}>
+        <Cover url={b.cover_url} title={b.title} w={180} h={260} />
+        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink, marginTop: 12, textAlign: 'center' }}>{b.title}</Text>
+        <Pressable onPress={() => router.push(`/user/${b.author_id}`)}><Text style={{ color: colors.brand, marginTop: 4 }}>@{b.profiles?.username}</Text></Pressable>
+        <Text style={{ color: colors.sub, marginTop: 8 }}>
+          👁 {compact(b.read_count)}  ♥ {compact(b.like_count)}  💬 {compact(b.comment_count)}  ☰ {b.chapter_count} bölüm
+        </Text>
+        <Text style={{ color: colors.sub, marginTop: 4 }}>
+          {b.book_categories?.name ?? 'Kategorisiz'} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>
+        <Button style={{ flexGrow: 1 }} disabled={!resumeCh} title={progress.data ? 'Okumaya devam et' : 'İlk bölümü oku'} onPress={() => router.push(`/read/${resumeCh}`)} />
+        <Button kind="ghost" title={liked.data ? '♥ Beğenildi' : '♡ Beğen'} onPress={() => guard(async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); })} />
+        <Button kind="ghost" title="Kitaplığa ekle" onPress={() => setShelfOpen(!shelfOpen)} />
+        <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
+        {!mine && <Button kind="ghost" title={following.data ? 'Takibi bırak' : 'Yazarı takip et'} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
+        {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
+      </View>
+      {shelfOpen && (
+        <View style={{ margin: 16, padding: 12, backgroundColor: colors.card, borderRadius: 12 }}>
+          {(shelves.data ?? []).map((s) => {
+            const on = inShelves.data?.includes(s.id);
+            return <Pressable key={s.id} onPress={() => guard(async () => { await api.toggleShelf(s.id, id, !on); await inShelves.reload(); })} style={{ paddingVertical: 8 }}>
+              <Text style={{ color: colors.ink }}>{on ? '☑' : '☐'}  {s.name}</Text></Pressable>;
+          })}
+        </View>
+      )}
+      <H>Açıklama</H>
+      <Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.description || 'Açıklama eklenmemiş.'}</Text>
+      {!!tags.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>{tags.data.map((t) => `#${t}`).join('  ')}</Text>}
+      <H>Bölümler</H>
+      {chapters.data?.length ? chapters.data.map((c) => (
+        <Pressable key={c.id} onPress={() => router.push(`/read/${c.id}`)} style={{ marginHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(c.published_at)} · {c.word_count} kelime · Ücretsiz</Text>
+        </Pressable>
+      )) : <Empty text="Henüz yayımlanmış bölüm yok." />}
+      <H>Yorumlar</H>
+      <View style={{ marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
+        <TextInput value={text} onChangeText={setText} placeholder="Yorum yaz…" placeholderTextColor={colors.sub} maxLength={2000} multiline
+          style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, maxHeight: 100 }} />
+        <Button title="Gönder" disabled={!text.trim()} onPress={() => guard(async () => { await api.addComment(id, userId!, text); setText(''); await Promise.all([comments.reload(), book.reload()]); })} />
+      </View>
+      {(comments.data ?? []).map((c) => (
+        <View key={c.id} style={{ marginHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{c.pinned ? '📌 ' : ''}@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
+          <Text style={{ color: colors.ink, marginTop: 2 }}>{c.body}</Text>
+          <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
+            {mine && <Pressable onPress={() => guard(async () => { await api.setPinned(c.id, !c.pinned); await comments.reload(); })}><Text style={{ color: colors.brand, fontSize: 12 }}>{c.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'}</Text></Pressable>}
+            {c.user_id !== userId && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'comment', c.id, 'Uygunsuz yorum'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })}><Text style={{ color: colors.sub, fontSize: 12 }}>Bildir</Text></Pressable>}
+          </View>
+        </View>
+      ))}
+      {!mine && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'book', id, 'Uygunsuz içerik / telif ihlali'); Alert.alert('Teşekkürler', 'Bildiriminiz alındı.'); })} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}
+      <BookRow title="Benzer Kitaplar" state={similar} empty="Benzer kitap bulunamadı." />
+    </ScrollView>
+  );
+}

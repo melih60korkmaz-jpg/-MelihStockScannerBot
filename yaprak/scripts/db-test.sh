@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Yerel PostgreSQL'de migration + RLS testlerini çalıştırır (Supabase auth/storage taklit edilir).
+# Kullanım: PGHOST=/tmp PGPORT=5544 PGUSER=pguser ./scripts/db-test.sh
+set -euo pipefail
+cd "$(dirname "$0")/../supabase"
+dropdb --if-exists yaprak_test; createdb yaprak_test
+for f in tests/00_supabase_stub.sql migrations/*.sql tests/10_rls_test.sql; do psql -d yaprak_test -v ON_ERROR_STOP=1 -q -f "$f"; done
