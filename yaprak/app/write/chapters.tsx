@@ -1,3 +1,4 @@
+import { animateLayout } from '../../src/lib/motion';
 import { Icon } from '../../src/components/Icon';
 import React, { useCallback } from 'react';
 import { Alert, FlatList, Pressable, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ export default function Chapters() {
     try { const pos = (list.data?.at(-1)?.position ?? 0) + 1; const cid = await api.createChapter(id, pos); router.push({ pathname: '/write/chapter', params: { id: cid } }); }
     catch (e) { Alert.alert('Bölüm eklenemedi', friendly(e)); }
   }
-  async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
+  async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); animateLayout(); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
   function remove(cid: string) {
     Alert.alert('Bölüm silinsin mi?', 'Çöp kutusuna taşınır; 30 gün içinde geri getirebilirsin.', [{ text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => { try { await api.deleteChapter(cid); list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);

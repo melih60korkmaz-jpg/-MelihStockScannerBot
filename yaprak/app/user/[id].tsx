@@ -51,7 +51,7 @@ export default function UserPage() {
             {u.bio ? <Text style={{ color: colors.ink, textAlign: 'center', marginTop: 8 }}>{u.bio}</Text> : u.is_private && !mine ? <Text style={{ color: colors.sub, marginTop: 8 }}>Bu profil özel. Hakkında yazısı yalnızca takipçilere görünür.</Text> : null}
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <FollowButton following={!!fol.data} onPress={() => guard(async () => { await api.setFollow(userId!, id, !fol.data); await Promise.all([fol.reload(), p.reload()]); })} />
+                <FollowButton following={!!fol.data} onPress={async () => { await api.setFollow(userId!, id, !fol.data); await Promise.all([fol.reload(), p.reload()]); }} />
                 <Button kind="ghost" title="Mesaj gönder" onPress={() => router.push(`/messages/${id}`)} />
                 <Button kind="ghost" title="Engelle" onPress={() => Alert.alert('Kullanıcı engellensin mi?', 'Bu kullanıcı sizi takip edemez ve yorumları size görünmez.', [{ text: 'Vazgeç', style: 'cancel' },
                   { text: 'Engelle', style: 'destructive', onPress: () => guard(async () => { await api.blockUser(userId!, id); Alert.alert('Kullanıcı engellendi'); }) }])} />

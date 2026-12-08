@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, FlatList, KeyboardAvoidingView, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, FlatList, KeyboardAvoidingView, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,8 @@ import { Block, applyRanges, paginate, parseBlocks, parseInline, plain, tokenize
 import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
 import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
-import { FadeIn } from '../../src/components/Motion';
+import { DoneMark, FadeIn, SmoothBar } from '../../src/components/Motion';
+import { animateLayout, useColorFade } from '../../src/lib/motion';
 import { Icon, IconName } from '../../src/components/Icon';
 import { CheckRow } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
@@ -39,6 +40,7 @@ export default function Reader() {
   const [err, setErr] = useState<string | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
+  const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState(false); const [speaking, setSpeaking] = useState(false);
   const [pct, setPct] = useState(0); const [secs, setSecs] = useState(0);
   const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number> }>({ hl: {}, bm: new Set() });
@@ -81,6 +83,7 @@ export default function Reader() {
 
   const blocks = useMemo(() => parseBlocks(ch?.content ?? ''), [ch?.content]);
   const th = THEMES[prefs.theme];
+  const bgFade = useColorFade(th.bg);
   const pageW = width - prefs.margin * 2;
   const pageH = height - insets.top - insets.bottom - 150;
   const pages = useMemo(() => {
@@ -164,7 +167,7 @@ export default function Reader() {
     const ranges = hls.map((h) => ({ start: (h.start_char ?? 0) - shift, end: (h.end_char ?? origLen) - shift })).map((r) => ({ start: Math.max(0, r.start), end: Math.min(pieceLen, r.end) })).filter((r) => r.end > r.start);
     const spans = applyRanges(parseInline(b.text), ranges);
     return (
-      <Pressable key={key} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
+      <Pressable key={key} onPress={() => { animateLayout(); setChrome((c) => !c); if (chrome) setPanel(false); }} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
         <Text selectable style={style}>
           {spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
         </Text>
@@ -198,13 +201,13 @@ export default function Reader() {
   ] : [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: th.bg, paddingTop: insets.top }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
-        <Pressable onPress={() => router.back()} hitSlop={12}><Text style={{ color: th.fg, fontSize: 16 }}>‹ Kapat</Text></Pressable>
+    <Animated.View style={{ flex: 1, backgroundColor: bgFade, paddingTop: insets.top }}>
+      {chrome && <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Kapat" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="back" size={20} color={th.fg} /><Text style={{ color: th.fg, fontSize: 16 }}>Kapat</Text></Pressable>
         <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>{offline ? 'çevrimdışı · ' : ''}%{Math.round(pct * 100)} · {Math.floor(secs / 60)} dk</Text>
         <Pressable onPress={() => setPanel(!panel)} hitSlop={12}><Text style={{ color: th.fg, fontSize: 16 }}>Aa</Text></Pressable>
-      </View>
-      {panel && (
+      </View>}
+      {chrome && panel && (
         <View style={{ padding: 12, gap: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {btn('A−', () => update({ size: Math.max(13, prefs.size - 1) }))}{btn('A+', () => update({ size: Math.min(30, prefs.size + 1) }))}
@@ -220,9 +223,7 @@ export default function Reader() {
           </View>
         </View>
       )}
-      <View accessibilityRole="progressbar" accessibilityLabel="Okuma ilerlemesi" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 3, backgroundColor: th.fg + '14' }}>
-        <View style={{ height: 3, width: `${Math.round(pct * 100)}%`, backgroundColor: colors.brand }} />
-      </View>
+      <View accessibilityRole="progressbar" accessibilityLabel="Okuma ilerlemesi" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}><SmoothBar pct={pct} color={colors.brand} track={th.fg + '14'} /></View>
       {prefs.mode === 'scroll' ? (
         <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ padding: prefs.margin, paddingBottom: 60 }}>
           <FadeIn duration={450}>
@@ -230,6 +231,7 @@ export default function Reader() {
           {blocks.length ? blocks.map((b) => renderBlock(b, String(b.index))) : <Text style={{ color: th.fg }}>Bu bölümün içeriği boş.</Text>}
           </FadeIn>
           {nav}
+          {lastChapter && pct >= 0.97 && <DoneMark label="Bu kitabı bitirdin" />}
           {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.brand }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title}</Text></Pressable>}
           <Text style={{ color: th.fg + '88', fontSize: 12, textAlign: 'center', marginTop: 12 }}>Vurgu, not ve yer imi için paragrafa uzun bas. {dateTR(ch.published_at)}</Text>
         </ScrollView>
@@ -272,7 +274,7 @@ export default function Reader() {
         onNote={(range) => { const b = picker!; setPicker(null); setNoteText(''); setNoteFor({ b, range }); }}
         onQuote={(range) => { const b = picker!; setPicker(null); const t = plain(b.text).slice(range.start, range.end).trim(); save(); router.push({ pathname: '/quote/new', params: { bookId: ch.book_id, chapterId: id, text: t } }); }} />
       <CommentsModal open={commentsOpen} onClose={() => setCommentsOpen(false)} bookId={ch.book_id} chapterId={id} th={th} disabled={offline} />
-    </View>
+    </Animated.View>
   );
 }
 

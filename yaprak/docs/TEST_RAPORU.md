@@ -164,3 +164,10 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Mesaj balonları kısa solma girişiyle gelir. Okunmamış bildirim zaten tint zemin + nokta ile gösteriliyordu.
 - Doğrulama: `tsc` temiz, `npm test` 32/32. Bu aşamadaki ekranlar çizilip görülmedi (yalnızca tsc ve dışa aktarma derlemesi).
 - Yapılmadı: Aşama 6 (animasyonların tamamlanması), Aşama 7 (koyu tema tam tarama, erişilebilirlik ölçümü, iPhone/iPad).
+
+## Görsel kimlik — Aşama 6 (animasyonlar)
+- Beğeni: iyimser güncelleme + pudra pembesi yayılma efekti + sönme; takip: renk/metin geçişi; yer imi (kitaplığa ekle): ikon dolu duruma geçer. Üçü de gerçek işlem başarısız olursa eski duruma döner ve uyarı gösterir (`useOptimistic`).
+- Okuyucu: paragrafa dokununca üst kontroller gizlenir/görünür, ilerleme çubuğu yumuşak ilerler (`SmoothBar`), tema değişiminde arka plan geçişi (`useColorFade`), son bölümün sonunda (≥%97) adaçayı tamamlama işareti.
+- Yazar stüdyosu: bölüm sıralamasında düzen animasyonu (`animateLayout`; gerçek taşıma başarılı olduktan sonra). Hareketi azalt açıkken animasyonlar atlanır.
+- Doğrulama (web derlemesi, taklit sunucu — gerçek veri değil): beğeni dokununca anında "Beğenildi · 81" (başarılı yazma); yazma 500 hatası döndürülünce arayüz "Beğen · 80"e geri döndü. Not: web'de Alert görünmez, uyarı metni doğrulanmadı. `tsc` temiz, `npm test` 32/32.
+- Yapılmadı: sayfa çevirme efekti, yeni bölüm ekleme animasyonu, kitaplık kategori geçişi animasyonu, 60 FPS ölçümü (cihazda ölçülmedi), iPhone/iPad.

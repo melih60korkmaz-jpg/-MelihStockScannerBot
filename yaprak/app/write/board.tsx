@@ -1,3 +1,4 @@
+import { animateLayout } from '../../src/lib/motion';
 import { Icon } from '../../src/components/Icon';
 import React, { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -20,7 +21,7 @@ export default function Board() {
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   if (list.loading && !list.data) return <Loading />;
   const items = list.data ?? [];
-  async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
+  async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); animateLayout(); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
   async function saveSummary(cid: string) {
     const v = edit[cid]; if (v === undefined) return;
     try { await api.saveChapter(cid, { summary: v }); setEdit((x) => { const n = { ...x }; delete n[cid]; return n; }); await list.reload(); } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); }

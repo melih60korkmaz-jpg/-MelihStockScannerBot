@@ -93,10 +93,10 @@ export default function BookDetail() {
         </View>)}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>
         <Button style={{ flexGrow: 1 }} disabled={!resumeCh} title={progress.data ? 'Okumaya devam et' : 'İlk bölümü oku'} onPress={() => router.push(`/read/${resumeCh}`)} />
-        <LikeButton liked={!!liked.data} count={b.like_count} onPress={() => guard(async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); })} />
+        <LikeButton liked={!!liked.data} count={b.like_count} onPress={async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); }} />
         <ShelfButton added={!!inShelves.data?.length} onPress={() => setShelfOpen(!shelfOpen)} />
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
-        {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
+        {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); }} />}
         <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? 'İndirildi (kaldır)' : 'Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
         {(role.data === 'admin' || role.data === 'moderator') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}

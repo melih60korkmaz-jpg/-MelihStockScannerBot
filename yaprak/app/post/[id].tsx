@@ -34,7 +34,7 @@ export default function PostScreen() {
       {!!x.event_at && <Text style={{ color: colors.ink, fontWeight: '600' }}>{new Date(x.event_at).toLocaleString('tr-TR')}</Text>}
       <Text style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }}>{x.body}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <LikeButton liked={!!liked.data} count={x.like_count} onPress={() => guard(async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); })} />
+        <LikeButton liked={!!liked.data} count={x.like_count} onPress={async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); }} />
         {mine ? <Button kind="ghost" title="Sil" onPress={() => Alert.alert('Gönderi silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await v2.deletePost(id); router.back(); }) }])} />
           : <Button kind="ghost" title="Bildir" onPress={() => guard(async () => { await api.report(userId!, 'post', id, 'Uygunsuz gönderi'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })} />}
       </View>
