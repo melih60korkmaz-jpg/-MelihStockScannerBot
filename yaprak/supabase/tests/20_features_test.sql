@@ -193,3 +193,17 @@ call pg_temp.expect_fail($q$select admin_set_suspended('00000000-0000-0000-0000-
 select admin_set_suspended(:'B', true, 'test');
 do $$ begin assert (select suspended from profiles where id = '00000000-0000-0000-0000-00000000000b'), 'kullanıcı askıya alındı'; end $$;
 reset role; update profiles set role = 'user', suspended = false where id in (:'A', :'B'); update books set visibility = 'published' where id = :'BOOK'; delete from reports;
+
+-- ---- sertleştirme (6. migration) ----
+reset role; delete from comments; set role authenticated;
+select pg_temp.as_user(:'B');
+insert into comments(id, book_id, user_id, body) values ('30000000-0000-0000-0000-000000000099', :'BOOK', :'B', 'orijinal yorum');
+call pg_temp.expect_fail($q$insert into comments(book_id, user_id, body) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', '   ')$q$);
+select pg_temp.as_user(:'A');
+update comments set body = 'yazar değiştirdi', pinned = true where id = '30000000-0000-0000-0000-000000000099';
+do $$ begin
+  assert (select body from comments where id = '30000000-0000-0000-0000-000000000099') = 'orijinal yorum', 'yazar yorum metnini değiştiremez';
+  assert (select pinned from comments where id = '30000000-0000-0000-0000-000000000099'), 'yazar yorumu sabitleyebilir';
+end $$;
+call pg_temp.expect_fail($q$insert into book_chapters(book_id, position, title, content) values ('10000000-0000-0000-0000-000000000001', 77, '  ', 'x')$q$);
+reset role; delete from comments;
