@@ -131,3 +131,9 @@ Not: Spoiler gizleme yalnızca "Bölüm yorumları" RPC'si üzerinden sunucuda z
 
 **Yapılmadı / doğrulanmadı:** katı EPUB doğrulayıcı (epubcheck kurulamadı); expo-print PDF, paylaşım ve dosya yazma iPhone'da denenmedi; yeni arayüzler iPhone'da denenmedi; push bildirimleri.
 Not: Bu rapor "yayına hazır" anlamına gelmez.
+
+## Güvenlik taraması (m28)
+- Gerçek DB: tüm public tablolarda RLS açık (0 kapalı); SECURITY DEFINER fonksiyonlarda search_path eksiği yok; indekssiz FK yok.
+- Bulgu: `anon` rolünde 51 tabloda yazma yetkisi vardı (RLS koruyordu). m28 ile kaldırıldı; yazan RPC'ler (record_read, join_club, set_birth_date vb.) anon'dan alındı.
+- Doğrulama (gerçek REST): anon okuma 200; anon yazma → 42501 izin yok; anon RPC → erişilemez. Yerel suite + audit temiz.
+- Doğrulanmadı: giriş yapmış kullanıcıyla uçtan uca iPhone akışı (yetkiler `authenticated`te duruyor; yerel testler geçti).
