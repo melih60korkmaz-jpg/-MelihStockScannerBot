@@ -4,7 +4,7 @@
 - `npx tsc --noEmit`: hata yok.
 - `npm test`: 9 birim testi geçti (markup, format, öneri puanlayıcı).
 - Yerel PostgreSQL 16: `scripts/db-test.sh` — RLS ve özellik testleri, 1–3. migration, geçti.
-- Gerçek Supabase: `scripts/e2e.mjs` — **48 geçti, 0 başarısız** (kayıt, kitap/bölüm, okuma, beğeni, yorum, bildirim, güvenlik, yer imi/vurgu gizliliği, okuma istatistiği, rozet, özel profil, birth_date gizliliği, zamanlı yayın, bölüm sıralama, kulüp).
+- Gerçek Supabase: `scripts/e2e.mjs` — **55 geçti, 0 başarısız** (e2e) + **107/107** (verify.mjs, Aşama 1 doğrulaması) (kayıt, kitap/bölüm, okuma, beğeni, yorum, bildirim, güvenlik, yer imi/vurgu gizliliği, okuma istatistiği, rozet, özel profil, birth_date gizliliği, zamanlı yayın, bölüm sıralama, kulüp).
 
 ## Aşama özeti
 1. Çekirdek: kimlik, kitap/bölüm, okuma, kitaplık, sosyal, bildirim, RLS, depolama.
