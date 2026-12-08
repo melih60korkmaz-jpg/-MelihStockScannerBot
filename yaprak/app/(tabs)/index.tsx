@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -26,24 +26,28 @@ export default function Home() {
   const recR = useAsync(() => recommendations(userId!), [userId]);
   const rec = { ...recR, data: recR.data ? recR.data.map((r) => r.book) : null };
   const mine = useAsync(async () => { const ids = await followedAuthorIds(userId!); if (!ids.length) return []; return (await listBooks({ sort: 'new' })).filter((b) => ids.includes(b.author_id)); }, [userId]);
-  const picks = useAsync(editorPicks, []);
+  // Ekranın altındaki bölümler ilk çizimden sonra yüklenir: açılışta eşzamanlı istek sayısı ~17'den ~10'a düşer.
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 700); return () => clearTimeout(t); }, []);
+  const picks = useAsync(() => (late ? editorPicks() : Promise.resolve([])), [late]);
   const trend = useAsync(trendingBooks, []);
   const popular = useAsync(() => listBooks({ sort: 'popular' }), []);
-  const liked = useAsync(() => listBooks({ sort: 'liked' }), []);
+  const liked = useAsync(() => (late ? listBooks({ sort: 'liked' }) : Promise.resolve([])), [late]);
   const fresh = useAsync(() => listBooks({ sort: 'new' }), []);
-  const authors = useAsync(newAuthors, []);
-  const chapters = useAsync(latestChapters, []);
+  const authors = useAsync(() => (late ? newAuthors() : Promise.resolve([])), [late]);
+  const chapters = useAsync(() => (late ? latestChapters() : Promise.resolve([])), [late]);
   const insets = useSafeAreaInsets();
   const me = useAsync(() => getProfile(userId!), [userId]);
   const bell = useAsync(unreadCount, []);
   const msgs = useAsync(unreadMessages, []);
-  const done = useAsync(() => listBooks({ sort: 'popular', status: 'completed' }), []);
-  const clubs = useAsync(listClubs, []);
+  const done = useAsync(() => (late ? listBooks({ sort: 'popular', status: 'completed' }) : Promise.resolve([])), [late]);
+  const clubs = useAsync(() => (late ? listClubs() : Promise.resolve([])), [late]);
   const feed = useAsync(() => v2.homeFeed(), []);
   const all = [done, clubs, bell, msgs, feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => { setRefreshing(true); await Promise.all(all.map((a) => a.reload())); setRefreshing(false); };
-  useFocusEffect(useCallback(() => { lists.reload(); fresh.reload(); feed.reload(); bell.reload(); msgs.reload(); }, [])); // eslint-disable-line
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => { if (firstFocus.current) { firstFocus.current = false; return; } lists.reload(); fresh.reload(); feed.reload(); bell.reload(); msgs.reload(); }, [])); // eslint-disable-line  // ilk odakta zaten yükleniyor; yalnızca geri dönüşte yenile
 
   const empty = !!fresh.data && fresh.data.length === 0;
   return (
