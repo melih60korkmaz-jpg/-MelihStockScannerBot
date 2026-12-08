@@ -8,7 +8,7 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | Alan | Sonuç | Hangi test |
 |---|---|---|
 | Kayıt ve giriş (e-posta+şifre) | **Passed** | e2e 3 (profil tetikleyicisi, profil düzenleme), verify "Kullanıcı kayıt ve giriş" (8), verify2 (doğum tarihi metadata ile kayıt) |
-| Kayıt doğrulama kodu / şifre sıfırlama | **Test edilemedi** | Supabase e-posta şablonu (`{{ .Token }}`) ve "Confirm email" ayarı yapılmadı |
+| Kayıt doğrulama kodu / şifre sıfırlama | **Passed (iPhone, Expo Go, gerçek e-posta)** | Gmail SMTP + `{{ .Token }}` şablonları. Kayıt kodu geldi ve girişle sonuçlandı; şifre sıfırlama kodu geldi, şifre güncellendi, yeni şifreyle giriş yapıldı. İlk denemede SMTP şifresi boşluklu girildiği için "Error sending recovery email" alındı, boşluksuz şifreyle çözüldü. Spam klasörü ve Gmail günlük limiti riski sürüyor |
 | Kitap oluşturma (kapak dahil) | **Passed** | e2e 4–5b (kitap, kapak yükleme, başkasının klasörüne yüklemenin reddi), verify "Kitap oluşturma" (11) |
 | Kitap yayımlama / taslak / yeni bölüm | **Passed** | e2e 6–9, A8–A10 (zamanlı yayın, bölüm sıralama), verify "Bölüm oluşturma" (11) |
 | Kitap okuma (bölüm sırası, geçişler) | **Passed** | e2e 11, verify "Kitap okuma" (8), ui_test2 R1–R5 (Sonraki/Önceki, kaldığı yerden devam) |
@@ -45,7 +45,7 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 9. Profil satırlarının yerleşimi (ok işareti alt satıra düşüyordu, web'de) → iç içe düzenle sağlamlaştırıldı.
 
 ## Bilinen eksikler / riskler
-- E-posta şablonları ve "Confirm email" yapılmadı → kayıt kodu ve şifre sıfırlama gerçek ortamda doğrulanmadı.
+- E-posta doğrulaması Gmail SMTP ile çalışıyor; yayından önce kendi alan adıyla özel SMTP (ör. Resend) gerekir. "Confirm email" açık olduğu için yeni kullanıcı açan otomatik gerçek-DB betikleri (verify, e2e, writer vb.) artık oturum alamaz; yeniden koşmak için geçici olarak kapatmak gerekir.
 - Anlık bildirim (push), çökme izleme (Sentry vb.) ve gerçek derleme yok (Apple Developer hesabı gerekir).
 - Doğum tarihi beyana dayalıdır (kimlik doğrulaması yok).
 - Test kullanıcıları service_role olmadan silinemediği için veritabanında birikir.
