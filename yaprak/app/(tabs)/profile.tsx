@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BookRow } from '../../src/components/BookRow';
-import { Button, ErrorState, Field, H, Loading } from '../../src/components/ui';
+import { Avatar, Button, ErrorState, Field, H, Loading } from '../../src/components/ui';
+import { SERIF_BOLD } from '../../src/lib/fonts';
+import { FadeIn, PressableScale } from '../../src/components/Motion';
+import { Icon } from '../../src/components/Icon';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -62,16 +64,15 @@ export default function Profile() {
   }
   if (me.error) return <ErrorState message={me.error} onRetry={me.reload} />;
   if (!me.data) return <Loading />;
-  const row = (l: string, to: string) => <Pressable key={l} onPress={() => router.push(to as never)} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub }}>›</Text></Pressable>;
+  const row = (l: string, to: string) => <PressableScale key={l} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={l} scaleTo={0.985} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub, fontSize: 18 }}>›</Text></PressableScale>;
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <View style={{ alignItems: 'center', margin: 16 }}>
-        <Pressable onPress={pickAvatar}>
-          {me.data.avatar_url ? <Image source={{ uri: me.data.avatar_url }} style={{ width: 96, height: 96, borderRadius: 48 }} />
-            : <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontSize: 36 }}>{me.data.username[0].toUpperCase()}</Text></View>}
+        <Pressable onPress={pickAvatar} accessibilityRole="button" accessibilityLabel="Profil fotoğrafını değiştir">
+          <Avatar url={me.data.avatar_url} name={me.data.username} size={100} />
         </Pressable>
         <Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Fotoğrafı değiştirmek için dokun</Text>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink, marginTop: 8 }}>@{me.data.username}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 10 }}>@{me.data.username}</Text>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 4 }}>
           <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'followers' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.followers}</Text> takipçi</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/follows', params: { id: userId!, kind: 'following' } })}><Text style={{ color: colors.sub }}><Text style={{ fontWeight: '800', color: colors.ink }}>{me.data.following}</Text> takip</Text></Pressable>

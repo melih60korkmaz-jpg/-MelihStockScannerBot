@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BookCard, Empty, ErrorState, Loading } from '../../src/components/ui';
+import { BookCard, ErrorState } from '../../src/components/ui';
+import { CategoryTile, EmptyArt } from '../../src/components/Illustrations';
+import { ListSkeleton } from '../../src/components/Motion';
 import { listBooks, listCategories, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
@@ -13,7 +15,7 @@ const HIST = 'yaprak.search.history';
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, marginRight: 8, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={4} style={{ paddingVertical: 7, paddingHorizontal: 13, borderRadius: 16, marginRight: 8, backgroundColor: on ? colors.brand : colors.card, borderWidth: 1, borderColor: on ? colors.brand : colors.line }}>
       <Text style={{ color: on ? '#fff' : colors.ink, fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
@@ -71,8 +73,10 @@ export default function Explore() {
         </View>)}
       <Row>
         <Chip label="Tümü" on={!cat} onPress={() => setCat(undefined)} />
-        {top.map((c) => <Chip key={c.id} label={c.name} on={root === c.id} onPress={() => setCat(c.id)} />)}
       </Row>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+        {top.map((c) => <CategoryTile key={c.id} slug={c.slug} name={c.name} active={root === c.id} onPress={() => setCat(root === c.id ? undefined : c.id)} />)}
+      </ScrollView>
       {subs.length > 0 && <Row>{subs.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? root : c.id)} />)}</Row>}
       <Row>
         {SORTS.map(([k, l]) => <Chip key={k} label={l} on={sort === k} onPress={() => setSort(k)} />)}
@@ -89,12 +93,13 @@ export default function Explore() {
               <Text style={{ color: colors.brandDark }}>@{u.username}{u.display_name && u.display_name !== u.username ? ` · ${u.display_name}` : ''}</Text>
             </Pressable>))}
         </View>)}
-      {error ? <ErrorState message={error} onRetry={() => load(0)} /> : loading && !books.length ? <Loading /> : (
+      {error ? <ErrorState message={error} onRetry={() => load(0)} /> : loading && !books.length ? <ListSkeleton rows={4} /> : (
         <FlatList data={books} keyExtractor={(b) => b.id} numColumns={2} columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 16 }}
           renderItem={({ item }) => <View style={{ flex: 1 }}><BookCard book={item} width={150} /></View>}
-          ListEmptyComponent={<Empty text={dq ? `“${dq}” için sonuç bulunamadı. Yazımı kontrol et ya da filtreleri gevşet.` : 'Bu filtrelerle kitap yok. Filtreleri değiştirmeyi dene.'} />}
+          ListEmptyComponent={<EmptyArt kind="search" title={dq ? 'Sonuç bulunamadı' : 'Bu filtrelerle kitap yok'} text={dq ? `“${dq}” için sonuç yok. Yazımı kontrol et ya da filtreleri gevşet.` : 'Filtreleri değiştirmeyi dene.'} />}
+          initialNumToRender={6} windowSize={7} removeClippedSubviews
           onEndReached={() => { if (more && !loading) load(page + 1); }} onEndReachedThreshold={0.5}
-          ListFooterComponent={loading && books.length ? <Loading /> : undefined} keyboardShouldPersistTaps="handled" />
+          ListFooterComponent={loading && books.length ? <ListSkeleton rows={1} /> : undefined} keyboardShouldPersistTaps="handled" />
       )}
     </View>
   );

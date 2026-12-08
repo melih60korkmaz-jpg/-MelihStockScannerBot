@@ -1,19 +1,28 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { colors, radius } from '../lib/theme';
 import { compact } from '../lib/format';
 import type { Book } from '../lib/types';
+import { PressableScale, Skeleton } from './Motion';
+import { Illustration } from './Illustrations';
+import { Icon } from './Icon';
+import { SERIF, SERIF_BOLD } from '../lib/fonts';
+
+export const COVER_RATIO = 1.5;
+const BLUR = 'L6Pj0^i_.AyE_3t7t7R**0o#DgR4';
+const PALETTE = ['#20543F', '#2F7055', '#3E5C76', '#6B5B95', '#8A4B3B', '#7A5C3E', '#41506B', '#556B4F'];
+const hash = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
 
 export function Button({ title, onPress, kind = 'primary', disabled, style }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean; style?: ViewStyle }) {
   const bg = kind === 'primary' ? colors.brand : kind === 'danger' ? colors.danger : 'transparent';
   const fg = kind === 'ghost' ? colors.brand : '#fff';
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+    <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} scaleTo={0.97}
       style={[s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.brand }, style]}>
       <Text style={{ color: fg, fontWeight: '600', fontSize: 15 }}>{title}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 export function Field(props: TextInputProps & { label: string }) {
@@ -25,8 +34,8 @@ export function Field(props: TextInputProps & { label: string }) {
     </View>
   );
 }
-export function Loading() { return <View style={s.center}><ActivityIndicator color={colors.brand} /></View>; }
-export function Empty({ text }: { text: string }) { return <View style={[s.center, { paddingVertical: 16 }]}><Text style={{ color: colors.sub, textAlign: 'center' }}>{text}</Text></View>; }
+export function Loading() { return <View style={s.center} accessibilityLabel="Yükleniyor"><Illustration kind="leaf" size={72} /><View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>{[0, 1, 2].map((i) => <Skeleton key={i} w={8} h={8} r={4} />)}</View></View>; }
+export function Empty({ text }: { text: string }) { return <View style={[s.center, { paddingVertical: 16 }]}><Illustration kind="leaf" size={84} /><Text style={{ color: colors.sub, textAlign: 'center', marginTop: 6, lineHeight: 20 }}>{text}</Text></View>; }
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={s.center}>
@@ -35,31 +44,51 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
     </View>
   );
 }
-export function H({ children }: { children: string }) { return <Text style={s.h}>{children}</Text>; }
+export function H({ children }: { children: string }) { return <Text accessibilityRole="header" style={s.h}>{children}</Text>; }
 
-export function Cover({ url, title, w, h }: { url: string | null; title: string; w: number; h: number }) {
+/** Tutarlı 2:3 kapak: yumuşak köşe + gölge; kapak yoksa başlıktan türeyen yaprak desenli kapak. */
+export function Cover({ url, title, w, h, shadow = true }: { url: string | null; title: string; w: number; h?: number; shadow?: boolean }) {
+  const hh = h ?? Math.round(w * COVER_RATIO); const r = Math.max(6, Math.round(w / 14));
+  const sh = shadow ? { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 } : null;
+  return (
+    <View style={[{ width: w, height: hh, borderRadius: r }, sh]} accessibilityIgnoresInvertColors>
+      {url ? (
+        <Image source={{ uri: url }} style={{ width: w, height: hh, borderRadius: r, backgroundColor: colors.line }} contentFit="cover" cachePolicy="memory-disk" transition={300} placeholder={{ blurhash: BLUR }} recyclingKey={url} accessibilityLabel={`${title} kapağı`} />
+      ) : (
+        <View style={{ width: w, height: hh, borderRadius: r, backgroundColor: PALETTE[hash(title) % PALETTE.length], padding: Math.max(6, w / 12), justifyContent: 'space-between', overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', right: -w * 0.18, bottom: -w * 0.1, opacity: 0.18 }}><Icon name="leaf" size={w * 0.9} color="#fff" stroke={1.2} /></View>
+          <View style={{ height: 2, width: w * 0.22, backgroundColor: '#F3E9D2', opacity: 0.7 }} />
+          <Text style={{ color: '#F7EFD9', fontFamily: SERIF_BOLD, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
+          <Text style={{ color: '#F7EFD9AA', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
+        </View>
+      )}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.max(3, w / 28), borderTopLeftRadius: r, borderBottomLeftRadius: r, backgroundColor: '#00000022' }} />
+    </View>
+  );
+}
+
+export function Avatar({ url, name, size = 44 }: { url?: string | null; name: string; size?: number }) {
   return url ? (
-    <Image source={{ uri: url }} style={{ width: w, height: h, borderRadius: 8, backgroundColor: colors.line }} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+    <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.line }} contentFit="cover" cachePolicy="memory-disk" transition={250} placeholder={{ blurhash: BLUR }} accessibilityLabel={`${name} profil fotoğrafı`} />
   ) : (
-    <View style={{ width: w, height: h, borderRadius: 8, backgroundColor: colors.brandDark, padding: 8, justifyContent: 'center' }}>
-      <Text style={{ color: '#F3E9D2', fontWeight: '700', fontSize: Math.max(11, w / 9), textAlign: 'center' }} numberOfLines={4}>{title}</Text>
+    <View accessibilityLabel={`${name} profil harfi`} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: PALETTE[hash(name) % PALETTE.length], alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontFamily: SERIF_BOLD, fontSize: size * 0.42 }}>{(name[0] ?? '?').toUpperCase()}</Text>
     </View>
   );
 }
 
 export function BookCard({ book, width = 132 }: { book: Book; width?: number }) {
   const router = useRouter();
-  const h = Math.round(width * 1.45);
   return (
-    <Pressable onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={book.title}>
-      <Cover url={book.cover_url} title={book.title} w={width} h={h} />
+    <PressableScale onPress={() => router.push(`/book/${book.id}`)} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}`}>
+      <Cover url={book.cover_url} title={book.title} w={width} />
       <Text style={s.cardTitle} numberOfLines={2}>{book.title}</Text>
       <Text style={s.cardSub} numberOfLines={1}>{book.profiles?.display_name ?? book.profiles?.username ?? ''}</Text>
       <Text style={s.cardSub} numberOfLines={1}>
         {book.book_categories?.name ? `${book.book_categories.name} · ` : ''}{book.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}
       </Text>
       <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}  ☰ {book.chapter_count} bölüm</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -68,8 +97,8 @@ function build() { return StyleSheet.create({
   label: { color: colors.sub, fontSize: 12, marginBottom: 4 },
   input: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 12, fontSize: 16, color: colors.ink },
   center: { padding: 24, alignItems: 'center', justifyContent: 'center' },
-  h: { fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
-  cardTitle: { marginTop: 6, fontWeight: '600', color: colors.ink, fontSize: 13 },
+  h: { fontSize: 20, fontFamily: SERIF_BOLD, color: colors.ink, marginHorizontal: 16, marginTop: 20, marginBottom: 10 },
+  cardTitle: { marginTop: 8, fontFamily: SERIF_BOLD, color: colors.ink, fontSize: 14, lineHeight: 18 },
   cardSub: { color: colors.sub, fontSize: 11, marginTop: 1 },
 }); }
 let cacheKey = ''; let cache: ReturnType<typeof build>;

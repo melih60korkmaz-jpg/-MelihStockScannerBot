@@ -3,6 +3,8 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AuthorRow, BookRow } from '../../src/components/BookRow';
 import { Button, H } from '../../src/components/ui';
+import { EmptyArt } from '../../src/components/Illustrations';
+import { PressableScale } from '../../src/components/Motion';
 import { editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
 import { useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -35,12 +37,9 @@ export default function Home() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       {empty && (
-        <View style={{ margin: 16, padding: 20, backgroundColor: colors.tint, borderRadius: 16 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.brandDark }}>Yaprak’a hoş geldin 🍃</Text>
-          <Text style={{ color: colors.ink, marginTop: 6, lineHeight: 20 }}>Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.</Text>
-          <View style={{ height: 12 }} />
+        <EmptyArt kind="books" title="Yaprak’a hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />
-        </View>
+        </EmptyArt>
       )}
       <BookRow title="Okumaya Devam Et" state={current} />
       <BookRow title="Sana Özel" state={rec} />
@@ -64,10 +63,10 @@ export default function Home() {
         </View>
       </>}
       {!empty && !mine.data?.length && !!fresh.data?.length && (
-        <Pressable onPress={() => router.push('/(tabs)/explore')} style={{ margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }}>
+        <PressableScale onPress={() => router.push('/(tabs)/explore')} accessibilityRole="button" accessibilityLabel="Yazarları keşfet" style={{ margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>Yazarları keşfet</Text>
           <Text style={{ color: colors.sub, marginTop: 2 }}>Beğendiğin yazarları takip et, yeni bölümleri burada gör. Keşfet’e git →</Text>
-        </Pressable>)}
+        </PressableScale>)}
     </ScrollView>
   );
 }

@@ -1,3 +1,5 @@
+import { Illustration } from '../../src/components/Illustrations';
+import { SERIF_BOLD } from '../../src/lib/fonts';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { supabase } from '../../src/lib/supabase';
@@ -34,8 +36,9 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ fontSize: 34, fontWeight: '800', color: colors.brandDark }}>Yaprak</Text>
-        <Text style={{ color: colors.sub, marginBottom: 28 }}>Oku. Yaz. Paylaş.</Text>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><Illustration kind="leaf" size={104} /></View>
+        <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: SERIF_BOLD, color: colors.brandDark, textAlign: 'center' }}>Yaprak</Text>
+        <Text style={{ color: colors.sub, marginBottom: 28, textAlign: 'center' }}>Oku. Yaz. Paylaş.</Text>
         {mode === 'up' && <>
           <Field label="Kullanıcı adı" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
           <Field label="Doğum tarihi (YYYY-AA-GG)" value={birth} onChangeText={setBirth} placeholder="2000-01-31" keyboardType="numbers-and-punctuation" />

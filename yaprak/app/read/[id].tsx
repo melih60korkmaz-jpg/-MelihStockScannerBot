@@ -13,6 +13,8 @@ import { ErrorState, Loading } from '../../src/components/ui';
 import { Block, applyRanges, paginate, parseBlocks, parseInline, plain, tokenize } from '../../src/lib/markup';
 import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
+import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
+import { FadeIn } from '../../src/components/Motion';
 
 const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#15181A', fg: '#D8D8D2' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -109,7 +111,7 @@ export default function Reader() {
     setSpeaking(true);
     Speech.speak(blocks.map((b) => plain(b.text)).join('\n'), { language: 'tr-TR', onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); Alert.alert('Seslendirme', 'Cihazınızda Türkçe seslendirme başlatılamadı.'); } });
   };
-  const font = prefs.serif ? 'Georgia' : undefined;
+  const font = prefs.serif ? SERIF : undefined;
   const btn = (label: string, on: () => void, active = false) => (
     <Pressable key={label} onPress={on} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55', backgroundColor: active ? th.fg + '22' : 'transparent' }}>
       <Text style={{ color: th.fg }}>{label}</Text></Pressable>
@@ -129,7 +131,7 @@ export default function Reader() {
     return (
       <Pressable key={key} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
         <Text selectable style={style}>
-          {bm ? '🔖 ' : ''}{spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
+          {bm ? '🔖 ' : ''}{spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
         </Text>
         {hls.filter((h) => h.note && (!b.rawStart)).map((h) => <Text key={h.id} style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>📝 {h.start_char !== null ? `“${h.quote.slice(0, 40)}” — ` : ''}{h.note}</Text>)}
       </Pressable>
@@ -174,10 +176,15 @@ export default function Reader() {
           </View>
         </View>
       )}
+      <View accessibilityRole="progressbar" accessibilityLabel="Okuma ilerlemesi" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 3, backgroundColor: th.fg + '14' }}>
+        <View style={{ height: 3, width: `${Math.round(pct * 100)}%`, backgroundColor: '#2F7055' }} />
+      </View>
       {prefs.mode === 'scroll' ? (
         <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={{ padding: prefs.margin, paddingBottom: 60 }}>
-          <Text style={{ color: th.fg, fontSize: prefs.size + 6, fontWeight: '700', marginBottom: 16, fontFamily: font }}>{ch.title}</Text>
+          <FadeIn duration={450}>
+          <Text accessibilityRole="header" style={{ color: th.fg, fontSize: prefs.size + 6, fontFamily: SERIF_BOLD, marginBottom: 16 }}>{ch.title}</Text>
           {blocks.length ? blocks.map((b) => renderBlock(b, String(b.index))) : <Text style={{ color: th.fg }}>Bu bölümün içeriği boş.</Text>}
+          </FadeIn>
           {nav}
           <Text style={{ color: th.fg + '88', fontSize: 12, textAlign: 'center', marginTop: 12 }}>Vurgu, not ve yer imi için paragrafa uzun bas. {dateTR(ch.published_at)}</Text>
         </ScrollView>

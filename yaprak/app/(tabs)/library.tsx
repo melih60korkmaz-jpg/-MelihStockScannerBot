@@ -1,7 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Button, Cover, Empty, ErrorState, Loading } from '../../src/components/ui';
+import { Button, Cover, ErrorState } from '../../src/components/ui';
+import { EmptyArt } from '../../src/components/Illustrations';
+import { FadeIn, ListSkeleton, PressableScale } from '../../src/components/Motion';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -36,7 +38,7 @@ export default function Library() {
     try { await api.createShelf(userId!, newName); setNewName(''); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
   }
   if (shelves.error) return <ErrorState message={shelves.error} onRetry={shelves.reload} />;
-  if (shelves.loading && !shelves.data) return <Loading />;
+  if (shelves.loading && !shelves.data) return <ListSkeleton rows={4} />;
   return (
     <View style={{ flex: 1 }}>
       <FlatList horizontal data={shelves.data ?? []} keyExtractor={(s) => s.id} showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 8 }}
@@ -54,12 +56,12 @@ export default function Library() {
           <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>⬇ Çevrimdışı indirilenler</Text>
           {downloads.data.map((d) => <Pressable key={d.bookId} onPress={() => router.push(`/book/${d.bookId}`)}><Text style={{ color: colors.ink, paddingVertical: 3 }}>{d.title} · {d.chapterIds.length} bölüm</Text></Pressable>)}
         </View>)}
-      {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <Loading /> : (
+      {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <ListSkeleton rows={3} /> : (
         <FlatList data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
-          ListEmptyComponent={<Empty text="Bu rafta henüz kitap yok. Kitap sayfasından “Kitaplığa ekle” ile ekleyebilirsin." />}
+          ListEmptyComponent={<EmptyArt kind="shelf" title="Bu raf henüz boş" text="Kitap sayfasından “Kitaplığa ekle” ile buraya kitap ekleyebilirsin." />}
           renderItem={({ item: { book: b, p } }) => (
-            <Pressable onPress={() => router.push(`/book/${b.id}`)} style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, padding: 10, borderRadius: 12 }}>
-              <Cover url={b.cover_url} title={b.title} w={56} h={82} />
+            <FadeIn><PressableScale onPress={() => router.push(`/book/${b.id}`)} accessibilityRole="button" accessibilityLabel={b.title} style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, padding: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}>
+              <Cover url={b.cover_url} title={b.title} w={58} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: colors.ink }} numberOfLines={2}>{b.title}</Text>
                 <Text style={{ color: colors.sub, fontSize: 12 }}>@{b.profiles?.username}</Text>
@@ -68,7 +70,7 @@ export default function Library() {
                 </View>
                 <Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{p ? `${p.completed ? 'Tamamlandı' : 'Okunuyor'} · son okuma ${dateTR(p.updated_at)}` : 'Henüz başlanmadı'}</Text>
               </View>
-            </Pressable>
+            </PressableScale></FadeIn>
           )} />
       )}
       <Pressable onPress={() => router.push('/notes')} style={{ paddingHorizontal: 16, paddingBottom: 4 }}><Text style={{ color: colors.brand }}>Notlarım ve vurgularım ›</Text></Pressable>

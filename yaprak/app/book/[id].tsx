@@ -9,6 +9,8 @@ import { colors } from '../../src/lib/theme';
 import { compact, dateTR } from '../../src/lib/format';
 import { BookRow } from '../../src/components/BookRow';
 import * as offline from '../../src/lib/offline';
+import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
+import { SERIF_BOLD } from '../../src/lib/fonts';
 
 export default function BookDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,9 +43,9 @@ export default function BookDetail() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <Stack.Screen options={{ title: b.title }} />
-      <View style={{ alignItems: 'center', padding: 16 }}>
-        <Cover url={b.cover_url} title={b.title} w={180} h={260} />
-        <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink, marginTop: 12, textAlign: 'center' }}>{b.title}</Text>
+      <FadeIn style={{ alignItems: 'center', padding: 16 }}>
+        <Cover url={b.cover_url} title={b.title} w={190} />
+        <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 14, textAlign: 'center', lineHeight: 30 }}>{b.title}</Text>
         <Pressable onPress={() => router.push(`/user/${b.author_id}`)}><Text style={{ color: colors.brand, marginTop: 4 }}>@{b.profiles?.username}</Text></Pressable>
         <Text style={{ color: colors.sub, marginTop: 8 }}>
           👁 {compact(b.read_count)}  ♥ {compact(b.like_count)}  💬 {compact(b.comment_count)}  ☰ {b.chapter_count} bölüm
@@ -51,13 +53,13 @@ export default function BookDetail() {
         <Text style={{ color: colors.sub, marginTop: 4 }}>
           {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
         </Text>
-      </View>
+      </FadeIn>
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>
         <Button style={{ flexGrow: 1 }} disabled={!resumeCh} title={progress.data ? 'Okumaya devam et' : 'İlk bölümü oku'} onPress={() => router.push(`/read/${resumeCh}`)} />
-        <Button kind="ghost" title={liked.data ? '♥ Beğenildi' : '♡ Beğen'} onPress={() => guard(async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); })} />
-        <Button kind="ghost" title="Kitaplığa ekle" onPress={() => setShelfOpen(!shelfOpen)} />
+        <LikeButton liked={!!liked.data} count={b.like_count} onPress={() => guard(async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); })} />
+        <ShelfButton added={!!inShelves.data?.length} onPress={() => setShelfOpen(!shelfOpen)} />
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
-        {!mine && <Button kind="ghost" title={following.data ? 'Takibi bırak' : 'Yazarı takip et'} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
+        {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={() => guard(async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); })} />}
         <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? '✓ İndirildi (kaldır)' : '⬇ Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
         {(role.data === 'admin' || role.data === 'moderator') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}
@@ -67,7 +69,7 @@ export default function BookDetail() {
           {(shelves.data ?? []).map((s) => {
             const on = inShelves.data?.includes(s.id);
             return <Pressable key={s.id} onPress={() => guard(async () => { await api.toggleShelf(s.id, id, !on); await inShelves.reload(); })} style={{ paddingVertical: 8 }}>
-              <Text style={{ color: colors.ink }}>{on ? '☑' : '☐'}  {s.name}</Text></Pressable>;
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><PopCheck on={!!on} /><Text style={{ color: colors.ink }}>{s.name}</Text></View></Pressable>;
           })}
         </View>
       )}

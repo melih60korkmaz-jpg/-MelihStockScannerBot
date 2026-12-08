@@ -6,6 +6,7 @@ import { Button, ErrorState, Field, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
+import { SERIF, SERIF_BOLD } from '../../src/lib/fonts';
 import { colors } from '../../src/lib/theme';
 import { countWords } from '../../src/lib/format';
 
@@ -24,6 +25,7 @@ export default function ChapterEditor() {
   const [status, setStatus] = useState<Status>('draft'); const [when, setWhen] = useState<string | null>(null);
   const [versions, setVersions] = useState<{ id: string; title: string; content: string; created_at: string }[] | null>(null);
   const [history, setHistory] = useState<string[]>([]); const [future, setFuture] = useState<string[]>([]);
+  const [focus, setFocus] = useState(false);
   const [sched, setSched] = useState(false); const [schedText, setSchedText] = useState('');
   const sel = useRef({ start: 0, end: 0 });
   const latest = useRef({ title, content }); latest.current = { title, content };
@@ -81,24 +83,27 @@ export default function ChapterEditor() {
   const statusText = status === 'published' ? 'Yayımlandı' : status === 'scheduled' && when ? `Zamanlandı · ${fmt(new Date(when))}` : 'Taslak';
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
-      <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" placeholderTextColor={colors.sub} maxLength={160} style={{ fontSize: 20, fontWeight: '700', padding: 16, paddingBottom: 4, color: colors.ink }} />
-      <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12, paddingHorizontal: 16, paddingBottom: 6 }}>{statusText}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" placeholderTextColor={colors.sub} maxLength={160} accessibilityLabel="Bölüm başlığı" style={{ fontSize: 22, fontFamily: SERIF_BOLD, padding: 16, paddingBottom: 4, color: colors.ink }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6 }}>
+        <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>{statusText}</Text>
+        <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? '✕ Odak modundan çık' : '◎ Odak modu'}</Text></Pressable>
+      </View>
+      {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
         {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
-      </ScrollView>
+      </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
-        style={{ flex: 1, paddingHorizontal: 16, fontSize: 17, lineHeight: 27, color: colors.ink }} />
+        accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />
       <View style={{ padding: 10, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
         <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12 }}>
           {countWords(content)} kelime · {content.length} karakter · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        {!focus && <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />
           {status === 'published' ? <Button kind="ghost" title="Taslağa al" style={{ flex: 1 }} onPress={() => setStat('draft')} /> : <>
             <Button kind="ghost" title="Zamanla" style={{ flex: 1 }} onPress={() => { setSchedText(fmt(new Date(Date.now() + 864e5))); setSched(true); }} />
             <Button title="Yayımla" style={{ flex: 1 }} onPress={() => setStat('published')} /></>}
-        </View>
+        </View>}
       </View>
       <Modal visible={sched} transparent animationType="fade" onRequestClose={() => setSched(false)}>
         <View style={{ flex: 1, backgroundColor: '#0007', justifyContent: 'center', padding: 24 }}>

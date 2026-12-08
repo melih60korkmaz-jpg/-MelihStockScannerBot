@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import { isConfigured } from '../src/lib/supabase';
 import { Loading } from '../src/components/ui';
+import { useFonts, Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold } from '@expo-google-fonts/lora';
 import { ThemeProvider } from '../src/lib/themeContext';
 import { colors } from '../src/lib/theme';
 
@@ -33,11 +34,11 @@ function Gate() {
   }
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerBackTitle: 'Geri', headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink }, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack screenOptions={{ animation: 'slide_from_right', animationDuration: 260, gestureEnabled: true, headerBackTitle: 'Geri', headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.brandDark, headerTitleStyle: { color: colors.ink, fontFamily: 'Lora_600SemiBold' }, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
-      <Stack.Screen name="read/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="read/[id]" options={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 320 }} />
       <Stack.Screen name="write/book" options={{ title: 'Kitap' }} />
       <Stack.Screen name="write/chapters" options={{ title: 'Bölümler' }} />
       <Stack.Screen name="write/chapter" options={{ title: 'Bölüm' }} />
@@ -56,6 +57,8 @@ function Gate() {
   );
 }
 export default function Root() {
+  const [fontsLoaded, fontError] = useFonts({ Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#FAF7F1' }} />;
   return (
     <SafeAreaProvider>
       <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /></AuthProvider></>)}</ThemeProvider>
