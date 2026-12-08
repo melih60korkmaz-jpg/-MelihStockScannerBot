@@ -13,6 +13,9 @@ export const TOOLS: Record<string, { path: string; label: string }> = {
   characters: { path: '/write/characters', label: 'Karakterlerim' },
   world: { path: '/write/world', label: 'Kurgu dünyam' },
   collab: { path: '/write/collab', label: 'Ortak yazarlar' },
+  timeline: { path: '/write/timeline', label: 'Zaman çizelgesi' },
+  relmap: { path: '/write/relmap', label: 'Karakter ilişki haritası' },
+  board: { path: '/write/board', label: 'Bölüm panosu' },
   chapters: { path: '/write/chapters', label: 'Bölümler' },
 };
 export default function Pick() {

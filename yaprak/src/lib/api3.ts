@@ -141,3 +141,14 @@ export async function saveWritingGoals(userId: string, g: { daily_words: number;
   const r = await supabase.from('writing_goals').upsert({ user_id: userId, ...g, updated_at: new Date().toISOString() });
   if (r.error) throw new Error(r.error.message);
 }
+
+// ===== Zaman çizelgesi (m25) =====
+export type TimelineRow = { id: string; book_id: string; title: string; story_date: string; day_index: number; start_min: number | null; end_min: number | null; place: string; character_ids: string[]; description: string; after_id: string | null; chapter_id: string | null };
+export const timelineEvents = async (bookId: string) => ok(await supabase.from('timeline_events').select('*').eq('book_id', bookId).order('day_index').order('start_min', { nullsFirst: true })) as TimelineRow[];
+export async function saveTimelineEvent(bookId: string, e: Partial<TimelineRow>) {
+  const row = { book_id: bookId, title: (e.title ?? '').trim(), story_date: (e.story_date ?? '').trim(), day_index: e.day_index ?? 0, start_min: e.start_min ?? null, end_min: e.end_min ?? null, place: (e.place ?? '').trim(), character_ids: e.character_ids ?? [], description: (e.description ?? '').trim(), after_id: e.after_id ?? null };
+  if (!row.title) throw new Error('Olay adı gerekli.');
+  const r = e.id ? await supabase.from('timeline_events').update(row).eq('id', e.id) : await supabase.from('timeline_events').insert(row);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function deleteTimelineEvent(id: string) { const r = await supabase.from('timeline_events').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }

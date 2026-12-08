@@ -15,6 +15,9 @@ import { dateTR } from '../../src/lib/format';
 const HUB: { i: string; t: string; d: string; to: string | { pathname: string; params: Record<string, string> } }[] = [
   { i: '📝', t: 'Hikâye planlayıcısı', d: 'Konu, çatışma, final', to: { pathname: '/write/pick', params: { to: 'plan' } } },
   { i: '🎭', t: 'Karakterlerim', d: 'Roller ve ilişkiler', to: { pathname: '/write/pick', params: { to: 'characters' } } },
+  { i: '🕸️', t: 'İlişki haritası', d: 'Karakter bağlantıları', to: { pathname: '/write/pick', params: { to: 'relmap' } } },
+  { i: '⏳', t: 'Zaman çizelgesi', d: 'Olaylar ve çelişki kontrolü', to: { pathname: '/write/pick', params: { to: 'timeline' } } },
+  { i: '🗂️', t: 'Bölüm panosu', d: 'Kartlar, sıra, plan', to: { pathname: '/write/pick', params: { to: 'board' } } },
   { i: '🗺️', t: 'Kurgu dünyalarım', d: 'Mekân, kültür, nesne', to: { pathname: '/write/pick', params: { to: 'world' } } },
   { i: '📚', t: 'Serilerim', d: 'Çok kitaplı seriler', to: '/write/series' },
   { i: '🎯', t: 'Yazma hedeflerim', d: 'Günlük/haftalık/aylık', to: '/write/goals' },

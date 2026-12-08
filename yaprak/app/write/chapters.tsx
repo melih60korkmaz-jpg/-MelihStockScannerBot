@@ -57,6 +57,9 @@ export default function Chapters() {
           <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
           <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
           <Button kind="ghost" title="💾 Yedekle / dışa aktar" onPress={backup} />
+          <Button kind="ghost" title="🗂️ Bölüm panosu" onPress={() => router.push({ pathname: '/write/board', params: { id } })} />
+          <Button kind="ghost" title="🕸️ İlişki haritası" onPress={() => router.push({ pathname: '/write/relmap', params: { id } })} />
+          <Button kind="ghost" title="⏳ Zaman çizelgesi" onPress={() => router.push({ pathname: '/write/timeline', params: { id } })} />
           <Button kind="ghost" title="🗑️ Çöp kutusu" onPress={() => router.push('/write/trash')} />
           <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
         </View>}
