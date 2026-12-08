@@ -71,6 +71,7 @@ function Gate() {
       <Stack.Screen name="audio/[chapterId]" options={{ title: 'Sesli bölüm' }} />
       <Stack.Screen name="write/audio" options={{ title: 'Sesli anlatım' }} />
       <Stack.Screen name="write/collab" options={{ title: 'Ortak yazarlar' }} />
+      <Stack.Screen name="write/performance" options={{ title: 'Bölüm performansı' }} />
       <Stack.Screen name="write/story" options={{ title: 'Seçimli hikâye' }} />
       <Stack.Screen name="write/characters" options={{ title: 'Karakterler' }} />
       <Stack.Screen name="post/new" options={{ title: 'Yeni paylaşım' }} />

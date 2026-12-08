@@ -46,6 +46,7 @@ export default function Chapters() {
         {owner && <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Button kind="ghost" title="👥 Ortak yazarlar" onPress={() => router.push({ pathname: '/write/collab', params: { id } })} />
           <Button kind="ghost" title="🎭 Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
+          <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
           <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
           <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
         </View>}
