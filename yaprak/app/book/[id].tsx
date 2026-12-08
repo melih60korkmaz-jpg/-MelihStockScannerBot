@@ -91,7 +91,7 @@ export default function BookDetail() {
         </View>
       ))}
       {!mine && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'book', id, 'Uygunsuz içerik / telif ihlali'); Alert.alert('Teşekkürler', 'Bildiriminiz alındı.'); })} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}
-      <BookRow title="Benzer Kitaplar" state={similar} empty="Benzer kitap bulunamadı." />
+      <BookRow title="Benzer Kitaplar" state={similar} />
     </ScrollView>
   );
 }

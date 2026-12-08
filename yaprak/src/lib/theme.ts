@@ -1,5 +1,5 @@
 export const colors = {
-  bg: '#FBF8F3', card: '#FFFFFF', ink: '#1F2A24', sub: '#6B746E', line: '#E7E1D6',
-  brand: '#2F6B4F', brandDark: '#1F4A36', accent: '#C9803A', danger: '#B3402F',
+  bg: '#FAF7F1', card: '#FFFFFF', ink: '#202923', sub: '#737D76', line: '#E8E1D6',
+  brand: '#2F7055', brandDark: '#20543F', tint: '#E5EFE8', accent: '#C9803A', danger: '#B3402F',
 };
 export const radius = 14;

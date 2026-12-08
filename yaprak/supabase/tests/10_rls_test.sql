@@ -1,7 +1,4 @@
 -- Çalıştır: psql -v ON_ERROR_STOP=1 -f 10_rls_test.sql (stub + migration yüklendikten sonra)
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant select on all tables in schema public to anon;
-grant execute on all functions in schema public to authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
 
 create or replace function pg_temp.as_user(u uuid) returns void language plpgsql as $$
@@ -92,5 +89,18 @@ insert into blocked_users values ('00000000-0000-0000-0000-00000000000b','000000
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 insert into blocked_users values ('00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b');
 call pg_temp.expect_fail($q$insert into follows(follower_id,followee_id) values ('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000a')$q$);
+-- 002: keşif ve gizlilik
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+call pg_temp.expect_fail($q$select birth_date from profiles$q$);
+do $$ begin
+  assert (select count(*) from search_books('Test Kitabi'))=1, 'yazım hatalı arama (ı→i)';
+  assert (select count(*) from search_books('Tset Kitabı'))=1, 'harf karışıklığı toleransı';
+  assert (select count(*) from search_books('yazar'))=1, 'yazar adıyla arama';
+  assert (select count(*) from search_books('alakasiz zzz'))=0, 'alakasız sonuç yok';
+  assert (select count(*) from trending_books(7,10))=1, 'trend';
+  assert (select count(*) from new_authors())=1, 'yeni yazarlar';
+  assert (select count(*) from search_profiles('okur'))=1, 'kullanıcı arama';
+end $$;
+call pg_temp.expect_fail($q$insert into editor_picks(book_id) values ('10000000-0000-0000-0000-000000000001')$q$);
 reset role;
 \echo 'TÜM RLS TESTLERİ GEÇTİ'

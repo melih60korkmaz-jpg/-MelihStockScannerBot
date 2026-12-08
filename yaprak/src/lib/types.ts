@@ -12,7 +12,7 @@ export type Chapter = {
   status: 'draft' | 'published'; published_at: string | null; read_count: number; updated_at: string;
 };
 export type Profile = {
-  id: string; username: string; display_name: string | null; bio: string | null; avatar_url: string | null; birth_date: string | null;
+  id: string; username: string; display_name: string | null; bio: string | null; avatar_url: string | null;
 };
 export type Category = { id: number; parent_id: number | null; slug: string; name: string };
 export type Comment = { id: string; user_id: string; body: string; pinned: boolean; created_at: string; profiles?: { username: string } | null };

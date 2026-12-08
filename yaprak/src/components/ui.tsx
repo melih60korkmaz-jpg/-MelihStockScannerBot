@@ -26,7 +26,7 @@ export function Field(props: TextInputProps & { label: string }) {
   );
 }
 export function Loading() { return <View style={s.center}><ActivityIndicator color={colors.brand} /></View>; }
-export function Empty({ text }: { text: string }) { return <View style={s.center}><Text style={{ color: colors.sub, textAlign: 'center' }}>{text}</Text></View>; }
+export function Empty({ text }: { text: string }) { return <View style={[s.center, { paddingVertical: 16 }]}><Text style={{ color: colors.sub, textAlign: 'center' }}>{text}</Text></View>; }
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={s.center}>
@@ -58,7 +58,7 @@ export function BookCard({ book, width = 132 }: { book: Book; width?: number }) 
       <Text style={s.cardSub} numberOfLines={1}>
         {book.book_categories?.name ? `${book.book_categories.name} · ` : ''}{book.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}
       </Text>
-      <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}  ☰ {book.chapter_count}</Text>
+      <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}  ☰ {book.chapter_count} bölüm</Text>
     </Pressable>
   );
 }

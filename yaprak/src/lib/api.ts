@@ -11,22 +11,56 @@ function ok<T>(r: { data: T | null; error: { message: string } | null }): T {
 }
 
 export type BookSort = 'popular' | 'new' | 'liked';
-export type BookFilter = { sort?: BookSort; status?: 'ongoing' | 'completed'; categoryId?: number; q?: string; authorId?: string; page?: number; ids?: string[]; free?: boolean };
+export type BookFilter = { sort?: BookSort; status?: 'ongoing' | 'completed'; categoryId?: number; q?: string; authorId?: string; page?: number; ids?: string[]; free?: boolean; minChapters?: number };
 
 export async function listBooks(f: BookFilter = {}): Promise<Book[]> {
-  let q = supabase.from('books').select(BOOK_SEL).eq('visibility', 'published');
+  const term = f.q ? safeTerm(f.q) : '';
+  // Arama varken sonuçlar benzerlik sırasıyla gelir (yazım hatası toleranslı, RPC); sayfalama yok (en çok 50)
+  let q = term
+    ? supabase.rpc('search_books', { q: term, p_limit: 50 }).select(BOOK_SEL)
+    : supabase.from('books').select(BOOK_SEL).eq('visibility', 'published');
   if (f.status) q = q.eq('status', f.status);
   if (f.categoryId) q = q.or(`category_id.eq.${f.categoryId},subcategory_id.eq.${f.categoryId}`);
   if (f.authorId) q = q.eq('author_id', f.authorId);
   if (f.ids) q = q.in('id', f.ids.length ? f.ids : ['00000000-0000-0000-0000-000000000000']);
   if (f.free !== undefined) q = q.eq('is_free', f.free);
-  if (f.q) { const t = safeTerm(f.q); if (t) q = q.ilike('title', `%${t}%`); }
+  if (f.minChapters) q = q.gte('chapter_count', f.minChapters);
+  if (term) return ok(await q) as unknown as Book[];
   const sort = f.sort ?? 'new';
   q = sort === 'popular' ? q.order('read_count', { ascending: false })
     : sort === 'liked' ? q.order('like_count', { ascending: false })
     : q.order('published_at', { ascending: false });
   const from = (f.page ?? 0) * PAGE;
   return ok(await q.range(from, from + PAGE - 1)) as unknown as Book[];
+}
+
+export async function trendingBooks(): Promise<Book[]> {
+  const ids = (ok(await supabase.rpc('trending_books', { p_days: 7, p_limit: 20 })) as { id: string }[]).map((b) => b.id);
+  if (!ids.length) return [];
+  const books = await listBooks({ ids });
+  return ids.map((id) => books.find((b) => b.id === id)).filter((b): b is Book => !!b);
+}
+export async function editorPicks(): Promise<Book[]> {
+  const picks = ok(await supabase.from('editor_picks').select('book_id').order('position')) as { book_id: string }[];
+  if (!picks.length) return [];
+  const books = await listBooks({ ids: picks.map((p) => p.book_id) });
+  return picks.map((p) => books.find((b) => b.id === p.book_id)).filter((b): b is Book => !!b);
+}
+export type AuthorLite = { id: string; username: string; display_name: string | null; avatar_url: string | null; book_count?: number };
+export async function newAuthors(): Promise<AuthorLite[]> {
+  return ok(await supabase.rpc('new_authors', { p_limit: 12 })) as AuthorLite[];
+}
+export async function popularTags(): Promise<{ tag: string; uses: number }[]> {
+  return ok(await supabase.rpc('popular_tags', { p_limit: 12 })) as { tag: string; uses: number }[];
+}
+/** Devam eden (son 7 gün) ve yarım bırakılan (7 günden eski, bitmemiş) okumalar. */
+export async function readingLists(): Promise<{ current: { book: Book; p: Progress }[]; dropped: { book: Book; p: Progress }[] }> {
+  const prog = (await myProgress()).filter((p) => !p.completed);
+  if (!prog.length) return { current: [], dropped: [] };
+  const books = await listBooks({ ids: prog.map((p) => p.book_id) });
+  const rows = prog.map((p) => ({ book: books.find((b) => b.id === p.book_id)!, p })).filter((r) => !!r.book);
+  const cut = Date.now() - 7 * 864e5;
+  return { current: rows.filter((r) => +new Date(r.p.updated_at) >= cut), dropped: rows.filter((r) => +new Date(r.p.updated_at) < cut) };
 }
 
 export async function getBook(id: string): Promise<Book> {
@@ -51,13 +85,13 @@ export async function latestChapters(): Promise<(Chapter & { books: { title: str
     .eq('status', 'published').eq('books.visibility', 'published').order('published_at', { ascending: false }).limit(10)) as never;
 }
 
-export async function searchUsers(term: string): Promise<Profile[]> {
+export async function searchUsers(term: string): Promise<AuthorLite[]> {
   const t = safeTerm(term);
   if (!t) return [];
-  return ok(await supabase.from('profiles').select('id, username, display_name, bio, avatar_url, birth_date').or(`username.ilike.%${t}%,display_name.ilike.%${t}%`).limit(20)) as Profile[];
+  return ok(await supabase.rpc('search_profiles', { q: t, p_limit: 10 })) as AuthorLite[];
 }
 export async function getProfile(id: string): Promise<Profile> {
-  return ok(await supabase.from('profiles').select('*').eq('id', id).single()) as Profile;
+  return ok(await supabase.from('profiles').select('id, username, display_name, bio, avatar_url').eq('id', id).single()) as Profile;
 }
 export async function followCounts(id: string) {
   const [a, b] = await Promise.all([

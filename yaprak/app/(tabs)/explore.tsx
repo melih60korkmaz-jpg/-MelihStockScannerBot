@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BookCard, Empty, ErrorState, Loading } from '../../src/components/ui';
-import { listBooks, listCategories, searchUsers, PAGE, type BookSort } from '../../src/lib/api';
+import { listBooks, listCategories, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
-import type { Book, Profile } from '../../src/lib/types';
+import type { Book } from '../../src/lib/types';
 
-const SORTS: [BookSort, string][] = [['popular', 'En popüler'], ['new', 'En yeni'], ['liked', 'En çok beğenilen']];
+const SORTS: [BookSort, string][] = [['popular', 'En çok okunan'], ['new', 'En yeni'], ['liked', 'En çok beğenilen']];
+const HIST = 'yaprak.search.history';
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -16,67 +18,83 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
     </Pressable>
   );
 }
+const Row = ({ children }: { children: React.ReactNode }) => (
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>{children}</ScrollView>
+);
 
 export default function Explore() {
   const router = useRouter();
   const cats = useAsync(listCategories, []);
-  const [q, setQ] = useState(''); const [dq, setDq] = useState('');
+  const tags = useAsync(popularTags, []);
+  const [q, setQ] = useState(''); const [dq, setDq] = useState(''); const [focus, setFocus] = useState(false);
   const [sort, setSort] = useState<BookSort>('popular');
   const [status, setStatus] = useState<'ongoing' | 'completed' | undefined>();
   const [cat, setCat] = useState<number | undefined>();
+  const [free, setFree] = useState(false); const [many, setMany] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [page, setPage] = useState(0); const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
-  const [users, setUsers] = useState<Profile[]>([]);
+  const [users, setUsers] = useState<AuthorLite[]>([]);
+  const [history, setHistory] = useState<string[]>([]);
 
-  useEffect(() => { const t = setTimeout(() => setDq(q), 350); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { AsyncStorage.getItem(HIST).then((v) => v && setHistory(JSON.parse(v))).catch(() => {}); }, []);
+  useEffect(() => { const t = setTimeout(() => setDq(q.trim()), 350); return () => clearTimeout(t); }, [q]);
+  const remember = (term: string) => { if (term.length < 2) return; const h = [term, ...history.filter((x) => x !== term)].slice(0, 8); setHistory(h); AsyncStorage.setItem(HIST, JSON.stringify(h)).catch(() => {}); };
 
   async function load(p: number) {
     setLoading(true); setError(null);
     try {
-      const r = await listBooks({ sort, status, categoryId: cat, q: dq || undefined, page: p });
-      setBooks((prev) => (p === 0 ? r : [...prev, ...r])); setMore(r.length === PAGE); setPage(p);
+      const r = await listBooks({ sort, status, categoryId: cat, q: dq || undefined, page: p, free: free || undefined, minChapters: many ? 10 : undefined });
+      setBooks((prev) => (p === 0 ? r : [...prev, ...r])); setMore(!dq && r.length === PAGE); setPage(p);
       if (p === 0) setUsers(dq ? await searchUsers(dq) : []);
     } catch (e) { setError(friendly(e)); }
     setLoading(false);
   }
-  useEffect(() => { load(0); }, [sort, status, cat, dq]); // eslint-disable-line
+  useEffect(() => { load(0); }, [sort, status, cat, dq, free, many]); // eslint-disable-line
 
   const top = (cats.data ?? []).filter((c) => !c.parent_id);
-  const subs = (cats.data ?? []).filter((c) => c.parent_id === cat);
+  const parentOf = (id?: number) => { const c = cats.data?.find((x) => x.id === id); return c?.parent_id ?? c?.id; };
+  const root = parentOf(cat);
+  const subs = (cats.data ?? []).filter((c) => c.parent_id === root);
+  const showHelp = focus && !q;
   return (
     <View style={{ flex: 1 }}>
-      <TextInput value={q} onChangeText={setQ} placeholder="Kitap, yazar veya kullanıcı ara" placeholderTextColor={colors.sub} autoCorrect={false}
-        style={{ margin: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, fontSize: 16 }} />
-      <View style={{ flexGrow: 0 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Chip label="Tümü" on={!cat} onPress={() => setCat(undefined)} />
-          {top.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(c.id)} />)}
-        </ScrollView>
-        {subs.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          {subs.map((c) => <Chip key={c.id} label={c.name} on={false} onPress={() => setCat(c.id)} />)}
-        </ScrollView>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          {SORTS.map(([k, l]) => <Chip key={k} label={l} on={sort === k} onPress={() => setSort(k)} />)}
-          <Chip label="Tamamlananlar" on={status === 'completed'} onPress={() => setStatus(status === 'completed' ? undefined : 'completed')} />
-          <Chip label="Devam edenler" on={status === 'ongoing'} onPress={() => setStatus(status === 'ongoing' ? undefined : 'ongoing')} />
-        </ScrollView>
-      </View>
-      {users.length > 0 && (
+      <TextInput value={q} onChangeText={setQ} placeholder="Kitap, yazar, etiket veya kullanıcı ara" placeholderTextColor={colors.sub} autoCorrect={false}
+        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={() => remember(q.trim())} returnKeyType="search"
+        style={{ margin: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, fontSize: 16, color: colors.ink }} />
+      {showHelp && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          {history.length > 0 && <><Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Son aramalar</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{history.map((h) => <Chip key={h} label={h} on={false} onPress={() => setQ(h)} />)}</View></>}
+          {!!tags.data?.length && <><Text style={{ color: colors.sub, fontSize: 12, marginVertical: 6 }}>Popüler etiketler</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{tags.data.map((t) => <Chip key={t.tag} label={`#${t.tag}`} on={false} onPress={() => { setQ(t.tag); remember(t.tag); }} />)}</View></>}
+        </View>)}
+      <Row>
+        <Chip label="Tümü" on={!cat} onPress={() => setCat(undefined)} />
+        {top.map((c) => <Chip key={c.id} label={c.name} on={root === c.id} onPress={() => setCat(c.id)} />)}
+      </Row>
+      {subs.length > 0 && <Row>{subs.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? root : c.id)} />)}</Row>}
+      <Row>
+        {SORTS.map(([k, l]) => <Chip key={k} label={l} on={sort === k} onPress={() => setSort(k)} />)}
+        <Chip label="Tamamlandı" on={status === 'completed'} onPress={() => setStatus(status === 'completed' ? undefined : 'completed')} />
+        <Chip label="Devam ediyor" on={status === 'ongoing'} onPress={() => setStatus(status === 'ongoing' ? undefined : 'ongoing')} />
+        <Chip label="Ücretsiz" on={free} onPress={() => setFree(!free)} />
+        <Chip label="10+ bölüm" on={many} onPress={() => setMany(!many)} />
+      </Row>
+      {!!dq && <Text style={{ color: colors.sub, fontSize: 12, marginHorizontal: 16 }}>Arama sonuçları benzerliğe göre sıralanır; sıralama seçimi arama sırasında uygulanmaz.</Text>}
+      {users.length > 0 && (
+        <View style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
           {users.slice(0, 3).map((u) => (
             <Pressable key={u.id} onPress={() => router.push(`/user/${u.id}`)} style={{ paddingVertical: 6 }}>
               <Text style={{ color: colors.brandDark }}>@{u.username}{u.display_name && u.display_name !== u.username ? ` · ${u.display_name}` : ''}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+            </Pressable>))}
+        </View>)}
       {error ? <ErrorState message={error} onRetry={() => load(0)} /> : loading && !books.length ? <Loading /> : (
         <FlatList data={books} keyExtractor={(b) => b.id} numColumns={2} columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 16 }}
           renderItem={({ item }) => <View style={{ flex: 1 }}><BookCard book={item} width={150} /></View>}
-          ListEmptyComponent={<Empty text="Sonuç bulunamadı. Filtreleri değiştirmeyi dene." />}
+          ListEmptyComponent={<Empty text={dq ? `“${dq}” için sonuç bulunamadı. Yazımı kontrol et ya da filtreleri gevşet.` : 'Bu filtrelerle kitap yok. Filtreleri değiştirmeyi dene.'} />}
           onEndReached={() => { if (more && !loading) load(page + 1); }} onEndReachedThreshold={0.5}
-          ListFooterComponent={loading && books.length ? <Loading /> : undefined} />
+          ListFooterComponent={loading && books.length ? <Loading /> : undefined} keyboardShouldPersistTaps="handled" />
       )}
     </View>
   );
