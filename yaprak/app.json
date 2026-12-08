@@ -6,13 +6,49 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "app.yaprak.reader" },
-    "android": { "package": "app.yaprak.reader" },
-    "web": { "bundler": "metro", "output": "single" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.yaprak.reader"
+    },
+    "android": {
+      "package": "app.yaprak.reader",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
-      ["expo-image-picker", { "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir." }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "owner": "meeeellliiihh",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "82ca1856-0eb8-46e0-ab3f-136f22ae3776"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/82ca1856-0eb8-46e0-ab3f-136f22ae3776"
+    }
   }
 }
