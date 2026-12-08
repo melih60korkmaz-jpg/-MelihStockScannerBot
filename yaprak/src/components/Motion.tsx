@@ -17,7 +17,8 @@ export function PressableScale({ children, style, scaleTo = 0.96, ...rest }: Pre
   return (
     <Animated.View style={[style, { transform: [{ scale: v }] }]}>
       <View accessibilityElementsHidden={!!rest.accessibilityLabel} importantForAccessibility={rest.accessibilityLabel ? 'no-hide-descendants' : 'auto'} style={{ alignItems: (StyleSheet.flatten(style) as ViewStyle | undefined)?.alignItems, justifyContent: (StyleSheet.flatten(style) as ViewStyle | undefined)?.justifyContent }}>{children}</View>
-      <Pressable {...rest} style={StyleSheet.absoluteFill} onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }} onPressOut={(e) => { to(1); rest.onPressOut?.(e); }} />
+      <Pressable {...rest} style={StyleSheet.absoluteFill} delayLongPress={rest.delayLongPress ?? 380} onPressIn={(e) => { to(scaleTo); rest.onPressIn?.(e); }} onPressOut={(e) => { to(1); rest.onPressOut?.(e); }}
+        onLongPress={(e) => { to(Math.max(0.9, scaleTo - 0.03)); rest.onLongPress?.(e); }} />
     </Animated.View>
   );
 }

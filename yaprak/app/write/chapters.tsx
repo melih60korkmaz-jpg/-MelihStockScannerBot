@@ -1,3 +1,4 @@
+import { FadeIn } from '../../src/components/Motion';
 import { animateLayout } from '../../src/lib/motion';
 import { Icon } from '../../src/components/Icon';
 import React, { useCallback } from 'react';
@@ -69,17 +70,17 @@ export default function Chapters() {
       <FlatList data={items} keyExtractor={(c) => c.id} contentContainerStyle={{ paddingHorizontal: 16 }}
         ListEmptyComponent={<Empty text="Henüz bölüm yok. İlk bölümü ekle." />}
         renderItem={({ item: c, index }) => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: colors.line }}>
+          <FadeIn duration={260}><View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderColor: colors.line }}>
             <Pressable style={{ flex: 1, paddingVertical: 12 }} onPress={() => router.push({ pathname: '/write/chapter', params: { id: c.id } })} onLongPress={() => owner && remove(c.id)}>
               <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
-              <Text style={{ color: c.status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>
+              <Text style={{ color: c.status === 'published' ? colors.sageText : colors.blushText, fontSize: 12 }}>
                 {c.status === 'published' ? 'Yayımlandı' : c.status === 'scheduled' ? 'Zamanlandı' : 'Taslak'} · {c.word_count} kelime · {dateTR(c.updated_at)}
               </Text>
               {!!c.summary && <Text style={{ color: colors.sub, fontSize: 12 }} numberOfLines={2}>{c.summary}</Text>}
             </Pressable>
             {owner && <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Icon name="up" size={20} color={colors.ink} /></Pressable>}
             {owner && <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Icon name="down" size={20} color={colors.ink} /></Pressable>}
-          </View>
+          </View></FadeIn>
         )} />
       <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', padding: 12 }}>Silmek için bölüme uzun bas. Sırayı yukarı/aşağı oklarıyla değiştir.</Text>
     </View>

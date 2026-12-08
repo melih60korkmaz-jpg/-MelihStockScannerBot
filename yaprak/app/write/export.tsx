@@ -51,7 +51,7 @@ export default function ExportScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Switch value={drafts} onValueChange={setDrafts} /><Text style={{ color: colors.ink, flex: 1 }}>Taslak bölümleri de ekle</Text></View>
       <H>Yayın hazırlığı</H>
       {(() => { const b = book.data!; const checks: [boolean, string][] = [[!!b.cover_url, 'Kapak görseli'], [!!(b.description ?? '').trim(), 'Kısa tanıtım yazısı'], [!!b.category_id, 'Kategori'], [(b.chapter_count ?? 0) > 0, 'En az bir yayımlanmış bölüm'], [b.visibility === 'published', 'Kitap yayında']];
-        return <View style={{ gap: 4 }}>{checks.map(([ok, t]) => <Text key={t} style={{ color: ok ? colors.brand : colors.accent }}>{ok ? 'Hazır' : 'Eksik'}: {t}</Text>)}</View>; })()}
+        return <View style={{ gap: 4 }}>{checks.map(([ok, t]) => <Text key={t} style={{ color: ok ? colors.sageText : colors.blushText }}>{ok ? 'Hazır' : 'Eksik'}: {t}</Text>)}</View>; })()}
       <H>Biçim seç</H>
       {(Object.keys(FORMATS) as Fmt[]).map((f) => <Button key={f} title={busy === f ? 'Hazırlanıyor…' : FORMATS[f].label} disabled={!!busy} onPress={() => run(f)} />)}
       <H>Hızlı yedek</H>

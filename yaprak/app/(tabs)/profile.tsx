@@ -24,14 +24,14 @@ export function BadgeGrid({ userId }: { userId: string }) {
     <>
       <H>Rozetler</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 }}>
-        {all.data.map((b) => {
+        {all.data.map((b, bi) => {
           const got = mine.data!.includes(b.key);
           return (
-            <Pressable key={b.key} onPress={() => Alert.alert(b.name, `${b.description}${got ? '\n\nKazanıldı' : '\n\nHenüz kazanılmadı.'}`)}
-              style={{ width: '31%', padding: 10, borderRadius: 12, backgroundColor: got ? colors.tint : colors.card, borderWidth: 1, borderColor: got ? colors.brand : colors.line, opacity: got ? 1 : 0.55, alignItems: 'center' }}>
+            <FadeIn key={b.key} delay={Math.min(bi, 9) * 40} style={{ width: '31%' }}><Pressable onPress={() => Alert.alert(b.name, `${b.description}${got ? '\n\nKazanıldı' : '\n\nHenüz kazanılmadı.'}`)}
+              style={{ padding: 10, borderRadius: 12, backgroundColor: got ? colors.tint : colors.card, borderWidth: 1, borderColor: got ? colors.brand : colors.line, opacity: got ? 1 : 0.55, alignItems: 'center' }}>
               <Icon name={got ? (b.kind === 'writer' ? 'feather' : 'book') : 'lock'} size={24} color={got ? colors.brand : colors.sub} />
               <Text style={{ fontSize: 11, color: colors.ink, textAlign: 'center', marginTop: 2 }} numberOfLines={2}>{b.name}</Text>
-            </Pressable>);
+            </Pressable></FadeIn>);
         })}
       </View>
     </>

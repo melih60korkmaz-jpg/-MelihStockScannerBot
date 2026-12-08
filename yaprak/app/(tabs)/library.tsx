@@ -65,6 +65,7 @@ export default function Library() {
           <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Çevrimdışı indirilenler</Text>
           {downloads.data.map((d) => <Pressable key={d.bookId} onPress={() => router.push(`/book/${d.bookId}`)}><Text style={{ color: colors.ink, paddingVertical: 3 }}>{d.title} · {d.chapterIds.length} bölüm</Text></Pressable>)}
         </View>)}
+      <FadeIn key={active ?? 'none'} duration={260} style={{ flex: 1 }}>
       {items.error ? <ErrorState message={items.error} onRetry={items.reload} /> : items.loading && !items.data ? <ListSkeleton rows={3} /> : (
         <FlatList key={grid ? 'g' : 'l'} numColumns={grid ? 3 : 1} columnWrapperStyle={grid ? { gap: 12 } : undefined} data={items.data ?? []} keyExtractor={(i) => i.book.id} contentContainerStyle={{ paddingHorizontal: 16, gap: grid ? 14 : 10 }}
           ListEmptyComponent={<EmptyArt kind="shelf" title="Bu raf henüz boş" text="Kitap sayfasından “Kitaplığa ekle” ile buraya kitap ekleyebilirsin." />}
@@ -82,6 +83,7 @@ export default function Library() {
             </PressableScale></FadeIn>
           )} />
       )}
+      </FadeIn>
       <Pressable onPress={() => router.push('/notes')} style={{ paddingHorizontal: 16, paddingBottom: 4 }}><Text style={{ color: colors.brand }}>Notlarım ve vurgularım</Text></Pressable>
       <View style={{ flexDirection: 'row', gap: 8, padding: 12 }}>
         <TextInput value={newName} onChangeText={setNewName} placeholder="Yeni raf adı" maxLength={40} placeholderTextColor={colors.sub}

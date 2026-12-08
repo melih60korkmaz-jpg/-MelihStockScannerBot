@@ -139,7 +139,7 @@ export default function ChapterEditor() {
       <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" placeholderTextColor={colors.sub} maxLength={160} accessibilityLabel="Bölüm başlığı" style={{ fontSize: 22, fontFamily: SERIF_BOLD, padding: 16, paddingBottom: 4, color: colors.ink }} />
       {!focus && (showSum || !!summary) && <TextInput value={summary} onChangeText={(t) => { setSummary(t); setDirty(true); }} placeholder="Bölüm açıklaması (isteğe bağlı, bölüm listesinde görünür)" placeholderTextColor={colors.sub} maxLength={500} multiline accessibilityLabel="Bölüm açıklaması" style={{ marginHorizontal: 16, marginBottom: 6, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.line, color: colors.ink, fontSize: 14 }} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6 }}>
-        <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>{statusText}</Text>
+        <Text style={{ color: status === 'published' ? colors.sageText : colors.blushText, fontSize: 12 }}>{statusText}</Text>
         <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? 'Odak modundan çık' : 'Odak modu'}</Text></Pressable>
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>

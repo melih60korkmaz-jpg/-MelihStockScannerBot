@@ -41,7 +41,7 @@ export default function Alt() {
         {!(list.data ?? []).length && <Empty text="Henüz içerik yok." />}
         {(list.data ?? []).map((a) => (
           <Pressable key={a.id} onPress={() => setD({ ...a })} accessibilityRole="button" style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 3 }}>
-            <Text style={{ color: a.is_bonus ? colors.brand : colors.accent, fontSize: 12 }}>{kindName(a.kind)} · {a.is_bonus ? 'Bonus (okurlara açık)' : 'Özel'} · {countWords(a.content)} kelime</Text>
+            <Text style={{ color: a.is_bonus ? colors.sageText : colors.blushText, fontSize: 12 }}>{kindName(a.kind)} · {a.is_bonus ? 'Bonus (okurlara açık)' : 'Özel'} · {countWords(a.content)} kelime</Text>
             <Text style={{ color: colors.ink, fontWeight: '700' }}>{a.title}</Text>
             {!!a.content && <Text style={{ color: colors.sub }} numberOfLines={2}>{a.content}</Text>}
           </Pressable>))}

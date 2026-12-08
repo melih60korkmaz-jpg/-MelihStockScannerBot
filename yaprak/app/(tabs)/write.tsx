@@ -77,7 +77,7 @@ export default function Write() {
               <Cover url={b.cover_url} title={b.title} w={64} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700', color: colors.ink }} numberOfLines={2}>{b.title}</Text>
-                <Text style={{ color: b.visibility === 'published' ? colors.brand : colors.accent, fontSize: 12, marginTop: 2 }}>
+                <Text style={{ color: b.visibility === 'published' ? colors.sageText : colors.blushText, fontSize: 12, marginTop: 2 }}>
                   {b.visibility === 'published' ? 'Yayında' : b.visibility === 'removed' ? 'Kaldırıldı' : 'Taslak'} · {b.chapter_count} yayımlı bölüm
                 </Text>
                 <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>Son düzenleme: {dateTR(b.created_at)}</Text>
