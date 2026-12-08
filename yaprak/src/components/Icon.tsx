@@ -25,6 +25,8 @@ const P: Record<string, string[]> = {
   clipboard: ['M7 5h10v15H7z', 'M10 3h4v3h-4z'],
   pin: ['M12 21s6.5-5.5 6.5-11A6.5 6.5 0 0 0 5.5 10c0 5.5 6.5 11 6.5 11z'],
   swirl: ['M12 4a8 8 0 1 0 8 8', 'M12 8a4 4 0 1 0 4 4'],
+  eye: ['M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'],
+  list: ['M8 6.5h12', 'M8 12h12', 'M8 17.5h12', 'M4 6.5h.01', 'M4 12h.01', 'M4 17.5h.01'],
   scroll: ['M7 4h11v13a3 3 0 0 1-3 3H7a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3z'],
 };
 export type IconName = keyof typeof P | 'search';
@@ -34,6 +36,7 @@ export function Icon({ name, size = 22, color = '#202923', fill = false, stroke 
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       {name === 'search' && <Circle cx={11} cy={11} r={6.5} />}
       {name === 'user' && <Circle cx={12} cy={8} r={3.8} />}
+      {name === 'eye' && <Circle cx={12} cy={12} r={3} />}
       {name === 'clock' && <Circle cx={12} cy={12} r={8.5} />}
       {paths.map((d, i) => <Path key={i} d={d} fill={fill && i === 0 ? color : 'none'} />)}
     </Svg>

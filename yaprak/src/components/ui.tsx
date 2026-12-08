@@ -7,7 +7,7 @@ import { compact } from '../lib/format';
 import type { Book } from '../lib/types';
 import { PressableScale, Skeleton } from './Motion';
 import { Illustration } from './Illustrations';
-import { Icon } from './Icon';
+import { Icon, IconName } from './Icon';
 import { SERIF, SERIF_BOLD } from '../lib/fonts';
 
 export const COVER_RATIO = 1.5;
@@ -93,7 +93,7 @@ export function BookCard({ book, width = 132 }: { book: Book; width?: number }) 
       <Text style={[s.cardTitle, { height: 36 }]} numberOfLines={2}>{book.title}</Text>
       <Text style={s.cardSub} numberOfLines={1}>{book.profiles?.display_name ?? book.profiles?.username ?? ''}</Text>
       <Text style={s.cardSub} numberOfLines={1}>{book.book_categories?.name ?? 'Kategorisiz'}</Text>
-      <Text style={s.cardSub} numberOfLines={1}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}</Text>
+      <Stats size={12} items={[{ icon: 'eye', n: compact(book.read_count), label: 'okunma' }, { icon: 'heart', n: compact(book.like_count), label: 'beğeni' }]} />
     </PressableScale>
   );
 }
@@ -111,3 +111,15 @@ let cacheKey = ''; let cache: ReturnType<typeof build>;
 /** Tema değişince yeniden oluşturulan stiller. */
 const s = new Proxy({} as ReturnType<typeof build>, { get: (_t, k: string) => { if (cacheKey !== colors.bg) { cache = build(); cacheKey = colors.bg; } return (cache as Record<string, unknown>)[k]; } });
 
+
+/** Satır içi istatistik: çizgi ikon + sayı (emoji yerine tutarlı görünüm). */
+export function Stats({ items, size = 13 }: { items: { icon: IconName; n: string | number; label: string }[]; size?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      {items.map((it) => (
+        <View key={it.label} accessible accessibilityLabel={`${it.n} ${it.label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Icon name={it.icon} size={size + 2} color={colors.sub} stroke={1.8} />
+          <Text style={{ color: colors.sub, fontSize: size }}>{it.n}</Text>
+        </View>))}
+    </View>);
+}

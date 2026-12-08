@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { Button, Cover, Empty, ErrorState, H, Loading } from '../../src/components/ui';
+import { Button, Cover, Empty, ErrorState, H, Loading, Stats } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -56,9 +56,7 @@ export default function BookDetail() {
         <Cover url={b.cover_url} title={b.title} w={190} />
         <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 14, textAlign: 'center', lineHeight: 30 }}>{b.title}</Text>
         <Pressable onPress={() => router.push(`/user/${b.author_id}`)}><Text style={{ color: colors.brand, marginTop: 4 }}>@{b.profiles?.username}</Text></Pressable>
-        <Text style={{ color: colors.sub, marginTop: 8 }}>
-          👁 {compact(b.read_count)}  ♥ {compact(b.like_count)}  💬 {compact(b.comment_count)}  ☰ {b.chapter_count} bölüm
-        </Text>
+        <View style={{ marginTop: 8 }}><Stats items={[{ icon: 'eye', n: compact(b.read_count), label: 'okunma' }, { icon: 'heart', n: compact(b.like_count), label: 'beğeni' }, { icon: 'message', n: compact(b.comment_count), label: 'yorum' }, { icon: 'list', n: `${b.chapter_count} bölüm`, label: 'bölüm sayısı' }]} /></View>
         <Text style={{ color: colors.sub, marginTop: 4 }}>
           {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
         </Text>

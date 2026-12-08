@@ -14,7 +14,11 @@
       "package": "app.yaprak.reader",
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#20543F"
+      }
     },
     "plugins": [
       "expo-router",
@@ -57,6 +61,12 @@
     "platforms": [
       "ios",
       "android"
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF7F1"
+    }
   }
 }

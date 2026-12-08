@@ -7,7 +7,7 @@ import { SERIF_BOLD } from '../lib/fonts';
 import { useReduceMotion } from '../lib/motion';
 import { compact } from '../lib/format';
 import { PressableScale } from './Motion';
-import { Avatar, Cover } from './ui';
+import { Avatar, Cover, Stats } from './ui';
 import { Icon, IconName } from './Icon';
 import type { Book } from '../lib/types';
 
@@ -155,7 +155,7 @@ export function BookListItem({ book, onPress }: { book: Book; onPress: () => voi
       <View style={{ flex: 1, justifyContent: 'center', gap: 3 }}>
         <Text numberOfLines={2} style={{ fontFamily: SERIF_BOLD, color: colors.ink, fontSize: 15, lineHeight: 20 }}>{book.title}</Text>
         <Text numberOfLines={1} style={{ color: colors.sub, fontSize: 12 }}>@{book.profiles?.username}{book.book_categories?.name ? ` · ${book.book_categories.name}` : ''}</Text>
-        <Text numberOfLines={1} style={{ color: colors.sub, fontSize: 12 }}>👁 {compact(book.read_count)}  ♥ {compact(book.like_count)}  ☰ {book.chapter_count} bölüm</Text>
+        <Stats size={12} items={[{ icon: 'eye', n: compact(book.read_count), label: 'okunma' }, { icon: 'heart', n: compact(book.like_count), label: 'beğeni' }, { icon: 'list', n: `${book.chapter_count} bölüm`, label: 'bölüm' }]} />
         <StatusPill completed={book.status === 'completed'} />
       </View>
     </PressableScale>
