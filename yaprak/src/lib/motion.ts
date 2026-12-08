@@ -1,15 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, LayoutAnimation, Platform, UIManager } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dur } from './theme';
 
-/** Sistem "Hareketi azalt" tercihini izler; true iken animasyonlar atlanır. */
+/** Uygulama içi "Animasyonları azalt" seçeneği (sistem ayarından bağımsız ek seçenek; kalıcıdır). */
+const APP_KEY = 'yaprak.reduceMotion';
+let appReduce = false; let sysReduce = false;
+const subs = new Set<(v: boolean) => void>();
+const emit = () => subs.forEach((f) => f(appReduce || sysReduce));
+AsyncStorage.getItem(APP_KEY).then((v) => { appReduce = v === '1'; emit(); }).catch(() => {});
+export const getAppReduceMotion = () => appReduce;
+export function setAppReduceMotion(v: boolean) { appReduce = v; AsyncStorage.setItem(APP_KEY, v ? '1' : '0').catch(() => {}); emit(); }
+
+/** Sistem "Hareketi azalt" veya uygulama içi seçenek açıkken true döner; animasyonlar atlanır. */
 export function useReduceMotion(): boolean {
-  const [r, setR] = useState(false);
+  const [r, setR] = useState(appReduce || sysReduce);
   useEffect(() => {
     let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setR(v)).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setR);
-    return () => { alive = false; sub.remove(); };
+    subs.add(setR);
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { sysReduce = v; if (alive) setR(appReduce || v); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { sysReduce = v; emit(); });
+    return () => { alive = false; subs.delete(setR); sub.remove(); };
   }, []);
   return r;
 }
@@ -25,13 +36,10 @@ export function useEntrance(delay = 0, duration = 320): { opacity: Animated.Valu
   return { opacity: v, y: v.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) as unknown as Animated.Value };
 }
 
-let reduceNow = false;
-AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceNow = v; }).catch(() => {});
-AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { reduceNow = v; });
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) { try { UIManager.setLayoutAnimationEnabledExperimental(true); } catch { /* yeni mimaride gerekmez */ } }
 /** Sonraki düzen değişikliğini (liste sırası, ekleme/silme) yumuşak geçişle uygular; "Hareketi azalt" açıksa atlar. */
 export function animateLayout() {
-  if (reduceNow) return;
+  if (appReduce || sysReduce) return;
   LayoutAnimation.configureNext(LayoutAnimation.create(dur.card, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
 }
 

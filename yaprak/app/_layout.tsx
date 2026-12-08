@@ -115,6 +115,6 @@ export default function Root() {
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#35243F' }} />;
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider><IntroSplash /></>)}</ThemeProvider>
+      <ThemeProvider>{(dark) => (<><StatusBar style={dark ? 'light' : 'dark'} /><View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.bg }}><View style={{ flex: 1, width: '100%', maxWidth: 780 }}><AuthProvider><Gate key={dark ? 'd' : 'l'} /><ToastHost /></AuthProvider></View></View><IntroSplash /></>)}</ThemeProvider>
     </SafeAreaProvider>);
 }

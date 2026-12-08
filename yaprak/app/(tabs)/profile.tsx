@@ -1,3 +1,4 @@
+import { getAppReduceMotion, setAppReduceMotion } from '../../src/lib/motion';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -48,6 +49,7 @@ export default function Profile() {
   const [bd, setBd] = useState('');
   const myComments = useAsync(() => api.userComments(userId!), [userId]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
+  const [rm, setRm] = useState(getAppReduceMotion());
   const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [goal, setGoal] = useState('0'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { if (me.data) { setName(me.data.display_name ?? ''); setBio(me.data.bio ?? ''); setGoal(String(me.data.weekly_goal_minutes ?? 0)); setPriv(me.data.is_private); } }, [me.data]);
 
@@ -134,6 +136,10 @@ export default function Profile() {
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
           {([['system', 'Sistem'], ['light', 'Açık'], ['dark', 'Koyu']] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => setMode(k)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: mode === k ? colors.brand : colors.card, borderWidth: 1, borderColor: mode === k ? colors.brand : colors.line }}><Text style={{ color: mode === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>))}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Animasyonları azalt</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Geçiş ve efektleri en aza indirir. Telefonun “Hareketi azalt” ayarı açıksa zaten uygulanır.</Text></View>
+          <Switch value={rm} onValueChange={(v) => { setRm(v); setAppReduceMotion(v); }} accessibilityLabel="Animasyonları azalt" />
         </View>
         <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
         <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />

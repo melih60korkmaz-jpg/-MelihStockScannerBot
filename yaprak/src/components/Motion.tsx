@@ -95,7 +95,7 @@ export function LikeButton({ liked, count, onPress }: { liked: boolean; count?: 
             transform: [{ translateX: burst.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos((k * Math.PI) / 3) * 16] }) }, { translateY: burst.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin((k * Math.PI) / 3) * 16] }) }] }} />))}
         <Animated.View style={{ transform: [{ scale: v }] }}><Icon name="heart" size={20} color={shown ? colors.blush : colors.brand} fill={shown} /></Animated.View>
       </View>
-      <Text style={{ color: shown ? colors.blush : colors.brand, fontWeight: '600', fontSize: 15 }}>{shown ? 'Beğenildi' : 'Beğen'}{shownCount !== undefined ? ` · ${shownCount}` : ''}</Text>
+      <Text style={{ color: shown ? colors.blushText : colors.brand, fontWeight: '600', fontSize: 15 }}>{shown ? 'Beğenildi' : 'Beğen'}{shownCount !== undefined ? ` · ${shownCount}` : ''}</Text>
     </Pressable>
   );
 }

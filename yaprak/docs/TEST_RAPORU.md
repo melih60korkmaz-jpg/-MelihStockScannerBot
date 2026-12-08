@@ -171,3 +171,9 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Yazar stüdyosu: bölüm sıralamasında düzen animasyonu (`animateLayout`; gerçek taşıma başarılı olduktan sonra). Hareketi azalt açıkken animasyonlar atlanır.
 - Doğrulama (web derlemesi, taklit sunucu — gerçek veri değil): beğeni dokununca anında "Beğenildi · 81" (başarılı yazma); yazma 500 hatası döndürülünce arayüz "Beğen · 80"e geri döndü. Not: web'de Alert görünmez, uyarı metni doğrulanmadı. `tsc` temiz, `npm test` 32/32.
 - Yapılmadı: sayfa çevirme efekti, yeni bölüm ekleme animasyonu, kitaplık kategori geçişi animasyonu, 60 FPS ölçümü (cihazda ölçülmedi), iPhone/iPad.
+
+## Görsel kimlik — Aşama 7 (kontrast, erişilebilirlik, iPad)
+- Kontrast: `tests/contrast.test.ts` açık ve koyu temada 16 metin/zemin çiftini WCAG AA (≥4.5) için ölçer (ink, sub, brand, onBrand, sageText, danger, blushText vb.); başta bir çift (pudra pembesi metin, 2.41) başarısızdı, `blushText` jetonu eklenerek düzeltildi. 34/34 test geçti. Not: pudra pembesi yalnızca ikon/dolgu için (metin değil).
+- Uygulama içi "Animasyonları azalt" anahtarı (Profil) + sistem "Hareketi azalt"; tüm animasyonlar `useReduceMotion` ile ikisine uyar.
+- iPad: `supportsTablet: true`, `requireFullScreen`; içerik 780 px'e ortalanır. Web'de 1024x1366 koyu tema ekran görüntüsü alındı (örnek veri, taklit sunucu). Gerçek iPad/iPhone cihaz testi yapılmadı.
+- Koyu tema: ana sayfa, keşfet, kitap detayı, giriş ekranı çizilip görüldü. Profil ekranı taklit sunucuyla çizilemedi (hata durumu görüldü).
