@@ -222,6 +222,22 @@ try {
   ck('eşzamanlı 3 beğeni isteği: sayı 1', (await A2.from('books').select('like_count').eq('id', book.id).single()).data.like_count === 1 && dl.every((r) => r.error));
   const dc = await Promise.all([1, 2].map(() => B2.from('comments').insert({ user_id: b, book_id: book.id, body: 'çift gönderim' })));
   ck('(bilgi) yorum çift gönderimi: sunucu iki kayıt kabul eder; istemci Gönder düğmesini kilitlemeli', dc.filter((r) => !r.error).length >= 1);
+  cat('Hesap silme');
+  { const D = mk(); const dr0 = await signup(D, 'silinecek'); const did = dr0.data.user?.id;
+    ck('silinecek test kullanıcısı oturum açtı', !!dr0.data.session && !!did, dr0.error?.message);
+    const anonDel = await ANON.rpc('delete_my_account');
+    ck('anon hesap silme çağıramaz', !!anonDel.error);
+    const bk = (await D.from('books').insert({ author_id: did, title: 'silinecek kitap' }).select('id').single()).data;
+    await D.from('comments').insert({ user_id: did, book_id: bk.id, body: 'silinecek yorum' });
+    await D.storage.from('avatars').upload(`${did}/a.png`, new Uint8Array([137,80,78,71,13,10,26,10]), { contentType: 'image/png' });
+    const lst = await D.storage.from('avatars').list(did); ck('silmeden önce dosya var', (lst.data ?? []).length === 1);
+    await D.storage.from('avatars').remove((lst.data ?? []).map((f) => `${did}/${f.name}`));
+    ck('kendi depolama dosyasını silebilir', ((await D.storage.from('avatars').list(did)).data ?? []).length === 0);
+    const del = await D.rpc('delete_my_account'); ck('delete_my_account başarılı', !del.error, del.error?.message);
+    const login = await mk().auth.signInWithPassword({ email: mail('silinecek'), password: pw });
+    ck('silinen hesapla giriş yapılamaz', !!login.error);
+    ck('silinen kullanıcının kitabı/profili görünmez', !(await ANON.from('books').select('id').eq('id', bk.id)).data?.length && !(await ANON.from('profiles').select('id').eq('id', did)).data?.length);
+  }
   // temizlik: kendi test kitaplarımızı sil (kullanıcı hesapları service_role olmadan silinemez)
   await A2.from('books').delete().eq('id', book.id); await A2.from('books').delete().eq('id', draftBook.id); await A2.storage.from('covers').remove([`${a}/kapak.png`]);
 } catch (e) { if (!/oturum yok/.test(e.message)) { console.log('HATA', e.stack); cats[cur] ??= { p: 0, f: 0 }; cats[cur].f++; fails.push('beklenmeyen: ' + e.message); } }
