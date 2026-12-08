@@ -59,5 +59,5 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | Dengeli sıralama, yükselen yazar, okur önerisi, kitap/bölüm analitiği (95_discovery_test.sql) | yerel PG16 | **Passed** |
 | Yerel şema denetimi (scripts/audit.sql) | yerel PG16 | **Passed** (RLS kapalı tablo yok, FK indeksi eksik yok, anon yazma yok) |
 | tsc, npm test (15) | yerel | **Passed** |
-| Gerçek Supabase: scripts/writer.mjs (W1–W11) | gerçek DB | **Henüz koşulmadı** — m19/m20 SQL'i kullanıcı tarafından uygulanmadı (ilk deneme "book_series bulunamadı" verdi, beklenen). |
+| Gerçek Supabase: scripts/writer.mjs (W1–W11) | gerçek DB | m19+m20 sonrası **30 geçti, 2 başarısız**: profil kapak/vurgu sütunlarında SELECT yetkisi eksikti (gerçek hata, yerel testte de yakalandı) → m21 ile düzeltildi; m21 uygulanınca yeniden koşulacak. |
 | Arayüz (yeni ekranlar) cihazda/web'de | — | **Henüz test edilmedi** (migration gerekli) |

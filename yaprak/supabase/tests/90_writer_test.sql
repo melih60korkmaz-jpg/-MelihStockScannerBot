@@ -51,3 +51,12 @@ update books set visibility='draft' where id='e1000000-0000-0000-0000-0000000000
 select pg_temp.as_user('00000000-0000-0000-0000-00000000aa02');
 do $$ begin assert (select count(*) from book_series)=0, 'tüm kitaplar taslaksa seri gizli'; assert (select count(*) from world_entries)=0, 'kitap taslaksa dünya gizli'; end $$;
 reset role;
+-- m21: kapak/vurgu sütunları RETURNING ve select ile okunabilir (sütun düzeyi yetki)
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000aa01');
+do $$ declare a text; begin
+  update profiles set accent='teal' where id='00000000-0000-0000-0000-00000000aa01' returning accent into a;
+  assert a='teal', 'accent RETURNING';
+  assert (select cover_url from profiles where id='00000000-0000-0000-0000-00000000aa01') is not null, 'cover_url okunur';
+end $$;
+reset role;
