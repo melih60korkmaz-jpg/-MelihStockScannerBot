@@ -435,3 +435,11 @@ insert into public.book_categories(parent_id,slug,name,sort)
   ('ask','romantik-komedi','Romantik komedi',1),('ask','tarihi-ask','Tarihî aşk',2),
   ('bilim-kurgu','uzay-operasi','Uzay operası',1),('bilim-kurgu','distopya','Distopya',2),
   ('gerilim','psikolojik-gerilim','Psikolojik gerilim',1)) as s(parent,slug,name,n) on p.slug = s.parent and p.parent_id is null;
+
+-- ---------- API izinleri (RLS asıl kapıdır; anon yalnızca okuma) ----------
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on function public.record_read(uuid, real, real) to authenticated;
+revoke execute on function public.handle_new_user(), public.bump_book_likes(), public.bump_chapter_likes(),
+  public.on_follow(), public.on_comment(), public.chapter_after(), public.book_published() from public, anon, authenticated;
