@@ -1,7 +1,7 @@
 export type Book = {
   id: string; author_id: string; title: string; description: string; cover_url: string | null;
   sub?: { name: string } | null; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed';
-  visibility: 'draft' | 'published' | 'removed'; mature: boolean; is_free: boolean;
+  visibility: 'draft' | 'published' | 'removed'; mature: boolean; content_warning?: string | null; is_free: boolean;
   read_count: number; like_count: number; chapter_count: number; comment_count: number;
   rating_avg: number | null; published_at: string | null; created_at: string;
   profiles?: { username: string; display_name: string | null } | null;

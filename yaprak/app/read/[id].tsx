@@ -9,7 +9,8 @@ import * as api from '../../src/lib/api';
 import { loadChapter, offlineChapterList } from '../../src/lib/offline';
 import { friendly, useAsync } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
-import { ErrorState, Loading } from '../../src/components/ui';
+import { Button, ErrorState, Loading } from '../../src/components/ui';
+import { colors } from '../../src/lib/theme';
 import { Block, applyRanges, paginate, parseBlocks, parseInline, plain, tokenize } from '../../src/lib/markup';
 import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
@@ -40,6 +41,7 @@ export default function Reader() {
   const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number> }>({ hl: {}, bm: new Set() });
   const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<{ b: Block; range?: { start: number; end: number } } | null>(null); const [picker, setPicker] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [warn, setWarn] = useState<{ bookId: string; title: string; mature: boolean; text: string | null } | null>(null);
   const [page, setPage] = useState(0);
   const [story, setStory] = useState<{ interactive: boolean; choices: v2.Choice[]; hasAudio: boolean; firstId?: string }>({ interactive: false, choices: [], hasAudio: false });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -60,6 +62,15 @@ export default function Reader() {
         const [inter, choices, audio] = await Promise.all([v2.bookIsInteractive(r.chapter.book_id).catch(() => false), v2.chapterChoices(id).catch(() => []), v2.chapterAudio(id).catch(() => null)]);
         setStory({ interactive: inter, choices, hasAudio: !!audio });
       } else setStory({ interactive: false, choices: [], hasAudio: false });
+      if (!r.offline) {
+        try {
+          const bk = await api.getBook(r.chapter.book_id);
+          if ((bk.mature || bk.content_warning) && bk.author_id !== userId) {
+            const seen = await AsyncStorage.getItem(`yaprak.warn.ok.${bk.id}`);
+            if (!seen) setWarn({ bookId: bk.id, title: bk.title, mature: bk.mature, text: bk.content_warning ?? null });
+          }
+        } catch { /* uyarı bilgisi alınamazsa okuma engellenmez; erişim kuralı sunucuda uygulanır */ }
+      }
       if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
     } catch (e) { setErr(friendly(e)); }
   }, [id]);
@@ -111,6 +122,15 @@ export default function Reader() {
 
   if (err) return <ErrorState message={err} onRetry={load} />;
   if (!ch) return <Loading />;
+  if (warn) return (
+    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 28, justifyContent: 'center', gap: 14 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 22, color: colors.ink, fontWeight: '800' }}>{warn.mature ? '18+ içerik uyarısı' : 'İçerik uyarısı'}</Text>
+      <Text style={{ color: colors.ink, fontSize: 16 }}>“{warn.title}”</Text>
+      {warn.mature && <Text style={{ color: colors.sub, lineHeight: 21 }}>Bu kitap yetişkinlere yönelik içerik barındırıyor.</Text>}
+      {!!warn.text && <Text style={{ color: colors.ink, lineHeight: 21 }}>Yazarın notu: {warn.text}</Text>}
+      <Button title="Anladım, okumaya devam et" onPress={() => { AsyncStorage.setItem(`yaprak.warn.ok.${warn.bookId}`, '1').catch(() => {}); setWarn(null); }} />
+      <Button kind="ghost" title="Geri dön" onPress={() => router.back()} />
+    </View>);
   const idx = chapters.findIndex((x) => x.id === id);
   const go = (to?: string) => { if (to) { save(); logTime(); router.replace(`/read/${to}`); } };
   const toggleSpeak = () => {

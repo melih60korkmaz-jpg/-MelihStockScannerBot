@@ -13,7 +13,7 @@ export default function BookForm() {
   const { userId } = useAuth();
   const router = useRouter();
   const cats = useAsync(api.listCategories, []);
-  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, cover_url: null as string | null });
+  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, content_warning: '', cover_url: null as string | null });
   const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
@@ -21,7 +21,7 @@ export default function BookForm() {
   useEffect(() => {
     if (!id) return;
     Promise.all([api.getBook(id), api.getTags(id)]).then(([b, t]) => {
-      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, cover_url: b.cover_url });
+      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, content_warning: b.content_warning ?? '', cover_url: b.cover_url });
       setTags(t.join(', ')); setReady(true);
     }).catch((e) => Alert.alert('Hata', friendly(e)));
   }, [id]);
@@ -75,6 +75,8 @@ export default function BookForm() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 8 }}>
           <Text style={{ color: colors.ink }}>18+ içerik</Text><Switch value={f.mature} onValueChange={(v) => setF({ ...f, mature: v })} />
         </View>
+        {f.mature && <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 8 }}>18+ kitaplar yalnızca 18 yaşını beyan etmiş okurlara gösterilir; oturumsuz ve 18 yaş altı kullanıcılar bu kitabı göremez.</Text>}
+        <Field label="Hassas içerik uyarısı (isteğe bağlı, örn. şiddet, ölüm, ağır dil)" value={f.content_warning} onChangeText={(t) => setF({ ...f, content_warning: t })} maxLength={200} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <Text style={{ color: colors.ink }}>Kitabı herkese yayımla</Text><Switch value={f.visibility === 'published'} onValueChange={(v) => setF({ ...f, visibility: v ? 'published' : 'draft' })} />
         </View>

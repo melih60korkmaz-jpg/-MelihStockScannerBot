@@ -63,6 +63,11 @@ export default function BookDetail() {
           {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
         </Text>
       </FadeIn>
+      {(b.mature || !!b.content_warning) && (
+        <View accessibilityRole="alert" style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.accent }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{b.mature ? '18+ içerik' : 'İçerik uyarısı'}</Text>
+          {!!b.content_warning && <Text style={{ color: colors.ink, marginTop: 2 }}>{b.content_warning}</Text>}
+        </View>)}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>
         <Button style={{ flexGrow: 1 }} disabled={!resumeCh} title={progress.data ? 'Okumaya devam et' : 'İlk bölümü oku'} onPress={() => router.push(`/read/${resumeCh}`)} />
         <LikeButton liked={!!liked.data} count={b.like_count} onPress={() => guard(async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); })} />

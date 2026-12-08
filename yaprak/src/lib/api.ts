@@ -208,8 +208,9 @@ export async function markAllRead() {
 export async function myBooks(userId: string): Promise<Book[]> {
   return ok(await supabase.from('books').select(BOOK_SEL).eq('author_id', userId).order('updated_at', { ascending: false })) as unknown as Book[];
 }
-export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; cover_url: string | null };
-export async function saveBook(userId: string, id: string | null, input: BookInput, tags: string[]): Promise<string> {
+export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; content_warning?: string | null; cover_url: string | null };
+export async function saveBook(userId: string, id: string | null, raw: BookInput, tags: string[]): Promise<string> {
+  const input = { ...raw, content_warning: raw.content_warning?.trim() || null };
   let bookId = id;
   if (id) {
     const r = await supabase.from('books').update(input).eq('id', id);
@@ -421,3 +422,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw new Error(error.message);
 }
+
+// Yaş kapısı: doğum tarihi yalnızca bir kez beyan edilir; sunucu geri vermez, yalnızca durum bilgisi döner.
+export async function myAgeStatus(): Promise<{ has_birth_date: boolean; adult: boolean }> { return ok(await supabase.rpc('my_age_status')) as { has_birth_date: boolean; adult: boolean }; }
+export async function setBirthDate(d: string): Promise<void> { const r = await supabase.rpc('set_birth_date', { p_date: d }); if (r.error) throw new Error(r.error.message); }

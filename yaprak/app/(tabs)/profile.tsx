@@ -43,6 +43,8 @@ export default function Profile() {
   const me = useAsync(() => api.getProfile(userId!), [userId]);
   const pubBooks = useAsync(() => api.listBooks({ authorId: userId!, sort: 'new' }), [userId]);
   const unreadMsg = useAsync(api.unreadMessages, []);
+  const age = useAsync(api.myAgeStatus, []);
+  const [bd, setBd] = useState('');
   const myComments = useAsync(() => api.userComments(userId!), [userId]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [goal, setGoal] = useState('0'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
@@ -113,6 +115,13 @@ export default function Profile() {
         </View>
         <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
         <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />
+        {age.data && !age.data.has_birth_date && (
+          <View style={{ marginHorizontal: 16, marginTop: 16, padding: 12, borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 8 }}>
+            <Text style={{ color: colors.ink, fontWeight: '700' }}>Yaş doğrulama</Text>
+            <Text style={{ color: colors.sub, fontSize: 12 }}>Hesabında doğum tarihi yok; bu yüzden 18+ içerikler gizli. Doğum tarihini bir kez girebilirsin; sonradan değiştirilemez.</Text>
+            <Field label="Doğum tarihi (YYYY-AA-GG)" value={bd} onChangeText={setBd} placeholder="2000-01-31" />
+            <Button title="Kaydet" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(bd)} onPress={async () => { try { await api.setBirthDate(bd); await age.reload(); Alert.alert('Kaydedildi'); } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); } }} />
+          </View>)}
         <View style={{ marginTop: 20 }}>{row('Gizlilik Politikası', '/legal/privacy')}{row('Kullanım Koşulları', '/legal/terms')}</View>
         <View style={{ height: 16 }} />
         <Button kind="ghost" title={deleting ? 'Siliniyor…' : 'Hesabımı sil'} disabled={deleting} onPress={confirmDelete} />
