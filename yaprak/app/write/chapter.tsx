@@ -8,6 +8,7 @@ import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import * as v2 from '../../src/lib/api2';
+import * as a3 from '../../src/lib/api3';
 import { SERIF, SERIF_BOLD } from '../../src/lib/fonts';
 import { colors } from '../../src/lib/theme';
 import { countWords } from '../../src/lib/format';
@@ -37,10 +38,12 @@ export default function ChapterEditor() {
   const sel = useRef({ start: 0, end: 0 });
   const latest = useRef({ title, content, summary: '' }); latest.current = { title, content, summary };
   const loaded = useRef(false);
+  const lastWords = useRef(0); const [today, setToday] = useState<number | null>(null); const [goal, setGoal] = useState(0);
   const base = useRef<string | undefined>(undefined);
   const DRAFT = `yaprak.draft.${id}`;
+  useEffect(() => { a3.writingOverview().then((o) => { setToday(o.today); setGoal(o.daily_goal); }).catch(() => {}); }, []);
 
-  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; base.current = ch.data.updated_at; setSummary(ch.data.summary ?? ''); wsec.current = ch.data.writing_seconds ?? 0; setWshow(wsec.current); setTitle(ch.data.title); setContent(ch.data.content); restoreLocal(ch.data); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
+  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; lastWords.current = countWords(ch.data.content ?? ''); base.current = ch.data.updated_at; setSummary(ch.data.summary ?? ''); wsec.current = ch.data.writing_seconds ?? 0; setWshow(wsec.current); setTitle(ch.data.title); setContent(ch.data.content); restoreLocal(ch.data); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
 
   // Yerel yedek: her değişiklikte cihaza yazılır; sunucuya kayıt başarılı olunca silinir.
   const restoreLocal = (server: { title: string; content: string; updated_at: string }) => {
@@ -60,6 +63,7 @@ export default function ChapterEditor() {
     try {
       base.current = await api.saveChapter(id, { ...sent, writing_seconds: wsec.current }, base.current); wSaved.current = wsec.current;
       setSaved(new Date()); setState('idle');
+      { const nw = countWords(sent.content); const delta = nw - lastWords.current; lastWords.current = nw; if (delta > 0) { setToday((t) => (t ?? 0) + delta); a3.logWriting(delta).catch(() => {}); } }
       if (latest.current.content === sent.content && latest.current.title === sent.title && latest.current.summary === sent.summary) { setDirty(false); AsyncStorage.removeItem(DRAFT).catch(() => {}); }
       return true;
     } catch (e) {
@@ -138,13 +142,13 @@ export default function ChapterEditor() {
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
-        {tb('Açıklama', () => setShowSum((v) => !v))}{tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
+        {tb('Açıklama', () => setShowSum((v) => !v))}{tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}{tb('Kaydet', async () => { if (await persist()) Alert.alert('Kaydedildi'); else Alert.alert('Kaydedilemedi', 'Bağlantı yoksa yazın cihazında yedekte durur ve tekrar denenir.'); })}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />
       <View style={{ padding: 10, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
         <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12 }}>
-          {countWords(content)} kelime · {content.length} karakter · {wshow >= 60 ? `${Math.floor(wshow / 60)} dk yazım` : 'yazım süresi başlıyor'} · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          {countWords(content)} kelime · {content.length} karakter · {today !== null ? `bugün ${today}${goal ? `/${goal}` : ''} · ` : ''}{wshow >= 60 ? `${Math.floor(wshow / 60)} dk yazım` : 'yazım süresi başlıyor'} · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </Text>
         {!focus && <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />

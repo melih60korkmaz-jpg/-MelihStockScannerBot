@@ -119,3 +119,25 @@ export async function manuscriptText(bookId: string): Promise<string> {
   const ch = ok(await supabase.from('book_chapters').select('position, title, content, status').eq('book_id', bookId).order('position')) as { position: number; title: string; content: string; status: string }[];
   return buildManuscript(b, ch, true);
 }
+
+// ===== Çöp kutusu (m24) =====
+export type TrashItem = { id: string; kind: 'chapter' | 'book'; title: string; book_id: string | null; book_title: string; deleted_at: string; payload: unknown };
+export const trashList = async () => ok(await supabase.rpc('trash_list')) as TrashItem[];
+export const trashRestore = async (id: string) => ok(await supabase.rpc('trash_restore', { p_id: id })) as string;
+export async function trashPurge(id: string) { const r = await supabase.from('trash_items').delete().eq('id', id); if (r.error) throw new Error(r.error.message); }
+/** Çöpte kalan gün sayısı (30 günlük saklama) */
+export const trashDaysLeft = (deletedAt: string, now = Date.now()) => Math.max(0, 30 - Math.floor((now - Date.parse(deletedAt)) / 864e5));
+
+// ===== Yazma hedefleri ve günlük yazılan kelime (m24) =====
+export type WritingOverview = {
+  today: number; week: number; month: number; total: number; streak: number;
+  daily_goal: number; weekly_goal: number; monthly_goal: number;
+  days: { day: string; words: number }[];
+  chapters_total: number; chapters_published: number; books_ongoing: number; books_completed: number;
+};
+export const writingOverview = async () => ok(await supabase.rpc('writing_overview')) as WritingOverview;
+export async function logWriting(words: number) { if (words > 0) await supabase.rpc('log_writing', { p_words: Math.round(words) }); }
+export async function saveWritingGoals(userId: string, g: { daily_words: number; weekly_words: number; monthly_words: number }) {
+  const r = await supabase.from('writing_goals').upsert({ user_id: userId, ...g, updated_at: new Date().toISOString() });
+  if (r.error) throw new Error(r.error.message);
+}

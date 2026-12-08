@@ -45,7 +45,7 @@ export default function BookForm() {
     } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); setBusy(false); }
   }
   async function remove() {
-    Alert.alert('Kitap silinsin mi?', 'Tüm bölümler, yorumlar ve istatistikler kalıcı olarak silinir.', [
+    Alert.alert('Kitap silinsin mi?', 'Kitap ve bölümleri 30 gün boyunca Çöp kutusunda saklanır, geri getirebilirsin. Yorumlar, beğeniler ve istatistikler geri gelmez; kitap taslak olarak döner.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => { try { await api.deleteBook(id!); router.replace('/(tabs)/write'); } catch (e) { Alert.alert('Hata', friendly(e)); } } },
     ]);

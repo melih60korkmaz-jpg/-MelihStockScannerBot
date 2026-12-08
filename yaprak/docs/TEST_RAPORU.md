@@ -78,3 +78,15 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | buildManuscript birim testleri (sıra, taslak etiketi, CRLF, boş başlık) | npm test (18/18) | **Passed** |
 | tsc | yerel | **Passed** |
 | Paylaşım penceresi ve gerçek kitapla dışa aktarma | iPhone | **Henüz denenmedi** (Confirm email açık olduğundan otomatik arayüz testi yeni hesap açamıyor) |
+
+## YAPRAK 2.0 — Aşama 1 (m24: çöp kutusu, yazma hedefleri, Yazar Merkezi)
+| Test | Ortam | Sonuç |
+|---|---|---|
+| 96_trash_test: bölüm/kitap silme → çöpe düşer; geri getirme (taslak, sona eklenir, metin/etiket korunur); başkası göremez/geri getiremez/ekleyemez; 30 gün sonra temizlenir | yerel PG16 | **Passed** |
+| 96_trash_test: yazma hedefi RLS, log_writing (birikim, negatif yok sayılır), writing_overview (bugün/seri/hedef), başkasının verisi görünmez | yerel PG16 | **Passed** |
+| Tüm yerel testler + audit.sql (RLS, FK indeksi, search_path) | yerel PG16 | **Temiz** |
+| tsc, npm test | yerel | **Passed** |
+| Gerçek Supabase üzerinde m24 | — | **Bekliyor** (kullanıcı SQL parçasını çalıştırmalı) |
+| iPhone: Yazar Merkezi, çöp kutusu, hedefler, editör "Kaydet" | — | **Denenmedi** |
+
+Sınırlar: Kitap geri getirilirken yorum/beğeni/istatistik geri gelmez; bölüm sürüm geçmişi de geri gelmez. Yazılan kelime sayısı kayıt başladığı andan itibarendir.

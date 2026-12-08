@@ -24,7 +24,7 @@ export default function Chapters() {
   }
   async function move(cid: string, dir: -1 | 1) { try { await api.moveChapter(cid, dir); await list.reload(); } catch (e) { Alert.alert('Taşınamadı', friendly(e)); } }
   function remove(cid: string) {
-    Alert.alert('Bölüm silinsin mi?', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç', style: 'cancel' },
+    Alert.alert('Bölüm silinsin mi?', 'Çöp kutusuna taşınır; 30 gün içinde geri getirebilirsin.', [{ text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => { try { await api.deleteChapter(cid); list.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);
   }
   async function backup() {
@@ -57,6 +57,7 @@ export default function Chapters() {
           <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
           <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
           <Button kind="ghost" title="💾 Yedekle / dışa aktar" onPress={backup} />
+          <Button kind="ghost" title="🗑️ Çöp kutusu" onPress={() => router.push('/write/trash')} />
           <Button kind="ghost" title="🎨 Kapak stüdyosu" onPress={() => router.push({ pathname: '/cover-studio', params: { bookId: id } })} />
         </View>}
         {owner && book.data && <Button kind="ghost" title={book.data.status === 'completed' ? '✓ Tamamlandı (devam ediyor yap)' : 'Kitabı tamamlandı işaretle'} onPress={toggleComplete} />}
