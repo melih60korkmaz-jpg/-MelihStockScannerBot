@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Button, Cover, Field, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
+import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
@@ -13,7 +14,8 @@ export default function BookForm() {
   const { userId } = useAuth();
   const router = useRouter();
   const cats = useAsync(api.listCategories, []);
-  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, content_warning: '', cover_url: null as string | null });
+  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, content_warning: '', cover_url: null as string | null, long_description: '', language: 'tr', series_id: null as string | null, series_order: null as number | null });
+  const series = useAsync(() => a3.mySeries(userId!), [userId]);
   const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(!id);
@@ -21,7 +23,7 @@ export default function BookForm() {
   useEffect(() => {
     if (!id) return;
     Promise.all([api.getBook(id), api.getTags(id)]).then(([b, t]) => {
-      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, content_warning: b.content_warning ?? '', cover_url: b.cover_url });
+      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, content_warning: b.content_warning ?? '', cover_url: b.cover_url, long_description: b.long_description ?? '', language: b.language ?? 'tr', series_id: b.series_id ?? null, series_order: b.series_order ?? null });
       setTags(t.join(', ')); setReady(true);
     }).catch((e) => Alert.alert('Hata', friendly(e)));
   }, [id]);
@@ -64,6 +66,16 @@ export default function BookForm() {
         </View>
         <Field label="Kitap adı" value={f.title} onChangeText={(t) => setF({ ...f, title: t })} maxLength={120} />
         <Field label="Açıklama" value={f.description} onChangeText={(t) => setF({ ...f, description: t })} multiline maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+        <Field label="Uzun tanıtım yazısı (isteğe bağlı, kitap sayfasında “Kitap hakkında” olarak görünür)" value={f.long_description} onChangeText={(t) => setF({ ...f, long_description: t })} multiline maxLength={10000} style={{ minHeight: 120, textAlignVertical: 'top' }} />
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Kitap dili</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[['tr', 'Türkçe'], ['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['ar', 'العربية'], ['az', 'Azərbaycanca']].map(([c, n]) => chip(n, f.language === c, () => setF({ ...f, language: c })))}</View>
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Kitap serisi</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+          {chip('Seri yok', !f.series_id, () => setF({ ...f, series_id: null, series_order: null }))}
+          {(series.data ?? []).map((s) => chip(s.title, f.series_id === s.id, () => setF({ ...f, series_id: s.id, series_order: f.series_order ?? 1 })))}
+          <Pressable onPress={() => router.push('/write/series')} accessibilityRole="button" style={{ marginBottom: 8 }}><Text style={{ color: colors.brand }}>+ Seri oluştur / yönet</Text></Pressable>
+        </View>
+        {!!f.series_id && <Field label="Serideki sırası (1, 2, 3…)" value={f.series_order ? String(f.series_order) : ''} keyboardType="number-pad" maxLength={2} onChangeText={(t) => setF({ ...f, series_order: t ? Math.max(1, Math.min(99, Number(t.replace(/\D/g, '')) || 1)) : null })} />}
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Kategori</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{top.map((c) => chip(c.name, f.category_id === c.id, () => setF({ ...f, category_id: c.id, subcategory_id: null })))}</View>
         {subs.length > 0 && <><Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Alt tür</Text>
@@ -78,8 +90,9 @@ export default function BookForm() {
         {f.mature && <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 8 }}>18+ kitaplar yalnızca 18 yaşını beyan etmiş okurlara gösterilir; oturumsuz ve 18 yaş altı kullanıcılar bu kitabı göremez.</Text>}
         <Field label="Hassas içerik uyarısı (isteğe bağlı, örn. şiddet, ölüm, ağır dil)" value={f.content_warning} onChangeText={(t) => setF({ ...f, content_warning: t })} maxLength={200} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <Text style={{ color: colors.ink }}>Kitabı herkese yayımla</Text><Switch value={f.visibility === 'published'} onValueChange={(v) => setF({ ...f, visibility: v ? 'published' : 'draft' })} />
+          <View style={{ flex: 1, paddingRight: 8 }}><Text style={{ color: colors.ink }}>Kitabı herkese yayımla</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{f.visibility === 'published' ? 'Kapatırsan kitap geçici olarak yayından kalkar; verilerin silinmez.' : 'Şu an özel taslak: yalnızca sen görürsün.'}</Text></View><Switch value={f.visibility === 'published'} onValueChange={(v) => setF({ ...f, visibility: v ? 'published' : 'draft' })} />
         </View>
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 10, lineHeight: 17 }}>Yaprak, yayımladığın eserin hukuki sahipliğini veya telif tescilini garanti etmez. Yalnızca kendi özgün eserlerini veya kullanım iznin olan içerikleri yayımla; başkalarının bildirimleri yönetici tarafından incelenir.</Text>
         <Button title={busy ? 'Kaydediliyor…' : 'Kaydet'} onPress={save} disabled={busy} />
         {id && <><View style={{ height: 12 }} /><Button kind="danger" title="Kitabı sil" onPress={remove} /></>}
       </ScrollView>

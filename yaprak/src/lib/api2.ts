@@ -108,7 +108,7 @@ export const storyChapters = async (bookId: string) => ok(await supabase.from('b
 export const bookIsInteractive = async (bookId: string) => !!(ok(await supabase.from('books').select('interactive').eq('id', bookId).single()) as { interactive: boolean }).interactive;
 
 // ===== Karakterler =====
-export type Character = { id: string; book_id: string; name: string; image_url: string | null; age: string | null; traits: string | null; backstory: string | null; role: string | null; reveal_position: number | null; sort: number };
+export type Character = { id: string; book_id: string; name: string; image_url: string | null; age: string | null; traits: string | null; backstory: string | null; role: string | null; reveal_position: number | null; sort: number; appearance?: string | null; personality?: string | null; goals?: string | null };
 export type Relation = { id: string; book_id: string; a_id: string; b_id: string; label: string };
 export const characters = async (bookId: string) => ok(await supabase.from('book_characters').select('*').eq('book_id', bookId).order('sort').order('created_at')) as Character[];
 export const relations = async (bookId: string) => ok(await supabase.from('character_relations').select('*').eq('book_id', bookId)) as Relation[];

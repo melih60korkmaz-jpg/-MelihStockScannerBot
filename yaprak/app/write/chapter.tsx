@@ -31,13 +31,16 @@ export default function ChapterEditor() {
   const [history, setHistory] = useState<string[]>([]); const [future, setFuture] = useState<string[]>([]);
   const [focus, setFocus] = useState(false);
   const [sched, setSched] = useState(false); const [schedText, setSchedText] = useState('');
+  const [summary, setSummary] = useState(''); const [showSum, setShowSum] = useState(false);
+  // Yazım süresi: yalnızca son 30 sn içinde yazı değiştiyse sayılır (açık bırakılan ekran süre kazandırmaz)
+  const wsec = useRef(0); const lastEdit = useRef(0); const [wshow, setWshow] = useState(0);
   const sel = useRef({ start: 0, end: 0 });
-  const latest = useRef({ title, content }); latest.current = { title, content };
+  const latest = useRef({ title, content, summary: '' }); latest.current = { title, content, summary };
   const loaded = useRef(false);
   const base = useRef<string | undefined>(undefined);
   const DRAFT = `yaprak.draft.${id}`;
 
-  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; base.current = ch.data.updated_at; setTitle(ch.data.title); setContent(ch.data.content); restoreLocal(ch.data); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
+  useEffect(() => { if (ch.data && !loaded.current) { loaded.current = true; base.current = ch.data.updated_at; setSummary(ch.data.summary ?? ''); wsec.current = ch.data.writing_seconds ?? 0; setWshow(wsec.current); setTitle(ch.data.title); setContent(ch.data.content); restoreLocal(ch.data); setStatus(ch.data.status as Status); setWhen((ch.data as unknown as { scheduled_at: string | null }).scheduled_at); } }, [ch.data]);
 
   // Yerel yedek: her değişiklikte cihaza yazılır; sunucuya kayıt başarılı olunca silinir.
   const restoreLocal = (server: { title: string; content: string; updated_at: string }) => {
@@ -55,9 +58,9 @@ export default function ChapterEditor() {
     setState('saving');
     const sent = { ...latest.current };
     try {
-      base.current = await api.saveChapter(id, sent, base.current);
+      base.current = await api.saveChapter(id, { ...sent, writing_seconds: wsec.current }, base.current);
       setSaved(new Date()); setState('idle');
-      if (latest.current.content === sent.content && latest.current.title === sent.title) { setDirty(false); AsyncStorage.removeItem(DRAFT).catch(() => {}); }
+      if (latest.current.content === sent.content && latest.current.title === sent.title && latest.current.summary === sent.summary) { setDirty(false); AsyncStorage.removeItem(DRAFT).catch(() => {}); }
       return true;
     } catch (e) {
       if (e instanceof api.ConflictError) {
@@ -74,7 +77,8 @@ export default function ChapterEditor() {
 
   useEffect(() => { if (state !== 'error' || !dirty) return; const t = setTimeout(persist, 8000); return () => clearTimeout(t); }, [state, dirty, persist]);
 
-  const edit = (t: string) => { setHistory((h) => [...h.slice(-49), content]); setFuture([]); setContent(t); setDirty(true); };
+  useEffect(() => { const t = setInterval(() => { if (Date.now() - lastEdit.current < 30000) { wsec.current += 5; setWshow(wsec.current); } }, 5000); return () => clearInterval(t); }, []);
+  const edit = (t: string) => { lastEdit.current = Date.now(); setHistory((h) => [...h.slice(-49), content]); setFuture([]); setContent(t); setDirty(true); };
   const undo = () => { if (!history.length) return; setFuture((f) => [content, ...f]); setContent(history.at(-1)!); setHistory((h) => h.slice(0, -1)); setDirty(true); };
   const redo = () => { if (!future.length) return; setHistory((h) => [...h, content]); setContent(future[0]); setFuture((f) => f.slice(1)); setDirty(true); };
 
@@ -119,19 +123,20 @@ export default function ChapterEditor() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
       <TextInput value={title} onChangeText={(t) => { setTitle(t); setDirty(true); }} placeholder="Bölüm başlığı" placeholderTextColor={colors.sub} maxLength={160} accessibilityLabel="Bölüm başlığı" style={{ fontSize: 22, fontFamily: SERIF_BOLD, padding: 16, paddingBottom: 4, color: colors.ink }} />
+      {!focus && (showSum || !!summary) && <TextInput value={summary} onChangeText={(t) => { setSummary(t); setDirty(true); }} placeholder="Bölüm açıklaması (isteğe bağlı, bölüm listesinde görünür)" placeholderTextColor={colors.sub} maxLength={500} multiline accessibilityLabel="Bölüm açıklaması" style={{ marginHorizontal: 16, marginBottom: 6, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.line, color: colors.ink, fontSize: 14 }} />}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 6 }}>
         <Text style={{ color: status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>{statusText}</Text>
         <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? '✕ Odak modundan çık' : '◎ Odak modu'}</Text></Pressable>
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
         {tb('↶', undo)}{tb('↷', redo)}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
-        {tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
+        {tb('Açıklama', () => setShowSum((v) => !v))}{tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled
         accessibilityLabel="Bölüm metni" style={{ flex: 1, paddingHorizontal: focus ? 24 : 16, fontSize: 18, lineHeight: 29, fontFamily: SERIF, color: colors.ink }} />
       <View style={{ padding: 10, borderTopWidth: 1, borderColor: colors.line, gap: 8 }}>
         <Text style={{ color: state === 'error' ? colors.danger : colors.sub, fontSize: 12 }}>
-          {countWords(content)} kelime · {content.length} karakter · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          {countWords(content)} kelime · {content.length} karakter · {wshow >= 60 ? `${Math.floor(wshow / 60)} dk yazım` : 'yazım süresi başlıyor'} · {state === 'saving' ? 'Kaydediliyor…' : state === 'error' ? 'Kaydedilemedi, tekrar denenecek' : dirty ? 'Kaydedilmedi' : saved ? `Kaydedildi ${saved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}` : ''}
         </Text>
         {!focus && <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button kind="ghost" title="Önizle" style={{ flex: 1 }} onPress={async () => { if (await persist()) router.push(`/read/${id}`); }} />

@@ -8,6 +8,7 @@ import { SERIF_BOLD } from '../../src/lib/fonts';
 import { FadeIn, PressableScale } from '../../src/components/Motion';
 import { Icon } from '../../src/components/Icon';
 import * as api from '../../src/lib/api';
+import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
@@ -75,6 +76,14 @@ export default function Profile() {
     try { const url = await api.uploadImage('avatars', userId!, r.assets[0].uri); await api.updateProfile(userId!, { avatar_url: url }); await me.reload(); } catch (e) { Alert.alert('Yüklenemedi', friendly(e)); }
     setBusy(false);
   }
+  async function pickCover() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 7], quality: 0.7 });
+    if (r.canceled) return;
+    setBusy(true);
+    try { const url = await api.uploadImage('covers', userId!, r.assets[0].uri); await api.updateProfile(userId!, { cover_url: url }); await me.reload(); } catch (e) { Alert.alert('Yüklenemedi', friendly(e)); }
+    setBusy(false);
+  }
+  const setAccent = async (a: string | null) => { try { await api.updateProfile(userId!, { accent: a }); await me.reload(); } catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); } };
   if (me.error) return <ErrorState message={me.error} onRetry={me.reload} />;
   if (!me.data) return <Loading />;
   const row = (l: string, to: string) => <PressableScale key={l} onPress={() => router.push(to as never)} accessibilityRole="button" accessibilityLabel={l} scaleTo={0.985} style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.line }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Text style={{ color: colors.ink }}>{l}</Text><Text style={{ color: colors.sub, fontSize: 18 }}>›</Text></View></PressableScale>;
@@ -101,6 +110,12 @@ export default function Profile() {
           <Text style={{ color: colors.sub, fontSize: 12 }}>“{c.books?.title ?? 'Kitap'}” kitabında</Text><Text style={{ color: colors.ink }} numberOfLines={2}>{c.body}</Text></Pressable>))}</View></>)}
       <H>Profil ve ayarlar</H>
       <View style={{ paddingHorizontal: 16 }}>
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Profil kapak görseli ve vurgu rengi (yazar sayfanda görünür)</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10, alignItems: 'center' }}>
+          <Button kind="ghost" title={(me.data as { cover_url?: string | null }).cover_url ? 'Kapağı değiştir' : 'Kapak görseli yükle'} onPress={pickCover} disabled={busy} />
+          {Object.entries(a3.ACCENTS).map(([k, a]) => <Pressable key={k} onPress={() => setAccent(k)} accessibilityRole="button" accessibilityLabel={`Vurgu rengi ${a.name}`} accessibilityState={{ selected: (me.data as { accent?: string | null }).accent === k }}
+            style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: a.color, borderWidth: (me.data as { accent?: string | null }).accent === k ? 3 : 0, borderColor: colors.ink }} />)}
+        </View>
         <Field label="Görünen ad" value={name} onChangeText={setName} maxLength={50} />
         <Field label="Hakkımda" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>

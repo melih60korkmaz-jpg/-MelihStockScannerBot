@@ -45,6 +45,9 @@ export default function Chapters() {
         </View>
         {owner && <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Button kind="ghost" title="👥 Ortak yazarlar" onPress={() => router.push({ pathname: '/write/collab', params: { id } })} />
+          <Button kind="ghost" title="📝 Hikâye planı" onPress={() => router.push({ pathname: '/write/plan', params: { id } })} />
+          <Button kind="ghost" title="🗺️ Dünya ve mekânlar" onPress={() => router.push({ pathname: '/write/world', params: { id } })} />
+          <Button kind="ghost" title="📚 Serilerim" onPress={() => router.push('/write/series')} />
           <Button kind="ghost" title="🎭 Karakterler" onPress={() => router.push({ pathname: '/write/characters', params: { id } })} />
           <Button kind="ghost" title="Bölüm performansı" onPress={() => router.push({ pathname: '/write/performance', params: { id } })} />
           <Button kind="ghost" title="🔀 Seçimli hikâye" onPress={() => router.push({ pathname: '/write/story', params: { id } })} />
@@ -61,6 +64,7 @@ export default function Chapters() {
               <Text style={{ color: c.status === 'published' ? colors.brand : colors.accent, fontSize: 12 }}>
                 {c.status === 'published' ? 'Yayımlandı' : c.status === 'scheduled' ? 'Zamanlandı' : 'Taslak'} · {c.word_count} kelime · {dateTR(c.updated_at)}
               </Text>
+              {!!c.summary && <Text style={{ color: colors.sub, fontSize: 12 }} numberOfLines={2}>{c.summary}</Text>}
             </Pressable>
             {owner && <Pressable disabled={index === 0} onPress={() => move(c.id, -1)} hitSlop={8} style={{ padding: 10, opacity: index === 0 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↑</Text></Pressable>}
             {owner && <Pressable disabled={index === items.length - 1} onPress={() => move(c.id, 1)} hitSlop={8} style={{ padding: 10, opacity: index === items.length - 1 ? 0.3 : 1 }}><Text style={{ color: colors.ink, fontSize: 18 }}>↓</Text></Pressable>}

@@ -12,6 +12,7 @@ import { PressableScale } from '../../src/components/Motion';
 import { getProfile, unreadCount, unreadMessages, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
 import { useAsync } from '../../src/lib/useAsync';
+import * as a3 from '../../src/lib/api3';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
@@ -34,6 +35,9 @@ export default function Home() {
   const popular = useAsync(() => listBooks({ sort: 'popular' }), []);
   const liked = useAsync(() => (late ? listBooks({ sort: 'liked' }) : Promise.resolve([])), [late]);
   const fresh = useAsync(() => listBooks({ sort: 'new' }), []);
+  const rising = useAsync(() => (late ? a3.risingAuthors() : Promise.resolve([])), [late]);
+  const rpicks = useAsync(() => (late ? a3.readerPicks() : Promise.resolve([])), [late]);
+  const balanced = useAsync(() => (late ? a3.balancedBooks(0, 20) : Promise.resolve([])), [late]);
   const authors = useAsync(() => (late ? newAuthors() : Promise.resolve([])), [late]);
   const chapters = useAsync(() => (late ? latestChapters() : Promise.resolve([])), [late]);
   const insets = useSafeAreaInsets();
@@ -43,7 +47,7 @@ export default function Home() {
   const done = useAsync(() => (late ? listBooks({ sort: 'popular', status: 'completed' }) : Promise.resolve([])), [late]);
   const clubs = useAsync(() => (late ? listClubs() : Promise.resolve([])), [late]);
   const feed = useAsync(() => v2.homeFeed(), []);
-  const all = [done, clubs, bell, msgs, feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters];
+  const all = [done, clubs, bell, msgs, feed, lists, recR, mine, picks, trend, popular, liked, fresh, authors, chapters, rising, rpicks, balanced];
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => { setRefreshing(true); await Promise.all(all.map((a) => a.reload())); setRefreshing(false); };
   const firstFocus = useRef(true);
@@ -87,11 +91,14 @@ export default function Home() {
       {!!recR.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 4, color: colors.sub, fontSize: 12 }}>Neden önerildi: {recR.data.slice(0, 3).map((r) => `“${r.book.title}” — ${r.reason}`).join(' · ')}</Text>}
       <BookRow title="Takip Ettiklerin" state={mine} />
       <BookRow title="Editörün Seçtikleri" state={picks} />
-      <BookRow title="Trend Kitaplar" state={trend} />
+      <BookRow title="Haftanın Kitapları" state={trend} />
       <BookRow title="En Çok Okunanlar" state={popular} />
       <BookRow title="En Çok Beğenilenler" state={liked} />
       <BookRow title="Yeni Yayımlananlar" state={fresh} />
       <BookRow title="Tamamlanan Kitaplar" state={done} />
+      <BookRow title="Keşfet: yeni sesler ve çok sevilenler" state={balanced} />
+      <BookRow title="Okurların Önerdikleri" state={rpicks} />
+      <AuthorRow title="Yükselen Yazarlar" state={rising} />
       <AuthorRow title="Yeni Yazarlar" state={authors} />
       {!!clubs.data?.length && <>
         <H>Okuma Kulüpleri</H>

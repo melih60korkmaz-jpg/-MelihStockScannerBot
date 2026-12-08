@@ -18,6 +18,7 @@ import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
 import { FadeIn } from '../../src/components/Motion';
 import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
+import * as a3 from '../../src/lib/api3';
 
 const THEMES = { light: { bg: '#FFFFFF', fg: '#202923' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#15181A', fg: '#D8D8D2' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -122,6 +123,9 @@ export default function Reader() {
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
   const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); };
 
+  // Serinin sonraki kitabı: yalnızca son bölümde ve çevrimiçi iken sorgulanır
+  const lastChapter = !!ch && chapters.length > 0 && chapters[chapters.length - 1]?.id === id;
+  const nextBook = useAsync(async () => { if (!lastChapter || offline || !ch) return null; const b = await api.getBook(ch.book_id); return a3.nextInSeries(b); }, [lastChapter, ch?.book_id, offline]);
   if (err) return <ErrorState message={err} onRetry={load} />;
   if (!ch) return <Loading />;
   if (warn) return (
@@ -223,6 +227,7 @@ export default function Reader() {
           {blocks.length ? blocks.map((b) => renderBlock(b, String(b.index))) : <Text style={{ color: th.fg }}>Bu bölümün içeriği boş.</Text>}
           </FadeIn>
           {nav}
+          {lastChapter && !!nextBook.data && <Pressable onPress={() => router.replace(`/book/${nextBook.data!.id}`)} accessibilityRole="button" style={{ marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: '#2F7055' }}><Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Serinin sonraki kitabı: {nextBook.data.title} →</Text></Pressable>}
           <Text style={{ color: th.fg + '88', fontSize: 12, textAlign: 'center', marginTop: 12 }}>Vurgu, not ve yer imi için paragrafa uzun bas. {dateTR(ch.published_at)}</Text>
         </ScrollView>
       ) : (

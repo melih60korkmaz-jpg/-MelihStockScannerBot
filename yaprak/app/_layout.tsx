@@ -71,6 +71,10 @@ function Gate() {
       <Stack.Screen name="write/performance" options={{ title: 'Bölüm performansı' }} />
       <Stack.Screen name="write/story" options={{ title: 'Seçimli hikâye' }} />
       <Stack.Screen name="write/characters" options={{ title: 'Karakterler' }} />
+      <Stack.Screen name="write/plan" options={{ title: 'Hikâye planı' }} />
+      <Stack.Screen name="write/world" options={{ title: 'Dünya ve mekânlar' }} />
+      <Stack.Screen name="write/series" options={{ title: 'Serilerim' }} />
+      <Stack.Screen name="series/[id]" options={{ title: 'Seri' }} />
       <Stack.Screen name="post/new" options={{ title: 'Yeni paylaşım' }} />
       <Stack.Screen name="post/[id]" options={{ title: 'Gönderi' }} />
     </Stack>

@@ -93,7 +93,7 @@ export async function searchUsers(term: string): Promise<AuthorLite[]> {
   if (!t) return [];
   return ok(await supabase.rpc('search_profiles', { q: t, p_limit: 10 })) as AuthorLite[];
 }
-export type FullProfile = Profile & { is_private: boolean; followers: number; following: number; weekly_goal_minutes: number | null };
+export type FullProfile = Profile & { is_private: boolean; followers: number; following: number; weekly_goal_minutes: number | null; cover_url?: string | null; accent?: string | null; total_reads?: number };
 export async function getProfile(id: string): Promise<FullProfile> {
   const rows = ok(await supabase.rpc('get_profile', { p_id: id })) as FullProfile[];
   if (!rows?.length) throw new Error('Kullanıcı bulunamadı');
@@ -215,7 +215,7 @@ export async function markAllRead() {
 export async function myBooks(userId: string): Promise<Book[]> {
   return ok(await supabase.from('books').select(BOOK_SEL).eq('author_id', userId).order('updated_at', { ascending: false })) as unknown as Book[];
 }
-export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; content_warning?: string | null; cover_url: string | null };
+export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; content_warning?: string | null; cover_url: string | null; long_description?: string; language?: string; series_id?: string | null; series_order?: number | null };
 export async function saveBook(userId: string, id: string | null, raw: BookInput, tags: string[]): Promise<string> {
   const input = { ...raw, content_warning: raw.content_warning?.trim() || null };
   let bookId = id;
@@ -243,7 +243,7 @@ export async function createChapter(bookId: string, position: number): Promise<s
 }
 export class ConflictError extends Error { constructor() { super('Bu bölüm başka bir yerden değiştirilmiş.'); this.name = 'ConflictError'; } }
 /** Bölümü kaydeder. `base` verilirse yalnızca o sürümün üzerine yazar (eşzamanlı düzenleme çakışmasını yakalar); yeni updated_at döner. */
-export async function saveChapter(id: string, patch: { title?: string; content?: string; status?: 'draft' | 'published' | 'scheduled'; scheduled_at?: string | null }, base?: string): Promise<string> {
+export async function saveChapter(id: string, patch: { title?: string; content?: string; summary?: string; writing_seconds?: number; status?: 'draft' | 'published' | 'scheduled'; scheduled_at?: string | null }, base?: string): Promise<string> {
   let q = supabase.from('book_chapters').update(patch).eq('id', id);
   if (base) q = q.eq('updated_at', base);
   const r = await q.select('updated_at');
@@ -356,7 +356,7 @@ export async function deleteRow(table: string, match: Record<string, unknown>) {
 export async function updateRow(table: string, id: string, patch: Record<string, unknown>) { const r = await supabase.from(table).update(patch).eq('id', id); if (r.error) throw new Error(r.error.message); }
 
 // Profil / yükleme
-export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url'> & { is_private: boolean; weekly_goal_minutes: number }>) {
+export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url'> & { is_private: boolean; weekly_goal_minutes: number; cover_url: string | null; accent: string | null }>) {
   const r = await supabase.from('profiles').update(patch).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }

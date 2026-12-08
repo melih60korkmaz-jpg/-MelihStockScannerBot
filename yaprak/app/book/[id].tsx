@@ -13,6 +13,7 @@ import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../s
 import { SERIF_BOLD } from '../../src/lib/fonts';
 import { Icon } from '../../src/components/Icon';
 import { useBusy } from '../../src/lib/useBusy';
+import * as a3 from '../../src/lib/api3';
 import * as v2 from '../../src/lib/api2';
 
 export default function BookDetail() {
@@ -35,6 +36,8 @@ export default function BookDetail() {
   const picked = useAsync(() => api.isPicked(id), [id]);
   const collabs = useAsync(() => v2.bookCollaborators(id), [id]);
   const chars = useAsync(() => v2.characters(id), [id]);
+  const world = useAsync(() => a3.worldEntries(id), [id]);
+  const ser = useAsync(async () => (book.data?.series_id ? { s: await a3.getSeries(book.data.series_id), books: await a3.seriesBooks(book.data.series_id) } : null), [book.data?.series_id]);
   const rels = useAsync(() => v2.relations(id), [id]);
   const quotes = useAsync(() => v2.bookQuotes(id), [id]);
   const disc = useAsync(() => v2.bookDiscussions(id), [id]);
@@ -60,6 +63,7 @@ export default function BookDetail() {
         <Cover url={b.cover_url} title={b.title} w={190} />
         <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: SERIF_BOLD, color: colors.ink, marginTop: 14, textAlign: 'center', lineHeight: 30 }}>{b.title}</Text>
         <Pressable onPress={() => router.push(`/user/${b.author_id}`)}><Text style={{ color: colors.brand, marginTop: 4 }}>@{b.profiles?.username}</Text></Pressable>
+        {!!ser.data?.s && <Pressable onPress={() => router.push(`/series/${ser.data!.s!.id}`)} accessibilityRole="link"><Text style={{ color: colors.brand, marginTop: 4, fontWeight: '700' }}>{ser.data.s.title} serisi · Kitap {b.series_order ?? '?'} / {ser.data.books.length}</Text></Pressable>}
         <View style={{ marginTop: 8 }}><Stats items={[{ icon: 'eye', n: compact(b.read_count), label: 'okunma' }, { icon: 'heart', n: compact(b.like_count), label: 'beğeni' }, { icon: 'message', n: compact(b.comment_count), label: 'yorum' }, { icon: 'list', n: `${b.chapter_count} bölüm`, label: 'bölüm sayısı' }]} /></View>
         <Text style={{ color: colors.sub, marginTop: 4 }}>
           {b.book_categories?.name ?? 'Kategorisiz'}{b.sub?.name ? ` › ${b.sub.name}` : ''} · {b.status === 'completed' ? 'Tamamlandı' : 'Devam ediyor'}{b.mature ? ' · 18+' : ''}{b.is_free ? ' · Ücretsiz' : ''}
@@ -105,12 +109,15 @@ export default function BookDetail() {
       {!!interactive.data && <Text style={{ marginHorizontal: 16, marginTop: 6, color: colors.brand, textAlign: 'center' }}>🔀 Seçimli hikâye: bölüm sonlarında yolunu sen seçersin.</Text>}
       <H>Açıklama</H>
       <Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.description || 'Açıklama eklenmemiş.'}</Text>
+      {!!b.long_description && <><H>Kitap hakkında</H><Text style={{ marginHorizontal: 16, color: colors.ink, lineHeight: 21 }}>{b.long_description}</Text></>}
+      {!!b.language && b.language !== 'tr' && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>Dil: {({ en: 'English', de: 'Deutsch', fr: 'Français', ar: 'العربية', az: 'Azərbaycanca' } as Record<string, string>)[b.language] ?? b.language}</Text>}
       {!!tags.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 8, color: colors.sub }}>{tags.data.map((t) => `#${t}`).join('  ')}</Text>}
       <H>Bölümler</H>
       {chapters.data?.length ? chapters.data.map((c) => (
         <Pressable key={c.id} onPress={() => router.push(`/read/${c.id}`)} style={{ marginHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.ink, fontWeight: '600' }}>{c.position}. {c.title}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{dateTR(c.published_at)} · {c.word_count} kelime · Ücretsiz</Text>
+          {!!c.summary && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }} numberOfLines={2}>{c.summary}</Text>}
         </Pressable>
       )) : <Empty text="Henüz yayımlanmış bölüm yok." />}
       {!!chars.data?.length && <>
@@ -118,9 +125,19 @@ export default function BookDetail() {
         {chars.data.map((c) => (
           <View key={c.id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}>
             <Text style={{ color: colors.ink, fontWeight: '700' }}>{c.name}{c.role ? ` · ${c.role}` : ''}{c.age ? ` · ${c.age}` : ''}</Text>
+            {!!c.appearance && <Text style={{ color: colors.sub, marginTop: 2 }}>Görünüş: {c.appearance}</Text>}
+            {!!c.personality && <Text style={{ color: colors.sub, marginTop: 2 }}>Kişilik: {c.personality}</Text>}
+            {!!c.goals && <Text style={{ color: colors.sub, marginTop: 2 }}>Hedef: {c.goals}</Text>}
             {!!c.traits && <Text style={{ color: colors.sub, marginTop: 2 }}>{c.traits}</Text>}
             {!!c.backstory && <Text style={{ color: colors.ink, marginTop: 4, lineHeight: 20 }}>{c.backstory}</Text>}
             {(rels.data ?? []).filter((r) => r.a_id === c.id || r.b_id === c.id).map((r) => { const other = chars.data!.find((o) => o.id === (r.a_id === c.id ? r.b_id : r.a_id)); return other ? <Text key={r.id} style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>↔ {other.name}: {r.label}</Text> : null; })}
+          </View>))}</>}
+      {!!world.data?.some((e) => e.is_public) && <>
+        <H>Dünya</H>
+        {world.data.filter((e) => e.is_public).map((e) => (
+          <View key={e.id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}>
+            <Text style={{ color: colors.ink, fontWeight: '700' }}>{e.name} <Text style={{ color: colors.sub, fontWeight: '400' }}>· {a3.WORLD_KINDS.find((k) => k.k === e.kind)?.label}</Text></Text>
+            {!!e.description && <Text style={{ color: colors.ink, marginTop: 4, lineHeight: 20 }}>{e.description}</Text>}
           </View>))}</>}
       {!!quotes.data?.length && <>
         <H>Alıntılar</H>
@@ -154,7 +171,9 @@ export default function BookDetail() {
             </View>))}
         </View>
       ))}
-      {!mine && <Pressable onPress={() => guard(async () => { await api.report(userId!, 'book', id, 'Uygunsuz içerik / telif ihlali'); Alert.alert('Teşekkürler', 'Bildiriminiz alındı.'); })} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}
+      {!mine && <Pressable onPress={() => { const send = (reason: string) => guard(async () => { await api.report(userId!, 'book', id, reason); Alert.alert('Teşekkürler', 'Bildiriminiz alındı ve yönetici incelemesine gönderildi.'); });
+        Alert.alert('Bildirim nedeni', 'Bu kitapla ilgili sorun nedir?', [{ text: 'Telif hakkı ihlali', onPress: () => send('Telif hakkı ihlali') }, { text: 'İzinsiz kopyalama (başkasının eseri)', onPress: () => send('İzinsiz kopyalama: başkasının eseri') },
+          { text: 'Uygunsuz içerik', onPress: () => send('Uygunsuz içerik') }, { text: 'Vazgeç', style: 'cancel' }]); }} style={{ margin: 16 }}><Text style={{ color: colors.sub }}>⚑ Bu kitabı bildir</Text></Pressable>}
       <BookRow title="Benzer Kitaplar" state={similar} />
     </ScrollView>
   );
