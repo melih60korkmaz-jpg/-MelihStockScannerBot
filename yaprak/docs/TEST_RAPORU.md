@@ -63,3 +63,11 @@ Son koşu sonuçları (gerçek DB): `verify.mjs` 11 kategori geçti · `e2e.mjs`
 | Arayüz ui_test 1–4 (gerileme) | web + gerçek DB | **Passed 54/54** |
 | Bulunan ve düzeltilen: yazım süresi son yazıdan sonra biriken saniyeler kaydedilmiyordu | ui_test5 | düzeltildi |
 | iPhone cihaz testi (dokunuş, klavye, Alert pencereleri, performans) | — | **Yapılmadı** |
+
+## m22–m23 (kitap önerisi, yayın tarihi)
+| Test | Ortam | Sonuç |
+|---|---|---|
+| writer.mjs (W1–W13, 38 kontrol) | gerçek Supabase | **Passed 38/38** |
+| verify (11 kategori), e2e 55, verify2 84, scenarios 53 | gerçek Supabase | **Passed** |
+| ui_test 1–5 (73 kontrol) | web + gerçek DB | **Passed** |
+| Bulunan hata: doğrudan yayımlı kitapta published_at boş, "yeni kitap" bildirimi yok (verify yakaladı) | — | m23 ile düzeltildi |
