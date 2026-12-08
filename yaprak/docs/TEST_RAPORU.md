@@ -183,3 +183,12 @@ Not: Bu rapor "yayına hazır" anlamına gelmez.
 - Bölüm panosunda sürükle-bırak tutacağı (PanResponder): sıra hesabı `tests/drag.test.ts` ile test edildi (4/4); gerçek dokunmatik sürükleme cihazda DENENMEDİ (taşıma gerçek `move_chapter` RPC'siyle, hata olursa liste yeniden yüklenir).
 - m29: beta daveti okura, beta notu yazara uygulama içi bildirim (tetikleyici). Yerel suite temiz; gerçek DB'ye uygulandı, test 98 `begin/rollback` içinde geçti, artık satır yok.
 - Bildirim türleri uygulamada: beta_invite → /beta, beta_note → yazarın beta ekranı.
+
+## Push bildirimleri (m30, m31)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 paketi (`scripts/db-test.sh`, pg_net taklidiyle `99b_push_test.sql`) | Geçti: geçersiz jeton reddi, doğrudan insert yasağı, başkasının jetonunu görememe, `push_send` istemciden çağrılamaz, takip → push metni, jetonsuz kullanıcıya push yok, `push_test`, jeton silme |
+| Gerçek DB: `push_send` → pg_net → Expo Push API | Geçti: HTTP 200; sahte jeton Expo tarafından `DeviceNotRegistered` ile reddedildi (hat çalışıyor). Geçici satır silindi, `push_tokens` boş |
+| tsc, 72 birim testi | Geçti |
+| **Gerçek iPhone'a teslim** | **DOĞRULANMADI.** Expo Go'da Profil → "Anlık bildirimler"i aç, "Deneme bildirimi gönder"e bas. Üretim (App Store) push'u için Apple Developer hesabı/APNs anahtarı gerekir. |

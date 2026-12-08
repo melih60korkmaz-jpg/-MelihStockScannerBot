@@ -13,6 +13,7 @@ import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
+import { disablePush, enablePush, savedPushToken, sendTestPush } from '../../src/lib/push';
 import { colors } from '../../src/lib/theme';
 import { useThemeMode } from '../../src/lib/themeContext';
 
@@ -50,6 +51,16 @@ export default function Profile() {
   const myComments = useAsync(() => api.userComments(userId!), [userId]);
   const role = useAsync(() => api.myRole(userId!), [userId]);
   const [rm, setRm] = useState(getAppReduceMotion());
+  const [pushOn, setPushOn] = useState(false);
+  useEffect(() => { savedPushToken().then((t) => setPushOn(!!t)); }, []);
+  const togglePush = async (v: boolean) => {
+    try { if (v) { await enablePush(); setPushOn(true); } else { await disablePush(); setPushOn(false); } }
+    catch (e) { setPushOn(!v); Alert.alert('Bildirimler', (e as Error).message); }
+  };
+  const testPush = async () => {
+    try { const n = await sendTestPush(); Alert.alert('Bildirimler', n > 0 ? `Deneme bildirimi ${n} cihaza gönderildi.` : 'Kayıtlı cihaz yok.'); }
+    catch (e) { Alert.alert('Bildirimler', (e as Error).message); }
+  };
   const [name, setName] = useState(''); const [bio, setBio] = useState(''); const [goal, setGoal] = useState('0'); const [priv, setPriv] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { if (me.data) { setName(me.data.display_name ?? ''); setBio(me.data.bio ?? ''); setGoal(String(me.data.weekly_goal_minutes ?? 0)); setPriv(me.data.is_private); } }, [me.data]);
 
@@ -141,6 +152,12 @@ export default function Profile() {
           <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Animasyonları azalt</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Geçiş ve efektleri en aza indirir. Telefonun “Hareketi azalt” ayarı açıksa zaten uygulanır.</Text></View>
           <Switch value={rm} onValueChange={(v) => { setRm(v); setAppReduceMotion(v); }} accessibilityLabel="Animasyonları azalt" />
         </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Anlık bildirimler</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Yeni takipçi, yorum ve beta daveti telefonuna bildirim olarak gelir.</Text></View>
+          <Switch value={pushOn} onValueChange={togglePush} accessibilityLabel="Anlık bildirimler" />
+        </View>
+        {pushOn && <Button kind="ghost" title="Deneme bildirimi gönder" onPress={testPush} />}
+        <View style={{ height: 8 }} />
         <Button title={busy ? 'Bekleyin…' : 'Kaydet'} onPress={save} disabled={busy} />
         <View style={{ height: 12 }} /><Button kind="ghost" title="Çıkış yap" onPress={() => supabase.auth.signOut()} />
         {age.data && !age.data.has_birth_date && (
