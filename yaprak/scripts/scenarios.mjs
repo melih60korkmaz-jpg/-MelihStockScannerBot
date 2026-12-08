@@ -84,4 +84,18 @@ ck('S6c. anon bildirimleri göremez', ((await ANON.c.from('notifications').selec
 ck('S6d. anon kitaplık/ilerleme göremez', ((await ANON.c.from('reading_progress').select('book_id')).data ?? []).length === 0);
 ck('S6e. anon doğum tarihi okuyamaz', !!(await ANON.c.from('profiles').select('birth_date').limit(1)).error);
 ck('S6f. anon yazma yapamaz (gönderi)', !!(await ANON.c.from('posts').insert({ author_id: P.id, kind: 'post', body: 'x' })).error);
+// ---- Senaryo B ek: kitap tamamlama → kitaplık / dünya verileri ----
+const cb = (await P.c.from('books').insert({ author_id: P.id, title: 'Tamamlanacak ' + run, description: 'd', visibility: 'published' }).select('id').single()).data;
+const c1 = (await P.c.from('book_chapters').insert({ book_id: cb.id, position: 1, title: 'Bir', content: 'Birinci bölüm metni burada.', status: 'published' }).select('id').single()).data;
+const c2 = (await P.c.from('book_chapters').insert({ book_id: cb.id, position: 2, title: 'İki', content: 'İkinci ve son bölüm.', status: 'published' }).select('id').single()).data;
+await Q.c.rpc('record_read', { p_chapter: c1.id, p_percent: 100, p_offset: 0 });
+let pr = (await Q.c.from('reading_progress').select('completed, percent').eq('book_id', cb.id).single()).data;
+ck('B1. ilk bölüm bitince kitap henüz tamamlanmış sayılmaz', pr?.completed === false, JSON.stringify(pr));
+await Q.c.rpc('record_read', { p_chapter: c2.id, p_percent: 100, p_offset: 0 });
+pr = (await Q.c.from('reading_progress').select('completed, percent').eq('book_id', cb.id).single()).data;
+ck('B2. son bölüm bitince kitap tamamlandı olarak işaretlenir', pr?.completed === true, JSON.stringify(pr));
+const ov = (await Q.c.rpc('reader_overview')).data;
+ck('B3. okuyucu özeti: tamamlanan kitap sayısı arttı', ov?.books_completed >= 1, JSON.stringify(ov));
+const gd = (await Q.c.rpc('garden', { p_user: Q.id })).data;
+ck('B4. Yaprak Dünyası (bahçe): tamamlanan kitap görünür', gd?.completed >= 1 && (gd?.trees ?? []).length >= 1, JSON.stringify({ completed: gd?.completed, trees: gd?.trees?.length }));
 console.log(`\nSonuç: ${pass} geçti, ${fail} başarısız`); process.exit(fail ? 1 : 0);
