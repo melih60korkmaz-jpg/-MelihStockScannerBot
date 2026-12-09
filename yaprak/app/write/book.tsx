@@ -15,7 +15,7 @@ export default function BookForm() {
   const { userId } = useAuth();
   const router = useRouter();
   const cats = useAsync(api.listCategories, []);
-  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, content_warning: '', cover_url: null as string | null, long_description: '', language: 'tr', series_id: null as string | null, series_order: null as number | null });
+  const [f, setF] = useState({ title: '', description: '', category_id: null as number | null, subcategory_id: null as number | null, status: 'ongoing' as 'ongoing' | 'completed', visibility: 'draft' as 'draft' | 'published', mature: false, age_rating: 'all' as 'all' | '13' | '16' | '18', content_tags: [] as string[], content_warning: '', cover_url: null as string | null, long_description: '', language: 'tr', series_id: null as string | null, series_order: null as number | null });
   const series = useAsync(() => a3.mySeries(userId!), [userId]);
   const [tags, setTags] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export default function BookForm() {
   useEffect(() => {
     if (!id) return;
     Promise.all([api.getBook(id), api.getTags(id)]).then(([b, t]) => {
-      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, content_warning: b.content_warning ?? '', cover_url: b.cover_url, long_description: b.long_description ?? '', language: b.language ?? 'tr', series_id: b.series_id ?? null, series_order: b.series_order ?? null });
+      setF({ title: b.title, description: b.description, category_id: b.category_id, subcategory_id: b.subcategory_id, status: b.status, visibility: b.visibility === 'removed' ? 'draft' : b.visibility, mature: b.mature, age_rating: b.age_rating ?? (b.mature ? '18' : 'all'), content_tags: b.content_tags ?? [], content_warning: b.content_warning ?? '', cover_url: b.cover_url, long_description: b.long_description ?? '', language: b.language ?? 'tr', series_id: b.series_id ?? null, series_order: b.series_order ?? null });
       setRemoved(b.visibility === 'removed'); setTags(t.join(', ')); setReady(true);
     }).catch((e) => Alert.alert('Hata', friendly(e)));
   }, [id]);
@@ -87,10 +87,11 @@ export default function BookForm() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {chip('Devam ediyor', f.status === 'ongoing', () => setF({ ...f, status: 'ongoing' }))}{chip('Tamamlandı', f.status === 'completed', () => setF({ ...f, status: 'completed' }))}
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 8 }}>
-          <Text style={{ color: colors.ink }}>18+ içerik</Text><Switch value={f.mature} onValueChange={(v) => setF({ ...f, mature: v })} />
-        </View>
-        {f.mature && <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 8 }}>18+ kitaplar yalnızca 18 yaşını beyan etmiş okurlara gösterilir; oturumsuz ve 18 yaş altı kullanıcılar bu kitabı göremez.</Text>}
+        <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 8 }}>Yaş derecesi</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{api.AGE_RATINGS.map((a) => chip(a.label, f.age_rating === a.v, () => setF({ ...f, age_rating: a.v, mature: a.v === '18' })))}</View>
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 8 }}>{f.age_rating === 'all' ? 'Her yaştan okur görebilir.' : `${f.age_rating}+ kitaplar yalnızca doğum tarihini beyan etmiş ve bu yaşa ulaşmış okurlara gösterilir; oturumsuz ve yaşı yetmeyen kullanıcılar kitabı göremez. Kural sunucuda uygulanır.`}</Text>
+        <Text style={{ color: colors.ink, fontWeight: '700' }}>İçerik uyarıları</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Object.entries(api.CONTENT_TAGS).map(([k, l]) => chip(l, f.content_tags.includes(k), () => setF({ ...f, content_tags: f.content_tags.includes(k) ? f.content_tags.filter((x) => x !== k) : f.content_tags.length < 8 ? [...f.content_tags, k] : f.content_tags })))}</View>
         <Field label="Hassas içerik uyarısı (isteğe bağlı, örn. şiddet, ölüm, ağır dil)" value={f.content_warning} onChangeText={(t) => setF({ ...f, content_warning: t })} maxLength={200} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <View style={{ flex: 1, paddingRight: 8 }}><Text style={{ color: colors.ink }}>Kitabı herkese yayımla</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{f.visibility === 'published' ? 'Kapatırsan kitap geçici olarak yayından kalkar; verilerin silinmez.' : 'Şu an özel taslak: yalnızca sen görürsün.'}</Text></View><Switch value={f.visibility === 'published'} onValueChange={(v) => setF({ ...f, visibility: v ? 'published' : 'draft' })} />

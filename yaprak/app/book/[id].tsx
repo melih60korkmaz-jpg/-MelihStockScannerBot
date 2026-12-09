@@ -87,9 +87,10 @@ export default function BookDetail() {
           </View>
           {!!myStars.data && <Pressable onPress={() => guard(async () => { await api.clearRating(userId!, id); await Promise.all([myStars.reload(), book.reload()]); })}><Text style={{ color: colors.sub, fontSize: 12, marginTop: 4 }}>Puanımı kaldır</Text></Pressable>}
         </View>)}
-      {(b.mature || !!b.content_warning) && (
+      {((b.age_rating && b.age_rating !== 'all') || b.mature || !!b.content_warning || !!b.content_tags?.length) && (
         <View accessibilityRole="alert" style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.accent }}>
-          <Text style={{ color: colors.ink, fontWeight: '700' }}>{b.mature ? '18+ içerik' : 'İçerik uyarısı'}</Text>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{b.age_rating && b.age_rating !== 'all' ? `${b.age_rating}+ içerik` : b.mature ? '18+ içerik' : 'İçerik uyarısı'}</Text>
+          {!!b.content_tags?.length && <Text style={{ color: colors.ink, marginTop: 2 }}>{b.content_tags.map((t) => api.CONTENT_TAGS[t] ?? t).join(' · ')}</Text>}
           {!!b.content_warning && <Text style={{ color: colors.ink, marginTop: 2 }}>{b.content_warning}</Text>}
         </View>)}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, flexWrap: 'wrap' }}>

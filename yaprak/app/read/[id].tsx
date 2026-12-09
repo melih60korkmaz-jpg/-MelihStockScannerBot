@@ -70,9 +70,9 @@ export default function Reader() {
       if (!r.offline) {
         try {
           const bk = await api.getBook(r.chapter.book_id);
-          if ((bk.mature || bk.content_warning) && bk.author_id !== userId) {
+          if ((bk.mature || bk.content_warning || bk.content_tags?.length || (bk.age_rating && bk.age_rating !== 'all')) && bk.author_id !== userId) {
             const seen = await AsyncStorage.getItem(`yaprak.warn.ok.${bk.id}`);
-            if (!seen) setWarn({ bookId: bk.id, title: bk.title, mature: bk.mature, text: bk.content_warning ?? null });
+            if (!seen) setWarn({ bookId: bk.id, title: bk.title, mature: bk.mature, text: [bk.content_tags?.length ? bk.content_tags.map((t) => api.CONTENT_TAGS[t] ?? t).join(', ') : '', bk.content_warning ?? ''].filter(Boolean).join(' — ') || null });
           }
         } catch { /* uyarı bilgisi alınamazsa okuma engellenmez; erişim kuralı sunucuda uygulanır */ }
       }

@@ -11,6 +11,8 @@ function ok<T>(r: { data: T | null; error: { message: string } | null }): T {
   return r.data as T;
 }
 
+export const AGE_RATINGS = [{ v: 'all', label: 'Genel' }, { v: '13', label: '13+' }, { v: '16', label: '16+' }, { v: '18', label: '18+' }] as const;
+export const CONTENT_TAGS: Record<string, string> = { siddet: 'Şiddet', cinsel_icerik: 'Cinsel içerik', kufur: 'Küfür / ağır dil', madde_kullanimi: 'Madde kullanımı', intihar_kendine_zarar: 'İntihar / kendine zarar', istismar: 'İstismar', korku_unsurlari: 'Korku unsurları', savas_travma: 'Savaş / travma' };
 export type BookSort = 'popular' | 'new' | 'liked' | 'rated';
 export type BookFilter = { sort?: BookSort; status?: 'ongoing' | 'completed'; categoryId?: number; q?: string; authorId?: string; page?: number; ids?: string[]; free?: boolean; minChapters?: number };
 
@@ -215,9 +217,10 @@ export async function markAllRead() {
 export async function myBooks(userId: string): Promise<Book[]> {
   return ok(await supabase.from('books').select(BOOK_SEL).eq('author_id', userId).order('updated_at', { ascending: false })) as unknown as Book[];
 }
-export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; content_warning?: string | null; cover_url: string | null; long_description?: string; language?: string; series_id?: string | null; series_order?: number | null };
+export type BookInput = { title: string; description: string; category_id: number | null; subcategory_id: number | null; status: 'ongoing' | 'completed'; visibility: 'draft' | 'published'; mature: boolean; age_rating?: 'all' | '13' | '16' | '18'; content_tags?: string[]; content_warning?: string | null; cover_url: string | null; long_description?: string; language?: string; series_id?: string | null; series_order?: number | null };
 export async function saveBook(userId: string, id: string | null, raw: BookInput, tags: string[]): Promise<string> {
-  const input = { ...raw, content_warning: raw.content_warning?.trim() || null };
+  const rating = raw.age_rating ?? (raw.mature ? '18' : 'all');
+  const input = { ...raw, age_rating: rating, mature: rating === '18', content_tags: raw.content_tags ?? [], content_warning: raw.content_warning?.trim() || null };
   let bookId = id;
   if (id) {
     const r = await supabase.from('books').update(input).eq('id', id);
