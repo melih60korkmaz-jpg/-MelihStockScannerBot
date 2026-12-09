@@ -79,7 +79,7 @@ export async function findUserByUsername(name: string): Promise<{ id: string; us
   return r.data as { id: string; username: string } | null;
 }
 
-export type PostScope = 'tag' | 'search' | 'popular' | 'new' | 'photos' | 'author' | 'tagged' | 'drafts';
+export type PostScope = 'tag' | 'search' | 'popular' | 'new' | 'photos' | 'author' | 'tagged' | 'drafts' | 'foryou';
 export async function postsList(scope: PostScope, arg: string | null, beforeRank?: number | null): Promise<CommunityPost[]> {
   const r = await supabase.rpc('posts_list', { p_scope: scope, p_arg: arg, p_limit: FEED_PAGE, p_before: beforeRank ?? null });
   if (r.error) throw new Error(r.error.message);

@@ -407,3 +407,8 @@ Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneri
 - Canlıda geçiş anında hiç gönderi görseli yoktu; mevcut görsel kırılmadı.
 - Kalan sınır: imzalı bağlantı 1 saat geçerli; bağlantıyı alan biri o süre içinde paylaşabilir. İmzalı bağlantı gerçek cihazda denenmedi.
 - Kullanılmayan `expo-audio` paketi kaldırıldı (kodda ses özelliği yok).
+
+## Sana özel (kural tabanlı) + gönderiyi hikâyede paylaşma (m57)
+- Keşfet'te "Sana özel": son 14 gün, kendi gönderin hariç; beğendiğin/kaydettiğin gönderilerin etiketleri ve beğendiğin yazarlar puanı artırır. Yapay zekâ/öğrenen model DEĞİL, sabit kural. Test `99u_foryou_test.sql` zayıf bir kanıt: beğenilen gönderinin üstte çıktığını ve kendi gönderinin çıkmadığını doğrular; ince ayar ve kalite cihazda/gerçek veriyle gözlenmedi.
+- Gönderi ekranında "Hikâyemde paylaş" (kind 'post'; hikâye izleyicisi gönderiye açar, görünürlük gönderinin kendi kuralıyla korunur).
+- Hikâyede gönderi ETİKETLEME ayrı bir etiket türü olarak yok; gönderi paylaşımı bu şekilde karşılandı.

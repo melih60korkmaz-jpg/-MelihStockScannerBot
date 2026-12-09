@@ -11,13 +11,13 @@ import { useAsync } from '../lib/useAsync';
 import { colors } from '../lib/theme';
 import type { Book } from '../lib/types';
 
-const SCOPES: [PostScope, string][] = [['popular', 'Popüler'], ['new', 'Yeni'], ['photos', 'Fotoğraflar']];
+const SCOPES: [PostScope, string][] = [['foryou', 'Sana özel'], ['popular', 'Popüler'], ['new', 'Yeni'], ['photos', 'Fotoğraflar']];
 type Tab = 'users' | 'posts' | 'tags' | 'books';
 
 /** Topluluk > Keşfet: arama (kişi, gönderi, etiket, kitap), popüler etiketler, önerilen kişiler, popüler/yeni/fotoğraf paylaşımları. */
 export function ExploreBody() {
   const router = useRouter();
-  const [q, setQ] = useState(''); const [dq, setDq] = useState(''); const [tab, setTab] = useState<Tab>('users'); const [scope, setScope] = useState<PostScope>('popular');
+  const [q, setQ] = useState(''); const [dq, setDq] = useState(''); const [tab, setTab] = useState<Tab>('users'); const [scope, setScope] = useState<PostScope>('foryou');
   useEffect(() => { const h = setTimeout(() => setDq(q.trim()), 350); return () => clearTimeout(h); }, [q]);
   const searching = dq.length >= 2;
   const tags = useAsync(trendingTags, []); const sug = useAsync(suggestedUsers, []);

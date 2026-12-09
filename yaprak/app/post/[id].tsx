@@ -8,6 +8,7 @@ import { ImageGallery } from '../../src/components/PostCard';
 import { Icon } from '../../src/components/Icon';
 import { BottomSheet, toast } from '../../src/components/kit';
 import * as chat from '../../src/lib/chat';
+import { createStory } from '../../src/lib/stories';
 import * as api from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
 import * as cm from '../../src/lib/community';
@@ -73,6 +74,7 @@ export default function PostScreen() {
         <LikeButton liked={!!liked.data} count={x.like_count} onPress={async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); }} />
         <Pressable onPress={toggleSave} accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={isSaved ? 'Kaydedilenlerden çıkar' : 'Kaydet'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="bookmark" size={20} color={isSaved ? colors.blush : colors.brand} fill={isSaved} /></Pressable>
         <Pressable onPress={() => guard(() => Share.share({ message: `@${x.profiles?.username} Yaprak’ta paylaştı:\n\n“${x.body.slice(0, 300)}”` }))} accessibilityRole="button" accessibilityLabel="Paylaş" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={20} color={colors.brand} /></Pressable>
+        <Button kind="ghost" title="Hikâyemde paylaş" onPress={() => Alert.alert('Hikâyende paylaşılsın mı?', 'Takipçilerin 24 saat boyunca görür.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Paylaş', onPress: () => guard(async () => { await createStory({ kind: 'post', body: x.body.slice(0, 120), ref: id, audience: 'followers' }); toast('Hikâyende paylaşıldı'); }) }])} />
         <Button kind="ghost" title="Mesajla gönder" onPress={() => setDmOpen(true)} />
         {mine ? <>
           {x.kind !== 'quote' && <Button kind="ghost" title="Düzenle" onPress={() => { setEditText(x.body); setEditing(true); }} />}
