@@ -28,7 +28,7 @@ import { makeAnchor, planMoves, resolveAnchor } from '../../src/lib/anchor';
 
 const AFlatList = Animated.createAnimatedComponent(FlatList) as unknown as typeof FlatList;
 const THEMES = { light: { bg: '#F5EBDD', fg: '#30251F' }, sepia: { bg: '#EBDCC3', fg: '#4A3426' }, dark: { bg: '#211914', fg: '#EADBC8' } } as const;
-type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
+type Prefs = { size: number; line: number; para: number; margin: number; v?: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
 const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'page' };
 const PREF_KEY = 'yaprak.reader.prefs';
 const HL_COLOR = '#C99A6B88';
@@ -64,7 +64,7 @@ export default function Reader() {
   const pos = useRef({ offset: 0, percent: 0 });
   const restored = useRef(false); const lastLog = useRef(Date.now());
 
-  useEffect(() => { AsyncStorage.getItem(PREF_KEY).then((v) => { if (v) setPrefs({ ...DEFAULTS, ...JSON.parse(v) }); }); }, []);
+  useEffect(() => { AsyncStorage.getItem(PREF_KEY).then((v) => { if (v) { const o = JSON.parse(v); setPrefs({ ...DEFAULTS, ...o, ...(o.v === 2 ? {} : { mode: 'page', v: 2 }) }); } }); }, []);
   const update = (p: Partial<Prefs>) => setPrefs((old) => { const n = { ...old, ...p }; AsyncStorage.setItem(PREF_KEY, JSON.stringify(n)); return n; });
 
   const load = useCallback(async () => {
@@ -226,6 +226,12 @@ export default function Reader() {
       {btn('Önceki', () => go(chapters[idx - 1]?.id))}{btn('Yorumlar', () => setCommentsOpen(true))}{btn('Sonraki', () => go(chapters[idx + 1]?.id))}
     </View>
   );
+  const navPage = story.interactive ? nav : (
+    <View style={{ alignItems: 'center', gap: 10, marginTop: 24 }}>
+      {btn('Yorumlar', () => setCommentsOpen(true))}
+      <Text style={{ color: th.fg + '88', fontSize: 12 }}>{chapters[idx + 1] ? 'Sonraki bölüm için sola kaydır →' : 'Son bölümdesin'}</Text>
+    </View>
+  );
   const sheetHl = sheet ? marks.hl[sheet.index] ?? [] : [];
   const sheetOpts = sheet ? [
     { l: 'Kelime seç: vurgula, not al, alıntı kartı yap', f: () => setPicker(sheet) },
@@ -284,6 +290,7 @@ export default function Reader() {
         <>
           <View style={{ flex: 1 }}>
           <AFlatList ref={pager} data={pages} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onPage} keyExtractor={(_, i) => String(i)}
+            alwaysBounceHorizontal bounces onScrollEndDrag={(e) => { const x = e.nativeEvent.contentOffset.x; if (story.interactive) return; if (x > (pages.length - 1) * width + 45) go(chapters[idx + 1]?.id); else if (x < -45) go(chapters[idx - 1]?.id); }}
             scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             renderItem={({ item, index }: { item: Block[]; index: number }) => {
@@ -296,7 +303,7 @@ export default function Reader() {
               <Animated.View style={[{ width, paddingHorizontal: prefs.margin, paddingTop: 8 }, anim]}>
                 {index === 0 && <Text style={{ color: th.fg, fontSize: prefs.size + 6, fontWeight: '700', marginBottom: 12, fontFamily: font }}>{ch.title}</Text>}
                 {(item as Block[]).map((b: Block, i: number) => renderBlock(b, `${index}-${i}`))}
-                {index === pages.length - 1 && nav}
+                {index === pages.length - 1 && navPage}
               </Animated.View>); }} />
           <Pressable onPress={() => goPage(page - 1)} accessibilityRole="button" accessibilityLabel="Önceki sayfa" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: width * 0.12 }} />
           <Pressable onPress={() => goPage(page + 1)} accessibilityRole="button" accessibilityLabel="Sonraki sayfa" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: width * 0.12 }} />

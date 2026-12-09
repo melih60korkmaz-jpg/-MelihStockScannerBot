@@ -516,3 +516,6 @@ Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran in
 - Sayfa modunda 3B sayfa çevirme animasyonu (kaydırmaya bağlı eğim, solma, ölçek; "hareketi azalt" açıksa kapalı), ekran kenarına dokunarak sayfa çevirme.
 - Üst çubukta bölüm adı ve "Bölüm x/y"; bölüm listesi penceresi (atlama); tema seçimi renkli örnek kutularla; Kaydır / Sayfa çevir ayrı düğmeler; yeni kullanıcılar için varsayılan mod sayfa.
 - Doğrulama: tsc, birim testleri, web dışa aktarım; gerçek telefonda animasyon denenmedi.
+
+## Okuyucu: parmakla sayfa/bölüm değiştirme
+- Sayfa modunda Önceki/Sonraki düğmeleri kaldırıldı; son sayfada sola, ilk sayfada sağa fazladan kaydırınca sonraki/önceki bölüme geçilir. Kayıtlı "kaydır" tercihi bir kez sayfa moduna çevrilir (kullanıcı sonra tekrar değiştirebilir). Kaydır modunda düğmeler kaldı. Seçimli hikâyelerde düğmeler korunur.
