@@ -69,6 +69,7 @@ export default function Chat() {
     const mine = m.sender_id === userId;
     const opts: { text: string; onPress: () => void; style?: 'destructive' }[] = [{ text: 'Yanıtla', onPress: () => setReplyTo(m) }];
     if (m.kind === 'text') opts.push({ text: 'Kopyala', onPress: () => { Clipboard.setStringAsync(m.body); toast('Kopyalandı'); } });
+    opts.push({ text: m.pinned_at ? 'Sabitlemeyi kaldır' : 'Sabitle', onPress: () => guard(async () => { await chat.pinMessage(m.id, !m.pinned_at); msgs.reload(); }) });
     if (mine) opts.push({ text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await chat.deleteMessage(m.id); msgs.reload(); }) });
     else opts.push({ text: 'Şikâyet et', style: 'destructive', onPress: () => Alert.alert('Şikâyet sebebi', 'Mesajın bir kopyası yöneticiye iletilir.', [...chat.REPORT_REASONS.map((r) => ({ text: r, onPress: () => guard(async () => { await chat.reportDmMessage(userId!, m.id, r); toast('Şikâyetin alındı'); }) })), { text: 'Vazgeç', style: 'cancel' as const }]) });
     Alert.alert('Mesaj', undefined, [...opts, { text: 'Vazgeç', style: 'cancel' }]);
@@ -97,6 +98,7 @@ export default function Chat() {
       {waiting && <Text style={{ padding: 12, color: colors.sub, backgroundColor: colors.lavenderTint }}>Mesaj isteğin gönderildi. Karşı taraf kabul edene kadar yeni mesaj gönderemezsin.</Text>}
       {blockedOut && <Text style={{ padding: 12, color: colors.sub, backgroundColor: colors.lavenderTint }}>Mesaj isteğin kabul edilmedi.</Text>}
       {declinedByMe && <Text style={{ padding: 12, color: colors.sub, backgroundColor: colors.lavenderTint }}>Bu isteği reddettin. Cevap yazarsan sohbet açılır.</Text>}
+      {(msgs.data ?? []).filter((m) => m.pinned_at).map((m) => <Text key={m.id} numberOfLines={2} style={{ padding: 8, paddingHorizontal: 12, backgroundColor: colors.lavenderTint, color: colors.ink, fontSize: 13 }}>📌 {m.body || chat.kindPreview(m.kind, m.body)}</Text>)}
       <FlatList ref={list} data={msgs.data} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, gap: 6 }}
         ListEmptyComponent={<Text style={{ color: colors.sub, textAlign: 'center', marginTop: 40 }}>Henüz mesaj yok. İlk mesajı sen yaz.</Text>}
         renderItem={({ item: m }) => { const mine = m.sender_id === userId; const re = m.reply_to ? byId.get(m.reply_to) : null; return (

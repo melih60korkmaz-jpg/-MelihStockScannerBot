@@ -6,6 +6,8 @@ import { Avatar, Button, ErrorState, Loading } from '../../src/components/ui';
 import { LikeButton } from '../../src/components/Motion';
 import { ImageGallery } from '../../src/components/PostCard';
 import { Icon } from '../../src/components/Icon';
+import { BottomSheet, toast } from '../../src/components/kit';
+import * as chat from '../../src/lib/chat';
 import * as api from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
 import * as cm from '../../src/lib/community';
@@ -27,6 +29,8 @@ export default function PostScreen() {
   const thread = useAsync(() => cm.postThread(id, sort), [id, sort]);
   const [text, setText] = useState(''); const [busy, run] = useBusy();
   const [replyTo, setReplyTo] = useState<cm.ThreadComment | null>(null);
+  const [dmOpen, setDmOpen] = useState(false);
+  const inboxQ = useAsync(() => (dmOpen ? chat.inbox() : Promise.resolve([] as chat.InboxRow[])), [dmOpen]);
   const [editing, setEditing] = useState(false); const [editText, setEditText] = useState('');
   const [saved, setSaved] = useState<boolean | null>(null);
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
@@ -68,6 +72,7 @@ export default function PostScreen() {
         <LikeButton liked={!!liked.data} count={x.like_count} onPress={async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); }} />
         <Pressable onPress={toggleSave} accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={isSaved ? 'Kaydedilenlerden çıkar' : 'Kaydet'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="bookmark" size={20} color={isSaved ? colors.blush : colors.brand} fill={isSaved} /></Pressable>
         <Pressable onPress={() => guard(() => Share.share({ message: `@${x.profiles?.username} Yaprak’ta paylaştı:\n\n“${x.body.slice(0, 300)}”` }))} accessibilityRole="button" accessibilityLabel="Paylaş" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={20} color={colors.brand} /></Pressable>
+        <Button kind="ghost" title="Mesajla gönder" onPress={() => setDmOpen(true)} />
         {mine ? <>
           {x.kind !== 'quote' && <Button kind="ghost" title="Düzenle" onPress={() => { setEditText(x.body); setEditing(true); }} />}
           <Button kind="ghost" title="Sil" onPress={() => Alert.alert('Gönderi silinsin mi?', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await v2.deletePost(id); router.back(); }) }])} /></>
@@ -94,6 +99,16 @@ export default function PostScreen() {
         <Button title="Gönder" disabled={!text.trim() || busy} onPress={() => run(() => guard(async () => { await cm.addReply(id, userId!, text, replyTo?.id); setText(''); setReplyTo(null); await reload(); }))} />
       </View>}
       {comments.map((c) => <View key={c.id}>{commentRow(c, false)}{c.replies.map((r) => commentRow(r, true))}</View>)}
-    </ScrollView>
+          <BottomSheet visible={dmOpen} onClose={() => setDmOpen(false)} title="Mesajla gönder">
+        {(inboxQ.data ?? []).filter((r) => r.status === 'accepted').length === 0
+          ? <Text style={{ color: colors.sub, padding: 12 }}>Gönderebileceğin bir sohbet yok. Önce biriyle mesajlaşmaya başla.</Text>
+          : (inboxQ.data ?? []).filter((r) => r.status === 'accepted').map((r) => (
+            <Pressable key={r.other_id} onPress={() => guard(async () => { await chat.sendMessage(userId!, r.other_id, '', { kind: 'post', ref: id }); setDmOpen(false); toast('Gönderildi'); })}
+              accessibilityRole="button" accessibilityLabel={`@${r.username} kişisine gönder`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12 }}>
+              <Avatar name={r.display_name ?? r.username} url={r.avatar_url} size={32} />
+              <Text style={{ color: colors.ink, fontWeight: '600' }}>@{r.username}</Text>
+            </Pressable>))}
+      </BottomSheet>
+</ScrollView>
   );
 }

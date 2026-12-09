@@ -9,7 +9,7 @@ export type InboxRow = {
   status: 'pending' | 'accepted' | 'declined'; i_started: boolean; muted: boolean; archived: boolean;
 };
 export type Kind = 'text' | 'image' | 'book' | 'quote' | 'post';
-export type Msg = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; kind: Kind; reply_to: string | null; ref_id: string | null; image_path: string | null };
+export type Msg = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; kind: Kind; reply_to: string | null; ref_id: string | null; image_path: string | null; pinned_at: string | null };
 export type RequestRow = { other_id: string; username: string; display_name: string | null; avatar_url: string | null; first_body: string; first_kind: Kind; at: string };
 export type ThreadInfo = { status: 'pending' | 'accepted' | 'declined' | null; i_started: boolean | null; muted: boolean | null; archived: boolean | null; other_read_upto: string | null; other_online: boolean | null; other_last_seen: string | null };
 export type ChatPrefs = { who_can_message: 'everyone' | 'following' | 'friends' | 'nobody'; who_can_invite: 'everyone' | 'friends' | 'nobody'; show_online: boolean; show_last_seen: boolean; read_receipts: boolean; friend_requests: boolean };
@@ -22,7 +22,7 @@ export async function unreadMessages(): Promise<number> { const r = await supaba
 export async function pendingRequests(): Promise<number> { const r = await supabase.rpc('pending_requests'); return r.error ? 0 : Number(r.data ?? 0); }
 export async function messageRequests(): Promise<RequestRow[]> { return ok(await supabase.rpc('message_requests')) as RequestRow[]; }
 export async function thread(me: string, other: string): Promise<Msg[]> {
-  const rows = ok(await supabase.from('messages').select('id, sender_id, recipient_id, body, created_at, kind, reply_to, ref_id, image_path')
+  const rows = ok(await supabase.from('messages').select('id, sender_id, recipient_id, body, created_at, kind, reply_to, ref_id, image_path, pinned_at')
     .or(`and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me})`).order('created_at', { ascending: false }).limit(100)) as Msg[];
   return rows.reverse();
 }
@@ -39,6 +39,7 @@ export async function myChatPrefs(): Promise<ChatPrefs> { return (ok(await supab
 export async function saveChatPrefs(p: ChatPrefs) { ok(await supabase.rpc('set_chat_prefs', { p_msg: p.who_can_message, p_invite: p.who_can_invite, p_online: p.show_online, p_seen: p.show_last_seen, p_receipts: p.read_receipts, p_friend: p.friend_requests })); }
 export async function myBlocked(): Promise<BlockedRow[]> { return ok(await supabase.rpc('my_blocked')) as BlockedRow[]; }
 export async function unblock(me: string, other: string) { ok(await supabase.from('blocked_users').delete().eq('blocker_id', me).eq('blocked_id', other)); }
+export async function pinMessage(id: string, pinned: boolean) { ok(await supabase.rpc('pin_dm_message', { p_id: id, p_pinned: pinned })); }
 export async function deleteMessage(id: string) { ok(await supabase.from('messages').delete().eq('id', id)); }
 
 // Özel kovaya görsel yükle; yol döner (herkese açık adres yok).

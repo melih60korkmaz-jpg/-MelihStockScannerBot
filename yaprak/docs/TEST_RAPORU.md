@@ -366,3 +366,9 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Güvenlik düzeltmesi: `home_feed` (RLS'yi atlayan sunucu fonksiyonu) artık taslakları ve sessize alınanları göstermiyor.
 - Yerel testler `99q_post_options_test.sql` + önceki tüm paketler geçti.
 - Sınırlar: temel düzenleme = kırpma (sistem fotoğraf seçicisinin kırpıcısı); filtre/ayar yok. Cihazda denenmedi.
+
+## Mesajlaşma ekleri (m53)
+- DM'de mesaj sabitleme (`pin_dm_message`): iki taraf da sabitleyebilir, sohbette en fazla 3; yabancı kullanıcı sabitleyemez. Yerel test: `99r_dm_pin_test.sql` (geçti).
+- Gönderi ekranından "Mesajla gönder": sohbet listesindeki kabul edilmiş kişilere `post` türünde mesaj.
+- Zaten vardı (denetlendi): metin/fotoğraf/kitap/gönderi mesajı, yanıtlama, kendi mesajını silme, sessize alma, okundu bilgisi ayarı, mesaj istekleri, kimin yazabileceği ayarı, grup rolleri/sabitleme.
+- Doğrulanmadı: gerçek iPhone'da denenmedi.
