@@ -22,6 +22,9 @@ import { CheckRow } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
 import * as a3 from '../../src/lib/api3';
+import { InlineSheet, type InlineState } from '../../src/components/InlineSheet';
+import { type InlineComment, listInline } from '../../src/lib/inline';
+import { makeAnchor, resolveAnchor } from '../../src/lib/anchor';
 
 const THEMES = { light: { bg: '#F1F5F9', fg: '#101B2D' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#101B2D', fg: '#E2E8F0' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -46,6 +49,8 @@ export default function Reader() {
   const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number> }>({ hl: {}, bm: new Set() });
   const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<{ b: Block; range?: { start: number; end: number } } | null>(null); const [picker, setPicker] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [inl, setInl] = useState<InlineComment[]>([]); const [inlSheet, setInlSheet] = useState<InlineState | null>(null); const [bookAuthor, setBookAuthor] = useState<string | undefined>();
+  const refreshInline = useCallback(async () => { try { setInl(await listInline(id)); } catch { /* satır içi yorumlar yüklenemedi: okuma etkilenmez */ } }, [id]);
   const [warn, setWarn] = useState<{ bookId: string; title: string; mature: boolean; text: string | null } | null>(null);
   const [page, setPage] = useState(0);
   const [story, setStory] = useState<{ interactive: boolean; choices: v2.Choice[]; hasAudio: boolean; firstId?: string }>({ interactive: false, choices: [], hasAudio: false });
@@ -69,20 +74,27 @@ export default function Reader() {
       } else setStory({ interactive: false, choices: [], hasAudio: false });
       if (!r.offline) {
         try {
-          const bk = await api.getBook(r.chapter.book_id);
+          const bk = await api.getBook(r.chapter.book_id); setBookAuthor(bk.author_id);
           if ((bk.mature || bk.content_warning || bk.content_tags?.length || (bk.age_rating && bk.age_rating !== 'all')) && bk.author_id !== userId) {
             const seen = await AsyncStorage.getItem(`yaprak.warn.ok.${bk.id}`);
             if (!seen) setWarn({ bookId: bk.id, title: bk.title, mature: bk.mature, text: [bk.content_tags?.length ? bk.content_tags.map((t) => api.CONTENT_TAGS[t] ?? t).join(', ') : '', bk.content_warning ?? ''].filter(Boolean).join(' — ') || null });
           }
         } catch { /* uyarı bilgisi alınamazsa okuma engellenmez; erişim kuralı sunucuda uygulanır */ }
       }
+      if (!r.offline) void refreshInline(); else setInl([]);
       if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
     } catch (e) { setErr(friendly(e)); }
-  }, [id]);
+  }, [id, refreshInline]);
   useEffect(() => { load(); }, [load]);
 
   const blocks = useMemo(() => parseBlocks(ch?.content ?? ''), [ch?.content]);
   const th = THEMES[prefs.theme];
+  // Yorumların metindeki yeri her açılışta alıntı+bağlamla yeniden çözülür; bulunamayanlar "yetim" listelenir (silinmez)
+  const inlMap = useMemo(() => {
+    const byPara: Record<number, string[]> = {}; const orphan = new Set<string>();
+    for (const c of inl) { const r = resolveAnchor(blocks, c.anchor); if (r) (byPara[r.index] ??= []).push(c.id); else orphan.add(c.id); }
+    return { byPara, orphan };
+  }, [inl, blocks]);
   const bgFade = useColorFade(th.bg);
   const pageW = width - prefs.margin * 2;
   const pageH = height - insets.top - insets.bottom - 150;
@@ -172,6 +184,7 @@ export default function Reader() {
         <Text selectable style={style}>
           {spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
         </Text>
+        {!b.rawStart && !!inlMap.byPara[orig.index]?.length && <Pressable onPress={() => setInlSheet({ mode: 'thread', ids: inlMap.byPara[orig.index] })} accessibilityRole="button" accessibilityLabel={`${inlMap.byPara[orig.index].length} yorum`} hitSlop={8} style={{ position: 'absolute', right: -6, bottom: -8, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.brand }}><Icon name="message" size={12} color={colors.onBrand} /><Text style={{ color: colors.onBrand, fontSize: 11, fontWeight: '700' }}>{inlMap.byPara[orig.index].length}</Text></Pressable>}
         {bm && <View pointerEvents="none" accessibilityLabel="Yer imi" style={{ position: 'absolute', right: -4, top: -6 }}><Icon name="bookmark" size={18} color={colors.blush} fill /></View>}
         {hls.filter((h) => h.note && (!b.rawStart)).map((h) => <Text key={h.id} style={{ color: th.fg + 'AA', fontSize: 13, marginTop: 4 }}>{h.start_char !== null ? `“${h.quote.slice(0, 40)}” — ` : ''}{h.note}</Text>)}
       </Pressable>
@@ -272,14 +285,16 @@ export default function Reader() {
       </Modal>
       <WordPicker block={picker} th={th} onClose={() => setPicker(null)}
         onHighlight={(range) => { const b = picker!; setPicker(null); guard(async () => { await api.saveHighlight(userId!, ch.book_id, id, b.index, plain(b.text).slice(range.start, range.end), null, range); await refreshMarks(); }); }}
+        onComment={(range) => { const b = picker!; const an = makeAnchor(b, range); setPicker(null); if (an) setInlSheet({ mode: 'new', anchor: an }); }}
         onNote={(range) => { const b = picker!; setPicker(null); setNoteText(''); setNoteFor({ b, range }); }}
         onQuote={(range) => { const b = picker!; setPicker(null); const t = plain(b.text).slice(range.start, range.end).trim(); save(); router.push({ pathname: '/quote/new', params: { bookId: ch.book_id, chapterId: id, text: t } }); }} />
-      <CommentsModal open={commentsOpen} onClose={() => setCommentsOpen(false)} bookId={ch.book_id} chapterId={id} th={th} disabled={offline} />
+      <InlineSheet state={inlSheet} items={inl} bookId={ch.book_id} chapterId={id} bookAuthorId={bookAuthor} th={th} orphan={inlMap.orphan} onClose={() => setInlSheet(null)} onChanged={refreshInline} />
+      <CommentsModal inlineItems={inl} orphan={inlMap.orphan} onOpenInline={(cid) => { setCommentsOpen(false); setTimeout(() => setInlSheet({ mode: 'thread', ids: [cid] }), 350); }} open={commentsOpen} onClose={() => setCommentsOpen(false)} bookId={ch.book_id} chapterId={id} th={th} disabled={offline} />
     </Animated.View>
   );
 }
 
-function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { open: boolean; onClose: () => void; bookId: string; chapterId: string; th: { bg: string; fg: string }; disabled: boolean }) {
+function CommentsModal({ inlineItems, orphan, onOpenInline, open, onClose, bookId, chapterId, th, disabled }: { open: boolean; onClose: () => void; bookId: string; chapterId: string; th: { bg: string; fg: string }; disabled: boolean; inlineItems: InlineComment[]; orphan: Set<string>; onOpenInline: (id: string) => void }) {
   const { userId } = useAuth(); const insets = useSafeAreaInsets();
   const list = useAsync(() => (open && !disabled ? api.listComments(bookId, chapterId) : Promise.resolve([])), [open, chapterId]);
   const [text, setText] = useState(''); const [spoil, setSpoil] = useState(false); const [shown, setShown] = useState<Record<string, boolean>>({});
@@ -294,6 +309,10 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
         </View>
         {disabled ? <Text style={{ color: th.fg, padding: 16 }}>Yorumlar çevrimdışıyken kullanılamaz.</Text> : list.loading && !list.data ? <ActivityIndicator style={{ margin: 20 }} /> : (
           <ScrollView contentContainerStyle={{ padding: 12 }}>
+            {inlineItems.length > 0 && <View style={{ marginBottom: 10, paddingBottom: 6, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
+              <Text style={{ color: th.fg, fontWeight: '700', marginBottom: 4 }}>Metne bağlı yorumlar ({inlineItems.length})</Text>
+              {inlineItems.map((c) => <Pressable key={c.id} onPress={() => onOpenInline(c.id)} accessibilityRole="button" style={{ paddingVertical: 6 }}><Text style={{ color: th.fg, fontStyle: 'italic' }} numberOfLines={1}>“{c.anchor.q}”{orphan.has(c.id) ? ' (metin değişti)' : ''}</Text><Text style={{ color: th.fg + 'AA', fontSize: 12 }}>@{c.username} · ♡ {c.like_count} · {c.reply_count} yanıt</Text></Pressable>)}
+            </View>}
             {!list.data?.length && <Text style={{ color: th.fg + 'AA' }}>Henüz yorum yok. İlk yorumu sen yaz.</Text>}
             {list.data?.map((c) => (
               <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
@@ -313,7 +332,7 @@ function CommentsModal({ open, onClose, bookId, chapterId, th, disabled }: { ope
 }
 
 /** Kelime seçici: önce başlangıç, sonra bitiş kelimesine dokunulur; seçili aralık vurgulanır veya nota bağlanır. */
-function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { block: Block | null; th: { bg: string; fg: string }; onClose: () => void; onHighlight: (r: { start: number; end: number }) => void; onNote: (r: { start: number; end: number }) => void; onQuote: (r: { start: number; end: number }) => void }) {
+function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote, onComment }: { onComment: (r: { start: number; end: number }) => void; block: Block | null; th: { bg: string; fg: string }; onClose: () => void; onHighlight: (r: { start: number; end: number }) => void; onNote: (r: { start: number; end: number }) => void; onQuote: (r: { start: number; end: number }) => void }) {
   const insets = useSafeAreaInsets();
   const [sel, setSel] = useState<{ a: number; z: number } | null>(null);
   useEffect(() => { setSel(null); }, [block]);
@@ -324,7 +343,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { bloc
     <Modal visible={!!block} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: th.bg, padding: 16, paddingBottom: insets.bottom + 16, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '80%' }}>
-          <Text style={{ color: th.fg, fontWeight: '700', marginBottom: 4 }}>Vurgulanacak kelimeleri seç</Text>
+          <Text style={{ color: th.fg, fontWeight: '700', marginBottom: 4 }}>Kelimeleri seç (vurgu, not, alıntı, yorum)</Text>
           <Text style={{ color: th.fg + '99', fontSize: 12, marginBottom: 10 }}>Önce ilk kelimeye, sonra son kelimeye dokun. Tek kelime için aynı kelimeye iki kez dokun. Alıntı kartı için en fazla 300 karakter seçebilirsin.</Text>
           <ScrollView style={{ marginBottom: 12 }}>
             <Text style={{ color: th.fg, fontSize: 18, lineHeight: 30 }}>
@@ -334,6 +353,7 @@ function WordPicker({ block, th, onClose, onHighlight, onNote, onQuote }: { bloc
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Pressable onPress={onClose} style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Vazgeç</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onHighlight(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#E8C25C' }}><Text style={{ color: colors.ink, fontWeight: '700' }}>Vurgula</Text></Pressable>
+            <Pressable disabled={!range} onPress={() => range && onComment(range)} accessibilityRole="button" style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.brand }}><Text style={{ color: th.fg }}>Yorum yap</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onNote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: th.fg + '55' }}><Text style={{ color: th.fg }}>Notla vurgula</Text></Pressable>
             <Pressable disabled={!range} onPress={() => range && onQuote(range)} style={{ opacity: range ? 1 : 0.4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: colors.brand }}><Text style={{ color: colors.onBrand, fontWeight: '700' }}>Alıntı kartı</Text></Pressable>
           </View>

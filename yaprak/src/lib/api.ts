@@ -182,7 +182,7 @@ export async function recordRead(chapterId: string, percent: number, offset: num
 // Yorumlar
 export async function listComments(bookId: string, chapterId?: string): Promise<Comment[]> {
   let q = supabase.from('comments').select('id, user_id, body, is_spoiler, pinned, created_at, profiles(username)').eq('book_id', bookId).is('parent_id', null);
-  q = chapterId ? q.eq('chapter_id', chapterId) : q.is('chapter_id', null);
+  q = chapterId ? q.eq('chapter_id', chapterId).is('anchor', null) : q.is('chapter_id', null); // metne bağlı yorumlar ayrı listelenir
   return ok(await q.order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50)) as unknown as Comment[];
 }
 export async function listReplies(bookId: string, parentIds: string[]): Promise<(Comment & { parent_id: string })[]> {
