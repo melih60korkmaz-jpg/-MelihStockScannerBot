@@ -468,3 +468,14 @@ Sınırlar: cihazda gerçek akış denenmedi; duman testi yalnızca çökme arar
 `export_my_data()` (definer, sabit search_path, yalnızca authenticated): çağıranın kendi profili (rol/askı alanları hariç), kitap/bölüm, yorum, gönderi, alıntı, vurgu, yer imi, raflar, okuma ilerlemesi, takip/takipçi/engelleme (yalnızca kimlikler), hikâyeler (medya yolu hariç). Profil ekranında "Verilerimi indir (JSON)" → iOS paylaşım sayfası. Test 99zd: yalnızca kendi verisi, başkasının kitabı yok, rol alanı yok, anon çağıramaz. Tam paket çıkış 0, denetim 4×"(yok)".
 `src/lib/i18n.ts`: t() + sözlük + setLocale; şimdilik yalnızca yeni düğme ve sekme adları taşındı. Mevcut ekranların çoğu hâlâ doğrudan Türkçe — kademeli taşıma gerekir; ikinci dil henüz yok.
 Sınırlar: cihazda denenmedi; büyük hesapta paylaşım metni uzun olabilir; mesajlar/bildirimler dışa aktarmaya dahil değil.
+
+## Toplu tur: ses kaldırma, yeniden konumlama, içgörüler, performans (m67–m70)
+- **m67 ses kaldırma:** chapter_audio, audio_progress, audiobooks() kaldırıldı (üretimde 0 satır; istemci ses kodu silindi; testten ses bölümü çıkarıldı). 'chapter-audio' kovası boş duruyor — Supabase SQL ile depolama kaydı silinemiyor, panelden silinebilir. Geri alma: docs/GERI_ALMA.md.
+- **m68 + istemci:** yer imi artık paragrafın ilk metnini saklar (bookmarks.quote). Bölüm düzenlenince vurgu/yer imi, kayıtlı alıntı başka yerde bulunuyorsa (ve eski konumdaki metin uyuşmuyorsa) yeni konuma taşınır (`planMoves`, 3 birim testi); bulunamazsa dokunulmaz. Eski yer imlerinde quote yok → taşınamaz.
+- **Satır içi yorum:** yorumlu metnin altı noktalı çizgiyle işaretlenir (markup testi).
+- **m69 yazar içgörüleri:** `author_chapter_insights`, `author_top_passages` (yalnızca kitabın yazarı; test 99ze), performans ekranında bölüm başına yorum/satır içi yorum, "bırakan okur (14+ gün)" ve en çok tepki alan cümleler.
+- **Moderasyon:** açık bildirimler en çok bildirilenden başlayarak sıralanır, "ÖNCELİKLİ" etiketi, açık sayısı.
+- **Öneri satırı:** "Sana Özel" altında kural tabanlı gerekçe (yapay zekâ iddiası yok). Mevcut: devam et, yarım bıraktıkların, takip ettiklerin, yeni yazarlar.
+- **Metin katmanı:** sekme adları t() ile; ikinci dil yok.
+- **m70 performans:** 20k kitap/30k gönderi/3k profil ile ölçüm: popüler/yeni kitap sorguları <1 ms (indeksli), search_books ≈240 ms, community_feed 1.67 sn → ≈170 ms (tümü) / ≈600 ms (takip filtresi). Akış sıralaması en yeni 1000 aday gönderiyle sınırlandı (büyük hesaplarda 2 günden eski, takip artırımlı bir gönderi çok yoğun akışta sıralamaya girmeyebilir). Ölçüm yerel Postgres'te, gerçek ağ/cihaz değil.
+Sınırlar: cihazda denenmedi; search_books ve takip filtreli akış daha da iyileştirilebilir.
