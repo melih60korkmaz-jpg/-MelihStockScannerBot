@@ -14,6 +14,8 @@ import { useAuth } from '../../src/lib/auth';
 import { friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
 
+// Şimdilik yalnızca sayı gösterilir; kimlerin gördüğü listesi kapalı (true yapınca açılır).
+const SHOW_VIEWERS = false;
 type Item = st.HlStory & { seen?: boolean; my_reaction?: string | null; views?: number | null; reactions?: number | null; expires_at?: string };
 const DUR = 6000;
 
@@ -103,7 +105,7 @@ export default function StoryView() {
       {/* Alt alan */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 10, paddingHorizontal: 14 }}>
         {mine && !hl ? (
-          <Pressable onPress={openViewers} accessibilityRole="button" style={{ alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#0006', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 }}>
+          <Pressable onPress={SHOW_VIEWERS ? openViewers : undefined} disabled={!SHOW_VIEWERS} accessibilityRole={SHOW_VIEWERS ? 'button' : 'text'} style={{ alignSelf: 'center', flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#0006', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 22 }}>
             <Icon name="eye" size={18} color="#fff" /><Text style={{ color: '#fff', fontWeight: '700' }}>{cur.views ?? 0} görüntülenme{cur.reactions ? ` · ${cur.reactions} tepki` : ''}</Text></Pressable>
         ) : !mine && who && !hl ? (
           <View style={{ gap: 8 }}>

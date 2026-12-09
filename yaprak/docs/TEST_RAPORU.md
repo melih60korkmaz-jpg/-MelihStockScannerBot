@@ -412,3 +412,7 @@ Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneri
 - Keşfet'te "Sana özel": son 14 gün, kendi gönderin hariç; beğendiğin/kaydettiğin gönderilerin etiketleri ve beğendiğin yazarlar puanı artırır. Yapay zekâ/öğrenen model DEĞİL, sabit kural. Test `99u_foryou_test.sql` zayıf bir kanıt: beğenilen gönderinin üstte çıktığını ve kendi gönderinin çıkmadığını doğrular; ince ayar ve kalite cihazda/gerçek veriyle gözlenmedi.
 - Gönderi ekranında "Hikâyemde paylaş" (kind 'post'; hikâye izleyicisi gönderiye açar, görünürlük gönderinin kendi kuralıyla korunur).
 - Hikâyede gönderi ETİKETLEME ayrı bir etiket türü olarak yok; gönderi paylaşımı bu şekilde karşılandı.
+
+## Hikâye görüntüleyen listesi kapatıldı
+- Hikâye sahibi yalnızca görüntülenme ve tepki SAYISINI görür; "kimler gördü" listesi arayüzde kapalı (`SHOW_VIEWERS = false`, `app/story/view.tsx`).
+- Not: sunucudaki `story_viewers` fonksiyonu hâlâ var; arayüz çağırmıyor. Kalıcı gizlilik istenirse sunucuda da kapatılabilir.
