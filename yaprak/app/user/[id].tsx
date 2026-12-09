@@ -76,7 +76,7 @@ export default function UserPage() {
           <BadgeGridPublic id={id} />
           <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8 }}>
             <Button kind="ghost" icon="tree" title="Bahçe" onPress={() => router.push(`/garden/${id}`)} />
-            <Button kind="ghost" title="Profili paylaş" onPress={() => Share.share({ message: `${u.display_name ?? u.username} — Yaprak’ta yazar profili: yaprak://user/${id}` }).catch(() => {})} />
+            <Button kind="ghost" title="Profili paylaş" onPress={() => Share.share({ message: `${u.display_name ?? u.username} — Sayfiye’de yazar profili: sayfiye://user/${id}` }).catch(() => {})} />
           </View>
           {!!posts.data?.length && posts.data.slice(0, 3).map((x) => <Pressable key={x.id} onPress={() => router.push(`/post/${x.id}`)} style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text numberOfLines={2} style={{ color: colors.ink }}>{x.body}</Text></Pressable>)}
           {!!series.data?.length && <View style={{ marginTop: 12 }}>

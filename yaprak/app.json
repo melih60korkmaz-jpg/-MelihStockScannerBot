@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "Yaprak",
+    "name": "Sayfiye",
     "slug": "yaprak",
-    "scheme": "yaprak",
+    "scheme": ["sayfiye", "yaprak"],
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
-      "bundleIdentifier": "app.yaprak.reader"
+      "bundleIdentifier": "app.sayfiye.reader"
     },
     "android": {
-      "package": "app.yaprak.reader",
+      "package": "app.sayfiye.reader",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#382820"

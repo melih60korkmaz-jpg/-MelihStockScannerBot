@@ -41,7 +41,7 @@ export default function NewPost() {
   async function addCamera() {
     if (uris.length >= MAX_IMAGES) return;
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Kamera izni gerekli', 'Ayarlar > Yaprak bölümünden kamera iznini açabilirsin.'); return; }
+    if (!perm.granted) { Alert.alert('Kamera izni gerekli', 'Ayarlar > Sayfiye bölümünden kamera iznini açabilirsin.'); return; }
     const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7, allowsEditing: true });
     if (!r.canceled) setUris((u) => [...u, r.assets[0].uri].slice(0, MAX_IMAGES));
   }

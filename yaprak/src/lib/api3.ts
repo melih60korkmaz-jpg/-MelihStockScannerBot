@@ -1,4 +1,4 @@
-// Yaprak yazar ekosistemi veri katmanı (migration 19-20): seriler, hikâye planı, dünya, karakter özel alanları, keşif, analitik.
+// Sayfiye yazar ekosistemi veri katmanı (migration 19-20): seriler, hikâye planı, dünya, karakter özel alanları, keşif, analitik.
 import { supabase } from './supabase';
 import type { Book } from './types';
 

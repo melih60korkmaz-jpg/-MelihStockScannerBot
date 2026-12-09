@@ -37,7 +37,7 @@ export function Mark({ color, size = 14 }: { color: string; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       <LogoMark size={size + 6} color={color} accent={color} />
-      <Text style={{ color, fontFamily: DISPLAY, fontSize: size }}>Yaprak</Text>
+      <Text style={{ color, fontFamily: DISPLAY, fontSize: size }}>Sayfiye</Text>
     </View>
   );
 }
@@ -102,7 +102,7 @@ export async function exportAndShare(ref: React.RefObject<ViewRef | null>, opts:
   if (!ref.current) throw new Error('Kart hazır değil.');
   const uri = await captureRef(ref, { format: 'png', quality: 1, result: 'tmpfile', width: opts.width ?? 1080 });
   if (Platform.OS === 'ios') await Share.share({ url: uri, message: opts.message });
-  else if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Yaprak' });
+  else if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Sayfiye' });
   else throw new Error('Bu cihazda paylaşım kullanılamıyor.');
   return uri;
 }

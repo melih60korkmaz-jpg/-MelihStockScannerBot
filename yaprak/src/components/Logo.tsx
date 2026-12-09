@@ -2,11 +2,11 @@ import React from 'react';
 import { BRAND } from '../lib/palette';
 import Svg, { Path, Line } from 'react-native-svg';
 
-/** Yaprak işareti: bir yaprağın orta damarı aynı zamanda kitabın sırtıdır; iki yarım yaprak iki sayfadır. */
+/** Sayfiye işareti: bir yaprağın orta damarı aynı zamanda kitabın sırtıdır; iki yarım yaprak iki sayfadır. */
 export const LOGO_LEAF = 'M50 10 C80 28 82 68 50 92 C18 68 20 28 50 10 Z';
 export function LogoMark({ size = 96, color = BRAND.cream, accent = BRAND.caramel }: { size?: number; color?: string; accent?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Yaprak logosu">
+    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Sayfiye logosu">
       {/* sol sayfa: dolu yarım yaprak */}
       <Path d="M50 10 C20 28 18 68 50 92 Z" fill={color} />
       {/* sağ sayfa: çizgi yarım yaprak */}

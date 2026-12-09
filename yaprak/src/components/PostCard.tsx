@@ -62,7 +62,7 @@ export function PostCard({ post, me, width, onChanged }: { post: CommunityPost; 
     { text: 'Aç', onPress: () => router.push(`/post/${post.id}`) },
     mine ? { text: 'Sil', style: 'destructive', onPress: askDelete } : { text: 'Bildir', onPress: doReport },
     { text: 'Vazgeç', style: 'cancel' }]);
-  const share = () => guard(async () => { await Share.share({ message: `@${post.username} Yaprak’ta paylaştı:\n\n“${post.body.slice(0, 300)}”` }); });
+  const share = () => guard(async () => { await Share.share({ message: `@${post.username} Sayfiye’de paylaştı:\n\n“${post.body.slice(0, 300)}”` }); });
   return (
     <View style={[{ backgroundColor: colors.card, borderRadius: rounds.lg, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10, marginBottom: 14, width }, shadow(dark)]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

@@ -49,7 +49,7 @@ export async function deleteHighlight(id: string) { ok(await supabase.rpc('delet
 
 export async function takeStoryPhoto(): Promise<string | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) throw new Error('Kamera izni verilmedi. Ayarlar > Yaprak bölümünden açabilirsin.');
+  if (!perm.granted) throw new Error('Kamera izni verilmedi. Ayarlar > Sayfiye bölümünden açabilirsin.');
   const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [9, 16] });
   return r.canceled ? null : r.assets[0].uri;
 }

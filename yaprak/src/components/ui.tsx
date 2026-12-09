@@ -60,7 +60,7 @@ export function Cover({ url, title, w, h, shadow = true }: { url: string | null;
           <View style={{ position: 'absolute', right: -w * 0.18, bottom: -w * 0.1, opacity: 0.18 }}><Icon name="leaf" size={w * 0.9} color="#fff" stroke={1.2} /></View>
           <View style={{ height: 2, width: w * 0.22, backgroundColor: '#C99A6B', opacity: 0.9 }} />
           <Text style={{ color: '#F5EBDD', fontFamily: DISPLAY, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
-          <Text style={{ color: '#F5EBDDB3', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
+          <Text style={{ color: '#F5EBDDB3', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>SAYFİYE</Text>
         </View>
       )}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.max(3, w / 28), borderTopLeftRadius: r, borderBottomLeftRadius: r, backgroundColor: '#00000022' }} />

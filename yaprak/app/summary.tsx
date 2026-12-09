@@ -58,7 +58,7 @@ export default function Summary() {
           {PRESETS.slice(0, 4).map((p) => <Pressable key={p.key} onPress={() => setBg(p.key)} accessibilityRole="button" accessibilityLabel={p.name} style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: p.c1, borderWidth: bg === p.key ? 3 : 1, borderColor: bg === p.key ? colors.accent : colors.line }} />)}
         </View>
         <View style={{ width: '100%', marginTop: 16 }}>
-          <Button title={busy ? 'Hazırlanıyor…' : 'Kartı paylaş'} disabled={busy} onPress={() => run(async () => { try { await exportAndShare(ref, { message: `Yaprak ${year} Okuma Özetim` }); } catch (e) { Alert.alert('Paylaşılamadı', friendly(e)); } })} />
+          <Button title={busy ? 'Hazırlanıyor…' : 'Kartı paylaş'} disabled={busy} onPress={() => run(async () => { try { await exportAndShare(ref, { message: `Sayfiye ${year} Okuma Özetim` }); } catch (e) { Alert.alert('Paylaşılamadı', friendly(e)); } })} />
         </View>
         <Text style={{ color: colors.sub, fontSize: 12, textAlign: 'center', marginTop: 12, lineHeight: 18 }}>Tüm değerler okuma kayıtlarından hesaplanır. Okuma süresi kaydı yeni özelliklerle başladığı için eski okumalar süreye dahil olmayabilir.</Text>
       </>)}

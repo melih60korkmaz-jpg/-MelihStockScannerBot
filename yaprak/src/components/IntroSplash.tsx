@@ -35,7 +35,7 @@ export function IntroSplash() {
         <LogoMark size={104} />
         <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 28, backgroundColor: BRAND.white, opacity: sh.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.16, 0] }), transform: [{ translateX: sh.interpolate({ inputRange: [0, 1], outputRange: [-20, 100] }) }, { skewX: '-18deg' }] }} />
       </Animated.View>
-      <Animated.Text style={{ marginTop: 18, color: BRAND.cream, fontFamily: DISPLAY, fontSize: 26, letterSpacing: 1, opacity: a }}>Yaprak</Animated.Text>
+      <Animated.Text style={{ marginTop: 18, color: BRAND.cream, fontFamily: DISPLAY, fontSize: 26, letterSpacing: 1, opacity: a }}>Sayfiye</Animated.Text>
     </Animated.View>
   );
 }

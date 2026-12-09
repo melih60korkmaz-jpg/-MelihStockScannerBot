@@ -30,7 +30,7 @@ export default function QuoteStudio() {
   const b = book.data; const author = b.profiles?.username ?? '';
   const cw = Math.min(width - 32, story ? 300 : 380);
   const valid = text.trim().length >= 3 && text.length <= MAX;
-  const link = `yaprak://read/${chapterId}`;
+  const link = `sayfiye://read/${chapterId}`;
 
   const save = async () => v2.createQuote(userId!, bookId, chapterId, text, style, isPublic);
   const doShare = () => run(async () => {
@@ -90,7 +90,7 @@ export default function QuoteStudio() {
         <View style={{ gap: 10, marginTop: 20 }}>
           <Button title="Hikâyemde paylaş" onPress={doStory} disabled={!valid || busy} />
           <Button title={busy ? 'Bekleyin…' : 'Görsel olarak paylaş'} onPress={doShare} disabled={!valid || busy} />
-          <Button kind="ghost" title="Yaprak akışında paylaş" onPress={doPost} disabled={!valid || busy || !isPublic} />
+          <Button kind="ghost" title="Sayfiye akışında paylaş" onPress={doPost} disabled={!valid || busy || !isPublic} />
           <Button kind="ghost" title="Yalnızca kaydet" onPress={doSave} disabled={!valid || busy} />
         </View>
       </ScrollView>

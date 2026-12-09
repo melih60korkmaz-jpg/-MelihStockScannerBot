@@ -28,7 +28,7 @@ function Gate() {
   if (!isConfigured) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: colors.bg }}>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink, marginBottom: 12 }}>Yaprak yapılandırılmadı</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink, marginBottom: 12 }}>Sayfiye yapılandırılmadı</Text>
         <Text style={{ color: colors.sub, lineHeight: 22 }}>
           Çevrimiçi sistem için Supabase bağlantısı gerekiyor. `.env` dosyasında EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_ANON_KEY
           değerlerini tanımlayın (örnek: `.env.example`) ve `supabase/migrations` dosyalarını projeye uygulayın. Bağlantı olmadan sahte veri gösterilmez.

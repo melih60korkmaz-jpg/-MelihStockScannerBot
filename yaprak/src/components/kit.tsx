@@ -1,4 +1,4 @@
-// Yaprak ortak tasarım bileşenleri: ekranlar tekrarlı stil yazmak yerine bunları kullanır.
+// Sayfiye ortak tasarım bileşenleri: ekranlar tekrarlı stil yazmak yerine bunları kullanır.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, Platform, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

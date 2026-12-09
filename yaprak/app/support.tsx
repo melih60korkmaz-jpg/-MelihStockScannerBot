@@ -17,7 +17,7 @@ export default function Support() {
   const [subject, setSubject] = useState(about ? `${about} hakkında` : ''); const [body, setBody] = useState('');
   const [busy, lock] = useBusy();
   const send = () => lock(async () => {
-    try { await g.createSupport(subject, body, type, ref); setBody(''); setSubject(''); await list.reload(); Alert.alert('Talebin Yaprak destek ekibine iletildi', 'Yanıt gelince bildirim alacaksın.'); }
+    try { await g.createSupport(subject, body, type, ref); setBody(''); setSubject(''); await list.reload(); Alert.alert('Talebin Sayfiye destek ekibine iletildi', 'Yanıt gelince bildirim alacaksın.'); }
     catch (e) { Alert.alert('Gönderilemedi', friendly(e)); }
   });
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
@@ -25,7 +25,7 @@ export default function Support() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Yardım ve destek' }} />
-      <Text style={{ color: colors.sub }}>Bir sorun yaşıyor ya da yardıma ihtiyacın varsa buradan Yaprak destek ekibine yaz. Talebin yalnızca ekibin yetkili kişilerine (yönetici ve moderatörler) ulaşır; kimseye açık paylaşılmaz. Acil bir tehlike varsa yerel acil hatlarını ara.</Text>
+      <Text style={{ color: colors.sub }}>Bir sorun yaşıyor ya da yardıma ihtiyacın varsa buradan Sayfiye destek ekibine yaz. Talebin yalnızca ekibin yetkili kişilerine (yönetici ve moderatörler) ulaşır; kimseye açık paylaşılmaz. Acil bir tehlike varsa yerel acil hatlarını ara.</Text>
       <TextInput value={subject} onChangeText={setSubject} placeholder="Konu" placeholderTextColor={colors.sub} maxLength={100} style={inp} />
       <TextInput value={body} onChangeText={setBody} placeholder="Ne oldu? Mümkün olduğunca ayrıntı ver." placeholderTextColor={colors.sub} maxLength={1500} multiline style={[inp, { minHeight: 110 }]} />
       <Button title="Destek talebi gönder" disabled={busy || subject.trim().length < 3 || body.trim().length < 5} onPress={send} />

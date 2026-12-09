@@ -12,7 +12,7 @@ import { colors } from '../src/lib/theme';
 
 function Item({ q, mine, onDelete }: { q: v2.Quote; mine: boolean; onDelete: () => void }) {
   const ref = useRef<ViewRef>(null); const router = useRouter(); const { width } = useWindowDimensions(); const w = Math.min(width - 32, 360);
-  const link = `yaprak://read/${q.chapter_id}`; const title = q.books?.title ?? ''; const author = q.books?.profiles?.username ?? '';
+  const link = `sayfiye://read/${q.chapter_id}`; const title = q.books?.title ?? ''; const author = q.books?.profiles?.username ?? '';
   return (
     <FadeIn><View style={{ alignItems: 'center', marginBottom: 20 }}>
       <QuoteCard ref={ref} text={q.body} style={q.style} book={title} author={author} w={w} ratio={1.1} />

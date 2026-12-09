@@ -35,7 +35,7 @@ export default function Login() {
         if (!agreed) throw new Error('Hesap oluşturmak için Kullanım Koşulları’nı ve Gizlilik Politikası’nı kabul etmelisiniz.');
         if (!validUsername(u)) throw new Error('Kullanıcı adı 3-24 karakter; küçük harf, rakam ve _ içerebilir.');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || isNaN(Date.parse(birth))) throw new Error('Doğum tarihini YYYY-AA-GG biçiminde girin.');
-        if (ageFromBirth(birth) < 13) throw new Error('Yaprak’ı kullanmak için en az 13 yaşında olmalısınız.');
+        if (ageFromBirth(birth) < 13) throw new Error('Sayfiye’yi kullanmak için en az 13 yaşında olmalısınız.');
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { username: u, display_name: u, birth_date: birth, terms_version: TERMS_VERSION } } });
         if (error) throw error;
         if (!data.session) { setMode('verify'); setCode(''); Alert.alert('E-postanızı doğrulayın', 'E-postanıza gönderilen doğrulama kodunu bir sonraki ekranda girin.'); }
@@ -79,7 +79,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', marginBottom: 4 }}><View style={{ width: 104, height: 104, borderRadius: 30, backgroundColor: '#382820', alignItems: 'center', justifyContent: 'center' }}><LogoMark size={70} /></View></View>
-        <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: DISPLAY, color: colors.brandDark, textAlign: 'center' }}>Yaprak</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: DISPLAY, color: colors.brandDark, textAlign: 'center' }}>Sayfiye</Text>
         <Text style={{ color: colors.sub, marginBottom: 28, textAlign: 'center' }}>Oku. Yaz. Paylaş.</Text>
         {mode === 'up' && <>
           <Field label="Kullanıcı adı" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />

@@ -95,7 +95,7 @@ import L_user_plus from 'lucide-react-native/icons/user-plus';
 import L_history from 'lucide-react-native/icons/history';
 import L_grip_vertical from 'lucide-react-native/icons/grip-vertical';
 
-/** Yaprak ikon sistemi: tek kütüphane (Lucide), tek çizgi stili. Dosya başına içe aktarma (paketi şişirmez). */
+/** Sayfiye ikon sistemi: tek kütüphane (Lucide), tek çizgi stili. Dosya başına içe aktarma (paketi şişirmez). */
 const MAP: Record<string, LucideIcon> = {
   home: L_house,
   compass: L_compass,

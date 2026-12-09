@@ -1,5 +1,5 @@
 /**
- * Yaprak tasarım jetonları (tek kaynak): Kahve & Karamel sistemi.
+ * Sayfiye tasarım jetonları (tek kaynak): Kahve & Karamel sistemi.
  * Renkler yalnızca burada tanımlanır; ekranlar `colors` (theme.ts) üzerinden okur.
  * Anlamsal adlar (background, surface, primary, textPrimary …) esas alınır; eski kısa adlar (bg, card, ink, brand …)
  * aynı değerlere bağlı takma adlardır ve geçiş sürecinde ekranlarda kullanılmaya devam eder.

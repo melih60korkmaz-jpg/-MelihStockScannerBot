@@ -496,3 +496,9 @@ Sınırlar: uygulama simgesi ve açılış görseli (PNG) hâlâ eski renkte —
 - Bahçe ekranı ve PDF dışa aktarmadaki mor-gri metin renkleri sıcak kahveye çevrildi; silme düğmeleri palet danger rengine bağlandı.
 - Ekran taraması: 83 rota açık ve koyu temada örnek verilerle açıldı, piksel renk analiziyle mavi/mor baskınlığı arandı: uygulamaya ait mavi yok (tek istisna: örnek gönderi görselinin kendi mor zemini, yapay test verisi; hikâye oluşturucudaki serbest metin renk seçenekleri bilerek çok renkli).
 Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran incelemesi; cihazda denenmedi.
+
+## Yeniden adlandırma: Yaprak → Sayfiye
+- Görünen ad, paylaşım metinleri, yasal metinler, logo yazısı, açılış ekranı, kapak yer tutucusu ve i18n `app.name` "Sayfiye" oldu.
+- Derin bağlantı şeması `sayfiye://` (eski `yaprak://` de geçerli tutuldu); bundle id/paket `app.sayfiye.reader`.
+- Bilerek değişmeyenler: EAS slug/projectId, AsyncStorage anahtarları (`yaprak.*`), yerel test veritabanı adı.
+- Doğrulama: tsc temiz, birim testleri geçti. Simge ve ad için yeni native build gerekir.

@@ -1,4 +1,4 @@
-// Yaprak 2.0 veri katmanı (migration 8-11). Tüm veriler gerçek Supabase'den gelir.
+// Sayfiye 2.0 veri katmanı (migration 8-11). Tüm veriler gerçek Supabase'den gelir.
 import { supabase } from './supabase';
 
 type R<T> = { data: T | null; error: { message: string } | null };

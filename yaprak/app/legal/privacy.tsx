@@ -19,7 +19,7 @@ export default function Privacy() {
       'Verilerinizi hesabınız açık olduğu sürece saklarız. Profil ekranındaki “Hesabımı sil” seçeneğiyle hesabınızı ve ona bağlı tüm verilerinizi (kitaplar, yorumlar, mesajlar, raflar, notlar, yüklediğiniz görseller) kalıcı olarak silebilirsiniz; bu işlem geri alınamaz.' ] },
     { h: '6. Haklarınız', p: [
       'Verilerinize erişme, düzeltme (profil ekranından), silme ve işlenmesine itiraz etme haklarına sahipsiniz. 6698 sayılı KVKK kapsamındaki diğer talepleriniz için yayın öncesinde eklenecek iletişim adresini kullanabilirsiniz.' ] },
-    { h: '7. Çocukların gizliliği', p: [ 'Yaprak’ı kullanmak için en az 13 yaşında olmanız gerekir. Daha küçük olduğu anlaşılan hesaplar kapatılabilir.' ] },
+    { h: '7. Çocukların gizliliği', p: [ 'Sayfiye’yi kullanmak için en az 13 yaşında olmanız gerekir. Daha küçük olduğu anlaşılan hesaplar kapatılabilir.' ] },
     { h: '8. Değişiklikler', p: [ 'Bu politika güncellenebilir; önemli değişiklikleri uygulama içinde duyururuz.' ] },
   ]} />;
 }

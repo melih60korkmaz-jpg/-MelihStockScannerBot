@@ -71,7 +71,7 @@ export default function Home() {
       </View>
       <StoryTray />
       {empty && (
-        <EmptyArt kind="books" title="Yaprak’a hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
+        <EmptyArt kind="books" title="Sayfiye’ye hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />
         </EmptyArt>
       )}

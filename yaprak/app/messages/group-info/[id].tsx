@@ -42,7 +42,7 @@ export default function GroupInfo() {
     try { const u = await community.findUserByUsername(who.trim()); if (!u) { Alert.alert('Kullanıcı bulunamadı'); return; } await g.inviteUser(id, u.id); setWho(''); toast('Davet gönderildi'); }
     catch (e) { Alert.alert('Davet gönderilemedi', friendly(e)); }
   }
-  async function link() { try { const c = await g.createLink(id, 24, 1); await Share.share({ message: `“${gi.name}” grubuna katıl: Yaprak > Sohbet > Gruplarım > Davet kodu: ${c} (24 saat geçerli, tek kullanımlık)` }); } catch (e) { Alert.alert('Bağlantı üretilemedi', friendly(e)); } }
+  async function link() { try { const c = await g.createLink(id, 24, 1); await Share.share({ message: `“${gi.name}” grubuna katıl: Sayfiye > Sohbet > Gruplarım > Davet kodu: ${c} (24 saat geçerli, tek kullanımlık)` }); } catch (e) { Alert.alert('Bağlantı üretilemedi', friendly(e)); } }
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
       <Stack.Screen options={{ title: 'Grup bilgisi' }} />
@@ -81,7 +81,7 @@ export default function GroupInfo() {
           <Text style={{ flex: 1, color: colors.ink }}>{m.display_name ?? m.username}{m.muted_until && new Date(m.muted_until) > new Date() ? '  🔇' : ''}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{g.ROLE_LABEL[m.role]}</Text>
         </Pressable>))}
-      {roomInfo.data?.official && <Text style={{ color: colors.sub, textAlign: 'center' }}>Bu resmi bir odadır; yönetimi Yaprak ekibi yapar.</Text>}
+      {roomInfo.data?.official && <Text style={{ color: colors.sub, textAlign: 'center' }}>Bu resmi bir odadır; yönetimi Sayfiye ekibi yapar.</Text>}
       <Button kind="soft" title="Yardım ve desteke geç" onPress={() => router.push({ pathname: '/support', params: { ref: id, type: 'chat_group', about: gi.name } })} />
       <Button kind="ghost" title="Grubu şikâyet et" onPress={() => run(async () => { await g.reportGroup(userId!, 'chat_group', id, 'Grup şikâyeti', gi.name); toast('Şikâyetin alındı'); })} />
       <Button kind="ghost" title="Gruptan ayrıl" onPress={() => Alert.alert('Gruptan ayrılmak istiyor musun?', isOwner ? 'Kurucusun; kurucu yetkisi sıradaki üyeye geçer.' : undefined, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Ayrıl', style: 'destructive', onPress: () => run(async () => { await g.leaveGroup(id); router.replace('/messages/groups'); }) }])} />

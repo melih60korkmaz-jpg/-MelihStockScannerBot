@@ -96,7 +96,7 @@ export default function BookForm() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <View style={{ flex: 1, paddingRight: 8 }}><Text style={{ color: colors.ink }}>Kitabı herkese yayımla</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{f.visibility === 'published' ? 'Kapatırsan kitap geçici olarak yayından kalkar; verilerin silinmez.' : 'Şu an özel taslak: yalnızca sen görürsün.'}</Text></View><Switch value={f.visibility === 'published'} onValueChange={(v) => setF({ ...f, visibility: v ? 'published' : 'draft' })} />
         </View>
-        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 10, lineHeight: 17 }}>Yaprak, yayımladığın eserin hukuki sahipliğini veya telif tescilini garanti etmez. Yalnızca kendi özgün eserlerini veya kullanım iznin olan içerikleri yayımla; başkalarının bildirimleri yönetici tarafından incelenir.</Text>
+        <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 10, lineHeight: 17 }}>Sayfiye, yayımladığın eserin hukuki sahipliğini veya telif tescilini garanti etmez. Yalnızca kendi özgün eserlerini veya kullanım iznin olan içerikleri yayımla; başkalarının bildirimleri yönetici tarafından incelenir.</Text>
         <Button title={busy ? 'Kaydediliyor…' : 'Kaydet'} onPress={save} disabled={busy} />
         {id && <><View style={{ height: 12 }} /><Button kind="danger" title="Kitabı sil" onPress={remove} /></>}
       </ScrollView>
