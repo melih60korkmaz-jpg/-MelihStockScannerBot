@@ -1,5 +1,5 @@
 import { Icon, IconName } from '../../src/components/Icon';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Cover, ErrorState, Stats } from '../../src/components/ui';
@@ -13,6 +13,11 @@ import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
+const HUB_GROUPS: [string, string[]][] = [
+  ['Planlama', ['Hikâye planlayıcısı', 'Karakterlerim', 'İlişki haritası', 'Zaman çizelgesi', 'Bölüm panosu', 'Araştırma defteri', 'Kurgu dünyalarım', 'Alternatif içerik']],
+  ['Yayın ve okurlar', ['Beta okuyucular', 'Beta davetlerim', 'Serilerim', 'Yayın takvimim']],
+  ['Takip', ['Yazar istatistiklerim', 'Yazma hedeflerim']],
+  ['Araçlar', ['Çöp kutusu', 'Kapak stüdyosu', 'Akademi']]];
 const HUB: { i: IconName; t: string; d: string; to: string | { pathname: string; params: Record<string, string> } }[] = [
   { i: 'plan', t: 'Hikâye planlayıcısı', d: 'Konu, çatışma, final', to: { pathname: '/write/pick', params: { to: 'plan' } } },
   { i: 'mask', t: 'Karakterlerim', d: 'Roller ve ilişkiler', to: { pathname: '/write/pick', params: { to: 'characters' } } },
@@ -37,6 +42,7 @@ export default function Write() {
   const router = useRouter();
   const books = useAsync(() => myBooks(userId!), [userId]);
   const ov = useAsync(a3.writingOverview, []);
+  const [tools, setTools] = useState(false);
   const collabs = useAsync(() => v2.myCollabs(userId!), [userId]);
   useFocusEffect(useCallback(() => { books.reload(); collabs.reload(); ov.reload(); }, [])); // eslint-disable-line
   const invites = (collabs.data ?? []).filter((c) => c.status === 'invited');
@@ -44,7 +50,7 @@ export default function Write() {
   const answer = async (bookId: string, ok: boolean) => { try { await v2.answerInvite(bookId, userId!, ok); await collabs.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={{ flexGrow: 0, maxHeight: 330 }} contentContainerStyle={{ padding: 16, paddingBottom: 4, gap: 10 }}>
+      <ScrollView style={{ flexGrow: 0, maxHeight: tools ? 520 : 260 }} contentContainerStyle={{ padding: 16, paddingBottom: 4, gap: 10 }}>
         <Pressable onPress={() => router.push('/write/goals')} accessibilityRole="button" accessibilityLabel="Yazma hedeflerim" style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 12 }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>Bugün yazdığın</Text>
           <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 18 }}>{ov.data ? `${ov.data.today} kelime${ov.data.daily_goal ? ` / ${ov.data.daily_goal}` : ''}` : '…'}{ov.data && ov.data.streak > 0 ? `  ·  ${ov.data.streak} gün seri` : ''}</Text>
@@ -54,10 +60,17 @@ export default function Write() {
           <Button style={{ flex: 1 }} title="+ Yeni roman" onPress={() => router.push('/write/book')} />
           <Button kind="ghost" title="Yazar paneli" onPress={() => router.push('/dashboard')} />
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {HUB.map((h) => <Pressable key={h.t} onPress={() => router.push(h.to as never)} accessibilityRole="button" style={{ width: '48.5%', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingVertical: 12, paddingHorizontal: 10 }}>
+        <Pressable onPress={() => setTools(!tools)} accessibilityRole="button" accessibilityState={{ expanded: tools }} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>Yazar araçları ({HUB.length})</Text><Text style={{ color: colors.brand }}>{tools ? 'Gizle' : 'Göster'}</Text>
+        </Pressable>
+        {tools && HUB_GROUPS.map(([gl, names]) => (
+          <View key={gl} style={{ gap: 8 }}>
+            <Text style={{ color: colors.sub, fontSize: 12, fontWeight: '700' }}>{gl.toUpperCase()}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {HUB.filter((h) => names.includes(h.t)).map((h) => <Pressable key={h.t} onPress={() => router.push(h.to as never)} accessibilityRole="button" style={{ width: '48.5%', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingVertical: 12, paddingHorizontal: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={h.i} size={17} color={colors.brand} /></View><Text style={{ flex: 1, color: colors.ink, fontWeight: '700' }} numberOfLines={1}>{h.t}</Text></View><Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{h.d}</Text></Pressable>)}
-        </View>
+            </View>
+          </View>))}
       </ScrollView>
       {invites.map((c) => (
         <View key={c.book_id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 8 }}>

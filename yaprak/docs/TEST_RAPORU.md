@@ -479,3 +479,6 @@ Sınırlar: cihazda denenmedi; büyük hesapta paylaşım metni uzun olabilir; m
 - **Metin katmanı:** sekme adları t() ile; ikinci dil yok.
 - **m70 performans:** 20k kitap/30k gönderi/3k profil ile ölçüm: popüler/yeni kitap sorguları <1 ms (indeksli), search_books ≈240 ms, community_feed 1.67 sn → ≈170 ms (tümü) / ≈600 ms (takip filtresi). Akış sıralaması en yeni 1000 aday gönderiyle sınırlandı (büyük hesaplarda 2 günden eski, takip artırımlı bir gönderi çok yoğun akışta sıralamaya girmeyebilir). Ölçüm yerel Postgres'te, gerçek ağ/cihaz değil.
 Sınırlar: cihazda denenmedi; search_books ve takip filtreli akış daha da iyileştirilebilir.
+
+## Sekme sadeleştirme
+Topluluk: 8 yan yana sekme → 4 ana bölüm (Akış, Keşif, Sohbet, Kulüpler); Sohbet altında Mesajlar/Gruplar/Odalar/Arkadaşlar, Kulüpler altında Kulüpler/Yarışmalar ikinci satırda. Eski `?section=` bağlantıları çalışmaya devam eder. Yaz: 19 araç kutusu varsayılan olarak kapalı ("Yazar araçları" aç/kapa) ve 4 başlık altında gruplu (Planlama, Yayın ve okurlar, Takip, Araçlar); kitaplar daha yukarıda görünür. Web'de örnek verilerle görsel kontrol yapıldı; cihazda denenmedi. Sınır: Mesajlar bölümünün kendi iç sekmeleri (Mesajlarım/İstekler/Arşiv/Ayarlar) hâlâ üçüncü satır olarak duruyor.
