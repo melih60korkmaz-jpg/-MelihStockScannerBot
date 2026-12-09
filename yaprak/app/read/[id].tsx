@@ -159,8 +159,9 @@ export default function Reader() {
     const base = { color: th.fg, fontSize: prefs.size, lineHeight: prefs.size * prefs.line, fontFamily: font };
     if (b.type === 'hr') return <Text key={key} style={{ ...base, textAlign: 'center', marginVertical: prefs.para }}>• • •</Text>;
     if (b.type === 'img') return <Image key={key} source={{ uri: b.text }} style={{ width: '100%', aspectRatio: 1.5, borderRadius: 8, marginVertical: prefs.para }} contentFit="contain" />;
-    const style = b.type === 'h' ? { ...base, fontSize: prefs.size + 4, fontWeight: '700' as const }
+    const style0 = b.type === 'h' ? { ...base, fontSize: prefs.size + 4, fontWeight: '700' as const }
       : b.type === 'q' ? { ...base, fontStyle: 'italic' as const, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: th.fg + '55' } : base;
+    const style = b.align ? { ...style0, textAlign: b.align } : style0;
     // vurgu aralıkları: özgün paragraf koordinatlarından (sayfa modunda parça ofsetine göre) bu parçaya çevrilir
     const orig = blocks.find((x) => x.index === b.index) ?? b;
     const origLen = plain(orig.text).length; const shift = b.rawStart ? plain(orig.text.slice(0, b.rawStart)).length : 0; const pieceLen = plain(b.text).length;

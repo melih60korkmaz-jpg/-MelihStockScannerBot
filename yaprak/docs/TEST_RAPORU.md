@@ -436,3 +436,10 @@ Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneri
 Sınır: doğum tarihi kullanıcı beyanıdır (doğrulanmış kimlik değil); arayüz cihazda denenmedi.
 
 **Faz 3 (kısmi) – Raf yönetimi (m59):** Özel rafı yeniden adlandırma ve silme (RLS zaten vardı, arayüz eklendi; sistem rafları değişmez), raf içi kitap sıralama (`reorder_shelf`, ▲▼ düğmeleri) ve rafdan çıkarma (onaylı). Test `99w_shelf_test.sql`: sıralama, ad değiştirme, sistem rafı korunması, başkasının rafını sıralayamama, silme. Tüm paket geçti, canlıya uygulandı. Cihazda denenmedi. Eksik: ayrı "okuma geçmişi" sayfası (şimdilik son okunanlar satırı var).
+
+## Yapılmayanlar turu 1 (m60–m61)
+- Editör: paragraf hizalama (Ortala / Sağa; `~o ` / `~s ` işareti, okuma ve önizlemede uygulanır, dışa aktarmada metne sızmaz). Birim testi eklendi (75 test). Otomatik kaydetme kodu zaten vardı (2 sn gecikmeli kayıt, yerel yedek, çakışma sorusu, "Kaydediliyor/Kaydedildi/Başarısız" göstergesi); gerçek koşulda (uçak modu, uygulamayı kapatma) cihazda denenmedi.
+- Telif bildirimi (m60): ayrı form (`/copyright/[id]`), hak sahibi adı, iletişim, özgün eser, açıklama ve doğruluk beyanı zorunlu; kayıt mevcut şikâyet kuyruğuna ve delil alanına düşer (yalnızca bildiren ve yönetim görür). Test `99x_copyright_test.sql`.
+- Hikâyede kitap/gönderi doğrulaması (m61): paylaşılan kitap yayında ve paylaşana görünür olmalı (yaş kuralı dahil), başlık sunucuda gerçek ad olarak yazılır; gönderi yayında ve (kendi gönderisi ya da herkese açık) olmalı. Test `99y_story_ref_test.sql`; eski hikâye testi gerçek kitap kullanacak şekilde düzeltildi.
+- Okuma geçmişi sayfası (`/history`, kitaplıktan açılır) ve Keşfet'te "Yeni yazarlar" şeridi.
+- Tüm veritabanı testleri geçti; canlıya uygulandı. Arayüz cihazda denenmedi.

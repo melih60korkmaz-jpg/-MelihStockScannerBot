@@ -36,3 +36,10 @@ test('sayfalama rawStart parçaları art arda ve kayıpsız', () => {
   const pieces = pages.flat(); assert.equal(pieces[0].rawStart, 0);
   for (const p of pieces) assert.equal(para.startsWith(p.text, p.rawStart), true);
 });
+
+test('hizalama işareti paragraf başında okunur ve metne sızmaz', () => {
+  const b = parseBlocks('~o Ortadaki satır\n\n~s # Sağdaki başlık\n\nSolda kalan');
+  assert.equal(b[0].align, 'center'); assert.equal(b[0].text, 'Ortadaki satır');
+  assert.equal(b[1].align, 'right'); assert.equal(b[1].type, 'h'); assert.equal(b[1].text, 'Sağdaki başlık');
+  assert.equal(b[2].align, undefined);
+});

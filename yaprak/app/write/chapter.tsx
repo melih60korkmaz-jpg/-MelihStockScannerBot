@@ -101,8 +101,15 @@ export default function ChapterEditor() {
   // Bulunduğu paragrafın başına biçim öneki koyar (başlık/alıntı)
   const linePrefix = (p: string) => {
     const at = sel.current.start; const ps = content.lastIndexOf('\n\n', at - 1); const from = ps < 0 ? 0 : ps + 2;
-    const cur = content.slice(from).replace(/^(# |> )/, ''); const same = content.slice(from).startsWith(p);
-    edit(content.slice(0, from) + (same ? '' : p) + cur);
+    const rest = content.slice(from); const am = rest.match(/^~[os] /)?.[0] ?? '';
+    const body = rest.slice(am.length); const cur = body.replace(/^(# |> )/, ''); const same = body.startsWith(p);
+    edit(content.slice(0, from) + am + (same ? '' : p) + cur);
+  };
+  // Bulunduğu paragrafı ortalar / sağa yaslar (aynı düğmeye tekrar basınca sola döner)
+  const alignPara = (mark: '~o ' | '~s ') => {
+    const at = sel.current.start; const ps = content.lastIndexOf('\n\n', at - 1); const from = ps < 0 ? 0 : ps + 2;
+    const rest = content.slice(from); const had = rest.match(/^~[os] /)?.[0] ?? '';
+    edit(content.slice(0, from) + (had === mark ? '' : mark) + rest.slice(had.length));
   };
   const insertAt = (s: string) => { const at = sel.current.end; edit(content.slice(0, at) + s + content.slice(at)); };
   async function addImage() {
@@ -143,7 +150,7 @@ export default function ChapterEditor() {
         <Pressable onPress={() => setFocus(!focus)} accessibilityRole="button" accessibilityLabel={focus ? 'Odak modundan çık' : 'Odak moduna geç'} hitSlop={8}><Text style={{ color: colors.brand, fontSize: 12 }}>{focus ? 'Odak modundan çık' : 'Odak modu'}</Text></Pressable>
       </View>
       {!focus && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
-        {tb('Geri al', undo, false, 'undo')}{tb('Yinele', redo, false, 'redo')}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}
+        {tb('Geri al', undo, false, 'undo')}{tb('Yinele', redo, false, 'redo')}{tb('B', () => wrap('**', '**'), true)}{tb('İ', () => wrap('_', '_'))}{tb('Başlık', () => linePrefix('# '))}{tb('Alıntı', () => linePrefix('> '))}{tb('Ortala', () => alignPara('~o '))}{tb('Sağa', () => alignPara('~s '))}
         {tb('Açıklama', () => setShowSum((v) => !v))}{tb('Ayraç', () => insertAt('\n\n* * *\n\n'))}{tb('Görsel', addImage)}{tb('Sürümler', showVersions)}{tb('Kaydet', async () => { if (await persist()) Alert.alert('Kaydedildi'); else Alert.alert('Kaydedilemedi', 'Bağlantı yoksa yazın cihazında yedekte durur ve tekrar denenir.'); })}
       </ScrollView>}
       <TextInput value={content} onChangeText={edit} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; }} multiline placeholder="Hikâyeni yaz… (paragraflar arasında boş satır bırak)" placeholderTextColor={colors.sub} textAlignVertical="top" scrollEnabled

@@ -6,7 +6,8 @@ import { BookCard, ErrorState } from '../../src/components/ui';
 import { BookListItem, BottomSheet, Chip, IconButton, SearchBar, SegmentedToggle } from '../../src/components/kit';
 import { CategoryTile, EmptyArt } from '../../src/components/Illustrations';
 import { ListSkeleton } from '../../src/components/Motion';
-import { listBooks, listCategories, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
+import { AuthorRow } from '../../src/components/BookRow';
+import { listBooks, listCategories, newAuthors, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
 import type { Book } from '../../src/lib/types';
@@ -37,6 +38,7 @@ export default function Explore() {
   const activeFilters = (status ? 1 : 0) + (free ? 1 : 0) + (many ? 1 : 0) + (sort !== 'popular' ? 1 : 0);
 
   useEffect(() => { AsyncStorage.getItem(HIST).then((v) => v && setHistory(JSON.parse(v))).catch(() => {}); }, []);
+  const freshAuthors = useAsync(newAuthors, []);
   useEffect(() => { const t = setTimeout(() => setDq(q.trim().length >= 2 ? q.trim() : ''), 350); return () => clearTimeout(t); }, [q]);
   const remember = (term: string) => { if (term.length < 2) return; const h = [term, ...history.filter((x) => x !== term)].slice(0, 8); setHistory(h); AsyncStorage.setItem(HIST, JSON.stringify(h)).catch(() => {}); };
 
@@ -76,6 +78,7 @@ export default function Explore() {
         <CategoryTile slug="all" name="Tümü" active={!cat} onPress={() => setCat(undefined)} />
         {top.map((c) => <CategoryTile key={c.id} slug={c.slug} name={c.name} active={root === c.id} onPress={() => setCat(root === c.id ? undefined : c.id)} />)}
       </ScrollView>
+      {!dq && !cat && <AuthorRow title="Yeni yazarlar" state={freshAuthors} />}
       {subs.length > 0 && <Row>{subs.map((c) => <Chip key={c.id} label={c.name} on={cat === c.id} onPress={() => setCat(cat === c.id ? root : c.id)} />)}</Row>}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 }}>
         <Text style={{ color: colors.sub, fontSize: 12 }}>{books.length} kitap{activeFilters ? ` · ${activeFilters} filtre` : ''}</Text>

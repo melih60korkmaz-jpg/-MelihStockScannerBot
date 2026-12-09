@@ -1,17 +1,19 @@
-/** Bölüm içeriği hafif işaretleme kullanır: "# Başlık", "> alıntı", "* * *" ayraç, "![](url)" görsel, **kalın**, _italik_. */
-export type Block = { type: 'p' | 'h' | 'q' | 'hr' | 'img'; text: string; index: number; rawStart?: number };
+/** Bölüm içeriği hafif işaretleme kullanır: paragraf başında "~o " (ortala) / "~s " (sağa), "# Başlık", "> alıntı", "* * *" ayraç, "![](url)" görsel, **kalın**, _italik_. */
+export type Block = { type: 'p' | 'h' | 'q' | 'hr' | 'img'; text: string; index: number; rawStart?: number; align?: 'center' | 'right' };
 export type Span = { t: string; b?: boolean; i?: boolean; h?: boolean };
 export type Range = { start: number; end: number };
 
 export function parseBlocks(content: string): Block[] {
   const out: Block[] = [];
   const parts = content.replace(/\r/g, '').split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
-  parts.forEach((raw, index) => {
+  parts.forEach((rawIn, index) => {
+    let raw = rawIn; let align: Block['align'];
+    const am = raw.match(/^~([os]) /); if (am) { align = am[1] === 'o' ? 'center' : 'right'; raw = raw.slice(3); }
     if (/^(\*\s*){3,}$|^-{3,}$/.test(raw)) out.push({ type: 'hr', text: '', index });
     else if (/^!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)$/.test(raw)) out.push({ type: 'img', text: raw.match(/\((https?:\/\/[^)\s]+)\)/)![1], index });
-    else if (raw.startsWith('# ')) out.push({ type: 'h', text: raw.slice(2), index });
-    else if (raw.startsWith('> ')) out.push({ type: 'q', text: raw.replace(/^>\s?/gm, ''), index });
-    else out.push({ type: 'p', text: raw, index });
+    else if (raw.startsWith('# ')) out.push({ type: 'h', text: raw.slice(2), index, align });
+    else if (raw.startsWith('> ')) out.push({ type: 'q', text: raw.replace(/^>\s?/gm, ''), index, align });
+    else out.push({ type: 'p', text: raw, index, align });
   });
   return out;
 }

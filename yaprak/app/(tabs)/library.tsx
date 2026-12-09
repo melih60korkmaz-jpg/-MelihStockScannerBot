@@ -85,7 +85,7 @@ export default function Library() {
       </View>
       {!!recent.data?.length && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Okuma geçmişi · son okunanlar</Text>
+          <Pressable onPress={() => router.push('/history')} accessibilityRole="link" accessibilityLabel="Okuma geçmişinin tamamını gör"><Text style={{ color: colors.brand, fontSize: 12, marginBottom: 4, fontWeight: '600' }}>Okuma geçmişi · son okunanlar · tümünü gör ›</Text></Pressable>
           <Text style={{ color: colors.ink }} numberOfLines={2}>{recent.data.map((b) => b.title).join(' · ')}</Text>
         </View>)}
       {!!downloads.data?.length && (

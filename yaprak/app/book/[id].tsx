@@ -197,7 +197,7 @@ export default function BookDetail() {
         </View>
       ))}
       {!mine && <Pressable onPress={() => { const send = (reason: string) => guard(async () => { await api.report(userId!, 'book', id, reason); Alert.alert('Teşekkürler', 'Bildiriminiz alındı ve yönetici incelemesine gönderildi.'); });
-        Alert.alert('Bildirim nedeni', 'Bu kitapla ilgili sorun nedir?', [{ text: 'Telif hakkı ihlali', onPress: () => send('Telif hakkı ihlali') }, { text: 'İzinsiz kopyalama (başkasının eseri)', onPress: () => send('İzinsiz kopyalama: başkasının eseri') },
+        Alert.alert('Bildirim nedeni', 'Bu kitapla ilgili sorun nedir?', [{ text: 'Telif hakkı ihlali (form)', onPress: () => router.push(`/copyright/${id}`) }, { text: 'İzinsiz kopyalama (başkasının eseri)', onPress: () => send('İzinsiz kopyalama: başkasının eseri') },
           { text: 'Uygunsuz içerik', onPress: () => send('Uygunsuz içerik') }, { text: 'Vazgeç', style: 'cancel' }]); }} style={{ margin: 16 }}><IText icon="flag" color={colors.sub}>Bu kitabı bildir</IText></Pressable>}
       <BookRow title="Benzer Kitaplar" state={similar} />
     </ScrollView>

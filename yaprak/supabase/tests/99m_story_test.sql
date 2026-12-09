@@ -23,7 +23,8 @@ call pg_temp.expect_fail($q$insert into storage.objects(bucket_id, name) values 
 insert into sid select 'pub', create_story('text','Herkese açık','plum',null,null,'İstanbul','everyone');
 insert into sid select 'fol', create_story('text','Takipçilere','sea',null,null,null,'followers');
 insert into sid select 'fr',  create_story('image','','',  '00000000-0000-0000-0000-00000000f701/a.jpg',null,'Kadıköy','friends');
-insert into sid select 'book', create_story('book','Bu kitabı okuyun',null,null,gen_random_uuid(),null,'followers');
+insert into books(id, author_id, title, description, visibility) values ('00000000-0000-0000-0000-0000000f7b01', auth.uid(), 'Hikaye kitabi', 'x', 'published');
+insert into sid select 'book', create_story('book','Bu kitabı okuyun',null,null,'00000000-0000-0000-0000-0000000f7b01',null,'followers');
 -- doğrulamalar
 call pg_temp.expect_fail($q$select create_story('text','','plum',null,null,null,'everyone')$q$);                         -- boş metin
 call pg_temp.expect_fail($q$select create_story('image','x',null,'00000000-0000-0000-0000-00000000f702/a.jpg',null,null,'everyone')$q$); -- başkasının klasörü
