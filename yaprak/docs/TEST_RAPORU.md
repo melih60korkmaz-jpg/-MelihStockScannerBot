@@ -511,3 +511,8 @@ Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran in
 - Kitap kartına "Düzenle" ve "Oku" düğmeleri; bölümler ekranına "Oku" düğmesi eklendi.
 - Bölümler ekranındaki 16 düğme "Kitap araçları" altında Yazım / Yayın ve okurlar / Diğer gruplarına toplandı (varsayılan kapalı).
 - Doğrulama: tsc temiz, birim testleri ve web dışa aktarımı geçti; gerçek telefonda denenmedi.
+
+## Okuyucu zenginleştirme
+- Sayfa modunda 3B sayfa çevirme animasyonu (kaydırmaya bağlı eğim, solma, ölçek; "hareketi azalt" açıksa kapalı), ekran kenarına dokunarak sayfa çevirme.
+- Üst çubukta bölüm adı ve "Bölüm x/y"; bölüm listesi penceresi (atlama); tema seçimi renkli örnek kutularla; Kaydır / Sayfa çevir ayrı düğmeler; yeni kullanıcılar için varsayılan mod sayfa.
+- Doğrulama: tsc, birim testleri, web dışa aktarım; gerçek telefonda animasyon denenmedi.

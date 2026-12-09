@@ -16,7 +16,7 @@ import { dateTR } from '../../src/lib/format';
 import type { Chapter } from '../../src/lib/types';
 import { SERIF, SERIF_BOLD, SERIF_ITALIC } from '../../src/lib/fonts';
 import { DoneMark, FadeIn, SmoothBar } from '../../src/components/Motion';
-import { animateLayout, useColorFade } from '../../src/lib/motion';
+import { animateLayout, useColorFade, useReduceMotion } from '../../src/lib/motion';
 import { Icon, IconName } from '../../src/components/Icon';
 import { CheckRow } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
@@ -26,9 +26,10 @@ import { InlineSheet, type InlineState } from '../../src/components/InlineSheet'
 import { type InlineComment, listInline } from '../../src/lib/inline';
 import { makeAnchor, planMoves, resolveAnchor } from '../../src/lib/anchor';
 
+const AFlatList = Animated.createAnimatedComponent(FlatList) as unknown as typeof FlatList;
 const THEMES = { light: { bg: '#F5EBDD', fg: '#30251F' }, sepia: { bg: '#EBDCC3', fg: '#4A3426' }, dark: { bg: '#211914', fg: '#EADBC8' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
-const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'scroll' };
+const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'page' };
 const PREF_KEY = 'yaprak.reader.prefs';
 const HL_COLOR = '#C99A6B88';
 function groupHl(list: api.Highlight[]): Record<number, api.Highlight[]> { const o: Record<number, api.Highlight[]> = {}; for (const h of list) (o[h.para_index] ??= []).push(h); return o; }
@@ -54,6 +55,9 @@ export default function Reader() {
   const refreshInline = useCallback(async () => { try { setInl(await listInline(id)); } catch { /* satır içi yorumlar yüklenemedi: okuma etkilenmez */ } }, [id]);
   const [warn, setWarn] = useState<{ bookId: string; title: string; mature: boolean; text: string | null } | null>(null);
   const [page, setPage] = useState(0);
+  const [toc, setToc] = useState(false);
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const reduce = useReduceMotion();
   const [story, setStory] = useState<{ interactive: boolean; choices: v2.Choice[]; hasAudio: boolean; firstId?: string }>({ interactive: false, choices: [], hasAudio: false });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pager = useRef<FlatList>(null);
@@ -148,6 +152,12 @@ export default function Reader() {
     const p = pages.length > 1 ? i / (pages.length - 1) : 1; pos.current = { offset: i, percent: p }; setPct(p);
   };
 
+  const goPage = (i: number) => {
+    if (i < 0) return go(chapters[idx - 1]?.id);
+    if (i >= pages.length) return go(chapters[idx + 1]?.id);
+    pager.current?.scrollToIndex({ index: i, animated: !reduce }); setPage(i);
+    const p = pages.length > 1 ? i / (pages.length - 1) : 1; pos.current = { offset: i, percent: p }; setPct(p);
+  };
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
   const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)), bmRows: m.bookmarks }); };
 
@@ -230,8 +240,14 @@ export default function Reader() {
     <Animated.View style={{ flex: 1, backgroundColor: bgFade, paddingTop: insets.top }}>
       {chrome && <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12, height: 44 }}>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Kapat" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="back" size={20} color={th.fg} /><Text style={{ color: th.fg, fontSize: 16 }}>Kapat</Text></Pressable>
-        <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>{offline ? 'çevrimdışı · ' : ''}%{Math.round(pct * 100)} · {Math.floor(secs / 60)} dk</Text>
-        <Pressable onPress={() => setPanel(!panel)} hitSlop={12}><Text style={{ color: th.fg, fontSize: 16 }}>Aa</Text></Pressable>
+        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
+          <Text numberOfLines={1} style={{ color: th.fg, fontSize: 13, fontFamily: SERIF_BOLD }}>{ch.title}</Text>
+          <Text style={{ color: th.fg + '99', fontSize: 11 }}>{offline ? 'çevrimdışı · ' : ''}{chapters.length > 1 && idx >= 0 ? `Bölüm ${idx + 1}/${chapters.length} · ` : ''}%{Math.round(pct * 100)} · {Math.floor(secs / 60)} dk</Text>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+          {chapters.length > 1 && <Pressable onPress={() => setToc(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Bölüm listesi"><Icon name="list" size={20} color={th.fg} /></Pressable>}
+          <Pressable onPress={() => setPanel(!panel)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Okuma ayarları"><Text style={{ color: th.fg, fontSize: 17, fontFamily: SERIF_BOLD }}>Aa</Text></Pressable>
+        </View>
       </View>}
       {chrome && panel && (
         <View style={{ padding: 12, gap: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
@@ -243,8 +259,11 @@ export default function Reader() {
             {btn('Kenar', () => update({ margin: prefs.margin >= 40 ? 12 : prefs.margin + 8 }))}
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => btn({ light: 'Açık', sepia: 'Sepya', dark: 'Koyu' }[k], () => update({ theme: k }), prefs.theme === k))}
-            {btn(prefs.mode === 'scroll' ? 'Kaydır' : 'Sayfa', () => update({ mode: prefs.mode === 'scroll' ? 'page' : 'scroll' }), false, prefs.mode === 'scroll' ? 'sort' : 'book')}
+            {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((k) => (
+              <Pressable key={k} onPress={() => update({ theme: k })} accessibilityRole="button" accessibilityLabel={{ light: 'Açık tema', sepia: 'Sepya tema', dark: 'Koyu tema' }[k]} accessibilityState={{ selected: prefs.theme === k }}
+                style={{ width: 52, height: 40, borderRadius: 10, backgroundColor: THEMES[k].bg, borderWidth: prefs.theme === k ? 2.5 : 1, borderColor: prefs.theme === k ? colors.brand : th.fg + '44', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: THEMES[k].fg, fontFamily: SERIF_BOLD, fontSize: 17 }}>Aa</Text></Pressable>))}
+            {btn('Kaydır', () => update({ mode: 'scroll' }), prefs.mode === 'scroll', 'sort')}{btn('Sayfa çevir', () => update({ mode: 'page' }), prefs.mode === 'page', 'book')}
             {btn(speaking ? 'Durdur' : 'Cihaz sesi', toggleSpeak, speaking, 'volume')}
           </View>
         </View>
@@ -263,18 +282,43 @@ export default function Reader() {
         </ScrollView>
       ) : (
         <>
-          <FlatList ref={pager} data={pages} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onPage} keyExtractor={(_, i) => String(i)}
+          <View style={{ flex: 1 }}>
+          <AFlatList ref={pager} data={pages} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onPage} keyExtractor={(_, i) => String(i)}
+            scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            renderItem={({ item, index }: { item: Block[]; index: number }) => (
-              <View style={{ width, paddingHorizontal: prefs.margin, paddingTop: 8 }}>
+            renderItem={({ item, index }: { item: Block[]; index: number }) => {
+              const r = [(index - 1) * width, index * width, (index + 1) * width];
+              const anim = reduce ? {} : { opacity: scrollX.interpolate({ inputRange: r, outputRange: [0.25, 1, 0.25], extrapolate: 'clamp' }),
+                transform: [{ perspective: 1100 }, { translateX: scrollX.interpolate({ inputRange: r, outputRange: [width * 0.18, 0, -width * 0.18], extrapolate: 'clamp' }) },
+                  { rotateY: scrollX.interpolate({ inputRange: r, outputRange: ['-38deg', '0deg', '38deg'], extrapolate: 'clamp' }) },
+                  { scale: scrollX.interpolate({ inputRange: r, outputRange: [0.92, 1, 0.92], extrapolate: 'clamp' }) }] };
+              return (
+              <Animated.View style={[{ width, paddingHorizontal: prefs.margin, paddingTop: 8 }, anim]}>
                 {index === 0 && <Text style={{ color: th.fg, fontSize: prefs.size + 6, fontWeight: '700', marginBottom: 12, fontFamily: font }}>{ch.title}</Text>}
                 {(item as Block[]).map((b: Block, i: number) => renderBlock(b, `${index}-${i}`))}
                 {index === pages.length - 1 && nav}
-              </View>)} />
-          <Text style={{ color: th.fg + '88', textAlign: 'center', fontSize: 12, paddingBottom: insets.bottom + 6 }}>{page + 1} / {pages.length}</Text>
+              </Animated.View>); }} />
+          <Pressable onPress={() => goPage(page - 1)} accessibilityRole="button" accessibilityLabel="Önceki sayfa" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: width * 0.12 }} />
+          <Pressable onPress={() => goPage(page + 1)} accessibilityRole="button" accessibilityLabel="Sonraki sayfa" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: width * 0.12 }} />
+          </View>
+          <Text style={{ color: th.fg + '88', textAlign: 'center', fontSize: 12, paddingBottom: insets.bottom + 6 }}>{page + 1} / {pages.length}{chapters.length > 1 && idx >= 0 ? `  ·  Bölüm ${idx + 1}/${chapters.length}` : ''}</Text>
         </>
       )}
 
+      <Modal visible={toc} transparent animationType="slide" onRequestClose={() => setToc(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'flex-end' }} onPress={() => setToc(false)}>
+          <View style={{ backgroundColor: th.bg, maxHeight: '70%', borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: insets.bottom + 8 }}>
+            <Text style={{ color: th.fg, fontFamily: SERIF_BOLD, fontSize: 18, padding: 16, paddingBottom: 8 }}>Bölümler</Text>
+            <FlatList data={chapters} keyExtractor={(c) => c.id} initialScrollIndex={idx > 2 ? idx - 2 : 0} getItemLayout={(_, i) => ({ length: 52, offset: 52 * i, index: i })}
+              renderItem={({ item: c, index: i }) => (
+                <Pressable onPress={() => { setToc(false); if (c.id !== id) go(c.id); }} accessibilityRole="button" style={{ height: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.id === id ? th.fg + '14' : 'transparent' }}>
+                  <Text style={{ color: th.fg + '88', width: 28 }}>{i + 1}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, color: th.fg, fontFamily: c.id === id ? SERIF_BOLD : SERIF }}>{c.title}</Text>
+                  {c.id === id && <Icon name="check" size={18} color={colors.brand} />}
+                </Pressable>)} />
+          </View>
+        </Pressable>
+      </Modal>
       <Modal visible={!!sheet} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'flex-end' }} onPress={() => setSheet(null)}>
           <View style={{ backgroundColor: th.bg, padding: 16, paddingBottom: insets.bottom + 16, borderTopLeftRadius: 16, borderTopRightRadius: 16, gap: 4 }}>
