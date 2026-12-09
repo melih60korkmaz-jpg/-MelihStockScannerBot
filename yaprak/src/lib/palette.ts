@@ -1,32 +1,42 @@
 /**
- * Yaprak tasarım jetonları (tek kaynak). Renk, tipografi ve hareket değerleri yalnızca burada tanımlanır.
- * Marka: gece mürdümü, fildişi, lavanta, pudra pembesi, mürekkep siyahı, adaçayı.
+ * Yaprak tasarım jetonları (tek kaynak): lacivert–mavi sistem.
+ * Renkler yalnızca burada tanımlanır; ekranlar `colors` (theme.ts) üzerinden okur.
+ * Anlamsal adlar (background, surface, primary, textPrimary …) esas alınır; eski kısa adlar (bg, card, ink, brand …)
+ * aynı değerlere bağlı takma adlardır ve geçiş sürecinde ekranlarda kullanılmaya devam eder.
  */
 export const BRAND = {
-  plum: '#35243F', ivory: '#F7F2EA', lavender: '#B8A9C9', blush: '#C98286', ink: '#292530', sage: '#8C9B83', mist: '#E9E5E8', white: '#FFFFFF',
+  deepNavy: '#101B2D', navy: '#1D3557', blue: '#457B9D', lightBlue: '#72B7D5', mist: '#F1F5F9', white: '#FFFFFF',
 } as const;
 
-export type Palette = Record<'bg'|'bg2'|'card'|'ink'|'sub'|'line'|'brand'|'brandDark'|'forest'|'tint'|'accent'|'danger'|'onBrand'|'lavender'|'lavenderTint'|'blush'|'blushTint'|'blushText'|'sage'|'sageText'|'sageTint'|'overlay', string>;
-export const LIGHT: Palette = {
-  bg: BRAND.ivory, bg2: '#EFE8DD', card: BRAND.white, ink: BRAND.ink, sub: '#625A6B', line: BRAND.mist,
-  brand: BRAND.plum, brandDark: BRAND.plum, forest: BRAND.plum, tint: '#EEE8F4', accent: BRAND.blush, danger: '#A8403A',
-  onBrand: '#FFFFFF',        // gece mürdümü / ana vurgu üzerindeki metin
-  lavender: BRAND.lavender,  // ikincil buton, filtre
-  lavenderTint: '#E6DFEE',   // lavanta yüzey (seçili filtre arka planı)
-  blush: BRAND.blush,        // beğeni, favori, rozet
-  blushTint: '#F4E3E4',
-  blushText: '#8F3F46',
-  sage: BRAND.sage,          // başarı vurgusu (dolgu/ikon)
-  sageText: '#52614B',       // başarı metni (AA kontrast)
-  sageTint: '#E5EAE1',
-  overlay: 'rgba(41,37,48,0.45)',
-};
-export const DARK: Palette = {
-  bg: '#211B27', bg2: '#292231', card: '#302838', ink: '#F5F0F6', sub: '#BDB4C4', line: '#443B4D',
-  brand: '#C4AED8', brandDark: '#C4AED8', forest: '#E4D8EE', tint: '#3B3145', accent: '#D99BA4', danger: '#E58A82',
-  onBrand: '#211B27',
-  lavender: '#8E7BA6', lavenderTint: '#3B3145',
-  blush: '#D99BA4', blushTint: '#4A3340', blushText: '#EDB8BF',
-  sage: '#A5B39C', sageText: '#B7C5AE', sageTint: '#2F3A2E',
-  overlay: 'rgba(0,0,0,0.6)',
-};
+type Semantic = Record<'background'|'surface'|'surfaceSecondary'|'elevatedSurface'|'primary'|'primaryAccent'|'secondaryAccent'|'textPrimary'|'textSecondary'|'textMuted'|'border'|'divider'|'success'|'warning'|'error'|'onPrimary'|'overlay'|'primaryTint'|'successTint'|'successText'|'errorText'|'accentText', string>;
+type Legacy = Record<'bg'|'bg2'|'card'|'ink'|'sub'|'line'|'brand'|'brandDark'|'forest'|'tint'|'accent'|'danger'|'onBrand'|'lavender'|'lavenderTint'|'blush'|'blushTint'|'blushText'|'sage'|'sageText'|'sageTint', string>;
+export type Palette = Semantic & Legacy;
+
+const build = (s: Semantic): Palette => ({
+  ...s,
+  bg: s.background, bg2: s.surfaceSecondary, card: s.surface, ink: s.textPrimary, sub: s.textSecondary, line: s.border,
+  brand: s.primary, brandDark: s.primary, forest: s.primary, tint: s.primaryTint, accent: s.primaryAccent, danger: s.errorText,
+  onBrand: s.onPrimary,
+  lavender: s.secondaryAccent, lavenderTint: s.primaryTint,   // ikincil buton / seçili filtre
+  blush: s.primaryAccent, blushTint: s.primaryTint, blushText: s.accentText, // beğeni, favori, rozet
+  sage: s.success, sageText: s.successText, sageTint: s.successTint,
+});
+
+export const LIGHT: Palette = build({
+  background: '#F1F5F9', surface: '#FFFFFF', surfaceSecondary: '#E8EEF5', elevatedSurface: '#FFFFFF',
+  primary: '#1D3557', primaryAccent: '#457B9D', secondaryAccent: '#72B7D5',
+  textPrimary: '#101B2D', textSecondary: '#5B6B80', textMuted: '#94A3B8',
+  border: '#DCE4ED', divider: '#E2E8F0',
+  success: '#16A36A', warning: '#D99528', error: '#DC5454',
+  onPrimary: '#FFFFFF', overlay: 'rgba(16,27,45,0.5)',
+  primaryTint: '#E1ECF5', successTint: '#DDF3EA', successText: '#0E7A4F', errorText: '#C23B3B', accentText: '#2F5F7F',
+});
+export const DARK: Palette = build({
+  background: '#101B2D', surface: '#17263B', surfaceSecondary: '#1D3557', elevatedSurface: '#243E5E',
+  primary: '#72B7D5', primaryAccent: '#457B9D', secondaryAccent: '#8BC8E0',
+  textPrimary: '#F1F5F9', textSecondary: '#CBD5E1', textMuted: '#94A3B8',
+  border: '#30445C', divider: '#2B3D53',
+  success: '#38B981', warning: '#F0B44D', error: '#F07878',
+  onPrimary: '#101B2D', overlay: 'rgba(5,10,20,0.62)',
+  primaryTint: '#1D3557', successTint: '#12352E', successText: '#38B981', errorText: '#F07878', accentText: '#8BC8E0',
+});

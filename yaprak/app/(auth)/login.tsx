@@ -78,7 +78,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80 }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', marginBottom: 4 }}><View style={{ width: 104, height: 104, borderRadius: 30, backgroundColor: '#35243F', alignItems: 'center', justifyContent: 'center' }}><LogoMark size={70} /></View></View>
+        <View style={{ alignItems: 'center', marginBottom: 4 }}><View style={{ width: 104, height: 104, borderRadius: 30, backgroundColor: '#1D3557', alignItems: 'center', justifyContent: 'center' }}><LogoMark size={70} /></View></View>
         <Text accessibilityRole="header" style={{ fontSize: 38, fontFamily: DISPLAY, color: colors.brandDark, textAlign: 'center' }}>Yaprak</Text>
         <Text style={{ color: colors.sub, marginBottom: 28, textAlign: 'center' }}>Oku. Yaz. Paylaş.</Text>
         {mode === 'up' && <>

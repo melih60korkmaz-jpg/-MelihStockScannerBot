@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 function ok<T>(r: { data: T | null; error: { message: string } | null }): T { if (r.error) throw new Error(r.error.message); return r.data as T; }
 
-export const STORY_BG = { plum: ['#4A2C6D', '#7B4FA8'], forest: ['#1F4D3A', '#3F8A63'], sea: ['#15506E', '#3B8FB5'], sunset: ['#B4472F', '#E8A24B'], night: ['#14122B', '#3A3470'], sand: ['#C9B28A', '#E9DCC0'] } as const;
+export const STORY_BG = { plum: ['#1D3557', '#457B9D'], forest: ['#1F4D3A', '#3F8A63'], sea: ['#15506E', '#3B8FB5'], sunset: ['#B4472F', '#E8A24B'], night: ['#101B2D', '#243E5E'], sand: ['#C9B28A', '#E9DCC0'] } as const;
 export type StoryBg = keyof typeof STORY_BG;
 export const BG_KEYS = Object.keys(STORY_BG) as StoryBg[];
 export const REACTIONS = ['❤️', '😂', '😮', '😢', '👏', '🔥'] as const;

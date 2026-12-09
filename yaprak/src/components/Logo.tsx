@@ -4,7 +4,7 @@ import Svg, { Path, Line } from 'react-native-svg';
 
 /** Yaprak işareti: bir yaprağın orta damarı aynı zamanda kitabın sırtıdır; iki yarım yaprak iki sayfadır. */
 export const LOGO_LEAF = 'M50 10 C80 28 82 68 50 92 C18 68 20 28 50 10 Z';
-export function LogoMark({ size = 96, color = BRAND.ivory, accent = BRAND.lavender }: { size?: number; color?: string; accent?: string }) {
+export function LogoMark({ size = 96, color = BRAND.mist, accent = BRAND.lightBlue }: { size?: number; color?: string; accent?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Yaprak logosu">
       {/* sol sayfa: dolu yarım yaprak */}
@@ -21,9 +21,9 @@ export function LogoMark({ size = 96, color = BRAND.ivory, accent = BRAND.lavend
 export function LogoTile({ size = 96 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Path d="M0 22 Q0 0 22 0 H78 Q100 0 100 22 V78 Q100 100 78 100 H22 Q0 100 0 78 Z" fill={BRAND.plum} />
-      <Path d="M50 22 C28 36 26 66 50 84 Z" fill={BRAND.ivory} />
-      <Path d="M50 22 C72 36 74 66 50 84" fill="none" stroke="#F7F2EA" strokeWidth={3.4} strokeLinejoin="round" />
+      <Path d="M0 22 Q0 0 22 0 H78 Q100 0 100 22 V78 Q100 100 78 100 H22 Q0 100 0 78 Z" fill={BRAND.navy} />
+      <Path d="M50 22 C28 36 26 66 50 84 Z" fill={BRAND.mist} />
+      <Path d="M50 22 C72 36 74 66 50 84" fill="none" stroke="#F1F5F9" strokeWidth={3.4} strokeLinejoin="round" />
     </Svg>
   );
 }

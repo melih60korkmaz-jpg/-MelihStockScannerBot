@@ -23,11 +23,11 @@ import { useBusy } from '../../src/lib/useBusy';
 import * as v2 from '../../src/lib/api2';
 import * as a3 from '../../src/lib/api3';
 
-const THEMES = { light: { bg: '#F7F2EA', fg: '#292530' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#211B27', fg: '#E6DFEA' } } as const;
+const THEMES = { light: { bg: '#F1F5F9', fg: '#101B2D' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#101B2D', fg: '#E2E8F0' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
 const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'scroll' };
 const PREF_KEY = 'yaprak.reader.prefs';
-const HL_COLOR = '#E8C25C88';
+const HL_COLOR = '#72B7D588';
 function groupHl(list: api.Highlight[]): Record<number, api.Highlight[]> { const o: Record<number, api.Highlight[]> = {}; for (const h of list) (o[h.para_index] ??= []).push(h); return o; }
 
 export default function Reader() {

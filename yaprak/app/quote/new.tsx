@@ -78,7 +78,7 @@ export default function QuoteStudio() {
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>{([[undefined, 'Şablon'], ['left', 'Sola'], ['center', 'Ortala'], ['right', 'Sağa']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setStyle({ ...style, align: k })} style={chip(style.align === k)}><Text style={{ color: style.align === k ? colors.onBrand : colors.ink }}>{l}</Text></Pressable>)}</View>
         <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 16, marginBottom: 8 }}>Renk</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {[undefined, '#FFFFFF', '#292530', '#F4E3E4'].map((c) => <Pressable key={c ?? 'auto'} onPress={() => setStyle({ ...style, color: c })} accessibilityRole="button" accessibilityLabel={c ? `Yazı rengi ${c}` : 'Otomatik renk'}
+          {[undefined, '#FFFFFF', '#101B2D', '#E1ECF5'].map((c) => <Pressable key={c ?? 'auto'} onPress={() => setStyle({ ...style, color: c })} accessibilityRole="button" accessibilityLabel={c ? `Yazı rengi ${c}` : 'Otomatik renk'}
             style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c ?? colors.tint, borderWidth: style.color === c ? 3 : 1, borderColor: style.color === c ? colors.accent : colors.line, alignItems: 'center', justifyContent: 'center' }}>{!c && <Text style={{ fontSize: 10, color: colors.brand }}>Oto</Text>}</Pressable>)}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>

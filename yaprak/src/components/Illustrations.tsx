@@ -66,11 +66,11 @@ export function EmptyArt({ kind, title, text, children }: { kind: ArtKind; title
 
 /** Kategori karoları: her kategori için renk + ikon (kategori illüstrasyonu). */
 const CAT: Record<string, { icon: IconName; hue: string }> = {
-  roman: { icon: 'book', hue: '#35243F' }, ask: { icon: 'heart', hue: '#A5585D' }, genclik: { icon: 'sparkle', hue: '#8E6FA8' },
-  fantastik: { icon: 'swirl', hue: '#6B5B95' }, 'bilim-kurgu': { icon: 'rocket', hue: '#3C6E8F' }, polisiye: { icon: 'search', hue: '#5B6770' },
-  gizem: { icon: 'moon', hue: '#41506B' }, gerilim: { icon: 'clock', hue: '#8A4B3B' }, korku: { icon: 'mask', hue: '#4A3B47' },
-  dram: { icon: 'message', hue: '#6E4F63' }, tarih: { icon: 'scroll', hue: '#7A5C58' }, macera: { icon: 'pin', hue: '#6B7F63' },
-  siir: { icon: 'feather', hue: '#A15C7B' }, deneme: { icon: 'pen', hue: '#556B4F' }, cocuk: { icon: 'leaf', hue: '#6B7F63' }, akademik: { icon: 'clipboard', hue: '#3E5C76' },
+  roman: { icon: 'book', hue: '#1D3557' }, ask: { icon: 'heart', hue: '#C4585C' }, genclik: { icon: 'sparkle', hue: '#5B6FB5' },
+  fantastik: { icon: 'swirl', hue: '#4C5BA0' }, 'bilim-kurgu': { icon: 'rocket', hue: '#2F7FA3' }, polisiye: { icon: 'search', hue: '#56707F' },
+  gizem: { icon: 'moon', hue: '#2F4A72' }, gerilim: { icon: 'clock', hue: '#9A5A3C' }, korku: { icon: 'mask', hue: '#3A4560' },
+  dram: { icon: 'message', hue: '#4E5F8A' }, tarih: { icon: 'scroll', hue: '#6B6290' }, macera: { icon: 'pin', hue: '#3F8F7A' },
+  siir: { icon: 'feather', hue: '#7A63B0' }, deneme: { icon: 'pen', hue: '#3A7F8A' }, cocuk: { icon: 'leaf', hue: '#3F8F7A' }, akademik: { icon: 'clipboard', hue: '#2C5F8A' },
 };
 export function CategoryTile({ slug, name, active, onPress }: { slug: string; name: string; active: boolean; onPress: () => void }) {
   const m = CAT[slug] ?? { icon: 'book' as IconName, hue: colors.brand };

@@ -15,7 +15,7 @@
       "package": "app.yaprak.reader",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#35243F"
+        "backgroundColor": "#1D3557"
       }
     },
     "plugins": [
@@ -58,7 +58,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F7F2EA"
+      "backgroundColor": "#101B2D"
     },
     "web": {
       "bundler": "metro",

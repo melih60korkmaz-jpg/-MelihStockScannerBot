@@ -30,12 +30,12 @@ export function IntroSplash() {
   }, []); // eslint-disable-line
   if (!on) return null;
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: BRAND.plum, alignItems: 'center', justifyContent: 'center', opacity: out }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: BRAND.deepNavy, alignItems: 'center', justifyContent: 'center', opacity: out }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={{ opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }] }}>
         <LogoMark size={104} />
         <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 28, backgroundColor: BRAND.white, opacity: sh.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.16, 0] }), transform: [{ translateX: sh.interpolate({ inputRange: [0, 1], outputRange: [-20, 100] }) }, { skewX: '-18deg' }] }} />
       </Animated.View>
-      <Animated.Text style={{ marginTop: 18, color: BRAND.ivory, fontFamily: DISPLAY, fontSize: 26, letterSpacing: 1, opacity: a }}>Yaprak</Animated.Text>
+      <Animated.Text style={{ marginTop: 18, color: BRAND.mist, fontFamily: DISPLAY, fontSize: 26, letterSpacing: 1, opacity: a }}>Yaprak</Animated.Text>
     </Animated.View>
   );
 }

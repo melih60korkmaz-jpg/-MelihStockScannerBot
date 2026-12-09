@@ -421,3 +421,11 @@ Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneri
 - Hikâye düzenleyicide "Kitabım" sekmesi: kendi yayındaki kitaplarından birini seç, kapak + başlıkla hikâye olur; izleyici kitabı açar. Görüntüleyici kapak/başlığı kitabın gerçek verisinden çeker.
 - "Kullanıcı / kitap etiketle" penceresi klavyenin arkasında kalıyordu (alttan açılan pencere + otomatik odak). Tüm alt pencereler (BottomSheet) artık klavye yüksekliği kadar yukarı çıkıyor.
 - Sınır: sunucu, hikâyedeki kitabın gönderene ait olmasını zorunlu tutmuyor (yalnızca arayüz kendi kitaplarını listeliyor; başka kitap da paylaşılabilir, kitap sayfasından zaten paylaşılabiliyor). Cihazda denenmedi.
+
+## Lacivert–mavi tasarım sistemine geçiş (Aşama 1–3)
+- Mevcut merkezi palet (`src/lib/palette.ts`) genişletildi; ikinci tema sistemi kurulmadı. Anlamsal adlar eklendi (background, surface, surfaceSecondary, elevatedSurface, primary, primaryAccent, secondaryAccent, textPrimary/Secondary/Muted, border, divider, success, warning, error); eski kısa adlar (bg, card, ink, brand …) aynı değerlere bağlı takma ad olarak kaldı, böylece tüm ekranlar tek seferde yeni renklere geçti.
+- Açık/koyu değerler talimattaki tabloyla aynı. Tek sapma: açık temada ikincil metin #64748B yerine #5B6B80 (açık gri zeminde AA kontrastı 4.5'in altında kalıyordu, test yakaladı). Kontrast testleri (34) geçiyor.
+- Tema seçimi (Sistem/Açık/Koyu) ve kalıcılık zaten vardı (profil ekranı, AsyncStorage); aynen korundu.
+- Sabit renkler: kapak yer tutucuları, illüstrasyon kategorileri, logo/açılış ekranı, giriş logosu, rozetler, hikâye zeminleri (plum→lacivert, gece), alıntı şablonları (4 şablon mavi ailesine alındı), okuma ekranı açık/koyu teması ve okuma vurgusu (mavi) güncellendi. Okuma ekranının bağımsız tercihi (açık/sepya/koyu) korundu.
+- Bilerek değişmeyenler: bahçe illüstrasyonu (doğal renkler), diğer kullanıcı içeriği şablonları (pudra, adaçayı), hikâye yazı renk seçenekleri, PDF dışa aktarma.
+- Doğrulama: tip kontrolü, 74 birim testi, web derlemesi; açık ve koyu temada örnek veriyle (gerçek veri değil) Topluluk/Ana Sayfa/Kitaplık ekran görüntüleri. iPhone'da denenmedi. app.json'daki splash/ikon arka planı yalnızca yeni yerel derlemede etkili olur; splash görselinin kendisi eski renkte kalabilir.
