@@ -372,3 +372,10 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Gönderi ekranından "Mesajla gönder": sohbet listesindeki kabul edilmiş kişilere `post` türünde mesaj.
 - Zaten vardı (denetlendi): metin/fotoğraf/kitap/gönderi mesajı, yanıtlama, kendi mesajını silme, sessize alma, okundu bilgisi ayarı, mesaj istekleri, kimin yazabileceği ayarı, grup rolleri/sabitleme.
 - Doğrulanmadı: gerçek iPhone'da denenmedi.
+
+## Aşama 7 – güvenlik/arayüz boşlukları
+- Yorum şikâyeti (post_comment) gönderi ekranına eklendi; moderasyon paneli bunu zaten işliyordu.
+- Takipçi listesinde (yalnız kendi listende) "Çıkar" düğmesi: `remove_follower` RPC'sine bağlandı.
+- Yeni yüklenen görsellerin dosya adına rastgele ek eklendi (tahmin edilebilirlik azaldı).
+- AÇIK SINIR: `post-images` kovası hâlâ herkese açık; eski görsellerin bağlantısını bilen biri gizli hesabın fotoğrafını görebilir. Özel kovaya taşımak tüm görsel gösterim noktalarını imzalı bağlantıya çevirmeyi gerektirir; riskli olduğu için ayrı bir iş olarak bırakıldı.
+- Gerçek iPhone'da denenmedi.

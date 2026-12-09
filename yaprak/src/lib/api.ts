@@ -192,7 +192,7 @@ export async function setPinned(id: string, pinned: boolean) {
   const r = await supabase.from('comments').update({ pinned }).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }
-export async function report(userId: string, type: 'book' | 'chapter' | 'comment' | 'user' | 'post' | 'quote', targetId: string, reason: string) {
+export async function report(userId: string, type: 'book' | 'chapter' | 'comment' | 'user' | 'post' | 'quote' | 'post_comment', targetId: string, reason: string) {
   const r = await supabase.from('reports').insert({ reporter_id: userId, target_type: type, target_id: targetId, reason });
   if (r.error) throw new Error(r.error.message);
 }
@@ -365,7 +365,8 @@ export async function uploadImage(bucket: 'covers' | 'avatars' | 'chapter-images
   const buf = await res.arrayBuffer();
   if (buf.byteLength > (bucket === 'avatars' ? 2 : 5) * 1048576) throw new Error('Görsel çok büyük (kapak en fazla 5 MB, profil 2 MB).');
   const ext = uri.toLowerCase().includes('.png') ? 'png' : uri.toLowerCase().includes('.webp') ? 'webp' : 'jpg';
-  const path = `${userId}/${Date.now()}.${ext}`;
+  const rnd = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 8)).join('');
+  const path = `${userId}/${Date.now()}-${rnd}.${ext}`;
   const up = await supabase.storage.from(bucket).upload(path, buf, { contentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` });
   if (up.error) throw new Error(up.error.message);
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
