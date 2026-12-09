@@ -12,7 +12,7 @@ import * as offline from '../../src/lib/offline';
 import { FadeIn, FollowButton, LikeButton, PopCheck, ShelfButton } from '../../src/components/Motion';
 import { DISPLAY } from '../../src/lib/fonts';
 import { Icon } from '../../src/components/Icon';
-import { CheckRow, IText } from '../../src/components/kit';
+import { CheckRow, IText, toast } from '../../src/components/kit';
 import { useBusy } from '../../src/lib/useBusy';
 import * as a3 from '../../src/lib/api3';
 import * as v2 from '../../src/lib/api2';
@@ -96,7 +96,7 @@ export default function BookDetail() {
         <LikeButton liked={!!liked.data} count={b.like_count} onPress={async () => { await api.setLike(userId!, id, !liked.data); await Promise.all([liked.reload(), book.reload()]); }} />
         <ShelfButton added={!!inShelves.data?.length} onPress={() => setShelfOpen(!shelfOpen)} />
         <Button kind="ghost" title="Paylaş" onPress={() => Share.share({ message: `“${b.title}” — Yaprak’ta oku: yaprak://book/${b.id}` })} />
-        {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={async () => { await api.setFollow(userId!, b.author_id, !following.data); await following.reload(); }} />}
+        {!mine && <FollowButton following={!!following.data} label={['Yazarı takip et', 'Takiptesin']} onPress={async () => { try { await api.setFollow(userId!, b.author_id, !following.data); toast(following.data ? 'Takip bırakıldı' : 'Takip edildi ya da istek gönderildi'); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } await following.reload(); }} />}
         <Button kind="ghost" disabled={dlBusy} title={dlBusy ? 'İndiriliyor…' : dl.data ? 'İndirildi (kaldır)' : 'Çevrimdışı indir'} onPress={() => guard(async () => { setDlBusy(true); try { if (dl.data) await offline.removeDownload(id); else await offline.downloadBook(id); await dl.reload(); } finally { setDlBusy(false); } })} />
         {(role.data === 'admin' || role.data === 'moderator') && <Button kind="ghost" title={picked.data ? 'Editör seçkisinden çıkar' : 'Editör seçkisine ekle'} onPress={() => guard(async () => { await api.setPick(id, !picked.data); await picked.reload(); })} />}
         {mine && <Button kind="ghost" title="Düzenle" onPress={() => router.push({ pathname: '/write/book', params: { id } })} />}

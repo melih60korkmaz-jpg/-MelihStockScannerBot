@@ -232,7 +232,9 @@ update profiles set garden_public = false where id = :'Q';
 select pg_temp.as_user(:'P'); do $$ begin assert (garden('00000000-0000-0000-0000-0000000000c2')->>'hidden')::boolean, 'bahçe gizlenebilir'; end $$;
 select pg_temp.as_user(:'Q'); update profiles set garden_public = true, is_private = true where id = :'Q';
 select pg_temp.as_user(:'P'); do $$ begin assert (garden('00000000-0000-0000-0000-0000000000c2')->>'hidden')::boolean, 'özel profilin bahçesi takipçi olmayana kapalı'; end $$;
-insert into follows(follower_id, followee_id) values (:'P', :'Q');
+select follow_user(:'Q');
+select pg_temp.as_user(:'Q'); select respond_follow_request(:'P', true);
+select pg_temp.as_user(:'P');
 do $$ begin assert not (garden('00000000-0000-0000-0000-0000000000c2')->>'hidden')::boolean, 'takipçi özel bahçeyi görür'; end $$;
 select pg_temp.as_user(:'Q'); update profiles set is_private = false where id = :'Q';
 delete from follows;   -- (kendi satırı yok; temizlik P tarafında)

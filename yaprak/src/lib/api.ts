@@ -113,10 +113,10 @@ export async function isFollowing(me: string, other: string): Promise<boolean> {
   const r = await supabase.from('follows').select('follower_id').eq('follower_id', me).eq('followee_id', other).maybeSingle();
   return !!r.data;
 }
-export async function setFollow(me: string, other: string, on: boolean) {
-  const r = on ? await supabase.from('follows').insert({ follower_id: me, followee_id: other })
-    : await supabase.from('follows').delete().eq('follower_id', me).eq('followee_id', other);
-  if (r.error) throw new Error(r.error.message);
+/** Açık hesapta takip eder/bırakır; gizli hesapta takip isteği gönderir. Sunucu RPC'leriyle çalışır. */
+export async function setFollow(_me: string, other: string, on: boolean): Promise<'following' | 'requested' | 'none'> {
+  if (on) { const r = await supabase.rpc('follow_user', { p_target: other }); if (r.error) throw new Error(r.error.message); return r.data as 'following' | 'requested'; }
+  const r = await supabase.rpc('unfollow_user', { p_target: other }); if (r.error) throw new Error(r.error.message); return 'none';
 }
 export async function followedAuthorIds(me: string): Promise<string[]> {
   return (ok(await supabase.from('follows').select('followee_id').eq('follower_id', me)) as { followee_id: string }[]).map((x) => x.followee_id);

@@ -140,9 +140,10 @@ export default function Profile() {
         <Button kind="ghost" title="Alıntıları kaydet" onPress={saveFq} />
         <Field label="Hakkımda" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Özel profil</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Hakkımda ve takip listeleri yalnızca takipçilerine görünür. Yayımladığın kitaplar herkese açık kalır.</Text></View>
+          <View style={{ flex: 1, paddingRight: 12 }}><Text style={{ color: colors.ink }}>Gizli hesap</Text><Text style={{ color: colors.sub, fontSize: 12 }}>Takip etmek için senin onayın gerekir. Gönderilerin, hikâyelerin, hakkımda yazın ve takip listelerin yalnızca takipçilerine görünür. Yayımladığın kitaplar herkese açık kalır.</Text></View>
           <Switch value={priv} onValueChange={setPriv} />
         </View>
+        {priv && <Button kind="ghost" title="Takip istekleri" onPress={() => router.push('/follow-requests')} />}
         <Field label="Haftalık okuma hedefi (dakika, 0 = kapalı)" value={goal} onChangeText={setGoal} keyboardType="number-pad" />
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Görünüm</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>

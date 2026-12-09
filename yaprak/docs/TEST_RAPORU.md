@@ -338,3 +338,10 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Otomatik yerleşim: metin uzunluğuna ve kart boyuna göre punto hesaplanır (platformdan bağımsız); 300 karakterlik alıntı da kartın dışına taşmaz. Web ön izlemesinde 10 şablon × farklı metin uzunluğu × kare/hikâye boyu görsel olarak kontrol edildi (örnek veriyle).
 - Paylaşım: görsel olarak, akışta, hikâyemde (kare/hikâye boyu, kitle seçimli) ve yalnızca kaydet. Alıntı metninin kitapta aynen geçme kuralı sunucuda aynen duruyor.
 - Dürüst sınırlar: gerçek cihazda yazı tipi ölçüleri farklı olabilir; punto hesabı tahminidir (çok uzun + dar durumda küçük kalabilir). Hikâye paylaşımı kart görseli olarak yüklenir.
+
+## Topluluk Prompt — Aşama 2: Gizli hesap, takip istekleri, sessize alma (m48)
+- Gizli hesabı artık doğrudan takip edilemez; `follow_user` RPC istek oluşturur, sahibi `respond_follow_request` ile kabul/red eder; takipçi çıkarma, isteği geri çekme, hesap açılınca bekleyen isteklerin otomatik kabulü, saatte 60 takip/istek sınırı.
+- Gizli hesabın gönderileri ve hikâyeleri (kitle "herkes" olsa bile) yalnızca takipçilere açık — RLS ve `story_visible` ile sunucuda.
+- Sessize alma: akıştan ve hikâye şeridinden çıkarır; sunucuda uygulanır; engellemeden farklı olarak bildirim/erişim değişmez.
+- Yerel test `99n_private_test.sql` geçti (istek, kabul, red, çıkarma, geri çekme, otomatik kabul, sessize alma, engelli kişi istek atamaz). Eski bahçe testi yeni akışa uyarlandı.
+- Sınırlar: gizli hesabın yayımlanmış kitapları ve herkese açık alıntıları hâlâ herkese açık (bilinçli; yazar profili). Cihazda doğrulanmadı.

@@ -8,6 +8,7 @@ import * as a3 from '../../src/lib/api3';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, FollowButton } from '../../src/components/Motion';
 import { SERIF, DISPLAY } from '../../src/lib/fonts';
+import * as soc from '../../src/lib/social';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
@@ -21,7 +22,8 @@ export default function UserPage() {
   const { userId } = useAuth();
   const router = useRouter();
   const p = useAsync(() => api.getProfile(id), [id]);
-  const fol = useAsync(() => api.isFollowing(userId!, id), [id, userId]);
+  const fol = useAsync(() => soc.followState(id), [id, userId]);
+  const muted = useAsync(async () => (await soc.myMuted()).some((m) => m.user_id === id), [id]);
   const books = useAsync(async () => {
     const own = await api.listBooks({ authorId: id, sort: 'new' });
     const co = (await v2.coAuthoredBookIds(id)).filter((b) => !own.some((o) => o.id === b));
@@ -53,7 +55,10 @@ export default function UserPage() {
             {u.bio ? <Text style={{ color: colors.ink, textAlign: 'center', marginTop: 8 }}>{u.bio}</Text> : u.is_private && !mine ? <Text style={{ color: colors.sub, marginTop: 8 }}>Bu profil özel. Hakkında yazısı yalnızca takipçilere görünür.</Text> : null}
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                <FollowButton following={!!fol.data} onPress={async () => { await api.setFollow(userId!, id, !fol.data); await Promise.all([fol.reload(), p.reload()]); }} />
+                {fol.data === 'requested' ? <Button kind="ghost" title="İstek gönderildi" onPress={() => guard(async () => { await soc.unfollowUser(id); await fol.reload(); })} />
+                  : fol.data === 'incoming' ? <Button title="Takip isteğini yanıtla" onPress={() => router.push('/follow-requests')} />
+                  : <FollowButton following={fol.data === 'following'} onPress={async () => { try { await (fol.data === 'following' ? soc.unfollowUser(id) : soc.followUser(id)); await Promise.all([fol.reload(), p.reload()]); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } }} />}
+                <Button kind="ghost" title={muted.data ? 'Sessizden çıkar' : 'Sessize al'} onPress={() => guard(async () => { if (muted.data) await soc.unmuteUser(id); else { await soc.muteUser(id); Alert.alert('Sessize alındı', 'Bu kişinin paylaşımları akışında ve hikâye şeridinde görünmez. Bildirimi yapılmaz.'); } await muted.reload(); })} />
                 <FriendButton id={id} />
                 <Button kind="ghost" title="Mesaj gönder" onPress={() => router.push(`/messages/${id}`)} />
                 <Button kind="ghost" title="Engelle" onPress={() => Alert.alert('Kullanıcı engellensin mi?', 'Bu kullanıcı sizi takip edemez ve yorumları size görünmez.', [{ text: 'Vazgeç', style: 'cancel' },
