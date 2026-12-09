@@ -58,6 +58,7 @@ function Gate() {
       <Stack.Screen name="follow-requests" options={{ title: 'Takip istekleri' }} />
       <Stack.Screen name="story/view" options={{ headerShown: false, animation: 'fade', gestureEnabled: true }} />
       <Stack.Screen name="story/new" options={{ title: 'Yeni hikâye' }} />
+      <Stack.Screen name="story/close-friends" options={{ title: 'Yakın arkadaşlar' }} />
       <Stack.Screen name="story/archive" options={{ title: 'Hikâye arşivi' }} />
       <Stack.Screen name="messages/index" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="messages/settings" options={{ title: 'Sohbet ayarları' }} />

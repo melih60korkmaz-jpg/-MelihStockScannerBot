@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../../src/components/ui';
@@ -8,6 +7,8 @@ import { Icon } from '../../src/components/Icon';
 import { BottomSheet, toast } from '../../src/components/kit';
 import * as st from '../../src/lib/stories';
 import { sendMessage } from '../../src/lib/chat';
+import { blockUser } from '../../src/lib/api';
+import { StoryCanvas } from '../../src/components/StoryCanvas';
 import { supabase } from '../../src/lib/supabase';
 import { useAuth } from '../../src/lib/auth';
 import { friendly } from '../../src/lib/useAsync';
@@ -19,7 +20,7 @@ const DUR = 6000;
 /** Tam ekran hikâye görüntüleyici: dokun → sonraki/önceki, basılı tut → duraklat, ilerleme çubukları, tepki, yanıt. */
 export default function StoryView() {
   const { author, hl, title, queue } = useLocalSearchParams<{ author?: string; hl?: string; title?: string; queue?: string }>();
-  const router = useRouter(); const { userId } = useAuth(); const insets = useSafeAreaInsets(); const { width } = useWindowDimensions();
+  const router = useRouter(); const { userId } = useAuth(); const insets = useSafeAreaInsets(); const { width, height } = useWindowDimensions();
   const [items, setItems] = useState<Item[] | null>(null); const [err, setErr] = useState<string | null>(null);
   const [i, setI] = useState(0); const [paused, setPaused] = useState(false);
   const [who, setWho] = useState<{ username: string; display_name: string | null; avatar_url: string | null; id: string } | null>(null);
@@ -60,6 +61,11 @@ export default function StoryView() {
   if (err) return <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text style={{ color: '#fff', textAlign: 'center' }}>{err}</Text><Pressable onPress={() => router.back()} style={{ marginTop: 16, padding: 12 }}><Text style={{ color: '#fff', fontWeight: '700' }}>Geri</Text></Pressable></View>;
   if (!cur) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   const bg = st.STORY_BG[(cur.bg ?? 'night') as st.StoryBg][0];
+  const menu = () => Alert.alert('Hikâye', undefined, [
+    { text: 'Profile git', onPress: () => who && router.push(`/user/${who.id}`) },
+    { text: 'Hikâyeyi şikâyet et', onPress: () => Alert.alert('Şikâyet nedeni', undefined, ['Uygunsuz içerik', 'Taciz veya zorbalık', 'Spam', 'Diğer'].map((r) => ({ text: r, onPress: async () => { try { await st.reportStory(userId!, cur.id, r); toast('Şikâyetin alındı'); } catch (e) { Alert.alert('Gönderilemedi', friendly(e)); } } })).concat([{ text: 'Vazgeç', onPress: async () => {} }])) },
+    { text: 'Kullanıcıyı engelle', style: 'destructive', onPress: () => Alert.alert('Kullanıcı engellensin mi?', 'Birbirinizin içeriklerini göremezsiniz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Engelle', style: 'destructive', onPress: async () => { try { await blockUser(userId!, who!.id); toast('Engellendi'); router.back(); } catch (e) { Alert.alert('Başarısız', friendly(e)); } } }]) },
+    { text: 'Vazgeç', style: 'cancel' }]);
 
   const send = async () => { const t = reply.trim(); if (!t || !who) return; try { await sendMessage(userId!, who.id, `↩️ Hikâyene yanıt: ${t}`); setReply(''); toast('Yanıt mesaj olarak gönderildi'); } catch (e) { Alert.alert('Gönderilemedi', friendly(e)); } };
   const react = async (e: string) => { try { const same = cur.my_reaction === e; await st.reactStory(cur.id, same ? null : e); setItems((l) => l!.map((x, k) => k === i ? { ...x, my_reaction: same ? null : e } : x)); } catch (er) { Alert.alert('Tepki verilemedi', friendly(er)); } };
@@ -69,14 +75,11 @@ export default function StoryView() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: bg }}
       onTouchStart={(e) => { swipe.current = e.nativeEvent.pageY; }} onTouchEnd={(e) => { if (e.nativeEvent.pageY - swipe.current > 120) router.back(); }}>
-      {cur.kind === 'image' && img && <Image source={{ uri: img }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />}
-      {cur.kind === 'image' && !!img && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#0003' }} />}
-      {cur.kind !== 'image' && <View style={{ flex: 1, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', padding: 32 }}>
-        <Text style={{ color: cur.bg === 'sand' ? '#2B2B2B' : '#fff', fontSize: cur.body.length > 120 ? 22 : 30, lineHeight: cur.body.length > 120 ? 32 : 42, textAlign: 'center', fontWeight: '700' }}>{cur.body || (cur.kind === 'book' ? 'Bir kitap paylaşıldı' : cur.kind === 'quote' ? 'Bir alıntı paylaşıldı' : 'Bir paylaşım')}</Text>
-      </View>}
-      {cur.kind === 'image' && !!cur.body && <Text style={{ position: 'absolute', left: 20, right: 20, bottom: 150, color: '#fff', fontSize: 20, fontWeight: '700', textAlign: 'center', textShadowColor: '#000A', textShadowRadius: 6 }}>{cur.body}</Text>}
+      <StoryCanvas W={width} H={height} kind={cur.kind} body={cur.body} bg={cur.bg as st.StoryBg | null} imageUrl={img} overlays={cur.overlays ?? []} place={cur.place} tags={cur.tags ?? []}
+        onTag={(t) => router.push(t.type === 'user' ? `/user/${t.id}` : `/book/${t.id}`)} />
+      {!!cur.ref_id && (cur.kind === 'book' || cur.kind === 'post') && <Pressable onPress={() => router.push(cur.kind === 'book' ? `/book/${cur.ref_id}` : `/post/${cur.ref_id}`)} accessibilityRole="link" style={{ position: 'absolute', alignSelf: 'center', bottom: 165, backgroundColor: '#FFFE', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 }}><Text style={{ color: '#222', fontWeight: '800' }}>{cur.kind === 'book' ? 'Kitaba git' : 'Gönderiye git'}</Text></Pressable>}
       {/* Dokunma bölgeleri */}
-      <View style={{ position: 'absolute', top: 90, bottom: 130, left: 0, right: 0, flexDirection: 'row' }}>
+      <View style={{ position: 'absolute', top: 90, bottom: height * 0.25, left: 0, right: 0, flexDirection: 'row' }}>
         <Pressable accessibilityLabel="Önceki hikâye" style={{ flex: 1 }} onPress={prev} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} delayLongPress={200} />
         <Pressable accessibilityLabel="Sonraki hikâye" style={{ flex: 2 }} onPress={next} onLongPress={() => setPaused(true)} onPressOut={() => setPaused(false)} delayLongPress={200} />
       </View>
@@ -92,6 +95,7 @@ export default function StoryView() {
             <Text numberOfLines={1} style={{ color: '#fff', fontWeight: '700' }}>{hl ? (title ?? 'Öne çıkan') : (who?.display_name ?? who?.username ?? '')}</Text>
             <Text numberOfLines={1} style={{ color: '#FFFC', fontSize: 12 }}>{cur.place ? `📍 ${cur.place}` : hl ? new Date(cur.created_at).toLocaleDateString('tr-TR') : cur.expires_at ? `${st.timeLeft(cur.expires_at)} kaldı` : ''}</Text>
           </View>
+          {!mine && !!who && <Pressable onPress={menu} hitSlop={10} accessibilityLabel="Diğer seçenekler"><Icon name="more" size={24} color="#fff" /></Pressable>}
           {mine && !hl && <Pressable onPress={del} hitSlop={10} accessibilityLabel="Hikâyeyi sil"><Icon name="trash" size={22} color="#fff" /></Pressable>}
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Kapat"><Icon name="close" size={26} color="#fff" /></Pressable>
         </View>

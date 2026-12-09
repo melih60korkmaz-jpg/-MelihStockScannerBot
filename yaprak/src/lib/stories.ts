@@ -7,18 +7,23 @@ export const STORY_BG = { plum: ['#4A2C6D', '#7B4FA8'], forest: ['#1F4D3A', '#3F
 export type StoryBg = keyof typeof STORY_BG;
 export const BG_KEYS = Object.keys(STORY_BG) as StoryBg[];
 export const REACTIONS = ['❤️', '😂', '😮', '😢', '👏', '🔥'] as const;
-export type Audience = 'everyone' | 'followers' | 'friends';
+export type Audience = 'everyone' | 'followers' | 'friends' | 'close_friends' | 'selected';
 export const AUDIENCES: { v: Audience; label: string; hint: string }[] = [
   { v: 'everyone', label: 'Herkes', hint: 'Giriş yapmış herkes görebilir' },
   { v: 'followers', label: 'Takipçiler', hint: 'Seni takip edenler ve arkadaşların' },
   { v: 'friends', label: 'Arkadaşlar', hint: 'Yalnızca arkadaşların' },
+  { v: 'close_friends', label: 'Yakın arkadaşlarım', hint: 'Yalnızca yakın arkadaş listendekiler' },
+  { v: 'selected', label: 'Seçtiğim kişiler', hint: 'Yalnızca seçtiğin kişiler (en fazla 50)' },
 ];
-export type Story = { id: string; kind: 'image' | 'text' | 'book' | 'quote' | 'post'; body: string; bg: StoryBg | null; media_path: string | null; ref_id: string | null; place: string | null; audience: Audience; created_at: string; expires_at: string; seen: boolean; my_reaction: string | null; views: number | null; reactions: number | null };
+export type Overlay = { t: string; x: number; y: number; s: number; c: string };
+export type StoryTag = { type: 'user' | 'book'; id: string; label: string };
+export const OVERLAY_COLORS = ['#FFFFFF', '#111111', '#FFD54A', '#FF6B6B', '#6BD6FF', '#9BE564', '#E0A3FF'] as const;
+export type Story = { id: string; kind: 'image' | 'text' | 'book' | 'quote' | 'post'; body: string; bg: StoryBg | null; media_path: string | null; ref_id: string | null; place: string | null; audience: Audience; created_at: string; expires_at: string; seen: boolean; my_reaction: string | null; views: number | null; reactions: number | null; overlays: Overlay[]; tags: StoryTag[] };
 export type TrayRow = { author_id: string; username: string; display_name: string | null; avatar_url: string | null; total: number; unseen: number; latest_at: string; is_me: boolean };
 export type ArchiveRow = { id: string; kind: Story['kind']; body: string; bg: StoryBg | null; media_path: string | null; created_at: string; expires_at: string; views: number };
 export type Viewer = { user_id: string; username: string; display_name: string | null; avatar_url: string | null; viewed_at: string; emoji: string | null };
 export type HighlightRow = { id: string; title: string; cover_story: string; cover_path: string | null; cover_kind: string; cover_bg: StoryBg | null; total: number };
-export type HlStory = Pick<Story, 'id' | 'kind' | 'body' | 'bg' | 'media_path' | 'ref_id' | 'place' | 'created_at'>;
+export type HlStory = Pick<Story, 'id' | 'kind' | 'body' | 'bg' | 'media_path' | 'ref_id' | 'place' | 'created_at' | 'overlays' | 'tags'>;
 
 export async function storyTray(): Promise<TrayRow[]> { return ok(await supabase.rpc('story_tray')) as TrayRow[]; }
 export async function authorStories(author: string): Promise<Story[]> { return ok(await supabase.rpc('author_stories', { p_author: author })) as Story[]; }
@@ -27,14 +32,27 @@ export async function storyViewers(id: string): Promise<Viewer[]> { return ok(aw
 export async function markViewed(id: string) { await supabase.rpc('story_mark_viewed', { p_story: id }); }
 export async function reactStory(id: string, emoji: string | null) { ok(await supabase.rpc('story_react', { p_story: id, p_emoji: emoji })); }
 export async function deleteStory(id: string) { ok(await supabase.from('stories').delete().eq('id', id)); }
-export async function createStory(a: { kind: 'text' | 'image'; body: string; bg?: StoryBg; media?: string; place?: string; audience: Audience }): Promise<string> {
-  return ok(await supabase.rpc('create_story', { p_kind: a.kind, p_body: a.body, p_bg: a.bg ?? null, p_media: a.media ?? null, p_ref: null, p_place: a.place ?? null, p_audience: a.audience })) as string;
+export async function createStory(a: { kind: 'text' | 'image' | 'book' | 'post'; body: string; bg?: StoryBg; media?: string; ref?: string; place?: string; audience: Audience; overlays?: Overlay[]; tags?: StoryTag[]; selected?: string[] }): Promise<string> {
+  return ok(await supabase.rpc('create_story', { p_kind: a.kind, p_body: a.body, p_bg: a.bg ?? null, p_media: a.media ?? null, p_ref: a.ref ?? null, p_place: a.place ?? null, p_audience: a.audience,
+    p_overlays: a.overlays ?? [], p_tags: a.tags ?? [], p_selected: a.selected ?? [] })) as string;
 }
+export type Person = { user_id: string; username: string; display_name: string | null; avatar_url: string | null };
+export async function myCloseFriends(): Promise<Person[]> { return ok(await supabase.rpc('my_close_friends')) as Person[]; }
+export async function setCloseFriend(id: string, on: boolean) { ok(await supabase.rpc('set_close_friend', { p_friend: id, p_on: on })); }
+export async function myStoryHidden(): Promise<Person[]> { return ok(await supabase.rpc('my_story_hidden')) as Person[]; }
+export async function hideStoriesFrom(id: string, on: boolean) { ok(await supabase.rpc('hide_stories_from', { p_user: id, p_on: on })); }
+export async function reportStory(me: string, id: string, reason: string) { ok(await supabase.from('reports').insert({ reporter_id: me, target_type: 'story', target_id: id, reason })); }
 export async function authorHighlights(author: string): Promise<HighlightRow[]> { return ok(await supabase.rpc('author_highlights', { p_author: author })) as HighlightRow[]; }
 export async function highlightStories(id: string): Promise<HlStory[]> { return ok(await supabase.rpc('highlight_stories', { p_highlight: id })) as HlStory[]; }
 export async function createHighlight(title: string, ids: string[]): Promise<string> { return ok(await supabase.rpc('create_highlight', { p_title: title, p_stories: ids })) as string; }
 export async function deleteHighlight(id: string) { ok(await supabase.rpc('delete_highlight', { p_highlight: id })); }
 
+export async function takeStoryPhoto(): Promise<string | null> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) throw new Error('Kamera izni verilmedi. Ayarlar > Yaprak bölümünden açabilirsin.');
+  const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [9, 16] });
+  return r.canceled ? null : r.assets[0].uri;
+}
 export async function pickStoryImage(): Promise<string | null> {
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [9, 16] });
   return r.canceled ? null : r.assets[0].uri;

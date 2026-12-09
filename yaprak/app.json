@@ -23,7 +23,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kitap kapağı ve profil fotoğrafı seçmek için galerinize erişim gerekir."
+          "photosPermission": "Kitap kapağı, profil, hikâye ve gönderi için galerinize erişim gerekir.",
+          "cameraPermission": "Hikâye ve gönderi için fotoğraf çekmek üzere kameraya erişim gerekir."
         }
       ],
       "expo-sharing"

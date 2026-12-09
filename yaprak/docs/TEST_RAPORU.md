@@ -345,3 +345,10 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Sessize alma: akıştan ve hikâye şeridinden çıkarır; sunucuda uygulanır; engellemeden farklı olarak bildirim/erişim değişmez.
 - Yerel test `99n_private_test.sql` geçti (istek, kabul, red, çıkarma, geri çekme, otomatik kabul, sessize alma, engelli kişi istek atamaz). Eski bahçe testi yeni akışa uyarlandı.
 - Sınırlar: gizli hesabın yayımlanmış kitapları ve herkese açık alıntıları hâlâ herkese açık (bilinçli; yazar profili). Cihazda doğrulanmadı.
+
+## Topluluk Prompt — Aşama 3: Hikâye düzenleyici ve gizlilik genişletmesi (m49)
+- Veritabanı: `stories.overlays` (sürüklenebilir yazı katmanı: metin, konum, boyut, renk — sunucuda sınırlanır/doğrulanır), `stories.tags` (kullanıcı/kitap etiketi; adı sunucudan alınır), yeni kitleler `close_friends` ve `selected`, `close_friends`, `story_selected`, `story_hidden_from` tabloları, hikâye şikâyeti (`reports.target_type='story'`: kanıt sunucuda kopyalanır, hikâye silinse de kalır) ve yönetici paneli kaldırma işlemi; etiketlenene `mention` bildirimi.
+- Yerel test `99o_story_editor_test.sql` geçti: yakın arkadaş / seçili kişi / belirli kişiden gizleme / takipçi kuralları, değer sınırlama, etiket doğrulama, bildirim, şikâyet kuralları ve yönetici kaldırma.
+- İstemci: düzenleyici (galeri + kamera, yazı katmanı sürükleme, renk/boyut, etiket, yer adı, önizleme adımı, 5 kitle seçeneği), yakın arkadaş / gizleme ekranı, görüntüleyicide etiket dokunma, şikâyet ve engelleme menüsü, kitap sayfasından "Hikâyemde paylaş".
+- Sessiz video: **eklenmedi.** Cihazda kaydedilen videonun ses kanalını ek paket olmadan silemiyoruz; "ses kesinlikle yok" kuralını bozmamak için fotoğraf ve yazı ile sınırlı tutuldu.
+- Sınırlar: sürükleme/kamera/klavye davranışı iPhone'da denenmedi (web önizlemesinde yalnızca yerleşim görüldü). Kamera izni metni `app.json`'da eklendi; Expo Go'da çalışır, bağımsız yapıda (EAS build) gerekir.
