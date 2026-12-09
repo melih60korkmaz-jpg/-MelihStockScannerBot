@@ -3,9 +3,10 @@ import { useWindowDimensions, FlatList, Pressable, ScrollView, Text, TextInput, 
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BookCard, ErrorState } from '../../src/components/ui';
-import { BookListItem, BottomSheet, Chip, IconButton, SearchBar, SegmentedToggle } from '../../src/components/kit';
+import { BookListItem, BottomSheet, Chip, IconButton, SearchBar, SegmentedToggle, TextSegment } from '../../src/components/kit';
 import { CategoryTile, EmptyArt } from '../../src/components/Illustrations';
 import { ListSkeleton } from '../../src/components/Motion';
+import { CommunityFeed } from '../../src/components/CommunityFeed';
 import { listBooks, listCategories, popularTags, searchUsers, PAGE, type AuthorLite, type BookSort } from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
@@ -23,6 +24,7 @@ export default function Explore() {
   const { width: sw } = useWindowDimensions(); const cardW = Math.floor((sw - 32 - 12) / 2);
   const cats = useAsync(listCategories, []);
   const tags = useAsync(popularTags, []);
+  const [seg, setSeg] = useState<'books' | 'community'>('books');
   const [q, setQ] = useState(''); const [dq, setDq] = useState(''); const [focus, setFocus] = useState(false);
   const [sort, setSort] = useState<BookSort>('popular');
   const [status, setStatus] = useState<'ongoing' | 'completed' | undefined>();
@@ -59,8 +61,15 @@ export default function Explore() {
   const root = parentOf(cat);
   const subs = (cats.data ?? []).filter((c) => c.parent_id === root);
   const showHelp = focus && !q;
+  const segment = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+      <TextSegment value={seg} onChange={setSeg} options={[{ v: 'books', icon: 'book', label: 'Kitaplar' }, { v: 'community', icon: 'users', label: 'Topluluk' }]} />
+    </View>
+  );
+  if (seg === 'community') return <View style={{ flex: 1 }}>{segment}<CommunityFeed /></View>;
   return (
     <View style={{ flex: 1 }}>
+      {segment}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
         <View style={{ flex: 1 }}><SearchBar value={q} onChangeText={setQ} placeholder="Kitap, yazar, etiket veya kullanıcı ara" busy={loading && !!dq} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmit={() => remember(q.trim())} /></View>
         <IconButton icon="sliders" label={activeFilters ? `Filtreler, ${activeFilters} seçili` : 'Filtreler'} badge={activeFilters} onPress={() => setSheet(true)} style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line }} />

@@ -214,3 +214,17 @@ Kontrolde bulunan eksik: kaldırılan kitaplar için itiraz süreci yoktu. Eklen
 | Web (örnek auth yanıtlarıyla): onay kutusu işaretsizken düğme pasif, tıklamada kayıt isteği GİTMİYOR; işaretliyken istek `terms_version: 2026-12` ile gidiyor; bağlantılar koşullar sayfasını açıyor | Geçti |
 | **Bilinen sınır:** onay zorunluluğu uygulamada uygulanıyor. Sunucu, onaysız kaydı reddetmiyor (Supabase API'sine doğrudan istek atan biri onaysız hesap açabilir; kaydı boş kalır). Mevcut 2 hesapta onay kaydı yok. | — |
 | Telefonda kayıt akışı | **DOĞRULANMADI** |
+
+## Sosyal güncelleme — Aşama 1: Topluluk gönderileri (m34)
+
+Kapsam: görsel kovası (`post-images`), çoklu görselli gönderi (en çok 6), yoruma cevap (tek seviye), kaydetme, düzenleme izi ("düzenlendi"), yazar etiketi, Topluluk akışı (Keşfet içinde sekme; takip edilenler 2 gün öncelikli, tür filtreleri, sayfalama).
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99e_community_test.sql`: kendi klasörüne yükleme / başkasının klasörüne yükleme reddi; başkasının klasöründeki görsel URL'i reddi; 7 görsel reddi; kendini etiketleme reddi; uygunsuz tür reddi; düzenleme izi; başkası gönderiyi düzenleyemez ve görseli silemez; cevap tek seviye, ikinci seviye reddi, yorum sayısı; kaydedilenleri yalnızca sahibi görür ve başkası adına kaydedilemez; akış önceliği (takip edilen önde), filtreler, sayfalama imleci; engellenen kullanıcının gönderisi akışta yok; anon akışı çağıramaz; gönderi silinince görseller silinir | Geçti |
+| `scripts/audit.sql` | Temiz |
+| Gerçek DB: m34 uygulandı; kova açık, tablolar RLS'li, anon akışı çağıramaz | Doğrulandı (yapı/yetki) |
+| Birim testi `nestComments` (2 test), toplam 74 | Geçti |
+| Web (örnek akış verisiyle; iPhone 390 px ve iPad 1024 px, açık/koyu): Topluluk sekmesi, filtre çipleri, kart, görsel kaydırma noktaları, etiketli yazar, beğeni durumu | Görsel kontrol yapıldı |
+| **Cihazda fotoğraf seçme/yükleme, tam ekran görüntüleyici, yorum cevabı, düzenleme, kaydetme** | **DOĞRULANMADI** (yalnızca iPhone'da test edilebilir) |
+| Bildirimler (cevap/etiket), profil sekmeleri, hikâye/alıntı/günlük entegrasyonu | Sonraki aşamalar |

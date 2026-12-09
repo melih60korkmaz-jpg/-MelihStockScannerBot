@@ -1,55 +1,85 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, Button, ErrorState, Loading } from '../../src/components/ui';
 import { LikeButton } from '../../src/components/Motion';
+import { ImageGallery } from '../../src/components/PostCard';
+import { Icon } from '../../src/components/Icon';
 import * as api from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
+import * as cm from '../../src/lib/community';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { useBusy } from '../../src/lib/useBusy';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const KIND: Record<string, string> = { post: 'Gönderi', announcement: 'Duyuru', discussion: 'Tartışma', quote: 'Alıntı', event: 'Etkinlik', recommendation: 'Kitap önerisi' };
-
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { userId } = useAuth(); const router = useRouter();
+  const { width } = useWindowDimensions(); const cw = Math.min(width, 780) - 32;
   const p = useAsync(() => v2.getPost(id), [id]);
   const liked = useAsync(() => v2.isPostLiked(id, userId!), [id, userId]);
-  const cm = useAsync(() => v2.postComments(id), [id]);
+  const media = useAsync(() => cm.postMedia(id), [id]);
+  const savedQ = useAsync(() => cm.isPostSaved(id, userId!), [id, userId]);
+  const thread = useAsync(() => cm.postThread(id), [id]);
   const [text, setText] = useState(''); const [busy, run] = useBusy();
+  const [replyTo, setReplyTo] = useState<cm.ThreadComment | null>(null);
+  const [editing, setEditing] = useState(false); const [editText, setEditText] = useState('');
+  const [saved, setSaved] = useState<boolean | null>(null);
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
   if (p.loading && !p.data) return <Loading />;
   if (p.error || !p.data) return <ErrorState message={p.error ?? 'Gönderi bulunamadı'} onRetry={p.reload} />;
   const x = p.data; const mine = x.author_id === userId;
+  const isSaved = saved ?? !!savedQ.data;
+  const toggleSave = async () => { const next = !isSaved; setSaved(next); try { await cm.setPostSaved(id, userId!, next); } catch (e) { setSaved(!next); Alert.alert('Kaydedilemedi', friendly(e)); } };
+  const reload = () => Promise.all([thread.reload(), p.reload()]);
+  const comments = cm.nestComments(thread.data ?? []);
+  const commentRow = (c: cm.ThreadComment, reply: boolean) => (
+    <View key={c.id} style={{ borderBottomWidth: reply ? 0 : 1, borderColor: colors.line, paddingVertical: 8, marginLeft: reply ? 20 : 0, paddingLeft: reply ? 10 : 0, borderLeftWidth: reply ? 2 : 0, borderLeftColor: colors.lavender }}>
+      <Text style={{ color: colors.sub, fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
+      <Text style={{ color: colors.ink }}>{c.body}</Text>
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        {!reply && <Pressable onPress={() => setReplyTo(c)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`@${c.profiles?.username} kullanıcısına cevap ver`} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.brand, fontSize: 12, fontWeight: '600' }}>Cevapla</Text></Pressable>}
+        {(c.user_id === userId || mine) && <Pressable onPress={() => guard(async () => { await v2.deletePostComment(c.id); await reload(); })} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
+      </View>
+    </View>);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={() => router.push(`/user/${x.author_id}`)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <Avatar url={x.profiles?.avatar_url} name={x.profiles?.username ?? '?'} size={40} />
-        <View><Text style={{ color: colors.ink, fontWeight: '700' }}>@{x.profiles?.username}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{KIND[x.kind] ?? x.kind} · {dateTR(x.created_at)}</Text></View>
+        <View><Text style={{ color: colors.ink, fontWeight: '700' }}>@{x.profiles?.username}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{cm.KIND_LABEL[x.kind] ?? x.kind} · {dateTR(x.created_at)}{x.edited_at ? ' · düzenlendi' : ''}</Text></View>
       </Pressable>
-      {!!x.books?.title && <Pressable onPress={() => router.push(`/book/${x.book_id}`)}><Text style={{ color: colors.brand }}>{x.books.title}</Text></Pressable>}
+      {!!x.books?.title && <Pressable onPress={() => router.push(`/book/${x.book_id}`)} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="book" size={16} color={colors.brand} /><Text style={{ color: colors.brand }}>{x.books.title}</Text></Pressable>}
       {!!x.event_at && <Text style={{ color: colors.ink, fontWeight: '600' }}>{new Date(x.event_at).toLocaleString('tr-TR')}</Text>}
-      <Text style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }}>{x.body}</Text>
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      {editing ? <>
+        <TextInput value={editText} onChangeText={setEditText} multiline maxLength={1500} style={{ backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink, minHeight: 100, textAlignVertical: 'top' }} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button title="Kaydet" disabled={!editText.trim() || busy} onPress={() => run(() => guard(async () => { await cm.editPostBody(id, editText); setEditing(false); await p.reload(); }))} />
+          <Button kind="ghost" title="Vazgeç" onPress={() => setEditing(false)} />
+        </View></>
+        : <Text style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }}>{x.body}</Text>}
+      {!!media.data?.length && <ImageGallery urls={media.data} width={cw} />}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <LikeButton liked={!!liked.data} count={x.like_count} onPress={async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); }} />
-        {mine ? <Button kind="ghost" title="Sil" onPress={() => Alert.alert('Gönderi silinsin mi?', '', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await v2.deletePost(id); router.back(); }) }])} />
+        <Pressable onPress={toggleSave} accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={isSaved ? 'Kaydedilenlerden çıkar' : 'Kaydet'} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="bookmark" size={20} color={isSaved ? colors.blush : colors.brand} fill={isSaved} /></Pressable>
+        <Pressable onPress={() => guard(() => Share.share({ message: `@${x.profiles?.username} Yaprak’ta paylaştı:\n\n“${x.body.slice(0, 300)}”` }))} accessibilityRole="button" accessibilityLabel="Paylaş" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="share" size={20} color={colors.brand} /></Pressable>
+        {mine ? <>
+          {x.kind !== 'quote' && <Button kind="ghost" title="Düzenle" onPress={() => { setEditText(x.body); setEditing(true); }} />}
+          <Button kind="ghost" title="Sil" onPress={() => Alert.alert('Gönderi silinsin mi?', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await v2.deletePost(id); router.back(); }) }])} /></>
           : <Button kind="ghost" title="Bildir" onPress={() => guard(async () => { await api.report(userId!, 'post', id, 'Uygunsuz gönderi'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })} />}
       </View>
       <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 8 }}>Yorumlar ({x.comment_count})</Text>
+      {replyTo && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.lavenderTint, borderRadius: 10, padding: 8 }}>
+        <Text style={{ color: colors.ink, flex: 1 }} numberOfLines={1}>@{replyTo.profiles?.username} kullanıcısına cevap yazıyorsun</Text>
+        <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="Cevabı iptal et" hitSlop={10}><Icon name="close" size={18} color={colors.brand} /></Pressable>
+      </View>}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput value={text} onChangeText={setText} multiline maxLength={800} placeholder="Yorum yaz…" placeholderTextColor={colors.sub}
+        <TextInput value={text} onChangeText={setText} multiline maxLength={800} placeholder={replyTo ? 'Cevap yaz…' : 'Yorum yaz…'} placeholderTextColor={colors.sub}
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink, maxHeight: 100 }} />
-        <Button title="Gönder" disabled={!text.trim() || busy} onPress={() => run(() => guard(async () => { await v2.addPostComment(id, userId!, text); setText(''); await Promise.all([cm.reload(), p.reload()]); }))} />
+        <Button title="Gönder" disabled={!text.trim() || busy} onPress={() => run(() => guard(async () => { await cm.addReply(id, userId!, text, replyTo?.id); setText(''); setReplyTo(null); await reload(); }))} />
       </View>
-      {(cm.data ?? []).map((c) => (
-        <View key={c.id} style={{ borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 8 }}>
-          <Text style={{ color: colors.sub, fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-          <Text style={{ color: colors.ink }}>{c.body}</Text>
-          {(c.user_id === userId || mine) && <Pressable onPress={() => guard(async () => { await v2.deletePostComment(c.id); await Promise.all([cm.reload(), p.reload()]); })}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
-        </View>))}
+      {comments.map((c) => <View key={c.id}>{commentRow(c, false)}{c.replies.map((r) => commentRow(r, true))}</View>)}
     </ScrollView>
   );
 }

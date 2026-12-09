@@ -360,7 +360,7 @@ export async function updateProfile(id: string, patch: Partial<Pick<Profile, 'di
   const r = await supabase.from('profiles').update(patch).eq('id', id);
   if (r.error) throw new Error(r.error.message);
 }
-export async function uploadImage(bucket: 'covers' | 'avatars' | 'chapter-images', userId: string, uri: string): Promise<string> {
+export async function uploadImage(bucket: 'covers' | 'avatars' | 'chapter-images' | 'post-images', userId: string, uri: string): Promise<string> {
   const res = await fetch(uri);
   const buf = await res.arrayBuffer();
   if (buf.byteLength > (bucket === 'avatars' ? 2 : 5) * 1048576) throw new Error('Görsel çok büyük (kapak en fazla 5 MB, profil 2 MB).');
@@ -424,7 +424,7 @@ export async function pickedBooks(): Promise<Book[]> { return editorPicks(); }
 
 /** Hesabı kalıcı siler: önce kullanıcının depolama dosyaları, sonra delete_my_account() RPC (tüm veri zincirleme silinir). */
 export async function deleteAccount(userId: string): Promise<void> {
-  for (const bucket of ['covers', 'avatars', 'chapter-images'] as const) {
+  for (const bucket of ['covers', 'avatars', 'chapter-images', 'post-images'] as const) {
     const { data, error } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
     if (error) throw new Error(error.message);
     if (data?.length) {

@@ -85,6 +85,23 @@ export function SegmentedToggle<T extends string>({ value, options, onChange }: 
   );
 }
 
+/** Etiketli (ikon + yazı) sekme geçişi: Kitaplar | Topluluk gibi ana bölümler için. */
+export function TextSegment<T extends string>({ value, options, onChange }: { value: T; options: { v: T; icon: IconName; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderRadius: rounds.lg, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line, padding: 3 }}>
+      {options.map((o) => {
+        const on = value === o.v;
+        return (
+          <Pressable key={o.v} onPress={() => onChange(o.v)} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: on }}
+            style={{ flex: 1, minHeight: 40, borderRadius: rounds.md, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.brand : 'transparent' }}>
+            <Icon name={o.icon} size={18} color={on ? colors.onBrand : colors.sub} />
+            <Text style={{ color: on ? colors.onBrand : colors.sub, fontWeight: '700' }}>{o.label}</Text>
+          </Pressable>);
+      })}
+    </View>
+  );
+}
+
 /** Alttan açılan panel (filtreler vb.). Hareket azaltıldıysa animasyonsuz. */
 export function BottomSheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   const reduce = useReduceMotion(); const { height } = useWindowDimensions(); const insets = useSafeAreaInsets();
