@@ -398,5 +398,5 @@ Yöntem: yerel Postgres'te ≥2 hesapla RLS dahil gerçek sorgular. Arayüz/iPho
 | 12 | Bildirim kategorileri, tekrar yok, DND | 99k | Geçti |
 | 13 | Şikâyet (gönderi/yorum/mesaj/hikâye) | 99m, 99o, 99c | Geçti; yorum şikâyet arayüzü eklendi, cihazda denenmedi |
 | 14 | Spam sınırları (gönderi, yorum, hikâye 30/gün, takip isteği 40/saat) | 60, 99s | Geçti |
-| 15 | Sesli özellik yok | Kod taraması: ses/arama/canlı oda yok | Doğrulandı |
+| 15 | Sesli özellik yok | Kod taraması: uygulama kodunda ses kaydı/oynatma/arama/canlı oda yok (package.json’da kullanılmayan expo-audio paketi duruyor; kaldırma onayına bırakıldı) | Doğrulandı |
 Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneriler kurala dayalı; cihazda denenmedi.
