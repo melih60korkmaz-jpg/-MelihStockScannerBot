@@ -176,7 +176,7 @@ export function DoneMark({ label }: { label: string }) {
   return (
     <View accessibilityLiveRegion="polite" style={{ alignItems: 'center', gap: 8, paddingVertical: 12 }}>
       <Animated.View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
-        <Icon name="check" size={32} color="#101B2D" stroke={2.6} />
+        <Icon name="check" size={32} color="#211914" stroke={2.6} />
       </Animated.View>
       <Text style={{ color: colors.sageText, fontWeight: '700' }}>{label}</Text>
     </View>

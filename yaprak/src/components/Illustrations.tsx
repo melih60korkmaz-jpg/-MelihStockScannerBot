@@ -66,7 +66,7 @@ export function EmptyArt({ kind, title, text, children }: { kind: ArtKind; title
 
 /** Kategori karoları: her kategori için renk + ikon (kategori illüstrasyonu). */
 const CAT: Record<string, { icon: IconName; hue: string }> = {
-  roman: { icon: 'book', hue: '#1D3557' }, ask: { icon: 'heart', hue: '#C4585C' }, genclik: { icon: 'sparkle', hue: '#5B6FB5' },
+  roman: { icon: 'book', hue: '#79533D' }, ask: { icon: 'heart', hue: '#C4585C' }, genclik: { icon: 'sparkle', hue: '#5B6FB5' },
   fantastik: { icon: 'swirl', hue: '#4C5BA0' }, 'bilim-kurgu': { icon: 'rocket', hue: '#2F7FA3' }, polisiye: { icon: 'search', hue: '#56707F' },
   gizem: { icon: 'moon', hue: '#2F4A72' }, gerilim: { icon: 'clock', hue: '#9A5A3C' }, korku: { icon: 'mask', hue: '#3A4560' },
   dram: { icon: 'message', hue: '#4E5F8A' }, tarih: { icon: 'scroll', hue: '#6B6290' }, macera: { icon: 'pin', hue: '#3F8F7A' },

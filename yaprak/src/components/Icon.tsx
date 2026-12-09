@@ -196,7 +196,7 @@ export type IconName = 'home' | 'compass' | 'pen' | 'library' | 'user' | 'search
 export const ICON_NAMES = Object.keys(MAP);
 
 /** size: 20–24 px önerilir. fill: seçili/dolu durum (kalp, yer imi, yıldız). */
-export function Icon({ name, size = 22, color = '#101B2D', fill = false, stroke = 1.8 }: { name: IconName; size?: number; color?: string; fill?: boolean; stroke?: number }) {
+export function Icon({ name, size = 22, color = '#30251F', fill = false, stroke = 1.8 }: { name: IconName; size?: number; color?: string; fill?: boolean; stroke?: number }) {
   const C = MAP[name] ?? MAP.leaf;
   return <C size={size} color={color} strokeWidth={stroke} fill={fill ? color : 'none'} />;
 }

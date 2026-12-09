@@ -26,11 +26,11 @@ import { InlineSheet, type InlineState } from '../../src/components/InlineSheet'
 import { type InlineComment, listInline } from '../../src/lib/inline';
 import { makeAnchor, planMoves, resolveAnchor } from '../../src/lib/anchor';
 
-const THEMES = { light: { bg: '#F1F5F9', fg: '#101B2D' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#101B2D', fg: '#E2E8F0' } } as const;
+const THEMES = { light: { bg: '#F5EBDD', fg: '#30251F' }, sepia: { bg: '#EBDCC3', fg: '#4A3426' }, dark: { bg: '#211914', fg: '#EADBC8' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
 const DEFAULTS: Prefs = { size: 18, line: 1.6, para: 14, margin: 20, theme: 'sepia', serif: true, mode: 'scroll' };
 const PREF_KEY = 'yaprak.reader.prefs';
-const HL_COLOR = '#72B7D588';
+const HL_COLOR = '#C99A6B88';
 function groupHl(list: api.Highlight[]): Record<number, api.Highlight[]> { const o: Record<number, api.Highlight[]> = {}; for (const h of list) (o[h.para_index] ??= []).push(h); return o; }
 
 export default function Reader() {

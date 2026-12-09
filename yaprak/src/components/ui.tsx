@@ -12,7 +12,7 @@ import { SERIF, SERIF_BOLD, DISPLAY } from '../lib/fonts';
 
 export const COVER_RATIO = 1.5;
 const BLUR = 'L6Pj0^i_.AyE_3t7t7R**0o#DgR4';
-const PALETTE = ['#1D3557', '#2A4A73', '#457B9D', '#2F6F8F', '#3D5A80', '#274C77', '#35607F', '#4A6A8A'];
+const PALETTE = ['#382820', '#79533D', '#5A3E2B', '#8A5A3C', '#6B4A36', '#4A3326', '#7D5A44', '#5F4636'];
 const hash = (t: string) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
 
 export function Button({ title, onPress, kind = 'primary', disabled, style, icon }: { icon?: IconName; title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger' | 'soft'; disabled?: boolean; style?: ViewStyle }) {
@@ -50,7 +50,7 @@ export function H({ children }: { children: string }) { return <Text accessibili
 export function Cover({ url, title, w, h, shadow = true }: { url: string | null; title: string; w: number; h?: number; shadow?: boolean }) {
   const [failed, setFailed] = React.useState(false);
   const hh = h ?? Math.round(w * COVER_RATIO); const r = Math.max(6, Math.round(w / 14));
-  const sh = shadow ? { shadowColor: '#1D3557', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null;
+  const sh = shadow ? { shadowColor: '#382820', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 5 } : null;
   return (
     <View style={[{ width: w, height: hh, borderRadius: r }, sh]} accessibilityIgnoresInvertColors>
       {url && !failed ? (
@@ -58,9 +58,9 @@ export function Cover({ url, title, w, h, shadow = true }: { url: string | null;
       ) : (
         <View style={{ width: w, height: hh, borderRadius: r, backgroundColor: PALETTE[hash(title) % PALETTE.length], padding: Math.max(6, w / 12), justifyContent: 'space-between', overflow: 'hidden' }}>
           <View style={{ position: 'absolute', right: -w * 0.18, bottom: -w * 0.1, opacity: 0.18 }}><Icon name="leaf" size={w * 0.9} color="#fff" stroke={1.2} /></View>
-          <View style={{ height: 2, width: w * 0.22, backgroundColor: '#72B7D5', opacity: 0.9 }} />
-          <Text style={{ color: '#F1F5F9', fontFamily: DISPLAY, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
-          <Text style={{ color: '#F1F5F9B3', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
+          <View style={{ height: 2, width: w * 0.22, backgroundColor: '#C99A6B', opacity: 0.9 }} />
+          <Text style={{ color: '#F5EBDD', fontFamily: DISPLAY, fontSize: Math.max(11, w / 9), lineHeight: Math.max(14, w / 7), textAlign: 'left' }} numberOfLines={5}>{title}</Text>
+          <Text style={{ color: '#F5EBDDB3', fontSize: Math.max(8, w / 16), letterSpacing: 2 }}>YAPRAK</Text>
         </View>
       )}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: Math.max(3, w / 28), borderTopLeftRadius: r, borderBottomLeftRadius: r, backgroundColor: '#00000022' }} />
@@ -86,9 +86,9 @@ export function BookCard({ book, width = 132, index = 0 }: { book: Book; width?:
       <PressableScale onPress={() => router.push(`/book/${book.id}`)} scaleTo={0.97} style={{ width }} accessibilityRole="button" accessibilityLabel={`${book.title}, ${book.profiles?.display_name ?? book.profiles?.username ?? ''}, ${done ? 'tamamlandı' : 'devam ediyor'}`}>
         <View>
           <Cover url={book.cover_url} title={book.title} w={width} />
-          <View style={{ position: 'absolute', right: 6, top: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, backgroundColor: done ? colors.sage : '#101B2DCC', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-            {done && <Icon name="check" size={10} color="#101B2D" stroke={3} />}
-            <Text style={{ color: done ? '#101B2D' : '#FFFFFF', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
+          <View style={{ position: 'absolute', right: 6, top: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 9, backgroundColor: done ? colors.sage : '#211914CC', flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            {done && <Icon name="check" size={10} color="#211914" stroke={3} />}
+            <Text style={{ color: done ? '#211914' : '#FFFCF7', fontSize: 9, fontWeight: '700' }}>{done ? 'Tamamlandı' : 'Devam ediyor'}</Text>
           </View>
         </View>
         {/* Sabit yükseklikli başlık alanı: tüm kartlar aynı boyda kalır */}

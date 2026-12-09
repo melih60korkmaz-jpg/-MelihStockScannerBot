@@ -485,3 +485,8 @@ Topluluk: 8 yan yana sekme → 4 ana bölüm (Akış, Keşif, Sohbet, Kulüpler)
 
 ## Topluluk: Keşif, Odalar ve Kulüpler kaldırıldı (arayüz)
 Topluluk sekmesi: Akış, Sohbet (Mesajlar/Gruplar/Arkadaşlar), Yarışmalar. Keşif, Odalar ve Kulüpler sekmelerden çıkarıldı; ekranlar, tablolar ve bildirim bağlantıları duruyor (veri silinmedi). Eski `?section=explore|rooms|clubs` bağlantıları Akış/Gruplar'a düşer. Cihazda denenmedi.
+
+## Tasarım kimliği: Kahve & Karamel
+Lacivert-mavi sistem bırakıldı. Tek kaynak `src/lib/palette.ts` (açık/koyu jetonlar istenen değerlerle); markalama sabitleri (BRAND: espresso/coffee/mocha/caramel/cream), okuyucu temaları (açık #F5EBDD, sepya #EBDCC3, koyu #211914; vurgu karamel), hikâye zeminleri, alıntı kartı şablon adları (Kahve, Krem, Espresso, Karamel), yer tutucu kitap kapakları, simge/rozet renkleri, app.json arka planları güncellendi. Hikâye/şablon anahtarları (plum, night, orman…) veritabanıyla uyum için korundu. Kontrast testleri (WCAG AA) açık/koyu 34 çift geçti.
+Verilen değerden tek sapma: açık temada ikincil metin #78685C yerine #70615A (açık sekme/etiket zemini #EDE0D0 üzerinde AA 4.5 için çok az koyulaştırıldı).
+Sınırlar: uygulama simgesi ve açılış görseli (PNG) hâlâ eski renkte — native build gerektirir; ekranlar web'de örnek verilerle (açık/koyu) kontrol edildi, tüm ekranlar tek tek ve cihazda gözle taranmadı; yeşil/kırmızı durum renkleri sıcak tonlara çekildi.
