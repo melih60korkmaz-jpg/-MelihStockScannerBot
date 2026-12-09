@@ -482,3 +482,6 @@ Sınırlar: cihazda denenmedi; search_books ve takip filtreli akış daha da iyi
 
 ## Sekme sadeleştirme
 Topluluk: 8 yan yana sekme → 4 ana bölüm (Akış, Keşif, Sohbet, Kulüpler); Sohbet altında Mesajlar/Gruplar/Odalar/Arkadaşlar, Kulüpler altında Kulüpler/Yarışmalar ikinci satırda. Eski `?section=` bağlantıları çalışmaya devam eder. Yaz: 19 araç kutusu varsayılan olarak kapalı ("Yazar araçları" aç/kapa) ve 4 başlık altında gruplu (Planlama, Yayın ve okurlar, Takip, Araçlar); kitaplar daha yukarıda görünür. Web'de örnek verilerle görsel kontrol yapıldı; cihazda denenmedi. Sınır: Mesajlar bölümünün kendi iç sekmeleri (Mesajlarım/İstekler/Arşiv/Ayarlar) hâlâ üçüncü satır olarak duruyor.
+
+## Topluluk: Keşif, Odalar ve Kulüpler kaldırıldı (arayüz)
+Topluluk sekmesi: Akış, Sohbet (Mesajlar/Gruplar/Arkadaşlar), Yarışmalar. Keşif, Odalar ve Kulüpler sekmelerden çıkarıldı; ekranlar, tablolar ve bildirim bağlantıları duruyor (veri silinmedi). Eski `?section=explore|rooms|clubs` bağlantıları Akış/Gruplar'a düşer. Cihazda denenmedi.

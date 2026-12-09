@@ -2,12 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { CommunityFeed } from '../../src/components/CommunityFeed';
-import { ExploreBody } from '../../src/components/ExploreBody';
 import { HubBody } from '../messages/index';
 import { GroupsBody } from '../messages/groups';
-import { RoomsBody } from '../messages/rooms';
 import { FriendsBody } from '../messages/friends';
-import Clubs from '../clubs/index';
 import Contests from '../contests/index';
 import { colors, rounds } from '../../src/lib/theme';
 
@@ -15,16 +12,18 @@ const SECTIONS = [['feed', 'Akış'], ['explore', 'Keşif'], ['messages', 'Mesaj
 type Section = typeof SECTIONS[number][0];
 /** Sekme kalabalığını azaltmak için 4 ana bölüm; Sohbet ve Kulüpler kendi alt başlıklarını ikinci satırda gösterir. */
 const GROUPS: { k: string; l: string; children: Section[] }[] = [
-  { k: 'feed', l: 'Akış', children: ['feed'] }, { k: 'explore', l: 'Keşif', children: ['explore'] },
-  { k: 'chat', l: 'Sohbet', children: ['messages', 'groups', 'rooms', 'friends'] }, { k: 'clubs', l: 'Kulüpler', children: ['clubs', 'contests'] }];
+  { k: 'feed', l: 'Akış', children: ['feed'] },
+  { k: 'chat', l: 'Sohbet', children: ['messages', 'groups', 'friends'] }, { k: 'contests', l: 'Yarışmalar', children: ['contests'] }];
 const LABEL = Object.fromEntries(SECTIONS) as Record<Section, string>;
 
-/** Alt sekme: Topluluk — akış, keşif, sohbet (mesaj/grup/oda/arkadaş) ve kulüpler (kulüp/yarışma) tek yerde. */
+/** Alt sekme: Topluluk — akış, sohbet (mesaj/grup/arkadaş) ve yarışmalar. */
 export default function Community() {
   const { section, t } = useLocalSearchParams<{ section?: string; t?: string }>();
   const [sec, setSec] = useState<Section>('feed');
-  useEffect(() => { if (section && SECTIONS.some(([k]) => k === section)) setSec(section as Section); }, [section, t]);
-  const grp = GROUPS.find((g) => g.children.includes(sec))!;
+  // Keşif, Odalar ve Kulüpler bu sekmeden kaldırıldı; eski bağlantılar ilgili ana bölüme düşer
+  const REMAP: Record<string, Section> = { explore: 'feed', rooms: 'groups', clubs: 'feed' };
+  useEffect(() => { if (section && SECTIONS.some(([k]) => k === section)) setSec(REMAP[section] ?? (section as Section)); }, [section, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const grp = GROUPS.find((g) => g.children.includes(sec)) ?? GROUPS[0];
   const pill = (on: boolean, small = false) => ({ minHeight: small ? 30 : 36, paddingHorizontal: small ? 12 : 16, borderRadius: rounds.pill, justifyContent: 'center' as const, backgroundColor: on ? (small ? colors.tint : colors.brand) : colors.lavenderTint });
   return (
     <View style={{ flex: 1 }}>
@@ -43,12 +42,9 @@ export default function Community() {
         </View>)}
       <View style={{ flex: 1 }}>
         {sec === 'feed' && <CommunityFeed />}
-        {sec === 'explore' && <ExploreBody />}
         {sec === 'messages' && <HubBody embedded />}
         {sec === 'groups' && <GroupsBody embedded />}
-        {sec === 'rooms' && <RoomsBody embedded />}
         {sec === 'friends' && <FriendsBody embedded />}
-        {sec === 'clubs' && <Clubs />}
         {sec === 'contests' && <Contests />}
       </View>
     </View>
