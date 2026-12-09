@@ -519,3 +519,6 @@ Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran in
 
 ## Okuyucu: parmakla sayfa/bölüm değiştirme
 - Sayfa modunda Önceki/Sonraki düğmeleri kaldırıldı; son sayfada sola, ilk sayfada sağa fazladan kaydırınca sonraki/önceki bölüme geçilir. Kayıtlı "kaydır" tercihi bir kez sayfa moduna çevrilir (kullanıcı sonra tekrar değiştirebilir). Kaydır modunda düğmeler kaldı. Seçimli hikâyelerde düğmeler korunur.
+
+## İşletmeci bilgileri
+- Kullanım koşulları, gizlilik politikası (veri sorumlusu bölümü) ve KVKK iletişim adresi dolduruldu. Metinler hâlâ avukat incelemesi gerektiren taslaktır.

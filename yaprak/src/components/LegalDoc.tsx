@@ -11,7 +11,7 @@ export function LegalDoc({ title, updated, sections }: { title: string; updated:
       <Text accessibilityRole="header" style={{ fontSize: 24, fontFamily: DISPLAY, color: colors.ink }}>{title}</Text>
       <Text style={{ color: colors.sub, fontSize: 12, marginTop: 4, marginBottom: 12 }}>Son güncelleme: {updated}</Text>
       <Text style={{ color: colors.sub, fontSize: 12, lineHeight: 18, padding: 10, backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.line, marginBottom: 8 }}>
-        Bu metin yayın öncesi hukuki incelemeden geçirilmek üzere hazırlanmış bir taslaktır; işletmeci kimliği ve iletişim bilgileri yayından önce eklenecektir.
+        Bu metin yayın öncesi hukuki incelemeden geçirilmek üzere hazırlanmış bir taslaktır.
       </Text>
       {sections.map((s) => (
         <React.Fragment key={s.h}>
