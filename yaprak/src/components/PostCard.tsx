@@ -13,9 +13,11 @@ import { friendly } from '../lib/useAsync';
 import { colors, rounds, shadow } from '../lib/theme';
 import { dateTR } from '../lib/format';
 import { useThemeMode } from '../lib/themeContext';
+import { useSignedUrls } from '../lib/signed';
 
 /** Yatay kaydırmalı görsel galerisi; dokununca tam ekran görüntüleyici açılır. */
-export function ImageGallery({ urls, width }: { urls: string[]; width: number }) {
+export function ImageGallery({ urls: rawUrls, width }: { urls: string[]; width: number }) {
+  const urls = useSignedUrls(rawUrls);
   const [page, setPage] = useState(0); const [open, setOpen] = useState<number | null>(null);
   const { width: sw, height: sh } = useWindowDimensions();
   if (!urls.length) return null;

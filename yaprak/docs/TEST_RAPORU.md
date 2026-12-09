@@ -400,3 +400,10 @@ Yöntem: yerel Postgres'te ≥2 hesapla RLS dahil gerçek sorgular. Arayüz/iPho
 | 14 | Spam sınırları (gönderi, yorum, hikâye 30/gün, takip isteği 40/saat) | 60, 99s | Geçti |
 | 15 | Sesli özellik yok | Kod taraması: uygulama kodunda ses kaydı/oynatma/arama/canlı oda yok (package.json’da kullanılmayan expo-audio paketi duruyor; kaldırma onayına bırakıldı) | Doğrulandı |
 Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneriler kurala dayalı; cihazda denenmedi.
+
+## Gönderi görselleri özel kovaya taşındı (m55–m56)
+- `post-images` kovası artık özel; görseller 1 saatlik imzalı bağlantıyla gösteriliyor (`src/lib/signed.ts`: galeri ve profil ızgarası).
+- Depolama okuma kuralı: gönderiyi görebilen (gizli hesapsa takipçi) görseli de görebilir. Yerel test `99t_post_images_test.sql` geçti (takipçi olmayan göremez, takipçi/sahip görür).
+- Canlıda geçiş anında hiç gönderi görseli yoktu; mevcut görsel kırılmadı.
+- Kalan sınır: imzalı bağlantı 1 saat geçerli; bağlantıyı alan biri o süre içinde paylaşabilir. İmzalı bağlantı gerçek cihazda denenmedi.
+- Kullanılmayan `expo-audio` paketi kaldırıldı (kodda ses özelliği yok).
