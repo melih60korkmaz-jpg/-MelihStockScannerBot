@@ -23,7 +23,8 @@ export default function PostScreen() {
   const liked = useAsync(() => v2.isPostLiked(id, userId!), [id, userId]);
   const media = useAsync(() => cm.postMedia(id), [id]);
   const savedQ = useAsync(() => cm.isPostSaved(id, userId!), [id, userId]);
-  const thread = useAsync(() => cm.postThread(id), [id]);
+  const [sort, setSort] = useState<cm.CommentSort>('old');
+  const thread = useAsync(() => cm.postThread(id, sort), [id, sort]);
   const [text, setText] = useState(''); const [busy, run] = useBusy();
   const [replyTo, setReplyTo] = useState<cm.ThreadComment | null>(null);
   const [editing, setEditing] = useState(false); const [editText, setEditText] = useState('');
@@ -35,12 +36,14 @@ export default function PostScreen() {
   const isSaved = saved ?? !!savedQ.data;
   const toggleSave = async () => { const next = !isSaved; setSaved(next); try { await cm.setPostSaved(id, userId!, next); } catch (e) { setSaved(!next); Alert.alert('Kaydedilemedi', friendly(e)); } };
   const reload = () => Promise.all([thread.reload(), p.reload()]);
-  const comments = cm.nestComments(thread.data ?? []);
+  const comments = cm.nestComments(thread.data ?? []).map((c) => ({ ...c, replies: [...c.replies].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at)) }));
+  const opt = (patch: Parameters<typeof cm.updatePostOptions>[1]) => guard(async () => { await cm.updatePostOptions(id, patch); await p.reload(); });
   const commentRow = (c: cm.ThreadComment, reply: boolean) => (
     <View key={c.id} style={{ borderBottomWidth: reply ? 0 : 1, borderColor: colors.line, paddingVertical: 8, marginLeft: reply ? 20 : 0, paddingLeft: reply ? 10 : 0, borderLeftWidth: reply ? 2 : 0, borderLeftColor: colors.lavender }}>
       <Text style={{ color: colors.sub, fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
       <RichText text={c.body} style={{ color: colors.ink }} />
       <View style={{ flexDirection: 'row', gap: 16 }}>
+        <Pressable onPress={() => guard(async () => { await cm.setCommentLike(c.id, userId!, !c.liked); await thread.reload(); })} hitSlop={8} accessibilityRole="button" accessibilityState={{ selected: !!c.liked }} accessibilityLabel={c.liked ? 'Yorum beğenisini geri al' : 'Yorumu beğen'} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: c.liked ? colors.brand : colors.sub, fontSize: 12 }}>{c.liked ? '♥' : '♡'} {c.like_count ?? 0}</Text></Pressable>
         {!reply && <Pressable onPress={() => setReplyTo(c)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`@${c.profiles?.username} kullanıcısına cevap ver`} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.brand, fontSize: 12, fontWeight: '600' }}>Cevapla</Text></Pressable>}
         {(c.user_id === userId || mine) && <Pressable onPress={() => guard(async () => { await v2.deletePostComment(c.id); await reload(); })} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
       </View>
@@ -70,16 +73,26 @@ export default function PostScreen() {
           <Button kind="ghost" title="Sil" onPress={() => Alert.alert('Gönderi silinsin mi?', 'Bu işlem geri alınamaz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await v2.deletePost(id); router.back(); }) }])} /></>
           : <Button kind="ghost" title="Bildir" onPress={() => guard(async () => { await api.report(userId!, 'post', id, 'Uygunsuz gönderi'); Alert.alert('Teşekkürler', 'Bildiriminiz moderatörlere iletildi.'); })} />}
       </View>
+      {mine && <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {x.status === 'draft' && <Button title="Yayımla" onPress={() => guard(async () => { await cm.updatePostOptions(id, { status: 'published' }); Alert.alert('Yayımlandı'); await p.reload(); })} />}
+        <Button kind="ghost" title={x.pinned_at ? 'Sabitlemeyi kaldır' : 'Profilde sabitle'} onPress={() => opt({ pinned_at: x.pinned_at ? null : new Date().toISOString() })} />
+        <Button kind="ghost" title={x.comments_off ? 'Yorumları aç' : 'Yorumları kapat'} onPress={() => opt({ comments_off: !x.comments_off })} />
+        <Button kind="ghost" title={x.visibility === 'followers' ? 'Herkese aç' : 'Yalnızca takipçiler'} onPress={() => opt({ visibility: x.visibility === 'followers' ? 'everyone' : 'followers' })} />
+      </View>}
+      {x.status === 'draft' && <Text style={{ color: colors.sub }}>Bu bir taslak; yalnızca sen görürsün.</Text>}
+      {!!x.place && <Text style={{ color: colors.sub }}>📍 {x.place}</Text>}
+      {x.visibility === 'followers' && <Text style={{ color: colors.sub, fontSize: 12 }}>Yalnızca takipçiler görebilir.</Text>}
       <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 8 }}>Yorumlar ({x.comment_count})</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{([['old', 'Eskiden yeniye'], ['new', 'Yeniler'], ['top', 'En beğenilen']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setSort(k)} accessibilityRole="button" accessibilityState={{ selected: sort === k }} style={{ paddingVertical: 5, paddingHorizontal: 12, borderRadius: 14, backgroundColor: sort === k ? colors.brand : colors.lavenderTint }}><Text style={{ color: sort === k ? colors.onBrand : colors.ink, fontSize: 12 }}>{l}</Text></Pressable>)}</View>
       {replyTo && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.lavenderTint, borderRadius: 10, padding: 8 }}>
         <Text style={{ color: colors.ink, flex: 1 }} numberOfLines={1}>@{replyTo.profiles?.username} kullanıcısına cevap yazıyorsun</Text>
         <Pressable onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel="Cevabı iptal et" hitSlop={10}><Icon name="close" size={18} color={colors.brand} /></Pressable>
       </View>}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      {x.comments_off ? <Text style={{ color: colors.sub }}>Bu gönderide yorumlar kapalı.</Text> : <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={text} onChangeText={setText} multiline maxLength={800} placeholder={replyTo ? 'Cevap yaz…' : 'Yorum yaz…'} placeholderTextColor={colors.sub}
           style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink, maxHeight: 100 }} />
         <Button title="Gönder" disabled={!text.trim() || busy} onPress={() => run(() => guard(async () => { await cm.addReply(id, userId!, text, replyTo?.id); setText(''); setReplyTo(null); await reload(); }))} />
-      </View>
+      </View>}
       {comments.map((c) => <View key={c.id}>{commentRow(c, false)}{c.replies.map((r) => commentRow(r, true))}</View>)}
     </ScrollView>
   );

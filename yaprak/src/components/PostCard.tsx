@@ -79,6 +79,7 @@ export function PostCard({ post, me, width, onChanged }: { post: CommunityPost; 
           <Icon name="book" size={16} color={colors.brand} /><Text style={{ color: colors.brand, fontWeight: '600', maxWidth: width - 100 }} numberOfLines={1}>{post.book_title}</Text>
         </Pressable>)}
       <Pressable onPress={() => router.push(`/post/${post.id}`)}><RichText text={post.body} style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }} numberOfLines={8} /></Pressable>
+      {(!!post.place || post.pinned || post.visibility === 'followers') && <Text style={{ color: colors.sub, fontSize: 12 }}>{post.pinned ? '📌 Sabitlenmiş  ' : ''}{post.place ? `📍 ${post.place}  ` : ''}{post.visibility === 'followers' ? '🔒 Takipçilere özel' : ''}</Text>}
       {!!post.tagged_username && <Pressable onPress={() => post.tagged_author_id && router.push(`/user/${post.tagged_author_id}`)}><Text style={{ color: colors.sub, fontSize: 13 }}>Etiketlenen yazar: <Text style={{ color: colors.brand, fontWeight: '600' }}>@{post.tagged_username}</Text></Text></Pressable>}
       <ImageGallery urls={post.media} width={width - 30} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

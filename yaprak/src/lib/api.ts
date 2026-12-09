@@ -198,9 +198,9 @@ export async function report(userId: string, type: 'book' | 'chapter' | 'comment
 }
 
 // Bildirimler
-export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; chapter_id?: string | null; ref_id?: string | null; actor: { username: string } | null; books: { title: string } | null };
+export type Notif = { id: string; type: string; read: boolean; created_at: string; book_id: string | null; chapter_id?: string | null; ref_id?: string | null; actor: { id?: string; username: string } | null; badge_key?: string | null; books: { title: string } | null };
 export async function listNotifications(): Promise<Notif[]> {
-  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, chapter_id, ref_id, actor:profiles!notifications_actor_id_fkey(username), books(title)')
+  return ok(await supabase.from('notifications').select('id, type, read, created_at, book_id, chapter_id, ref_id, badge_key, actor:profiles!notifications_actor_id_fkey(id, username), books(title)')
     .order('created_at', { ascending: false }).limit(50)) as unknown as Notif[];
 }
 export async function unreadCount(): Promise<number> {

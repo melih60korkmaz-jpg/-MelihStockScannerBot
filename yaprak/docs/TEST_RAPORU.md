@@ -358,3 +358,11 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Yerel test `99p_explore_test.sql` geçti.
 - İstemci: Topluluk > Keşif (arama: kişi/gönderi/etiket/kitap, popüler etiketler, önerilen kişiler + takip, popüler/yeni/fotoğraf listeleri), etiket sayfası, tıklanabilir #etiket ve @kullanıcı, profilde Kitaplar / Gönderiler (galeri) / Etiketlendiği sekmeleri ve gönderi sayısı, akış filtreleri "Takip Edilenler" ve "Keşfet" (takip edilen yoksa otomatik Keşfet).
 - Dürüst sınır: öneriler kurala dayalıdır (takipçi sayısı + son 30 gün gönderi etkinliği); yapay zekâ veya kişisel ilgi alanı modeli yok. "İlgi alanına göre içerik" bu aşamada yok. Gönderi görsel kovası (`post-images`) herkese açık URL'li; gizli hesabın gönderi görselinin adresi bilinirse açılabilir (Aşama 7'de özel kovaya taşıma değerlendirilecek).
+
+## Topluluk Prompt — Aşama 5: Gönderi seçenekleri, yorumlar, bildirimler (m51, m52)
+- Gönderi: taslak (en çok 20, yalnızca sahibi görür, yayımlayınca akışın en üstüne düşer), görünürlük (herkes / yalnızca takipçiler — RLS ile sunucuda), yorumları kapatma (sunucuda yeni yorumu reddeder), profilde sabitleme (en çok 3; galeride önde), yer adı (yalnızca metin), kamera + kırparak ekleme + fotoğraf sırasını değiştirme.
+- Yorum: beğeni (`comment_likes`, sayaç sunucuda), sıralama (eskiden yeniye / yeniler / en beğenilen), yasaklı sözcük filtresi, aynı yorumu 2 dk içinde tekrar gönderme engeli, aynı gönderi metnini 10 dk içinde tekrar paylaşma engeli (mevcut dakika/gün sınırlarına ek).
+- Bildirimler: gönderi beğenisi (kişi başı tek), yoruma yanıt, yorumda ve gönderide @bahsetme / etiketlenme, hikâye etiketi (ayırt edilir). Kategori anahtarları mevcut ayarlardaki beğeni/yorum anahtarlarına bağlı.
+- Güvenlik düzeltmesi: `home_feed` (RLS'yi atlayan sunucu fonksiyonu) artık taslakları ve sessize alınanları göstermiyor.
+- Yerel testler `99q_post_options_test.sql` + önceki tüm paketler geçti.
+- Sınırlar: temel düzenleme = kırpma (sistem fotoğraf seçicisinin kırpıcısı); filtre/ayar yok. Cihazda denenmedi.

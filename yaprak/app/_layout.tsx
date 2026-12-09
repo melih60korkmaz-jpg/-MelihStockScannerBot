@@ -55,6 +55,7 @@ function Gate() {
       <Stack.Screen name="legal/privacy" options={{ title: 'Gizlilik Politikası' }} />
       <Stack.Screen name="legal/terms" options={{ title: 'Kullanım Koşulları' }} />
       <Stack.Screen name="admin/index" options={{ title: 'Yönetim paneli' }} />
+      <Stack.Screen name="post/drafts" options={{ title: 'Taslaklarım' }} />
       <Stack.Screen name="tag/[tag]" options={{ title: 'Etiket' }} />
       <Stack.Screen name="follow-requests" options={{ title: 'Takip istekleri' }} />
       <Stack.Screen name="story/view" options={{ headerShown: false, animation: 'fade', gestureEnabled: true }} />
