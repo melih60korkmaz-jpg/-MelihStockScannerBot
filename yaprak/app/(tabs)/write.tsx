@@ -48,9 +48,9 @@ export default function Write() {
   const invites = (collabs.data ?? []).filter((c) => c.status === 'invited');
   const shared = (collabs.data ?? []).filter((c) => c.status === 'accepted');
   const answer = async (bookId: string, ok: boolean) => { try { await v2.answerInvite(bookId, userId!, ok); await collabs.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } };
-  return (
-    <View style={{ flex: 1 }}>
-      <ScrollView style={{ flexGrow: 0, maxHeight: tools ? 520 : 260 }} contentContainerStyle={{ padding: 16, paddingBottom: 4, gap: 10 }}>
+  const header = (
+    <>
+      <View style={{ padding: 16, paddingBottom: 4, gap: 10 }}>
         <Pressable onPress={() => router.push('/write/goals')} accessibilityRole="button" accessibilityLabel="Yazma hedeflerim" style={{ backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 12 }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>Bugün yazdığın</Text>
           <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 18 }}>{ov.data ? `${ov.data.today} kelime${ov.data.daily_goal ? ` / ${ov.data.daily_goal}` : ''}` : '…'}{ov.data && ov.data.streak > 0 ? `  ·  ${ov.data.streak} gün seri` : ''}</Text>
@@ -68,10 +68,10 @@ export default function Write() {
             <Text style={{ color: colors.sub, fontSize: 12, fontWeight: '700' }}>{gl.toUpperCase()}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {HUB.filter((h) => names.includes(h.t)).map((h) => <Pressable key={h.t} onPress={() => router.push(h.to as never)} accessibilityRole="button" style={{ width: '48.5%', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingVertical: 12, paddingHorizontal: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={h.i} size={17} color={colors.brand} /></View><Text style={{ flex: 1, color: colors.ink, fontWeight: '700' }} numberOfLines={1}>{h.t}</Text></View><Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{h.d}</Text></Pressable>)}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderTint, alignItems: 'center', justifyContent: 'center' }}><Icon name={h.i} size={17} color={colors.brand} /></View><Text style={{ flex: 1, color: colors.ink, fontWeight: '700' }} numberOfLines={2}>{h.t}</Text></View><Text style={{ color: colors.sub, fontSize: 11, marginTop: 4 }}>{h.d}</Text></Pressable>)}
             </View>
           </View>))}
-      </ScrollView>
+      </View>
       {invites.map((c) => (
         <View key={c.book_id} style={{ marginHorizontal: 16, marginBottom: 8, padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, gap: 8 }}>
           <Text style={{ color: colors.ink }}>“{c.books?.title}” kitabında ortak yazar olman için davet edildin.</Text>
@@ -81,9 +81,13 @@ export default function Write() {
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 4 }}>Ortak yazdığın kitaplar</Text>
         {shared.map((c) => <Pressable key={c.book_id} onPress={() => router.push({ pathname: '/write/chapters', params: { id: c.book_id } })}><Text style={{ color: colors.brand, paddingVertical: 4 }}>{c.books?.title}</Text></Pressable>)}
       </View>}
-      {books.error ? <ErrorState message={books.error} onRetry={books.reload} /> : books.loading && !books.data ? <ListSkeleton rows={3} /> : (
-        <FlatList data={books.data ?? []} keyExtractor={(b) => b.id} contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
-          ListEmptyComponent={<EmptyArt kind="write" title="İlk hikâyen burada başlasın" text="Kitabını oluştur, bölümlerini yaz, hazır olunca yayımla. Okurlar seni bulacak." />}
+    </>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {books.error ? <ScrollView>{header}<ErrorState message={books.error} onRetry={books.reload} /></ScrollView> : (
+        <FlatList data={books.data ?? []} keyExtractor={(b) => b.id} ListHeaderComponent={header} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 24 }}
+          ListEmptyComponent={books.loading && !books.data ? <ListSkeleton rows={3} /> : <EmptyArt kind="write" title="İlk hikâyen burada başlasın" text="Kitabını oluştur, bölümlerini yaz, hazır olunca yayımla. Okurlar seni bulacak." />}
           renderItem={({ item: b }) => (
             <FadeIn><PressableScale onPress={() => router.push({ pathname: '/write/chapters', params: { id: b.id } })} accessibilityRole="button" accessibilityLabel={`${b.title} kitabını düzenle`} style={{ flexDirection: 'row', gap: 12, backgroundColor: colors.card, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.line }}>
               <Cover url={b.cover_url} title={b.title} w={64} />
@@ -94,6 +98,10 @@ export default function Write() {
                 </Text>
                 <Text style={{ color: colors.sub, fontSize: 12, marginTop: 2 }}>Son düzenleme: {dateTR(b.created_at)}</Text>
                 <Stats size={12} items={[{ icon: 'eye', n: b.read_count, label: 'okunma' }, { icon: 'heart', n: b.like_count, label: 'beğeni' }]} />
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                  <Button style={{ flex: 1 }} title="Düzenle" onPress={() => router.push({ pathname: '/write/chapters', params: { id: b.id } })} />
+                  <Button style={{ flex: 1 }} kind="ghost" title="Oku" onPress={() => router.push({ pathname: '/book/[id]', params: { id: b.id } })} />
+                </View>
               </View>
             </PressableScale></FadeIn>
           )} />

@@ -505,3 +505,9 @@ Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran in
 
 ## Kitap açıklaması sınırı
 - Kitap açıklaması üst sınırı 4000 → 5000 karakter (m71, istemci maxLength ile uyumlu). Yerel test paketi geçti.
+
+## Yaz sekmesi ve bölümler ekranı düzeni
+- Yaz sekmesi tek kaydırılan listeye çevrildi (sabit yükseklikli iç kaydırma ve üst üste binme giderildi), araç başlıkları 2 satıra kadar açılır.
+- Kitap kartına "Düzenle" ve "Oku" düğmeleri; bölümler ekranına "Oku" düğmesi eklendi.
+- Bölümler ekranındaki 16 düğme "Kitap araçları" altında Yazım / Yayın ve okurlar / Diğer gruplarına toplandı (varsayılan kapalı).
+- Doğrulama: tsc temiz, birim testleri ve web dışa aktarımı geçti; gerçek telefonda denenmedi.
