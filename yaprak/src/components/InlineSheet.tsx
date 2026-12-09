@@ -67,7 +67,7 @@ export function InlineSheet({ state, items, bookId, chapterId, bookAuthorId, th,
                       : <Text style={{ color: th.fg, marginTop: 2 }}>{c.is_spoiler ? 'Spoiler: ' : ''}{c.body}</Text>}
                   <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
                     <Pressable onPress={() => ctl(() => setCommentLike(c.id, userId!, !c.liked), 'Beğenilemedi')} accessibilityRole="button" accessibilityState={{ selected: c.liked }} hitSlop={8}><Text style={{ color: c.liked ? colors.brand : th.fg + 'AA', fontWeight: c.liked ? '700' : '400', fontSize: 13 }}>{c.liked ? '♥' : '♡'} {c.like_count}</Text></Pressable>
-                    {canDel && <Pressable onPress={() => remove(c.id)} accessibilityRole="button" hitSlop={8}><Text style={{ color: '#C0553F', fontSize: 13 }}>Sil</Text></Pressable>}
+                    {canDel && <Pressable onPress={() => remove(c.id)} accessibilityRole="button" hitSlop={8}><Text style={{ color: colors.danger, fontSize: 13 }}>Sil</Text></Pressable>}
                     {!mine && <Pressable onPress={() => rep(c.id)} accessibilityRole="button" hitSlop={8}><Text style={{ color: th.fg + 'AA', fontSize: 13 }}>Bildir</Text></Pressable>}
                   </View>
                   {replies.filter((r) => r.parent_id === c.id).map((r) => (
@@ -75,7 +75,7 @@ export function InlineSheet({ state, items, bookId, chapterId, bookAuthorId, th,
                       <Text style={small}>@{r.profiles?.username} · {dateTR(r.created_at)}</Text>
                       <Text style={{ color: th.fg }}>{r.body}</Text>
                       <View style={{ flexDirection: 'row', gap: 16, marginTop: 2 }}>
-                        {(r.user_id === userId || bookAuthorId === userId) && <Pressable onPress={() => remove(r.id)} hitSlop={8}><Text style={{ color: '#C0553F', fontSize: 12 }}>Sil</Text></Pressable>}
+                        {(r.user_id === userId || bookAuthorId === userId) && <Pressable onPress={() => remove(r.id)} hitSlop={8}><Text style={{ color: colors.danger, fontSize: 12 }}>Sil</Text></Pressable>}
                         {r.user_id !== userId && <Pressable onPress={() => rep(r.id)} hitSlop={8}><Text style={{ ...small }}>Bildir</Text></Pressable>}
                       </View>
                     </View>))}

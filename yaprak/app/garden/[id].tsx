@@ -18,7 +18,7 @@ function season(d = new Date()): 'spring' | 'summer' | 'autumn' | 'winter' {
 const fmtReading = (h: number) => { const m = Math.round((h || 0) * 60); return m < 60 ? `${m} dk` : `${(m / 60).toFixed(1).replace('.', ',')} sa`; };
 const SEASON_LEAF: Record<string, string[]> = { spring: ['#7DBB8A', '#9AD0A5', '#F2B8C6'], summer: ['#6F8A64', '#8C9B83', '#A8B89F'], autumn: ['#D08A3C', '#B8632B', '#E3B04B'], winter: ['#9DB8A8', '#B9CCC0', '#DCE7E0'] };
 const SEASON_NAME = { spring: 'İlkbahar', summer: 'Yaz', autumn: 'Sonbahar', winter: 'Kış' } as const;
-const SEASON_SKY = { spring: '#EDF1E8', summer: '#E5EAE1', autumn: '#F4E8E1', winter: '#ECE8F0' } as const;
+const SEASON_SKY = { spring: '#EDF1E8', summer: '#E5EAE1', autumn: '#F4E8E1', winter: '#EEE6E0' } as const;
 // Kategori slug'ına göre bahçe teması: gövde/vurgu rengi.
 function themeTint(theme: string): string {
   const t = theme.toLowerCase();
@@ -116,11 +116,11 @@ export default function GardenScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}>
           <Avatar url={d.avatar_url} name={d.username} size={52} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#292530', fontWeight: '700', fontSize: 18 }}>{d.owner ? 'Okuma bahçem' : `@${d.username}`}</Text>
-            <Text style={{ color: '#5A5263' }}>{SEASON_NAME[season_]} · {d.streak} gün seri · {d.completed} kitap bitti · {fmtReading(d.hours)} okundu</Text>
+            <Text style={{ color: '#30251F', fontWeight: '700', fontSize: 18 }}>{d.owner ? 'Okuma bahçem' : `@${d.username}`}</Text>
+            <Text style={{ color: '#6F5F53' }}>{SEASON_NAME[season_]} · {d.streak} gün seri · {d.completed} kitap bitti · {fmtReading(d.hours)} okundu</Text>
           </View>
         </View>
-        {d.trees.length === 0 ? <Text style={{ color: '#5A5263', padding: 16 }}>Bahçe henüz boş. Bir kitap okudukça burada ağaçlar büyür: ilk bölümden sonra fidan, ilerledikçe ağaç, bitirince meyveli ağaç.</Text> : (
+        {d.trees.length === 0 ? <Text style={{ color: '#6F5F53', padding: 16 }}>Bahçe henüz boş. Bir kitap okudukça burada ağaçlar büyür: ilk bölümden sonra fidan, ilerledikçe ağaç, bitirince meyveli ağaç.</Text> : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 }}>{d.trees.map((t) => <Tree key={t.book_id} t={t} />)}</View>)}
       </View>
       {!!favs.length && <><H>Favori köşe</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 }}>{favs.map((t) => <Tree key={t.book_id} t={t} />)}</View></>}

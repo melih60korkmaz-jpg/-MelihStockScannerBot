@@ -490,3 +490,9 @@ Topluluk sekmesi: Akış, Sohbet (Mesajlar/Gruplar/Arkadaşlar), Yarışmalar. K
 Lacivert-mavi sistem bırakıldı. Tek kaynak `src/lib/palette.ts` (açık/koyu jetonlar istenen değerlerle); markalama sabitleri (BRAND: espresso/coffee/mocha/caramel/cream), okuyucu temaları (açık #F5EBDD, sepya #EBDCC3, koyu #211914; vurgu karamel), hikâye zeminleri, alıntı kartı şablon adları (Kahve, Krem, Espresso, Karamel), yer tutucu kitap kapakları, simge/rozet renkleri, app.json arka planları güncellendi. Hikâye/şablon anahtarları (plum, night, orman…) veritabanıyla uyum için korundu. Kontrast testleri (WCAG AA) açık/koyu 34 çift geçti.
 Verilen değerden tek sapma: açık temada ikincil metin #78685C yerine #70615A (açık sekme/etiket zemini #EDE0D0 üzerinde AA 4.5 için çok az koyulaştırıldı).
 Sınırlar: uygulama simgesi ve açılış görseli (PNG) hâlâ eski renkte — native build gerektirir; ekranlar web'de örnek verilerle (açık/koyu) kontrol edildi, tüm ekranlar tek tek ve cihazda gözle taranmadı; yeşil/kırmızı durum renkleri sıcak tonlara çekildi.
+
+## Kahve & Karamel: kalanlar
+- Uygulama simgesi, adaptive icon, favicon ve açılış görseli kahve/krem/karamel renkleriyle yeniden üretildi (assets/*.png). Bunlar yalnızca yeni bir yerel/EAS derlemesiyle cihaza yansır (OTA'da değişmez).
+- Bahçe ekranı ve PDF dışa aktarmadaki mor-gri metin renkleri sıcak kahveye çevrildi; silme düğmeleri palet danger rengine bağlandı.
+- Ekran taraması: 83 rota açık ve koyu temada örnek verilerle açıldı, piksel renk analiziyle mavi/mor baskınlığı arandı: uygulamaya ait mavi yok (tek istisna: örnek gönderi görselinin kendi mor zemini, yapay test verisi; hikâye oluşturucudaki serbest metin renk seçenekleri bilerek çok renkli).
+Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran incelemesi; cihazda denenmedi.

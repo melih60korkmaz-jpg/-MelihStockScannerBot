@@ -330,7 +330,7 @@ function CommentsModal({ inlineItems, orphan, onOpenInline, open, onClose, bookI
               <View key={c.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: th.fg + '22' }}>
                 <Text style={{ color: th.fg + 'AA', fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
                 {c.is_spoiler && c.user_id !== userId && !shown[c.id] ? <Pressable onPress={() => setShown((x) => ({ ...x, [c.id]: true }))} accessibilityRole="button"><Text style={{ color: th.fg + 'AA', marginTop: 2, fontStyle: 'italic' }}>Spoiler içerebilir. Göstermek için dokun.</Text></Pressable> : <Text style={{ color: th.fg, marginTop: 2 }}>{c.is_spoiler ? 'Spoiler: ' : ''}{c.body}</Text>}
-                {c.user_id === userId && <Pressable onPress={async () => { await api.deleteComment(c.id).catch(() => {}); list.reload(); }}><Text style={{ color: '#C0553F', fontSize: 12, marginTop: 4 }}>Sil</Text></Pressable>}
+                {c.user_id === userId && <Pressable onPress={async () => { await api.deleteComment(c.id).catch(() => {}); list.reload(); }}><Text style={{ color: colors.danger, fontSize: 12, marginTop: 4 }}>Sil</Text></Pressable>}
               </View>))}
           </ScrollView>)}
         {!disabled && <Pressable onPress={() => setSpoil(!spoil)} accessibilityRole="checkbox" accessibilityState={{ checked: spoil }} style={{ paddingHorizontal: 12 }}><CheckRow on={spoil} color={th.fg} label="Spoiler içeriyor (sonraki bölümleri ele veriyor)" onPress={() => setSpoil(!spoil)} /></Pressable>}
