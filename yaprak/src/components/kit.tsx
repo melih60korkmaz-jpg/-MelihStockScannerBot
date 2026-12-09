@@ -1,6 +1,6 @@
 // Yaprak ortak tasarım bileşenleri: ekranlar tekrarlı stil yazmak yerine bunları kullanır.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, Platform, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dur, rounds, space } from '../lib/theme';
 import { DISPLAY } from '../lib/fonts';
@@ -106,6 +106,12 @@ export function TextSegment<T extends string>({ value, options, onChange }: { va
 export function BottomSheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   const reduce = useReduceMotion(); const { height } = useWindowDimensions(); const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) { setMounted(true); if (reduce) v.setValue(1); else Animated.timing(v, { toValue: 1, duration: dur.modal, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }
@@ -115,7 +121,7 @@ export function BottomSheet({ visible, onClose, title, children }: { visible: bo
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <Animated.View style={{ flex: 1, backgroundColor: '#000A', opacity: v }}><Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Kapat" accessibilityRole="button" /></Animated.View>
-      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: height * 0.82, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: insets.bottom + space.lg,
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: kb, maxHeight: (height - kb) * 0.9, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: (kb ? 0 : insets.bottom) + space.lg,
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }) }] }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginTop: 8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingVertical: space.md }}>

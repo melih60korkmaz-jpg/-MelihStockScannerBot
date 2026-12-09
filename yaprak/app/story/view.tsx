@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../../src/components/ui';
 import { Icon } from '../../src/components/Icon';
 import { BottomSheet, toast } from '../../src/components/kit';
+import { listBooks } from '../../src/lib/api';
 import * as st from '../../src/lib/stories';
 import { sendMessage } from '../../src/lib/chat';
 import { blockUser } from '../../src/lib/api';
@@ -26,6 +27,7 @@ export default function StoryView() {
   const [items, setItems] = useState<Item[] | null>(null); const [err, setErr] = useState<string | null>(null);
   const [i, setI] = useState(0); const [paused, setPaused] = useState(false);
   const [who, setWho] = useState<{ username: string; display_name: string | null; avatar_url: string | null; id: string } | null>(null);
+  const [bookTitle, setBookTitle] = useState<string | null>(null);
   const [img, setImg] = useState<string | null>(null); const [reply, setReply] = useState(''); const [sheet, setSheet] = useState(false);
   const [viewers, setViewers] = useState<st.Viewer[]>([]);
   const swipe = useRef(0); const prog = useRef(new Animated.Value(0)).current; const left = useRef(DUR);
@@ -51,6 +53,8 @@ export default function StoryView() {
   useEffect(() => { // yeni hikâyeye geçince: görsel + görüntülendi + sayaç
     if (!cur) return; setImg(null); left.current = DUR; prog.setValue(0); setReply('');
     if (cur.kind === 'image' && cur.media_path) st.storyImageUrl(cur.media_path).then(setImg);
+    setBookTitle(null);
+    if (cur.kind === 'book' && cur.ref_id) listBooks({ ids: [cur.ref_id] }).then((b) => { if (b[0]) { setImg(b[0].cover_url ?? null); setBookTitle(b[0].title); } }).catch(() => {});
     if (!hl) st.markViewed(cur.id).catch(() => {});
   }, [cur?.id]); // eslint-disable-line
   useEffect(() => { // ilerleme animasyonu; duraklatınca kaldığı yerden sürer
@@ -77,7 +81,7 @@ export default function StoryView() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: bg }}
       onTouchStart={(e) => { swipe.current = e.nativeEvent.pageY; }} onTouchEnd={(e) => { if (e.nativeEvent.pageY - swipe.current > 120) router.back(); }}>
-      <StoryCanvas W={width} H={height} kind={cur.kind} body={cur.body} bg={cur.bg as st.StoryBg | null} imageUrl={img} overlays={cur.overlays ?? []} place={cur.place} tags={cur.tags ?? []}
+      <StoryCanvas W={width} H={height} kind={cur.kind} body={cur.kind === 'book' && bookTitle ? bookTitle : cur.body} bg={cur.bg as st.StoryBg | null} imageUrl={img} overlays={cur.overlays ?? []} place={cur.place} tags={cur.tags ?? []}
         onTag={(t) => router.push(t.type === 'user' ? `/user/${t.id}` : `/book/${t.id}`)} />
       {!!cur.ref_id && (cur.kind === 'book' || cur.kind === 'post') && <Pressable onPress={() => router.push(cur.kind === 'book' ? `/book/${cur.ref_id}` : `/post/${cur.ref_id}`)} accessibilityRole="link" style={{ position: 'absolute', alignSelf: 'center', bottom: 165, backgroundColor: '#FFFE', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20 }}><Text style={{ color: '#222', fontWeight: '800' }}>{cur.kind === 'book' ? 'Kitaba git' : 'Gönderiye git'}</Text></Pressable>}
       {/* Dokunma bölgeleri */}

@@ -19,7 +19,10 @@ export function StoryCanvas({ W, H, kind, body, bg, imageUrl, overlays = [], pla
     <View style={{ width: W, height: H, backgroundColor: col, overflow: 'hidden' }}>
       {kind === 'image' && !!imageUrl && <Image source={{ uri: imageUrl }} style={{ position: 'absolute', top: 0, left: 0, width: W, height: H }} contentFit="cover" />}
       {kind === 'image' && !!imageUrl && <View style={{ position: 'absolute', top: 0, left: 0, width: W, height: H, backgroundColor: '#0002' }} />}
-      {kind !== 'image' && <View style={{ position: 'absolute', top: b.oy, left: b.ox, width: b.sw, height: b.sh, justifyContent: 'center', padding: b.sw * 0.08 }}>
+      {kind === 'book' && !!imageUrl && <View style={{ position: 'absolute', top: b.oy + b.sh * 0.14, left: b.ox + b.sw * 0.225, width: b.sw * 0.55, height: b.sw * 0.55 * 1.5, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0003', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
+        <Image source={{ uri: imageUrl }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityLabel="Kitap kapağı" /></View>}
+      {kind === 'book' && !!imageUrl && !!body && <Text numberOfLines={2} style={{ position: 'absolute', left: b.ox + 20, width: b.sw - 40, top: b.oy + b.sh * 0.14 + b.sw * 0.55 * 1.5 + 16, color: dark ? '#fff' : '#2B2B2B', fontSize: b.sw * 0.06, fontWeight: '800', textAlign: 'center' }}>{body}</Text>}
+      {kind !== 'image' && !(kind === 'book' && !!imageUrl) && <View style={{ position: 'absolute', top: b.oy, left: b.ox, width: b.sw, height: b.sh, justifyContent: 'center', padding: b.sw * 0.08 }}>
         <Text style={{ color: dark ? '#fff' : '#2B2B2B', fontSize: body.length > 120 ? b.sw * 0.056 : b.sw * 0.075, lineHeight: (body.length > 120 ? b.sw * 0.056 : b.sw * 0.075) * 1.4, textAlign: 'center', fontWeight: '700' }}>
           {body || (kind === 'book' ? 'Bir kitap paylaşıldı' : kind === 'quote' ? 'Bir alıntı paylaşıldı' : kind === 'post' ? 'Bir paylaşım' : '')}</Text></View>}
       {kind === 'image' && !!body && <Text style={{ position: 'absolute', left: b.ox + 20, width: b.sw - 40, top: b.oy + b.sh * 0.78, color: '#fff', fontSize: b.sw * 0.055, fontWeight: '700', textAlign: 'center', textShadowColor: '#000A', textShadowRadius: 6 }}>{body}</Text>}

@@ -416,3 +416,8 @@ Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneri
 ## Hikâye görüntüleyen listesi kapatıldı
 - Hikâye sahibi yalnızca görüntülenme ve tepki SAYISINI görür; "kimler gördü" listesi arayüzde kapalı (`SHOW_VIEWERS = false`, `app/story/view.tsx`).
 - Not: sunucudaki `story_viewers` fonksiyonu hâlâ var; arayüz çağırmıyor. Kalıcı gizlilik istenirse sunucuda da kapatılabilir.
+
+## Hikâyede kitap paylaşma + pencere klavye düzeltmesi
+- Hikâye düzenleyicide "Kitabım" sekmesi: kendi yayındaki kitaplarından birini seç, kapak + başlıkla hikâye olur; izleyici kitabı açar. Görüntüleyici kapak/başlığı kitabın gerçek verisinden çeker.
+- "Kullanıcı / kitap etiketle" penceresi klavyenin arkasında kalıyordu (alttan açılan pencere + otomatik odak). Tüm alt pencereler (BottomSheet) artık klavye yüksekliği kadar yukarı çıkıyor.
+- Sınır: sunucu, hikâyedeki kitabın gönderene ait olmasını zorunlu tutmuyor (yalnızca arayüz kendi kitaplarını listeliyor; başka kitap da paylaşılabilir, kitap sayfasından zaten paylaşılabiliyor). Cihazda denenmedi.

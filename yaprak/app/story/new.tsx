@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '../../src/components/ui';
-import { toast } from '../../src/components/kit';
+import { toast, BottomSheet } from '../../src/components/kit';
+import { listBooks } from '../../src/lib/api';
 import { StoryCanvas, overlayBox, safeBox } from '../../src/components/StoryCanvas';
 import { PersonPicker, type Pick } from '../../src/components/PersonPicker';
 import * as st from '../../src/lib/stories';
@@ -29,27 +30,29 @@ function DragText({ o, W, H, active, onSelect, onMove }: { o: st.Overlay; W: num
 export default function NewStory() {
   const router = useRouter(); const { userId } = useAuth(); const { width } = useWindowDimensions();
   const [step, setStep] = useState<'edit' | 'preview'>('edit');
-  const [mode, setMode] = useState<'text' | 'image'>('text');
+  const [mode, setMode] = useState<'text' | 'image' | 'book'>('text')
+  const [bk, setBk] = useState<{ id: string; title: string; cover: string | null } | null>(null); const [myBk, setMyBk] = useState<{ id: string; title: string; cover_url: string | null }[] | null>(null); const [bkOpen, setBkOpen] = useState(false);;
   const [body, setBody] = useState(''); const [bg, setBg] = useState<st.StoryBg>('plum'); const [uri, setUri] = useState<string | null>(null);
   const [ov, setOv] = useState<st.Overlay[]>([]); const [sel, setSel] = useState<number | null>(null); const [draft, setDraft] = useState('');
   const [tags, setTags] = useState<st.StoryTag[]>([]); const [people, setPeople] = useState<Pick[]>([]); const [picker, setPicker] = useState<'tag' | 'people' | null>(null);
   const [place, setPlace] = useState(''); const [aud, setAud] = useState<st.Audience>('followers'); const [busy, setBusy] = useState(false); const [scroll, setScroll] = useState(true);
   const W = Math.min(width - 32, 320); const H = (W * 16) / 9;
-  const can = (mode === 'text' ? body.trim().length > 0 || ov.length > 0 : !!uri) && (aud !== 'selected' || people.length > 0);
+  const can = (mode === 'text' ? body.trim().length > 0 || ov.length > 0 : mode === 'book' ? !!bk : !!uri) && (aud !== 'selected' || people.length > 0);
   const upd = (i: number, p: Partial<st.Overlay>) => setOv((l) => l.map((x, k) => (k === i ? { ...x, ...p } : x)));
 
   const addText = () => { const t = draft.trim(); if (!t) return; if (ov.length >= 6) { Alert.alert('En fazla 6 yazı ekleyebilirsin'); return; } setOv((l) => [...l, { t, x: 0.5, y: 0.45, s: 0.07, c: '#FFFFFF' }]); setSel(ov.length); setDraft(''); };
+  const openBooks = async () => { setBkOpen(true); if (myBk) return; try { setMyBk((await listBooks({ authorId: userId! })).map((b) => ({ id: b.id, title: b.title, cover_url: b.cover_url }))); } catch { setMyBk([]); } };
   const pick = async (cam: boolean) => { try { const u = cam ? await st.takeStoryPhoto() : await st.pickStoryImage(); if (u) { setUri(u); setMode('image'); } } catch (e) { Alert.alert('Fotoğraf alınamadı', friendly(e)); } };
   const publish = async () => {
     if (busy || !can) return; setBusy(true);
     try {
       const media = mode === 'image' ? await st.uploadStoryImage(userId!, uri!) : undefined;
-      await st.createStory({ kind: mode, body: body.trim(), bg: mode === 'text' ? bg : undefined, media, place: place.trim() || undefined, audience: aud, overlays: ov, tags, selected: aud === 'selected' ? people.filter((p) => p.type === 'user').map((p) => p.id) : undefined });
+      await st.createStory({ kind: mode, body: mode === 'book' ? bk!.title : body.trim(), ref: mode === 'book' ? bk!.id : undefined, bg: mode === 'text' || mode === 'book' ? bg : undefined, media, place: place.trim() || undefined, audience: aud, overlays: ov, tags, selected: aud === 'selected' ? people.filter((p) => p.type === 'user').map((p) => p.id) : undefined });
       toast('Hikâyen paylaşıldı — 24 saat görünür'); router.back();
     } catch (e) { Alert.alert('Paylaşılamadı', friendly(e)); } finally { setBusy(false); }
   };
   const canvas = (editing: boolean) => (
-    <StoryCanvas W={W} H={H} kind={mode} body={mode === 'text' && editing ? '' : body} bg={mode === 'text' ? bg : null} imageUrl={uri} overlays={ov} place={place.trim()} tags={tags} hideOverlays={editing}>
+    <StoryCanvas W={W} H={H} kind={mode} body={mode === 'book' ? bk?.title ?? '' : mode === 'text' && editing ? '' : body} bg={mode === 'text' || mode === 'book' ? bg : null} imageUrl={mode === 'book' ? bk?.cover ?? null : uri} overlays={ov} place={place.trim()} tags={tags} hideOverlays={editing}>
       {editing && mode === 'text' && <TextInput value={body} onChangeText={setBody} maxLength={300} multiline placeholder="Aklından geçeni yaz…" placeholderTextColor="#FFFB" accessibilityLabel="Hikâye metni"
         style={{ position: 'absolute', left: 16, right: 16, top: H * 0.3, height: H * 0.3, color: bg === 'sand' ? '#2B2B2B' : '#fff', fontSize: 24, fontWeight: '700', textAlign: 'center' }} />}
       {editing && mode === 'image' && !uri && <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '700' }}>Fotoğraf seç ya da çek</Text></View>}
@@ -83,7 +86,8 @@ export default function NewStory() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView scrollEnabled={scroll} contentContainerStyle={{ padding: 16, gap: 12, alignItems: 'center' }} keyboardShouldPersistTaps="handled" onTouchEnd={() => setScroll(true)}>
         <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-          {([['text', 'Yazı'], ['image', 'Fotoğraf']] as const).map(([k, l]) => <Pressable key={k} onPress={() => setMode(k)} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={{ minHeight: 36, paddingHorizontal: 16, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: mode === k ? colors.brand : colors.lavenderTint }}><Text style={{ color: mode === k ? colors.onBrand : colors.ink, fontWeight: '600' }}>{l}</Text></Pressable>)}
+          {([['text', 'Yazı'], ['image', 'Fotoğraf'], ['book', 'Kitabım']] as const).map(([k, l]) => <Pressable key={k} onPress={() => { setMode(k); if (k === 'book') openBooks(); }} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={{ minHeight: 36, paddingHorizontal: 16, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: mode === k ? colors.brand : colors.lavenderTint }}><Text style={{ color: mode === k ? colors.onBrand : colors.ink, fontWeight: '600' }}>{l}</Text></Pressable>)}
+          {mode === 'book' && <Button kind="ghost" title={bk ? 'Kitabı değiştir' : 'Kitap seç'} onPress={openBooks} />}
           {mode === 'image' && <><Button kind="ghost" title="Galeri" onPress={() => pick(false)} /><Button kind="ghost" title="Kamera" onPress={() => pick(true)} /></>}
         </View>
         <View style={{ borderRadius: 18, overflow: 'hidden' }}>{canvas(true)}</View>
@@ -112,8 +116,15 @@ export default function NewStory() {
           <TextInput value={place} onChangeText={setPlace} maxLength={60} placeholder="Yer adı (isteğe bağlı) — örn. Kadıköy sahili" placeholderTextColor={colors.sub} accessibilityLabel="Yer adı" style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, color: colors.ink }} />
           <Text style={{ color: colors.sub, fontSize: 12 }}>Konum paylaşılmaz; yazdığın yer adı yalnızca metin olarak görünür.</Text>
         </View>
-        <View style={{ alignSelf: 'stretch' }}><Button title="Önizle ve paylaş" onPress={() => setStep('preview')} disabled={!(mode === 'text' ? body.trim().length > 0 || ov.length > 0 : !!uri)} /></View>
+        <View style={{ alignSelf: 'stretch' }}><Button title="Önizle ve paylaş" onPress={() => setStep('preview')} disabled={!(mode === 'text' ? body.trim().length > 0 || ov.length > 0 : mode === 'book' ? !!bk : !!uri)} /></View>
       </ScrollView>
+      <BottomSheet visible={bkOpen} onClose={() => setBkOpen(false)} title="Hangi kitabını paylaşalım?">
+        <ScrollView style={{ maxHeight: 360 }}>
+          {myBk === null ? <Text style={{ color: colors.sub, paddingVertical: 12 }}>Yükleniyor…</Text>
+            : !myBk.length ? <Text style={{ color: colors.sub, paddingVertical: 12 }}>Yayınlanmış kitabın yok. Yalnızca yayındaki kitaplar paylaşılabilir.</Text>
+            : myBk.map((b) => <Pressable key={b.id} onPress={() => { setBk({ id: b.id, title: b.title, cover: b.cover_url }); setBkOpen(false); }} accessibilityRole="button" accessibilityLabel={`${b.title} kitabını seç`} style={{ minHeight: 48, justifyContent: 'center', paddingVertical: 8 }}><Text style={{ color: colors.ink, fontWeight: '600' }}>📖 {b.title}</Text></Pressable>)}
+        </ScrollView>
+      </BottomSheet>
       <PersonPicker visible={picker === 'tag'} books onClose={() => setPicker(null)} title="Etiketle" onPick={(p) => { if (tags.length < 5 && !tags.some((x) => x.id === p.id)) setTags((l) => [...l, { type: p.type, id: p.id, label: p.label }]); }} />
     </KeyboardAvoidingView>
   );
