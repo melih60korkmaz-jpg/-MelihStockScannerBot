@@ -13,7 +13,7 @@ import { dateTR } from '../../src/lib/format';
 type Tab = 'inbox' | 'requests' | 'archive';
 const TABS: { v: Tab; label: string }[] = [{ v: 'inbox', label: 'Mesajlarım' }, { v: 'requests', label: 'İstekler' }, { v: 'archive', label: 'Arşiv' }];
 
-export default function Hub() {
+export function HubBody({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('inbox');
   const box = useAsync(() => chat.inbox(false), []);
@@ -30,12 +30,13 @@ export default function Hub() {
           style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: on ? colors.brand : colors.lavenderTint }}>
           <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: '600' }}>{t.label}{t.v === 'requests' && nReq ? ` (${nReq})` : ''}</Text>
         </Pressable>); })}
-      <Pressable onPress={() => router.push('/messages/groups')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
-        <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Gruplar</Text></Pressable>
-      <Pressable onPress={() => router.push('/messages/rooms')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
-        <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Topluluklar</Text></Pressable>
+      {!embedded && <Pressable onPress={() => router.push('/messages/groups')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
+        <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Gruplar</Text></Pressable>}
+      {!embedded && <Pressable onPress={() => router.push('/messages/rooms')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
+        <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Topluluklar</Text></Pressable>}
+      {embedded && <Pressable onPress={() => router.push('/messages/settings')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}><Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>⚙ Ayarlar</Text></Pressable>}
     </View>);
-  const stack = <Stack.Screen options={{ title: 'Sohbet', headerRight: () => <View style={{ flexDirection: 'row' }}><IconButton icon="users" label="Arkadaşlarım" onPress={() => router.push('/messages/friends')} /><IconButton icon="settings" label="Sohbet ayarları" onPress={() => router.push('/messages/settings')} /></View> }} />;
+  const stack = embedded ? null : <Stack.Screen options={{ title: 'Sohbet', headerRight: () => <View style={{ flexDirection: 'row' }}><IconButton icon="users" label="Arkadaşlarım" onPress={() => router.push('/messages/friends')} /><IconButton icon="settings" label="Sohbet ayarları" onPress={() => router.push('/messages/settings')} /></View> }} />;
   if (tab === 'requests') {
     return (<View style={{ flex: 1 }}>{stack}{header}
       {!reqs.data ? <ListSkeleton /> : <FlatList data={reqs.data} keyExtractor={(r) => r.other_id}
@@ -75,3 +76,5 @@ export default function Hub() {
     </View>
   );
 }
+
+export default function Hub() { return <HubBody />; }

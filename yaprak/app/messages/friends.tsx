@@ -11,8 +11,9 @@ import { colors, rounds } from '../../src/lib/theme';
 type Tab = 'friends' | 'incoming' | 'outgoing';
 const TABS: { v: Tab; label: string }[] = [{ v: 'friends', label: 'Arkadaşlarım' }, { v: 'incoming', label: 'Gelen' }, { v: 'outgoing', label: 'Giden' }];
 
-export default function Friends() {
+export function FriendsBody({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
+  void embedded;
   const [tab, setTab] = useState<Tab>('friends');
   const q = useAsync(() => chat.myFriends(tab), [tab]);
   const inc = useAsync(() => chat.myFriends('incoming'), []);
@@ -44,3 +45,5 @@ export default function Friends() {
     </View>
   );
 }
+
+export default function Friends() { return <FriendsBody />; }

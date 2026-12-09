@@ -61,7 +61,7 @@ export default function Home() {
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: colors.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}><Mark color={colors.brandDark} size={24} /></View>
-          <IconButton icon="message" label="Mesajlar" badge={msgs.data ?? 0} onPress={() => router.push('/messages')} />
+          <IconButton icon="message" label="Mesajlar" badge={msgs.data ?? 0} onPress={() => router.push(('/(tabs)/community?section=messages&t=' + Date.now()) as never)} />
           <IconButton icon="bell" label="Bildirimler" badge={bell.data ?? 0} onPress={() => router.push('/notifications')} />
           <Pressable onPress={() => router.push('/(tabs)/profile')} accessibilityRole="button" accessibilityLabel="Profilim" hitSlop={6} style={{ marginLeft: 4 }}><Avatar url={me.data?.avatar_url} name={me.data?.username ?? '?'} size={36} /></Pressable>
         </View>

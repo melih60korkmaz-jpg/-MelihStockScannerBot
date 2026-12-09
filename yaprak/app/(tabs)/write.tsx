@@ -31,7 +31,6 @@ const HUB: { i: IconName; t: string; d: string; to: string | { pathname: string;
   { i: 'trash', t: 'Çöp kutusu', d: 'Silinenleri geri getir', to: '/write/trash' },
   { i: 'palette', t: 'Kapak stüdyosu', d: 'Kapak tasarla', to: '/cover-studio' },
   { i: 'cap', t: 'Akademi', d: 'Yazarlık dersleri', to: '/academy' },
-  { i: 'trophy', t: 'Yarışmalar', d: 'Yarış ve ödüller', to: '/contests' },
 ];
 export default function Write() {
   const { userId } = useAuth();

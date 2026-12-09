@@ -8,7 +8,7 @@ import * as g from '../../src/lib/groups';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors, rounds } from '../../src/lib/theme';
 
-export default function Rooms() {
+export function RoomsBody({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const [qs, setQs] = useState(''); const [q, setQ] = useState(''); const [cat, setCat] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(() => setQ(qs), 350); return () => clearTimeout(t); }, [qs]);
@@ -17,7 +17,7 @@ export default function Rooms() {
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Topluluklar' }} />
+      {!embedded && <Stack.Screen options={{ title: 'Topluluklar' }} />}
       <View style={{ flexDirection: 'row', gap: 8, margin: 12, marginBottom: 6 }}>
         <TextInput value={qs} onChangeText={setQs} placeholder="Oda ara…" placeholderTextColor={colors.sub} style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink }} />
         <Button title="Oda kur" onPress={() => router.push('/messages/group-new?room=1')} />
@@ -40,3 +40,5 @@ export default function Rooms() {
     </View>
   );
 }
+
+export default function Rooms() { return <RoomsBody />; }

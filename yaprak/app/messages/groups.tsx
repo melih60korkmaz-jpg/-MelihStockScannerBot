@@ -9,7 +9,7 @@ import { useAsync, friendly } from '../../src/lib/useAsync';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-export default function Groups() {
+export function GroupsBody({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const q = useAsync(g.myGroups, []);
   const inv = useAsync(g.myInvites, []);
@@ -21,7 +21,7 @@ export default function Groups() {
   return (
     <FlatList data={q.data} keyExtractor={(x) => x.id}
       ListHeaderComponent={<View style={{ padding: 12, gap: 10 }}>
-        <Stack.Screen options={{ title: 'Gruplarım' }} />
+        {!embedded && <Stack.Screen options={{ title: 'Gruplarım' }} />}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button title="Grup kur" onPress={() => router.push('/messages/group-new')} />
           <Button kind="soft" title="Grupları keşfet" onPress={() => router.push('/messages/discover')} />
@@ -55,3 +55,5 @@ export default function Groups() {
         </PressableScale>)} />
   );
 }
+
+export default function Groups() { return <GroupsBody />; }

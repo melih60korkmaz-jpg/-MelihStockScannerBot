@@ -278,3 +278,12 @@ Sınırlar: ekranlar cihazda denenmedi; yönetici panelindeki "Destek" sekmesi v
 | Gerçek DB: m40 uygulandı (15 sözcük, 2 tetikleyici) | Geçti |
 
 Sınırlar: yasaklı sözcük listesi küçük ve başlangıç niteliğinde (yalnızca belirgin küfürler); imla oyunlarıyla (ör. harf değiştirme) aşılabilir. Özel mesaj şikâyeti şimdilik "kullanıcı" şikâyeti olarak gider (mesaj metni gerekçeye yazılır). Bildirimin telefona anlık gitmesi mevcut push düzenine bağlıdır ve cihazda denenmedi.
+
+## Topluluk sekmesinde birleştirme
+
+Topluluk sekmesine Akış / Mesajlar / Gruplar / Odalar / Arkadaşlar / Kulüpler / Yarışmalar bölümleri toplandı. Ana sayfadaki mesaj simgesi Topluluk > Mesajlar'ı açar; profildeki "Mesajlar" satırı ve Yazma sekmesindeki "Yarışmalar" kısayolu kaldırıldı. Eski ekran adresleri (ör. `/messages`) çalışmaya devam eder.
+
+| Test | Sonuç |
+|---|---|
+| `tsc`, 74 birim testi, web paketleme | Geçti |
+| Web'de (örnek veriyle) Topluluk sekmesi üst bölüm çubuğu görünümü, 390 px | Görüldü; diğer bölümlerin gerçek veriyle görünümü ve cihaz davranışı denenmedi |
