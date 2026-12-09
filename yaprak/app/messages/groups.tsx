@@ -13,6 +13,7 @@ export function GroupsBody({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const q = useAsync(g.myGroups, []);
   const inv = useAsync(g.myInvites, []);
+  const canCreate = useAsync(g.chatCreationEnabled, []);
   const [code, setCode] = useState('');
   useFocusEffect(useCallback(() => { q.reload(); inv.reload(); }, [])); // eslint-disable-line
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); q.reload(); inv.reload(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
@@ -23,7 +24,7 @@ export function GroupsBody({ embedded = false }: { embedded?: boolean }) {
       ListHeaderComponent={<View style={{ padding: 12, gap: 10 }}>
         {!embedded && <Stack.Screen options={{ title: 'Gruplarım' }} />}
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button title="Grup kur" onPress={() => router.push('/messages/group-new')} />
+          {!!canCreate.data && <Button title="Grup kur" onPress={() => router.push('/messages/group-new')} />}
           <Button kind="soft" title="Grupları keşfet" onPress={() => router.push('/messages/discover')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -39,7 +40,7 @@ export function GroupsBody({ embedded = false }: { embedded?: boolean }) {
             <Button kind="ghost" title="Reddet" onPress={() => guard(() => g.respondInvite(i.group_id, false))} />
           </View>))}
       </View>}
-      ListEmptyComponent={<EmptyArt kind="chat" title="Henüz bir grubun yok" text="Kendi grubunu kur ya da keşfet bölümünden bir gruba katıl." />}
+      ListEmptyComponent={<EmptyArt kind="chat" title="Henüz bir grubun yok" text="Gruplar şimdilik yalnızca yönetici tarafından açılır. Sohbet etmek için Odalar bölümüne göz at." />}
       renderItem={({ item: x }) => (
         <PressableScale onPress={() => router.push(`/messages/group/${x.id}`)} accessibilityRole="button" accessibilityLabel={`${x.name} grubu${x.unread ? `, ${x.unread} okunmamış` : ''}`} scaleTo={0.985}
           style={{ flexDirection: 'row', gap: 12, padding: 14, borderBottomWidth: 1, borderColor: colors.line, alignItems: 'center' }}>

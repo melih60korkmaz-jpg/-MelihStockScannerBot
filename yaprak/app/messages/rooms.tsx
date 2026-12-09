@@ -13,6 +13,7 @@ export function RoomsBody({ embedded = false }: { embedded?: boolean }) {
   const [qs, setQs] = useState(''); const [q, setQ] = useState(''); const [cat, setCat] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(() => setQ(qs), 350); return () => clearTimeout(t); }, [qs]);
   const list = useAsync(() => g.discoverRooms(q, cat), [q, cat]);
+  const canCreate = useAsync(g.chatCreationEnabled, []);
   const open = async (r: g.Room) => { try { if (!r.joined) await g.joinGroup(r.id); router.push(`/messages/group/${r.id}`); } catch (e) { Alert.alert('Katılınamadı', friendly(e)); } };
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   return (
@@ -20,7 +21,7 @@ export function RoomsBody({ embedded = false }: { embedded?: boolean }) {
       {!embedded && <Stack.Screen options={{ title: 'Topluluklar' }} />}
       <View style={{ flexDirection: 'row', gap: 8, margin: 12, marginBottom: 6 }}>
         <TextInput value={qs} onChangeText={setQs} placeholder="Oda ara…" placeholderTextColor={colors.sub} style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink }} />
-        <Button title="Oda kur" onPress={() => router.push('/messages/group-new?room=1')} />
+        {!!canCreate.data && <Button title="Oda kur" onPress={() => router.push('/messages/group-new?room=1')} />}
       </View>
       <View style={{ height: 46 }}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 8, alignItems: 'center' }}>
         {[null, ...g.CATEGORIES].map((c) => { const on = c === cat; return (
@@ -29,8 +30,8 @@ export function RoomsBody({ embedded = false }: { embedded?: boolean }) {
             <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13 }}>{c ?? 'Tümü'}</Text></Pressable>); })}
       </ScrollView></View>
       {!list.data ? <ListSkeleton /> : <FlatList data={list.data} keyExtractor={(x) => x.id}
-        ListEmptyComponent={<EmptyArt kind="chat" title="Oda bulunamadı" text="Aramanı değiştir ya da kendi odanı kur." />}
-        ListFooterComponent={<View style={{ padding: 16 }}><Button kind="ghost" title="Yöneticiyle iletişime geç" onPress={() => router.push('/support')} /></View>}
+        ListEmptyComponent={<EmptyArt kind="chat" title="Oda bulunamadı" text="Aramanı değiştir. Yeni oda önerini aşağıdan yöneticiye iletebilirsin." />}
+        ListFooterComponent={<View style={{ padding: 16 }}><Button kind="ghost" title="Oda önerisi / yöneticiyle iletişim" onPress={() => router.push('/support')} /></View>}
         renderItem={({ item: r }) => (
           <Pressable onPress={() => open(r)} accessibilityRole="button" accessibilityLabel={`${r.name} odası, ${r.member_count} üye`} style={{ padding: 14, borderBottomWidth: 1, borderColor: colors.line, gap: 2 }}>
             <Text style={{ color: colors.ink, fontWeight: '700' }}>{r.name}{r.official ? '  ✓ Resmi' : ''}{r.joined ? '  · Üyesin' : ''}</Text>

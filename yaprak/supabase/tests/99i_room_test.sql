@@ -5,6 +5,7 @@ begin
   exception when others then if sqlerrm like 'BEKLENEN HATA OLUŞMADI%' then raise; end if; end;
 end $$;
 reset role;
+update app_flags set on_ = true;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000f301','i1@x.com','{"username":"rmA"}'),
  ('00000000-0000-0000-0000-00000000f302','i2@x.com','{"username":"rmB"}'),
@@ -12,7 +13,7 @@ insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000f304','i4@x.com','{"username":"rmNew"}');
 update profiles set created_at = now() - interval '10 days' where id in ('00000000-0000-0000-0000-00000000f301','00000000-0000-0000-0000-00000000f302','00000000-0000-0000-0000-00000000f303');
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-00000000f303';
-do $$ begin assert (select count(*) from chat_groups where official and is_room) = 14, '14 resmi oda'; end $$;
+do $$ begin assert (select count(*) from chat_groups where official and is_room) = 21, '14 kategori + 7 kitap odası'; end $$;
 set role authenticated;
 create temp table rid(k text primary key, id uuid); grant all on rid to authenticated;
 -- yeni hesap oda kuramaz

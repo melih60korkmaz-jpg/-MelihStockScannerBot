@@ -16,7 +16,7 @@ export type JoinReq = { user_id: string; username: string; display_name: string 
 
 export const KIND_LABEL: Record<GKind, string> = { public: 'Herkese açık', approval: 'Onaylı', private: 'Davetli' };
 export const ROLE_LABEL: Record<Role, string> = { owner: 'Kurucu', admin: 'Yönetici', moderator: 'Moderatör', member: 'Üye' };
-export const CATEGORIES = ['Genel Sohbet', 'Kitap Severler', 'Roman Dünyası', 'Aşk Romanları', 'Fantastik Dünya', 'Bilim Kurgu', 'Polisiye ve Gizem', 'Korku ve Gerilim', 'Şiir ve Edebiyat', 'Kitap Önerileri', 'Yazarlar Kulübü', 'Yeni Yazarlar', 'Okuma Arkadaşları', 'Gece Okurları'];
+export const CATEGORIES = ['Kitap Odaları', 'Genel Sohbet', 'Kitap Severler', 'Roman Dünyası', 'Aşk Romanları', 'Fantastik Dünya', 'Bilim Kurgu', 'Polisiye ve Gizem', 'Korku ve Gerilim', 'Şiir ve Edebiyat', 'Kitap Önerileri', 'Yazarlar Kulübü', 'Yeni Yazarlar', 'Okuma Arkadaşları', 'Gece Okurları'];
 export const preview = (k: GMsgKind | null, b: string | null) => !k ? 'Henüz mesaj yok' : k === 'image' ? '📷 Fotoğraf' : k === 'book' ? '📖 Kitap' : k === 'quote' ? '❝ Alıntı' : k === 'post' ? '📝 Gönderi' : k === 'announcement' ? `📢 ${b}` : (b ?? '');
 
 export async function myGroups(): Promise<MyGroup[]> { return (ok(await supabase.rpc('my_chat_groups')) as MyGroup[]).map((g) => ({ ...g, unread: Number(g.unread) })); }
@@ -57,7 +57,7 @@ export async function reportGroup(me: string, type: 'chat_group' | 'group_messag
 }
 
 // Topluluk odaları
-export type Room = { id: string; name: string; description: string; category: string; member_count: number; official: boolean; joined: boolean };
+export type Room = { id: string; name: string; description: string; category: string; member_count: number; official: boolean; joined: boolean; book_id: string | null };
 export async function discoverRooms(q: string | null, category: string | null): Promise<Room[]> { return ok(await supabase.rpc('discover_rooms', { p_q: q?.trim() || null, p_category: category })) as Room[]; }
 export async function createRoom(r: { name: string; description: string; category: string; rules: string }): Promise<string> { return ok(await supabase.rpc('create_chat_room', { p_name: r.name, p_desc: r.description, p_category: r.category, p_rules: r.rules })) as string; }
 export async function adminSetRoomStatus(id: string, closed: boolean, note?: string) { ok(await supabase.rpc('admin_set_room_status', { p_id: id, p_closed: closed, p_note: note ?? null })); }
@@ -70,3 +70,11 @@ export async function createSupport(subject: string, body: string, refType?: str
 export async function mySupport(): Promise<Support[]> { return ok(await supabase.from('support_requests').select('id, subject, body, status, admin_reply, created_at, replied_at').order('created_at', { ascending: false }).limit(30)) as Support[]; }
 export async function adminSupport(status: 'open' | 'answered' | 'closed' | 'all'): Promise<AdminSupport[]> { return ok(await supabase.rpc('admin_support', { p_status: status })) as AdminSupport[]; }
 export async function adminReplySupport(id: string, reply: string, close: boolean) { ok(await supabase.rpc('admin_reply_support', { p_id: id, p_reply: reply, p_close: close })); }
+
+export async function chatCreationEnabled(): Promise<boolean> { const r = await supabase.rpc('chat_flags'); return !r.error && !!(r.data as { user_creation: boolean }[])?.[0]?.user_creation; }
+export type AdminRoom = { id: string; name: string; description: string; category: string; rules: string; status: 'active' | 'closed'; official: boolean; member_count: number; messages: number; book_id: string | null; owner_name: string | null };
+export async function adminRooms(): Promise<AdminRoom[]> { return (ok(await supabase.rpc('admin_rooms')) as AdminRoom[]).map((r) => ({ ...r, messages: Number(r.messages) })); }
+export async function adminCreateRoom(r: { name: string; description: string; category: string; rules: string }): Promise<string> { return ok(await supabase.rpc('admin_create_room', { p_name: r.name, p_desc: r.description, p_category: r.category, p_rules: r.rules })) as string; }
+export async function adminUpdateRoom(id: string, r: { name: string; description: string; category: string; rules: string }) { ok(await supabase.rpc('admin_update_room', { p_id: id, p_name: r.name, p_desc: r.description, p_category: r.category, p_rules: r.rules })); }
+export async function adminToggleRoom(id: string, closed: boolean) { ok(await supabase.rpc('admin_toggle_room', { p_id: id, p_closed: closed })); }
+export async function adminSetCreation(on: boolean) { ok(await supabase.rpc('admin_set_chat_creation', { p_on: on })); }

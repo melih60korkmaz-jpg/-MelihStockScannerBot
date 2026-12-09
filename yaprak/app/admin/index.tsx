@@ -10,7 +10,7 @@ import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
+const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['rooms', 'Odalar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
 type Tab = typeof TABS[number][0];
 const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı', post: 'Gönderi', quote: 'Alıntı', chat_group: 'Grup/Oda', group_message: 'Grup mesajı', dm_message: 'Özel mesaj', group_admin: 'Grup yöneticisi' };
 
@@ -31,6 +31,7 @@ export default function Admin() {
       {tab === 'removed' && <Removed />}
       {tab === 'appeals' && <Appeals />}
       {tab === 'support' && <SupportTab />}
+      {tab === 'rooms' && <RoomsTab />}
       {tab === 'picks' && <Picks />}
       {tab === 'log' && <Log />}
     </View>
@@ -191,6 +192,41 @@ function SupportTab() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Button title="Yanıtla" disabled={(reply[s.id] ?? '').trim().length < 2} onPress={() => send(s.id, false)} /></View>
             <View style={{ flex: 1 }}><Button kind="ghost" title="Yanıtla ve kapat" disabled={(reply[s.id] ?? '').trim().length < 2} onPress={() => send(s.id, true)} /></View>
+          </View>
+        </View>))}
+    </ScrollView>
+  );
+}
+
+function RoomsTab() {
+  const list = useAsync(g.adminRooms, []);
+  const flag = useAsync(g.chatCreationEnabled, []);
+  const [edit, setEdit] = useState<{ id: string | null; name: string; description: string; category: string; rules: string } | null>(null);
+  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); await Promise.all([list.reload(), flag.reload()]); } catch (e) { Alert.alert('Hata', friendly(e)); } };
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <View style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 6 }}>
+        <Text style={{ color: colors.ink, fontWeight: '700' }}>Kullanıcılar oda/grup kurabilsin mi? {flag.data ? '(Açık)' : '(Kapalı)'}</Text>
+        <Text style={{ color: colors.sub, fontSize: 12 }}>Kapalıyken yalnızca yöneticiler oda açar. İstediğin zaman buradan açıp kapatabilirsin.</Text>
+        <Button kind="ghost" title={flag.data ? 'Kullanıcı kurulumunu kapat' : 'Kullanıcı kurulumunu aç'} onPress={() => guard(() => g.adminSetCreation(!flag.data))} />
+      </View>
+      <Button title={edit && !edit.id ? 'Vazgeç' : 'Yeni oda aç'} onPress={() => setEdit(edit && !edit.id ? null : { id: null, name: '', description: '', category: 'Kitap Odaları', rules: '' })} />
+      {edit && <View style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12 }}>
+        <Field label="Oda adı (ör. kitap adı)" value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v })} maxLength={50} />
+        <Field label="Açıklama" value={edit.description} onChangeText={(v) => setEdit({ ...edit, description: v })} maxLength={500} multiline />
+        <Field label="Kategori" value={edit.category} onChangeText={(v) => setEdit({ ...edit, category: v })} maxLength={40} />
+        <Field label="Kurallar" value={edit.rules} onChangeText={(v) => setEdit({ ...edit, rules: v })} maxLength={1500} multiline />
+        <Button title={edit.id ? 'Kaydet' : 'Odayı aç'} disabled={edit.name.trim().length < 3} onPress={() => guard(async () => { if (edit.id) await g.adminUpdateRoom(edit.id, edit); else await g.adminCreateRoom(edit); setEdit(null); })} />
+      </View>}
+      {list.data.map((r) => (
+        <View key={r.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 2 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{r.name}{r.official ? ' ✓' : ''}{r.status === 'closed' ? ' (kapalı)' : ''}</Text>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{r.category} · {r.member_count} üye · {r.messages} mesaj{r.owner_name ? ` · kuran @${r.owner_name}` : ''}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            <Button kind="ghost" title="Düzenle" onPress={() => setEdit({ id: r.id, name: r.name, description: r.description, category: r.category, rules: r.rules })} />
+            <Button kind="ghost" title={r.status === 'closed' ? 'Yeniden aç' : 'Kapat'} onPress={() => guard(() => g.adminToggleRoom(r.id, r.status !== 'closed'))} />
           </View>
         </View>))}
     </ScrollView>

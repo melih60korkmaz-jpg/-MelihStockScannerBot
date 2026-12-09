@@ -287,3 +287,14 @@ Topluluk sekmesine Akış / Mesajlar / Gruplar / Odalar / Arkadaşlar / Kulüple
 |---|---|
 | `tsc`, 74 birim testi, web paketleme | Geçti |
 | Web'de (örnek veriyle) Topluluk sekmesi üst bölüm çubuğu görünümü, 390 px | Görüldü; diğer bölümlerin gerçek veriyle görünümü ve cihaz davranışı denenmedi |
+
+## Odalar yalnızca yöneticiden (m41)
+
+Karar (kullanıcı): oda ve grupları yalnızca yönetici açar; kullanıcılar katılıp sohbet eder. Tek anahtarla (panel > Odalar) kullanıcı kurulumu geri açılabilir.
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99j_curated_test.sql`: anahtar kapalıyken kullanıcı oda ve grup kuramaz; yönetici olmayan yönetim RPC'lerini çağıramaz; kullanıcı kitap odasına katılıp yazar; yönetici oda açar/düzenler/kapatır/yeniden açar; yinelenen ad ve yasaklı sözcük reddi; anahtar açılınca kullanıcı oda kurabilir. 99h/99i testleri anahtarı açarak çalışır; resmi oda sayısı 21 | Geçti |
+| Gerçek DB: m41 uygulandı; 21 resmi oda (14 kategori + 7 kitap), anahtar kapalı; `tsc`, 74 birim testi | Geçti |
+
+Sınırlar: 7 kitap odası (Suç ve Ceza, Sefiller, Simyacı, 1984, Küçük Prens, Yüzüklerin Efendisi, Dune) uygulamadaki kitaplara bağlı değil (üretimde yayımlı kitap yok); yalnızca ad. Yönetici ekranı cihazda denenmedi.

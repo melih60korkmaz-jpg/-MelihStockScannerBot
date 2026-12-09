@@ -19,7 +19,7 @@ export default function GroupForm() {
   const router = useRouter();
   const [busy, lock] = useBusy();
   const [loaded, setLoaded] = useState(!id);
-  const [f, setF] = useState({ name: '', description: '', category: g.CATEGORIES[0], rules: '', kind: 'public' as g.GKind });
+  const [f, setF] = useState({ name: '', description: '', category: 'Genel Sohbet', rules: '', kind: 'public' as g.GKind });
   useEffect(() => { if (id) g.groupInfo(id).then((x) => { if (x) setF({ name: x.name, description: x.description, category: x.category, rules: x.rules, kind: x.kind }); setLoaded(true); }); }, [id]);
   const save = () => lock(async () => {
     try { if (id) { await g.updateGroup(id, f); router.back(); } else { const nid = isRoom ? await g.createRoom(f) : await g.createGroup(f); router.replace(`/messages/group/${nid}`); } }

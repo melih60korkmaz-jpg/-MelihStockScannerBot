@@ -5,6 +5,7 @@ begin
   exception when others then if sqlerrm like 'BEKLENEN HATA OLUŞMADI%' then raise; end if; end;
 end $$;
 reset role;
+update app_flags set on_ = true;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000f201','h1@x.com','{"username":"grA"}'),
  ('00000000-0000-0000-0000-00000000f202','h2@x.com','{"username":"grB"}'),
