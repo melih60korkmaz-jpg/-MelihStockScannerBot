@@ -21,9 +21,14 @@ export default function TabsLayout() {
   const router = useRouter();
   const unread = useAsync(unreadCount, []);
   const bell = (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <Pressable onPress={() => router.push('/(tabs)/profile')} style={{ paddingHorizontal: 8 }} accessibilityRole="button" accessibilityLabel="Profilim" hitSlop={10}>
+      <Icon name="user" size={24} color={colors.ink} />
+    </Pressable>
     <Pressable onPress={() => router.push('/notifications')} style={{ paddingHorizontal: 16 }} accessibilityRole="button" accessibilityLabel={unread.data ? `Bildirimler, ${unread.data} okunmamış` : 'Bildirimler'} hitSlop={10}>
       <View><Icon name="bell" size={24} color={colors.ink} /><Badge n={unread.data ?? 0} /></View>
     </Pressable>
+    </View>
   );
   return (
     <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{
@@ -32,10 +37,11 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: 'Yaprak', headerShown: false, tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('search') }} />
-      <Tabs.Screen name="community" options={{ title: 'Topluluk', tabBarIcon: icon('users') }} />
       <Tabs.Screen name="write" options={{ title: 'Yaz', tabBarIcon: icon('pen') }} />
+      <Tabs.Screen name="community" options={{ title: 'Topluluk', tabBarIcon: icon('users') }} />
       <Tabs.Screen name="library" options={{ title: 'Kitaplığım', tabBarIcon: icon('library') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('user') }} />
+      {/* Profil alt menüde değil; başlıktaki kişi simgesinden ve ana sayfadaki avatardan açılır. */}
+      <Tabs.Screen name="profile" options={{ title: 'Profil', headerLeft: () => (<Pressable onPress={() => router.replace('/')} style={{ paddingHorizontal: 16 }} accessibilityRole="button" accessibilityLabel="Ana sayfaya dön" hitSlop={10}><Icon name="back" size={24} color={colors.ink} /></Pressable>) }} />
     </Tabs>
   );
 }

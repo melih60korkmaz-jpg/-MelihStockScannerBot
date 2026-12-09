@@ -17,21 +17,23 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const reduce = useReduceMotion();
   const { dark } = useThemeMode();
   const [w, setW] = useState(0);
-  const x = useRef(new Animated.Value(state.index)).current;
+  const routes = state.routes.filter((r) => r.name !== 'profile'); // Profil alt menüde yok; başlıktaki kişi simgesinden açılır
+  const cur = routes.findIndex((r) => r.key === state.routes[state.index]?.key); const hidden = cur < 0; const ci = Math.max(cur, 0);
+  const x = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduce) x.setValue(state.index);
-    else Animated.timing(x, { toValue: state.index, duration: dur.screen, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [state.index, reduce]); // eslint-disable-line
-  const n = state.routes.length; const cell = w / n;
+    if (reduce) x.setValue(ci);
+    else Animated.timing(x, { toValue: ci, duration: dur.screen, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [ci, reduce]); // eslint-disable-line
+  const n = routes.length; const cell = w / n;
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   return (
     <View style={[{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, paddingHorizontal: 4 }, shadow(dark)]}>
       <View onLayout={onLayout} style={{ flexDirection: 'row' }} accessibilityRole="tablist">
-        {w > 0 && <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cell, alignItems: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, n - 1], outputRange: [0, cell * (n - 1)] }) }] }}>
+        {w > 0 && !hidden && <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cell, alignItems: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, n - 1], outputRange: [0, cell * (n - 1)] }) }] }}>
           <View style={{ width: Math.min(cell - 10, 76), flex: 1, borderRadius: 18, backgroundColor: colors.lavenderTint }} />
         </Animated.View>}
-        {state.routes.map((r, i) => {
-          const on = state.index === i; const name = r.name;
+        {routes.map((r, i) => {
+          const on = !hidden && cur === i; const name = r.name;
           const write = name === 'write';
           const press = () => {
             const ev = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
