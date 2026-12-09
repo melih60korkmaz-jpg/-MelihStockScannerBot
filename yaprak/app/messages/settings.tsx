@@ -47,6 +47,7 @@ export default function ChatSettings() {
       <Row label="Son görülmemi göster" hint="Kapalıyken sen de başkalarınınkini göremezsin." value={p.show_last_seen} onChange={(v) => set({ show_last_seen: v })} />
       <Row label="Okundu bilgisi" hint="İkiniz de açıkken karşı taraf mesajı gördüğünü bilir." value={p.read_receipts} onChange={(v) => set({ read_receipts: v })} />
       <Row label="Arkadaşlık isteği al" hint="Kapalıyken kimse sana arkadaşlık isteği gönderemez." value={p.friend_requests} onChange={(v) => set({ friend_requests: v })} />
+      <Button kind="soft" title="Bildirim ayarları ve Rahatsız Etme" onPress={() => router.push('/notification-settings')} />
       <Button kind="soft" title="Engellediklerim" onPress={() => router.push('/messages/blocked')} />
       <Button kind="soft" title="Yöneticiyle iletişime geç" onPress={() => router.push('/support')} />
     </ScrollView>

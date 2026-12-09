@@ -307,3 +307,12 @@ Karar (kullanıcı): şimdilik tek sohbet grubu yeterli. Yalnızca "Genel Sohbet
 |---|---|
 | Yerel PG16 `99j_curated_test.sql` (genişletildi): tek açık resmi oda "Genel Sohbet", diğerleri kapalı; önceki oda/grup/destek testleri "Genel Sohbet" üzerinden geçer | Geçti |
 | Gerçek DB: m42 uygulandı; açık oda listesi yalnızca "Genel Sohbet"; `tsc`, 74 birim testi | Geçti |
+
+## Sohbet Aşama 5 — bildirim tercihleri ve Rahatsız Etme (m43, m44)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99k_notif_test.sql`: varsayılan tercihler; Rahatsız Etme penceresi gece yarısını aşarken doğru (00:30 içinde, 15:00 dışında, 23:00 içinde, 08:00 sonrası dışında); belirli günler (yalnızca Cuma gecesi penceresi); geçersiz saat dilimi/seviye/bilinmeyen anahtar/yanlış tür reddi; DND "hepsi": telefona push gitmez ama uygulama içi bildirim oluşur; "yalnızca önemli": tanımadıktan DM push yok, arkadaştan DM ve destek yanıtı push gider; erteleme önemli olanı da susturur; ana anahtar kapalıyken push yok, açılınca gider; kapalı tür hiç bildirim satırı üretmez; DM bildirimi (ilk mesaj bildirir, okunmamışken yığılmaz, konuşma açılınca okundu, sessize alınan konuşma üretmez); arkadaşlık isteği/kabul bildirimi; grup: yanıt bildirimi, sessize alınan grup üretmez, duyuru üyelere gider, sessize alana ve gönderene gitmez | Geçti |
+| Gerçek DB: m43 ve m44 uygulandı (4 tetikleyici, 3 fonksiyon); `tsc`, 74 birim testi, web paketleme | Geçti |
+
+Sınırlar (dürüst): push iletimi yerel testte pg_net taklidiyle doğrulandı; gerçek telefona düşme, Rahatsız Etme saatinde sessizlik ve bildirime dokununca ilgili sohbeti açma cihazda denenmedi (bildirime dokunma yönlendirmesi yalnızca uygulama içi bildirim listesinde var, push'a dokunma yönlendirmesi eklenmedi). Rahatsız Etme saati cihazın saat dilimiyle kaydedilir; seyahatte saat dilimi değişirse ayar ekranı açılınca güncellenir. Grup mesajları kalabalık odaları yığmamak için yalnızca yanıt ve duyuruda bildirim üretir (her mesajda değil). "Yalnızca önemliler" listesi sabittir.

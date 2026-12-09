@@ -116,7 +116,7 @@ export default function Profile() {
         </View>
       </View>
       <View style={{ marginHorizontal: 16 }}>
-        {row('Seri ve okuma hedeflerim', '/goals')}{row('Yıllık okuma özetim', '/summary')}{row('Bahçem', `/garden/${userId}`)}{row('Alıntılarım', '/quotes')}{row('Okuma istatistiklerim', '/stats')}{row('Yarışmalar', '/contests')}{row('Yazarlık akademisi', '/academy')}{row('Kapak stüdyosu', '/cover-studio')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{(role.data === 'admin' || role.data === 'moderator') && row('Yarışma yönetimi', '/admin/contest')}{row('Herkese açık profilim', `/user/${userId}`)}
+        {row('Bildirim ayarları ve Rahatsız Etme', '/notification-settings')}{row('Seri ve okuma hedeflerim', '/goals')}{row('Yıllık okuma özetim', '/summary')}{row('Bahçem', `/garden/${userId}`)}{row('Alıntılarım', '/quotes')}{row('Okuma istatistiklerim', '/stats')}{row('Yarışmalar', '/contests')}{row('Yazarlık akademisi', '/academy')}{row('Kapak stüdyosu', '/cover-studio')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{(role.data === 'admin' || role.data === 'moderator') && row('Yarışma yönetimi', '/admin/contest')}{row('Herkese açık profilim', `/user/${userId}`)}
       </View>
       <BadgeGrid userId={userId!} />
       <BookRow title="Yayımladığım kitaplar" state={pubBooks} />

@@ -74,3 +74,10 @@ export async function sendFriendRequest(to: string) { ok(await supabase.rpc('sen
 export async function respondFriend(other: string, accept: boolean) { ok(await supabase.rpc('respond_friend_request', { p_other: other, p_accept: accept })); }
 export async function removeFriend(other: string) { ok(await supabase.rpc('remove_friend', { p_other: other })); }
 export async function myFriends(kind: 'friends' | 'incoming' | 'outgoing'): Promise<FriendRow[]> { return ok(await supabase.rpc('my_friends', { p_kind: kind })) as FriendRow[]; }
+
+// Bildirim tercihleri ve Rahatsız Etme (sunucuda uygulanır)
+export type NotifPrefs = { push_enabled: boolean; t_follows: boolean; t_likes: boolean; t_comments: boolean; t_chapters: boolean; t_messages: boolean; t_friends: boolean; t_groups: boolean; t_reading: boolean;
+  dnd_enabled: boolean; dnd_start: string; dnd_end: string; dnd_days: number[]; dnd_level: 'all' | 'important'; snooze_until: string | null; tz: string; in_dnd: boolean };
+export async function myNotifPrefs(): Promise<NotifPrefs> { return (ok(await supabase.rpc('my_notif_prefs')) as NotifPrefs[])[0]; }
+export async function setNotifPrefs(patch: Partial<Omit<NotifPrefs, 'snooze_until' | 'in_dnd'>> & { snooze_minutes?: number }) { ok(await supabase.rpc('set_notif_prefs', { p: patch })); }
+export const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul'; } catch { return 'Europe/Istanbul'; } };
