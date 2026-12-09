@@ -3,7 +3,7 @@ import { LegalDoc } from '../../src/components/LegalDoc';
 
 export default function Privacy() {
   return <LegalDoc title="Gizlilik Politikası" updated="8 Aralık 2026" sections={[
-    { h: 'Veri sorumlusu', p: [ 'Kişisel verileriniz, 6698 sayılı KVKK kapsamında veri sorumlusu sıfatıyla Melih Kredi tarafından işlenir. İletişim: mlhkrkmz6061@gmail.com' ] },
+    { h: 'Veri sorumlusu', p: [ 'Kişisel verileriniz, 6698 sayılı KVKK kapsamında veri sorumlusu sıfatıyla Melih Korkmaz tarafından işlenir. İletişim: mlhkrkmz6061@gmail.com' ] },
     { h: '1. Hangi verileri topluyoruz?', p: [
       'Hesap verileri: e-posta adresi, kullanıcı adı, doğum tarihi (yalnızca yaş sınırını denetlemek için), görünen ad, profil fotoğrafı ve hakkımda metni.',
       'İçerik verileri: yazdığınız kitaplar, bölümler, kapak görselleri, yorumlar, mesajlar, kulüp gönderileri, raflarınız, notlarınız ve vurgularınız.',

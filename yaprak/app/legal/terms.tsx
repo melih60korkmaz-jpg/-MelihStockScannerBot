@@ -14,6 +14,6 @@ export default function Terms() {
     { h: '5. Mesajlar ve engelleme', p: [ 'Diğer kullanıcılarla mesajlaşabilir, istemediğiniz kullanıcıları engelleyebilirsiniz. Taciz amaçlı mesajlar hesabın askıya alınmasına neden olabilir.' ] },
     { h: '6. Hizmetin sunumu', p: [ 'Hizmeti olduğu gibi sunarız; kesintisiz veya hatasız çalışacağını garanti etmeyiz. Özellikleri değiştirebilir veya kaldırabiliriz.' ] },
     { h: '7. Hesabın sonlandırılması', p: [ 'Profil ekranından hesabınızı istediğiniz zaman silebilirsiniz. Koşulları ihlal eden hesaplar askıya alınabilir veya kapatılabilir.' ] },
-    { h: '8. Değişiklikler ve iletişim', p: [ 'Koşullar güncellenebilir. Sayfiye’yi Melih Kredi işletir. Her türlü soru, şikâyet ve talep için mlhkrkmz6061@gmail.com adresine yazabilirsiniz.' ] },
+    { h: '8. Değişiklikler ve iletişim', p: [ 'Koşullar güncellenebilir. Sayfiye’yi Melih Korkmaz işletir. Her türlü soru, şikâyet ve talep için mlhkrkmz6061@gmail.com adresine yazabilirsiniz.' ] },
   ]} />;
 }
