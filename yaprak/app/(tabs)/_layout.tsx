@@ -32,6 +32,7 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={{ title: 'Yaprak', headerShown: false, tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('search') }} />
+      <Tabs.Screen name="community" options={{ title: 'Topluluk', tabBarIcon: icon('users') }} />
       <Tabs.Screen name="write" options={{ title: 'Yaz', tabBarIcon: icon('pen') }} />
       <Tabs.Screen name="library" options={{ title: 'Kitaplığım', tabBarIcon: icon('library') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('user') }} />

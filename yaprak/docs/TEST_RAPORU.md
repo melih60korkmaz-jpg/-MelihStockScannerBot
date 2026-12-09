@@ -228,3 +228,5 @@ Kapsam: görsel kovası (`post-images`), çoklu görselli gönderi (en çok 6), 
 | Web (örnek akış verisiyle; iPhone 390 px ve iPad 1024 px, açık/koyu): Topluluk sekmesi, filtre çipleri, kart, görsel kaydırma noktaları, etiketli yazar, beğeni durumu | Görsel kontrol yapıldı |
 | **Cihazda fotoğraf seçme/yükleme, tam ekran görüntüleyici, yorum cevabı, düzenleme, kaydetme** | **DOĞRULANMADI** (yalnızca iPhone'da test edilebilir) |
 | Bildirimler (cevap/etiket), profil sekmeleri, hikâye/alıntı/günlük entegrasyonu | Sonraki aşamalar |
+
+**Not (navigasyon):** Topluluk, kullanıcı isteğiyle Keşfet içinden çıkarılıp alt çubukta ayrı sekme oldu (Ana Sayfa, Keşfet, Topluluk, Yaz, Kitaplığım, Profil). Web'de 360/390/1024 px genişliklerinde açık/koyu temada kontrol edildi: 6 sekme sığıyor, etiketler kesilmiyor. Cihazda doğrulanmadı.

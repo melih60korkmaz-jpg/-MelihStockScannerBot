@@ -8,8 +8,8 @@ import { Icon, IconName } from './Icon';
 import { useReduceMotion } from '../lib/motion';
 import { useThemeMode } from '../lib/themeContext';
 
-const ICONS: Record<string, IconName> = { index: 'home', explore: 'compass', write: 'pen', library: 'library', profile: 'user' };
-const LABELS: Record<string, string> = { index: 'Ana Sayfa', explore: 'Keşfet', write: 'Yaz', library: 'Kitaplığım', profile: 'Profil' };
+const ICONS: Record<string, IconName> = { index: 'home', explore: 'compass', community: 'users', write: 'pen', library: 'library', profile: 'user' };
+const LABELS: Record<string, string> = { index: 'Ana Sayfa', explore: 'Keşfet', community: 'Topluluk', write: 'Yaz', library: 'Kitaplığım', profile: 'Profil' };
 
 /** Alt gezinme: yuvarlatılmış üst köşeler, kayarak hareket eden aktif gösterge, seçili ikonda hafif büyüme; "Yaz" sekmesi özel vurgulu. */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
@@ -25,7 +25,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const n = state.routes.length; const cell = w / n;
   const onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width);
   return (
-    <View style={[{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, paddingHorizontal: 8 }, shadow(dark)]}>
+    <View style={[{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 8, paddingHorizontal: 4 }, shadow(dark)]}>
       <View onLayout={onLayout} style={{ flexDirection: 'row' }} accessibilityRole="tablist">
         {w > 0 && <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: cell, alignItems: 'center', transform: [{ translateX: x.interpolate({ inputRange: [0, n - 1], outputRange: [0, cell * (n - 1)] }) }] }}>
           <View style={{ width: Math.min(cell - 10, 76), flex: 1, borderRadius: 18, backgroundColor: colors.lavenderTint }} />
@@ -55,7 +55,7 @@ function Tab({ on, write, icon, label, onPress, onLong, reduce }: { on: boolean;
           ? <View style={{ width: 38, height: 30, borderRadius: 15, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }}><Icon name="pen" size={20} color={colors.onBrand} stroke={on ? 2.2 : 1.9} /></View>
           : <Icon name={icon} size={23} color={fg} stroke={on ? 2.2 : 1.7} fill={false} />}
       </Animated.View>
-      <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: on ? '700' : '500', color: write ? colors.brand : fg }}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: on ? '700' : '500', color: write ? colors.brand : fg }}>{label}</Text>
     </Pressable>
   );
 }
