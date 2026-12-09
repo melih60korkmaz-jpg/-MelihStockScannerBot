@@ -12,7 +12,7 @@ import { dateTR } from '../../src/lib/format';
 
 const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
 type Tab = typeof TABS[number][0];
-const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı' };
+const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı', post: 'Gönderi', quote: 'Alıntı', chat_group: 'Grup/Oda', group_message: 'Grup mesajı', dm_message: 'Özel mesaj', group_admin: 'Grup yöneticisi' };
 
 export default function Admin() {
   const { userId } = useAuth();
@@ -56,13 +56,14 @@ function Reports() {
           <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 4 }}>{r.summary ?? '(içerik silinmiş)'}</Text>
           {!!r.owner_name && r.target_type !== 'user' && <Text style={{ color: colors.sub, fontSize: 12 }}>Sahibi: @{r.owner_name}</Text>}
           <Text style={{ color: colors.ink, marginTop: 4 }}>Gerekçe: {r.reason}</Text>
+          {!!r.evidence && !r.evidence.startsWith('grup:') && <Text style={{ color: colors.sub, marginTop: 2, fontSize: 12 }}>Delil kopyası: {r.evidence}</Text>}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {r.book_id && <Button kind="ghost" title="Aç" onPress={() => router.push(`/book/${r.book_id}`)} />}
             {r.target_type === 'user' && <Button kind="ghost" title="Profil" onPress={() => router.push(`/user/${r.target_id}`)} />}
             {r.status === 'open' && <>
               <Button kind="ghost" title="Reddet" onPress={() => guard(() => api.adminAct(r.id, 'dismiss'))} />
               <Button kind="ghost" title="Çözüldü" onPress={() => guard(() => api.adminAct(r.id, 'resolve'))} />
-              <Button title={{ book: 'Kitabı kaldır', chapter: 'Bölümü gizle', comment: 'Yorumu sil', user: 'Askıya al' }[r.target_type]} onPress={() => Alert.alert('Emin misin?', 'Bu işlem kayıt altına alınır.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', style: 'destructive', onPress: () => guard(() => api.adminAct(r.id, 'remove')) }])} />
+              <Button title={{ book: 'Kitabı kaldır', chapter: 'Bölümü gizle', comment: 'Yorumu sil', user: 'Askıya al', post: 'Gönderiyi sil', quote: 'Alıntıyı sil', chat_group: 'Odayı/grubu kapat', group_message: 'Mesajı sil', group_admin: 'Yöneticilikten al', dm_message: 'Askıya al' }[r.target_type]} onPress={() => Alert.alert('Emin misin?', 'Bu işlem kayıt altına alınır.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Onayla', style: 'destructive', onPress: () => guard(() => api.adminAct(r.id, 'remove')) }])} />
             </>}
           </View>
         </View>))}

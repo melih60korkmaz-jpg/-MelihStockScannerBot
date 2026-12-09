@@ -67,3 +67,39 @@ end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f301');
 do $$ begin assert (select count(*) from support_requests) = 0, 'başkasının destek mesajı görünmez'; end $$;
 select 1;
+
+-- m40: yasaklı sözcük, yönetim eylemleri, yönetici bildirimi
+reset role;
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('00000000-0000-0000-0000-00000000f305','i5@x.com','{"username":"rmMod"}');
+update profiles set created_at = now() - interval '10 days' where id = '00000000-0000-0000-0000-00000000f305';
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f301');
+call pg_temp.expect_fail($q$select create_chat_room('Siktir git odası','','','')$q$);
+call pg_temp.expect_fail($q$select create_chat_room('Temiz isim','amk herkes','','')$q$);
+select create_chat_room('Psikoloji ve Kitaplar','Yanlış alarm olmasın','Genel Sohbet','');   -- "psikoloji" içindeki "sik" sorun çıkarmaz
+-- şikâyet türleri paneli: grup mesajı şikâyeti -> kaldır
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f302');
+do $$ declare o uuid; m uuid; begin
+  o := (select id from rid where k = 'official');
+  m := send_group_message(o, 'Uygunsuz mesaj');
+  insert into reports (reporter_id, target_type, target_id, reason, evidence) values (auth.uid(), 'group_message', m, 'Hakaret içeriyor', 'rmb: Uygunsuz mesaj');
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f303');
+do $$ declare rid_ uuid; begin
+  assert (select count(*) from admin_reports('open') where target_type = 'group_message' and summary like '%Uygunsuz%') = 1, 'panelde görünür';
+  rid_ := (select id from admin_reports('open') where target_type = 'group_message' limit 1);
+  perform admin_act(rid_, 'remove');
+  assert (select count(*) from chat_group_messages where body = 'Uygunsuz mesaj') = 0, 'mesaj kaldırıldı';
+end $$;
+-- resmi oda şikâyetiyle kapatılamaz
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f302');
+insert into reports (reporter_id, target_type, target_id, reason) values (auth.uid(), 'chat_group', (select id from rid where k = 'official'), 'deneme şikâyeti');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f303');
+call pg_temp.expect_fail($q$select admin_act((select id from admin_reports('open') where target_type = 'chat_group' limit 1), 'remove')$q$);
+-- destek mesajı yöneticiye bildirim düşürür
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f301');
+select create_support_request('Yardım lazım','Odamda sorun var','chat_group', null);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f303');
+do $$ begin assert exists (select 1 from notifications where user_id = auth.uid() and type = 'support_new'), 'yönetici bildirimi'; end $$;
+select 1;

@@ -269,3 +269,12 @@ Karar değişikliği (kullanıcı isteği): odalar yönetici onayı beklemeden k
 | Gerçek DB: m39 uygulandı, 14 resmi oda mevcut, fonksiyonlar mevcut; `tsc`, 74 birim testi | Geçti |
 
 Sınırlar: ekranlar cihazda denenmedi; yönetici panelindeki "Destek" sekmesi ve yeni şikâyet türlerinin (oda/grup/mesaj) panelde eylem düğmeleri Aşama 6'da genişletilecek; yeni destek mesajı için yöneticiye anlık bildirim yok (panelde görünür); kullanıcıların kendi kurduğu oda adları için küfür/uygunsuzluk filtresi yok, şikâyet ve yönetici kapatması esas.
+
+## Sohbet Aşama 4 eki — sınırların kapatılması (m40)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99i_room_test.sql` (genişletildi): oda adında/açıklamasında yasaklı sözcük reddi; "Psikoloji" gibi masum sözcük reddedilmez; grup mesajı şikâyeti panelde görünür ve "kaldır" mesajı siler; resmi oda şikâyetle kapatılamaz; yeni destek mesajı yöneticiye bildirim düşürür | Geçti |
+| Gerçek DB: m40 uygulandı (15 sözcük, 2 tetikleyici) | Geçti |
+
+Sınırlar: yasaklı sözcük listesi küçük ve başlangıç niteliğinde (yalnızca belirgin küfürler); imla oyunlarıyla (ör. harf değiştirme) aşılabilir. Özel mesaj şikâyeti şimdilik "kullanıcı" şikâyeti olarak gider (mesaj metni gerekçeye yazılır). Bildirimin telefona anlık gitmesi mevcut push düzenine bağlıdır ve cihazda denenmedi.
