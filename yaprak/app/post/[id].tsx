@@ -1,3 +1,4 @@
+import { RichText } from '../../src/components/RichText';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,7 +39,7 @@ export default function PostScreen() {
   const commentRow = (c: cm.ThreadComment, reply: boolean) => (
     <View key={c.id} style={{ borderBottomWidth: reply ? 0 : 1, borderColor: colors.line, paddingVertical: 8, marginLeft: reply ? 20 : 0, paddingLeft: reply ? 10 : 0, borderLeftWidth: reply ? 2 : 0, borderLeftColor: colors.lavender }}>
       <Text style={{ color: colors.sub, fontSize: 12 }}>@{c.profiles?.username} · {dateTR(c.created_at)}</Text>
-      <Text style={{ color: colors.ink }}>{c.body}</Text>
+      <RichText text={c.body} style={{ color: colors.ink }} />
       <View style={{ flexDirection: 'row', gap: 16 }}>
         {!reply && <Pressable onPress={() => setReplyTo(c)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`@${c.profiles?.username} kullanıcısına cevap ver`} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.brand, fontSize: 12, fontWeight: '600' }}>Cevapla</Text></Pressable>}
         {(c.user_id === userId || mine) && <Pressable onPress={() => guard(async () => { await v2.deletePostComment(c.id); await reload(); })} hitSlop={8} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.sub, fontSize: 12 }}>Sil</Text></Pressable>}
@@ -58,7 +59,7 @@ export default function PostScreen() {
           <Button title="Kaydet" disabled={!editText.trim() || busy} onPress={() => run(() => guard(async () => { await cm.editPostBody(id, editText); setEditing(false); await p.reload(); }))} />
           <Button kind="ghost" title="Vazgeç" onPress={() => setEditing(false)} />
         </View></>
-        : <Text style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }}>{x.body}</Text>}
+        : <RichText text={x.body} style={{ color: colors.ink, lineHeight: 22, fontSize: 16 }} />}
       {!!media.data?.length && <ImageGallery urls={media.data} width={cw} />}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <LikeButton liked={!!liked.data} count={x.like_count} onPress={async () => { await v2.setPostLike(id, userId!, !liked.data); await Promise.all([liked.reload(), p.reload()]); }} />

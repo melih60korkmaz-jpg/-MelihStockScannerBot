@@ -5,7 +5,7 @@ export { nestComments } from './thread.ts';
 export type { ThreadComment } from './thread.ts';
 
 export type FeedFilter = 'all' | 'following' | 'books' | 'quotes' | 'authors';
-export const FEED_FILTERS: [FeedFilter, string][] = [['all', 'Tümü'], ['following', 'Takip ettiklerim'], ['books', 'Kitap paylaşımları'], ['quotes', 'Alıntılar'], ['authors', 'Yazar günlükleri']];
+export const FEED_FILTERS: [FeedFilter, string][] = [['following', 'Takip Edilenler'], ['all', 'Keşfet'], ['books', 'Kitap paylaşımları'], ['quotes', 'Alıntılar'], ['authors', 'Yazar günlükleri']];
 export const KIND_LABEL: Record<string, string> = { post: 'Gönderi', announcement: 'Yazar duyurusu', discussion: 'Tartışma', quote: 'Alıntı', event: 'Etkinlik', recommendation: 'Kitap önerisi' };
 export const MAX_IMAGES = 6;
 
@@ -67,3 +67,16 @@ export async function findUserByUsername(name: string): Promise<{ id: string; us
   if (r.error) throw new Error(r.error.message);
   return r.data as { id: string; username: string } | null;
 }
+
+export type PostScope = 'tag' | 'search' | 'popular' | 'new' | 'photos' | 'author' | 'tagged';
+export async function postsList(scope: PostScope, arg: string | null, beforeRank?: number | null): Promise<CommunityPost[]> {
+  const r = await supabase.rpc('posts_list', { p_scope: scope, p_arg: arg, p_limit: FEED_PAGE, p_before: beforeRank ?? null });
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? []) as CommunityPost[];
+}
+export type TagRow = { tag: string; n: number };
+export async function trendingTags(): Promise<TagRow[]> { const r = await supabase.rpc('trending_hashtags', { p_limit: 12 }); if (r.error) throw new Error(r.error.message); return (r.data ?? []) as TagRow[]; }
+export async function searchTags(q: string): Promise<TagRow[]> { const r = await supabase.rpc('search_hashtags', { p_q: q }); if (r.error) throw new Error(r.error.message); return (r.data ?? []) as TagRow[]; }
+export type SuggestedUser = { id: string; username: string; display_name: string | null; avatar_url: string | null; followers: number; posts: number };
+export async function suggestedUsers(): Promise<SuggestedUser[]> { const r = await supabase.rpc('suggested_users', { p_limit: 10 }); if (r.error) throw new Error(r.error.message); return (r.data ?? []) as SuggestedUser[]; }
+export async function profilePostCount(id: string): Promise<number> { const r = await supabase.rpc('profile_post_count', { p_user: id }); if (r.error) throw new Error(r.error.message); return r.data as number; }

@@ -8,6 +8,8 @@ import * as a3 from '../../src/lib/api3';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { FadeIn, FollowButton } from '../../src/components/Motion';
 import { SERIF, DISPLAY } from '../../src/lib/fonts';
+import { postsList, profilePostCount } from '../../src/lib/community';
+import { PostGrid } from '../../src/components/PostGrid';
 import * as soc from '../../src/lib/social';
 import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
@@ -23,6 +25,9 @@ export default function UserPage() {
   const router = useRouter();
   const p = useAsync(() => api.getProfile(id), [id]);
   const fol = useAsync(() => soc.followState(id), [id, userId]);
+  const [tab, setTab] = useState<'books' | 'posts' | 'tagged'>('books');
+  const gal = useAsync(async () => (tab === 'books' ? [] : postsList(tab === 'posts' ? 'author' : 'tagged', id)), [tab, id]);
+  const postCount = useAsync(() => profilePostCount(id), [id]);
   const muted = useAsync(async () => (await soc.myMuted()).some((m) => m.user_id === id), [id]);
   const books = useAsync(async () => {
     const own = await api.listBooks({ authorId: id, sort: 'new' });
@@ -40,7 +45,7 @@ export default function UserPage() {
   const u = p.data; const mine = id === userId; const accent = a3.ACCENTS[u.accent ?? 'green']?.color ?? colors.brand;
   const all = books.data ?? []; const nDone = all.filter((b) => b.status === 'completed').length;
   return (
-    <FlatList data={(books.data ?? []).filter((b) => flt === 'all' || b.status === flt)} keyExtractor={(b) => b.id} numColumns={2} columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 16 }}
+    <FlatList data={tab === 'books' ? (books.data ?? []).filter((b) => flt === 'all' || b.status === flt) : []} keyExtractor={(b) => b.id} numColumns={2} columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 16 }}
       ListHeaderComponent={
         <View>
           {u.cover_url ? <Image source={{ uri: u.cover_url }} style={{ width: '100%', height: 140 }} contentFit="cover" accessibilityLabel="Profil kapak görseli" /> : <View style={{ height: 70, backgroundColor: accent + '33' }} />}
@@ -78,13 +83,16 @@ export default function UserPage() {
             <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginBottom: 6 }}>Seriler</Text>
             {series.data.map((x) => <Pressable key={x.id} onPress={() => router.push(`/series/${x.id}`)} accessibilityRole="link" style={{ marginHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}><Text style={{ color: accent, fontWeight: '700' }}>{x.title}</Text></Pressable>)}
           </View>}
-          <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginHorizontal: 16, marginTop: 16, marginBottom: 6 }}>Yayımlanan kitaplar</Text>
-          {all.length > 0 && <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 16, marginBottom: 8 }}>
+            {([['books', 'Kitaplar'], ['posts', `Gönderiler${postCount.data !== undefined ? ` (${postCount.data})` : ''}`], ['tagged', 'Etiketlendiği']] as const).map(([k, l]) => (
+              <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: tab === k ? accent : colors.card, borderWidth: 1, borderColor: tab === k ? accent : colors.line }}><Text style={{ color: tab === k ? colors.onBrand : colors.ink, fontWeight: '600' }}>{l}</Text></Pressable>))}
+          </View>
+          {tab === 'books' && all.length > 0 && <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 10 }}>
             {([['all', `Tümü (${all.length})`], ['ongoing', `Devam eden (${all.length - nDone})`], ['completed', `Tamamlanan (${nDone})`]] as const).map(([k, l]) => (
               <Pressable key={k} onPress={() => setFlt(k)} accessibilityRole="button" accessibilityState={{ selected: flt === k }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 16, backgroundColor: flt === k ? accent : colors.card, borderWidth: 1, borderColor: colors.line }}><Text style={{ color: flt === k ? colors.onBrand : colors.ink, fontSize: 13 }}>{l}</Text></Pressable>))}
           </View>}
         </View>}
-      ListEmptyComponent={<EmptyArt kind="books" title={all.length ? 'Bu filtreye uyan kitap yok' : 'Henüz yayımlanmış kitap yok'} />}
+      ListEmptyComponent={tab !== 'books' ? <PostGrid items={gal.data ?? undefined} loading={gal.loading} error={gal.error} mine={mine} tab={tab} /> : <EmptyArt kind="books" title={all.length ? 'Bu filtreye uyan kitap yok' : 'Henüz yayımlanmış kitap yok'} />}
       ListFooterComponent={<View style={{ padding: 16 }}>{!!rc.data?.length && <>
         <Text style={{ fontSize: 18, fontWeight: '700', color: colors.ink, marginBottom: 6 }}>Okuyucu yorumları</Text>
         {rc.data.map((c) => <Pressable key={c.id} onPress={() => c.books && router.push(`/book/${c.books.id}`)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>

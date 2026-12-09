@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { CommunityFeed } from '../../src/components/CommunityFeed';
+import { ExploreBody } from '../../src/components/ExploreBody';
 import { HubBody } from '../messages/index';
 import { GroupsBody } from '../messages/groups';
 import { RoomsBody } from '../messages/rooms';
@@ -10,7 +11,7 @@ import Clubs from '../clubs/index';
 import Contests from '../contests/index';
 import { colors, rounds } from '../../src/lib/theme';
 
-const SECTIONS = [['feed', 'Akış'], ['messages', 'Mesajlar'], ['groups', 'Gruplar'], ['rooms', 'Odalar'], ['friends', 'Arkadaşlar'], ['clubs', 'Kulüpler'], ['contests', 'Yarışmalar']] as const;
+const SECTIONS = [['feed', 'Akış'], ['explore', 'Keşif'], ['messages', 'Mesajlar'], ['groups', 'Gruplar'], ['rooms', 'Odalar'], ['friends', 'Arkadaşlar'], ['clubs', 'Kulüpler'], ['contests', 'Yarışmalar']] as const;
 type Section = typeof SECTIONS[number][0];
 
 /** Alt sekme: Topluluk — akış, sohbet, gruplar, odalar, arkadaşlar, kulüpler ve yarışmalar tek yerde. */
@@ -31,6 +32,7 @@ export default function Community() {
       </View>
       <View style={{ flex: 1 }}>
         {sec === 'feed' && <CommunityFeed />}
+        {sec === 'explore' && <ExploreBody />}
         {sec === 'messages' && <HubBody embedded />}
         {sec === 'groups' && <GroupsBody embedded />}
         {sec === 'rooms' && <RoomsBody embedded />}

@@ -16,7 +16,7 @@ import { Icon } from './Icon';
 import { useThemeMode } from '../lib/themeContext';
 
 const EMPTY: Record<FeedFilter, { title: string; text: string }> = {
-  all: { title: 'Topluluk henüz sessiz', text: 'İlk paylaşımı sen yap: okuma köşeni, bir kitap önerini ya da bir düşünceni paylaş. Yazarları takip edersen onların paylaşımları burada öne çıkar.' },
+  all: { title: 'Keşfet henüz sessiz', text: 'İlk paylaşımı sen yap: okuma köşeni, bir kitap önerini ya da bir düşünceni paylaş. Yazarları takip edersen onların paylaşımları burada öne çıkar.' },
   following: { title: 'Takip ettiklerinden paylaşım yok', text: 'Okur ve yazarları takip ettikçe paylaşımları burada görünür. Keşfet’ten yeni yazarlar bulabilirsin.' },
   books: { title: 'Henüz kitap paylaşımı yok', text: 'Okuduğun bir kitabı öner ya da bir kitap hakkında tartışma başlat.' },
   quotes: { title: 'Henüz alıntı paylaşılmadı', text: 'Sevdiğin bir cümleyi alıntı kartına dönüştürüp toplulukla paylaşabilirsin.' },
@@ -27,7 +27,7 @@ const EMPTY: Record<FeedFilter, { title: string; text: string }> = {
 export function CommunityFeed() {
   const router = useRouter(); const { userId } = useAuth(); const { dark } = useThemeMode();
   const { width } = useWindowDimensions(); const cw = Math.min(width, 780) - 32;
-  const [filter, setFilter] = useState<FeedFilter>('all');
+  const [filter, setFilter] = useState<FeedFilter>('following'); const autoSwitched = useRef(false);
   const [items, setItems] = useState<CommunityPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false); const [more, setMore] = useState(false); const [done, setDone] = useState(false);
@@ -41,6 +41,7 @@ export function CommunityFeed() {
       if (my !== req.current) return; // eski istek yeni sonucu ezmesin
       setItems((cur) => (reset || !cur ? page : [...cur, ...page.filter((p) => !cur.some((c) => c.id === p.id))]));
       setDone(page.length < 20); setError(null);
+      if (reset && f === 'following' && !page.length && !autoSwitched.current) { autoSwitched.current = true; setFilter('all'); }
     } catch (e) { if (my === req.current) setError(friendly(e)); }
     if (my === req.current) { setRefreshing(false); setMore(false); }
   }, [items]);
