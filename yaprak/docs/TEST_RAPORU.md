@@ -332,3 +332,9 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Yerel çok kullanıcılı test `99m_story_test.sql` geçti: kitle kuralları, engel, medya dosyası erişimi, görüntülenme (tekrar/kendi/yabancı sayılmaz), özet bildirim, tepki doğrulaması, süre dolumu, öne çıkan görünürlüğü ve sahiplik, silme, temizlik, günlük sınır.
 - İstemci: tepsi (Topluluk > Akış), oluşturma (yazı/fotoğraf, kitle, serbest yer adı — GPS yok), tam ekran görüntüleyici (dokun/basılı tut, tepki, yanıt = DM), görüntüleyen listesi, arşiv ve öne çıkanlar, bildirim metinleri.
 - Dürüst sınırlar: cihazda doğrulanmadı; temizlik işi satırları siler, depodaki görsel dosyaları silinmez (yetim dosya kalır); kitap/alıntı/gönderi türleri veritabanında hazır ama paylaşma düğmeleri sonraki aşamada; öne çıkanı başkası izlerken yanıt/tepki kapalı; push metni genel.
+
+## Sosyal Aşama 3 — Alıntı Stüdyosu 2.0
+- 10 şablon (Klasik, Minimal, Çerçeve, Büyük tırnak, Şiir, Afiş, Defter, Daire, Dergi, Sade) tek yapılandırma tablosundan çiziliyor; şablon adı mevcut `quotes.style` JSON'una yazılıyor (veritabanı değişikliği yok, eski alıntılar Klasik görünür).
+- Otomatik yerleşim: metin uzunluğuna ve kart boyuna göre punto hesaplanır (platformdan bağımsız); 300 karakterlik alıntı da kartın dışına taşmaz. Web ön izlemesinde 10 şablon × farklı metin uzunluğu × kare/hikâye boyu görsel olarak kontrol edildi (örnek veriyle).
+- Paylaşım: görsel olarak, akışta, hikâyemde (kare/hikâye boyu, kitle seçimli) ve yalnızca kaydet. Alıntı metninin kitapta aynen geçme kuralı sunucuda aynen duruyor.
+- Dürüst sınırlar: gerçek cihazda yazı tipi ölçüleri farklı olabilir; punto hesabı tahminidir (çok uzun + dar durumda küçük kalabilir). Hikâye paylaşımı kart görseli olarak yüklenir.

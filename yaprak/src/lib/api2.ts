@@ -19,7 +19,7 @@ export type Summary = { year: number; books_completed: number; books_started: nu
 export const annualSummary = (year: number) => rpc<Summary>('annual_summary', { p_year: year });
 
 // ===== Alıntılar =====
-export type QuoteStyle = { bg?: string; font?: 'serif' | 'sans' | 'italic'; align?: 'left' | 'center' | 'right'; color?: string };
+export type QuoteStyle = { bg?: string; font?: 'serif' | 'sans' | 'italic'; align?: 'left' | 'center' | 'right'; color?: string; tpl?: string };
 export type Quote = { id: string; user_id: string; book_id: string; chapter_id: string; body: string; style: QuoteStyle; is_public: boolean; created_at: string;
   books?: { title: string; profiles?: { username: string } | null } | null; profiles?: { username: string } | null };
 const QSEL = 'id, user_id, book_id, chapter_id, body, style, is_public, created_at, books(title, profiles!books_author_id_fkey(username)), profiles(username)';
