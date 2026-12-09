@@ -114,7 +114,7 @@ export function BottomSheet({ visible, onClose, title, children }: { visible: bo
   }, []);
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (visible) { setMounted(true); if (reduce) v.setValue(1); else Animated.timing(v, { toValue: 1, duration: dur.modal, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }
+    if (visible) { setMounted(true); setKb(Keyboard.metrics?.()?.height ?? 0); if (reduce) v.setValue(1); else Animated.timing(v, { toValue: 1, duration: dur.modal, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }
     else if (mounted) { if (reduce) { v.setValue(0); setMounted(false); } else Animated.timing(v, { toValue: 0, duration: dur.icon - 10, useNativeDriver: true }).start(() => setMounted(false)); }
   }, [visible]); // eslint-disable-line
   if (!mounted) return null;

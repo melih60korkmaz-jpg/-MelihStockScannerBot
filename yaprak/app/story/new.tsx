@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '../../src/components/ui';
 import { toast, BottomSheet } from '../../src/components/kit';
@@ -41,7 +41,7 @@ export default function NewStory() {
   const upd = (i: number, p: Partial<st.Overlay>) => setOv((l) => l.map((x, k) => (k === i ? { ...x, ...p } : x)));
 
   const addText = () => { const t = draft.trim(); if (!t) return; if (ov.length >= 6) { Alert.alert('En fazla 6 yazı ekleyebilirsin'); return; } setOv((l) => [...l, { t, x: 0.5, y: 0.45, s: 0.07, c: '#FFFFFF' }]); setSel(ov.length); setDraft(''); };
-  const openBooks = async () => { setBkOpen(true); if (myBk) return; try { setMyBk((await listBooks({ authorId: userId! })).map((b) => ({ id: b.id, title: b.title, cover_url: b.cover_url }))); } catch { setMyBk([]); } };
+  const openBooks = async () => { Keyboard.dismiss(); setBkOpen(true); if (myBk) return; try { setMyBk((await listBooks({ authorId: userId! })).map((b) => ({ id: b.id, title: b.title, cover_url: b.cover_url }))); } catch { setMyBk([]); } };
   const pick = async (cam: boolean) => { try { const u = cam ? await st.takeStoryPhoto() : await st.pickStoryImage(); if (u) { setUri(u); setMode('image'); } } catch (e) { Alert.alert('Fotoğraf alınamadı', friendly(e)); } };
   const publish = async () => {
     if (busy || !can) return; setBusy(true);
@@ -66,12 +66,12 @@ export default function NewStory() {
       <View style={{ borderRadius: 18, overflow: 'hidden' }}>{canvas(false)}</View>
       <View style={{ alignSelf: 'stretch', gap: 8 }}>
         <Text style={{ fontWeight: '700', color: colors.ink }}>Kimler görebilir?</Text>
-        {st.AUDIENCES.map((a) => <Pressable key={a.v} onPress={() => { setAud(a.v); if (a.v === 'selected') setPicker('people'); }} accessibilityRole="radio" accessibilityState={{ selected: aud === a.v }} style={{ padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: aud === a.v ? colors.brand : colors.line }}>
+        {st.AUDIENCES.map((a) => <Pressable key={a.v} onPress={() => { setAud(a.v); if (a.v === 'selected') { Keyboard.dismiss(); setPicker('people'); } }} accessibilityRole="radio" accessibilityState={{ selected: aud === a.v }} style={{ padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: aud === a.v ? colors.brand : colors.line }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>{a.label}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{a.hint}</Text></Pressable>)}
         {aud === 'selected' && <View style={{ gap: 6 }}>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{people.length ? `${people.length} kişi seçili` : 'Henüz kimse seçilmedi'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{people.map((p) => <Pressable key={p.id} onPress={() => setPeople((l) => l.filter((x) => x.id !== p.id))} accessibilityLabel={`${p.label} seçimini kaldır`} style={{ backgroundColor: colors.lavenderTint, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }}><Text style={{ color: colors.ink }}>@{p.label} ✕</Text></Pressable>)}</View>
-          <Button kind="ghost" title="Kişi ekle" onPress={() => setPicker('people')} /></View>}
+          <Button kind="ghost" title="Kişi ekle" onPress={() => { Keyboard.dismiss(); setPicker('people'); }} /></View>}
         {aud === 'close_friends' && <Pressable onPress={() => router.push('/story/close-friends')}><Text style={{ color: colors.brand, fontWeight: '700' }}>Yakın arkadaş listemi düzenle →</Text></Pressable>}
       </View>
       <View style={{ alignSelf: 'stretch', gap: 8 }}>
@@ -111,7 +111,7 @@ export default function NewStory() {
           <Text style={{ fontWeight: '700', color: colors.ink, marginTop: 4 }}>Etiketler ({tags.length}/5)</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {tags.map((t) => <Pressable key={t.type + t.id} onPress={() => setTags((l) => l.filter((x) => x.id !== t.id))} accessibilityLabel={`${t.label} etiketini kaldır`} style={{ backgroundColor: colors.lavenderTint, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }}><Text style={{ color: colors.ink }}>{t.type === 'user' ? '@' : '📖 '}{t.label} ✕</Text></Pressable>)}
-            {tags.length < 5 && <Button kind="ghost" title="Kullanıcı / kitap etiketle" onPress={() => setPicker('tag')} />}
+            {tags.length < 5 && <Button kind="ghost" title="Kullanıcı / kitap etiketle" onPress={() => { Keyboard.dismiss(); setPicker('tag'); }} />}
           </View>
           <TextInput value={place} onChangeText={setPlace} maxLength={60} placeholder="Yer adı (isteğe bağlı) — örn. Kadıköy sahili" placeholderTextColor={colors.sub} accessibilityLabel="Yer adı" style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, color: colors.ink }} />
           <Text style={{ color: colors.sub, fontSize: 12 }}>Konum paylaşılmaz; yazdığın yer adı yalnızca metin olarak görünür.</Text>
