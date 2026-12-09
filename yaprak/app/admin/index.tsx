@@ -5,12 +5,13 @@ import { Button, Empty, ErrorState, Field, H, Loading } from '../../src/componen
 import * as api from '../../src/lib/api';
 import * as a3 from '../../src/lib/api3';
 import * as g from '../../src/lib/groups';
+import * as chat from '../../src/lib/chat';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['rooms', 'Odalar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
+const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['rooms', 'Odalar'], ['chatmod', 'Sohbet'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
 type Tab = typeof TABS[number][0];
 const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı', post: 'Gönderi', quote: 'Alıntı', chat_group: 'Grup/Oda', group_message: 'Grup mesajı', dm_message: 'Özel mesaj', group_admin: 'Grup yöneticisi' };
 
@@ -32,6 +33,7 @@ export default function Admin() {
       {tab === 'appeals' && <Appeals />}
       {tab === 'support' && <SupportTab />}
       {tab === 'rooms' && <RoomsTab />}
+      {tab === 'chatmod' && <ChatModTab />}
       {tab === 'picks' && <Picks />}
       {tab === 'log' && <Log />}
     </View>
@@ -57,10 +59,17 @@ function Reports() {
           <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 4 }}>{r.summary ?? '(içerik silinmiş)'}</Text>
           {!!r.owner_name && r.target_type !== 'user' && <Text style={{ color: colors.sub, fontSize: 12 }}>Sahibi: @{r.owner_name}</Text>}
           <Text style={{ color: colors.ink, marginTop: 4 }}>Gerekçe: {r.reason}</Text>
+          {r.subject_count > 1 && <Text style={{ color: colors.sub, fontSize: 12 }}>Bu kullanıcı son 30 günde {r.subject_count} farklı kişi tarafından bildirildi.</Text>}
           {!!r.evidence && !r.evidence.startsWith('grup:') && <Text style={{ color: colors.sub, marginTop: 2, fontSize: 12 }}>Delil kopyası: {r.evidence}</Text>}
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {r.book_id && <Button kind="ghost" title="Aç" onPress={() => router.push(`/book/${r.book_id}`)} />}
             {r.target_type === 'user' && <Button kind="ghost" title="Profil" onPress={() => router.push(`/user/${r.target_id}`)} />}
+            {r.status === 'open' && ['dm_message','group_message','user','group_admin'].includes(r.target_type) && !!r.owner_id && <>
+              <Button kind="ghost" title="Uyar" onPress={() => guard(() => chat.adminSanction(r.owner_id!, 'warning', null, r.reason, r.id))} />
+              <Button kind="ghost" title="24 sa sustur" onPress={() => guard(() => chat.adminSanction(r.owner_id!, 'mute', 24, r.reason, r.id))} />
+              <Button kind="ghost" title="7 gün sustur" onPress={() => guard(() => chat.adminSanction(r.owner_id!, 'mute', 168, r.reason, r.id))} />
+              <Button kind="ghost" title="Sohbet yasağı" onPress={() => Alert.alert('Süresiz sohbet yasağı?', 'Kullanıcı mesaj ve istek gönderemez; itiraz edebilir.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Yasakla', style: 'destructive', onPress: () => guard(() => chat.adminSanction(r.owner_id!, 'ban', null, r.reason, r.id)) }])} />
+            </>}
             {r.status === 'open' && <>
               <Button kind="ghost" title="Reddet" onPress={() => guard(() => api.adminAct(r.id, 'dismiss'))} />
               <Button kind="ghost" title="Çözüldü" onPress={() => guard(() => api.adminAct(r.id, 'resolve'))} />
@@ -228,6 +237,40 @@ function RoomsTab() {
             <Button kind="ghost" title="Düzenle" onPress={() => setEdit({ id: r.id, name: r.name, description: r.description, category: r.category, rules: r.rules })} />
             <Button kind="ghost" title={r.status === 'closed' ? 'Yeniden aç' : 'Kapat'} onPress={() => guard(() => g.adminToggleRoom(r.id, r.status !== 'closed'))} />
           </View>
+        </View>))}
+    </ScrollView>
+  );
+}
+
+function ChatModTab() {
+  const ap = useAsync(chat.adminChatAppeals, []);
+  const sn = useAsync(chat.adminChatSanctions, []);
+  const [note, setNote] = useState('');
+  const guard = async (fn: () => Promise<unknown>) => { try { await fn(); await Promise.all([ap.reload(), sn.reload()]); } catch (e) { Alert.alert('Hata', friendly(e)); } };
+  if (ap.error) return <ErrorState message={ap.error} onRetry={ap.reload} />;
+  if (!ap.data || !sn.data) return <Loading />;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 16 }}>Sohbet itirazları ({ap.data.length})</Text>
+      {!ap.data.length ? <Empty text="Bekleyen itiraz yok." /> : <>
+        <Field label="Not (isteğe bağlı, kullanıcıya gösterilir)" value={note} onChangeText={setNote} maxLength={500} />
+        {ap.data.map((a) => (
+          <View key={a.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 4 }}>
+            <Text style={{ color: colors.ink, fontWeight: '700' }}>@{a.username} · {a.kind === 'ban' ? 'sohbet yasağı' : 'susturma'}</Text>
+            <Text style={{ color: colors.sub, fontSize: 12 }}>Yaptırım gerekçesi: {a.reason} · {dateTR(a.created_at)}</Text>
+            <Text style={{ color: colors.ink }}>{a.message}</Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+              <View style={{ flex: 1 }}><Button title="Kabul et (kaldır)" onPress={() => guard(async () => { await chat.adminResolveChatAppeal(a.id, true, note.trim() || undefined); setNote(''); })} /></View>
+              <View style={{ flex: 1 }}><Button kind="ghost" title="Reddet" onPress={() => guard(async () => { await chat.adminResolveChatAppeal(a.id, false, note.trim() || undefined); setNote(''); })} /></View>
+            </View>
+          </View>))}
+      </>}
+      <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 16, marginTop: 10 }}>Etkin yaptırımlar ({sn.data.length})</Text>
+      {!sn.data.length ? <Empty text="Etkin susturma veya yasak yok." /> : sn.data.map((s) => (
+        <View key={s.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 2 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>@{s.username} · {s.kind === 'ban' ? 'sohbet yasağı' : 'susturma'}</Text>
+          <Text style={{ color: colors.sub, fontSize: 12 }}>{s.reason} · veren @{s.by_name ?? '—'} · {s.expires_at ? `bitiş ${dateTR(s.expires_at)}` : 'süresiz'}</Text>
+          <Button kind="ghost" title="Yaptırımı kaldır" onPress={() => guard(() => chat.adminLiftSanction(s.id))} />
         </View>))}
     </ScrollView>
   );

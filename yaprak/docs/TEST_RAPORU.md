@@ -316,3 +316,13 @@ Karar (kullanıcı): şimdilik tek sohbet grubu yeterli. Yalnızca "Genel Sohbet
 | Gerçek DB: m43 ve m44 uygulandı (4 tetikleyici, 3 fonksiyon); `tsc`, 74 birim testi, web paketleme | Geçti |
 
 Sınırlar (dürüst): push iletimi yerel testte pg_net taklidiyle doğrulandı; gerçek telefona düşme, Rahatsız Etme saatinde sessizlik ve bildirime dokununca ilgili sohbeti açma cihazda denenmedi (bildirime dokunma yönlendirmesi yalnızca uygulama içi bildirim listesinde var, push'a dokunma yönlendirmesi eklenmedi). Rahatsız Etme saati cihazın saat dilimiyle kaydedilir; seyahatte saat dilimi değişirse ayar ekranı açılınca güncellenir. Grup mesajları kalabalık odaları yığmamak için yalnızca yanıt ve duyuruda bildirim üretir (her mesajda değil). "Yalnızca önemliler" listesi sabittir.
+
+## Sohbet Aşama 6 — şikâyet, yaptırım, itiraz, yönetim (m45, m46)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99l_sanction_test.sql`: özel mesaj şikâyetinde delil kopyasını sunucu yazar (istemcinin uydurma delili ezilir); hedef kullanıcı sunucuda belirlenir; kendi mesajını veya ilgisiz kişinin mesajını bildirme reddi; yönetici olmayan yaptırım veremez; panelde delil ve hedef görünür, yaptırım şikâyeti çözer; kendine/süresiz susturma reddi; susturulan kullanıcı DM, arkadaşlık isteği gönderemez ama okuyabilir; yaptırım bildirimi; "Yaptırımlarım" listesi; kısa itiraz reddi, geçerli itiraz, ikinci açık itiraz reddi, başkasının yaptırımına itiraz/görme reddi; itiraz kabulü yaptırımı kaldırır ve bildirir; uyarı kısıtlamaz ve itiraza konu olmaz; yasak süresiz, yönetici kaldırır | Geçti |
+| 99i testi güncellendi: grup mesajı şikâyetini mesajın sahibi değil, başka üye yapar | Geçti |
+| Gerçek DB: m45 ve m46 uygulandı (4 tetikleyici, 4 fonksiyon); `tsc`, 74 birim testi, web paketleme | Geçti |
+
+Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlarım, panelde Sohbet sekmesi ve yaptırım düğmeleri); otomatik yaptırım yoktur, bildirim sayısı yalnızca panelde gösterilir ve karar yöneticiye aittir; yaptırım kullanıcıyı gruplardan çıkarmaz, yalnızca mesaj ve arkadaşlık isteği göndermesini engeller; grup mesajı şikâyetinde mesaj silinmişse delil kopyası şikâyette durur.

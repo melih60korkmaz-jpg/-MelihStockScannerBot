@@ -81,3 +81,17 @@ export type NotifPrefs = { push_enabled: boolean; t_follows: boolean; t_likes: b
 export async function myNotifPrefs(): Promise<NotifPrefs> { return (ok(await supabase.rpc('my_notif_prefs')) as NotifPrefs[])[0]; }
 export async function setNotifPrefs(patch: Partial<Omit<NotifPrefs, 'snooze_until' | 'in_dnd'>> & { snooze_minutes?: number }) { ok(await supabase.rpc('set_notif_prefs', { p: patch })); }
 export const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul'; } catch { return 'Europe/Istanbul'; } };
+
+// Şikâyet (delil kopyasını sunucu alır) ve yaptırımlar
+export const REPORT_REASONS = ['Hakaret veya taciz', 'Spam veya reklam', 'Uygunsuz içerik', 'Tehdit'] as const;
+export async function reportDmMessage(me: string, msgId: string, reason: string) { ok(await supabase.from('reports').insert({ reporter_id: me, target_type: 'dm_message', target_id: msgId, reason })); }
+export type Sanction = { id: string; kind: 'warning' | 'mute' | 'ban'; reason: string; expires_at: string | null; status: 'active' | 'lifted'; active: boolean; created_at: string; appeal_status: 'open' | 'accepted' | 'rejected' | null; appeal_note: string | null };
+export async function mySanctions(): Promise<Sanction[]> { return ok(await supabase.rpc('my_sanctions')) as Sanction[]; }
+export async function createChatAppeal(sanction: string, message: string) { ok(await supabase.rpc('create_chat_appeal', { p_sanction: sanction, p_message: message })); }
+export type AdminSanction = { id: string; user_id: string; username: string; kind: string; reason: string; expires_at: string | null; status: string; created_at: string; by_name: string | null };
+export type AdminChatAppeal = { id: string; sanction_id: string; user_id: string; username: string; kind: string; reason: string; message: string; status: string; created_at: string };
+export async function adminSanction(user: string, kind: 'warning' | 'mute' | 'ban', hours: number | null, reason: string, report?: string) { return ok(await supabase.rpc('admin_sanction', { p_user: user, p_kind: kind, p_hours: hours, p_reason: reason, p_report: report ?? null })) as string; }
+export async function adminLiftSanction(id: string, note?: string) { ok(await supabase.rpc('admin_lift_sanction', { p_id: id, p_note: note ?? null })); }
+export async function adminChatSanctions(): Promise<AdminSanction[]> { return ok(await supabase.rpc('admin_chat_sanctions', { p_active: true })) as AdminSanction[]; }
+export async function adminChatAppeals(): Promise<AdminChatAppeal[]> { return ok(await supabase.rpc('admin_chat_appeals', { p_status: 'open' })) as AdminChatAppeal[]; }
+export async function adminResolveChatAppeal(id: string, accept: boolean, note?: string) { ok(await supabase.rpc('admin_resolve_chat_appeal', { p_id: id, p_accept: accept, p_note: note ?? null })); }

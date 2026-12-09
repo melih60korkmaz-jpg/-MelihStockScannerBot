@@ -46,7 +46,7 @@ export default function GroupChat() {
     if (m.kind === 'text' || m.kind === 'announcement') o.push({ text: 'Kopyala', onPress: () => { Clipboard.setStringAsync(m.body); toast('Kopyalandı'); } });
     if (staff) o.push({ text: m.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle', onPress: () => guard(async () => { await g.pin(m.id, !m.pinned); msgs.reload(); }) });
     if (mine || staff) o.push({ text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await g.deleteMsg(m.id); msgs.reload(); }) });
-    if (!mine) o.push({ text: 'Şikâyet et', style: 'destructive', onPress: () => guard(async () => { await g.reportGroup(userId!, 'group_message', m.id, 'Grup mesajı şikâyeti', `${names.get(m.sender_id)?.username ?? m.sender_id}: ${m.body || m.kind}`); toast('Şikâyetin alındı'); }) });
+    if (!mine) o.push({ text: 'Şikâyet et', style: 'destructive', onPress: () => Alert.alert('Şikâyet sebebi', 'Mesajın bir kopyası yöneticiye iletilir.', [...chat.REPORT_REASONS.map((r) => ({ text: r, onPress: () => guard(async () => { await g.reportGroup(userId!, 'group_message', m.id, r); toast('Şikâyetin alındı'); }) })), { text: 'Vazgeç', style: 'cancel' as const }]) });
     Alert.alert('Mesaj', undefined, [...o, { text: 'Vazgeç', style: 'cancel' }]);
   }
   if (msgs.error) return <ErrorState message={msgs.error} onRetry={msgs.reload} />;

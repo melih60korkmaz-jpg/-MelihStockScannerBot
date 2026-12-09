@@ -70,7 +70,7 @@ export default function Chat() {
     const opts: { text: string; onPress: () => void; style?: 'destructive' }[] = [{ text: 'Yanıtla', onPress: () => setReplyTo(m) }];
     if (m.kind === 'text') opts.push({ text: 'Kopyala', onPress: () => { Clipboard.setStringAsync(m.body); toast('Kopyalandı'); } });
     if (mine) opts.push({ text: 'Sil', style: 'destructive', onPress: () => guard(async () => { await chat.deleteMessage(m.id); msgs.reload(); }) });
-    else opts.push({ text: 'Şikâyet et', style: 'destructive', onPress: () => guard(async () => { await api.report(userId!, 'user', id, 'Sohbet mesajı: ' + (m.kind === 'text' ? m.body.slice(0, 200) : m.kind)); toast('Şikâyetin alındı'); }) });
+    else opts.push({ text: 'Şikâyet et', style: 'destructive', onPress: () => Alert.alert('Şikâyet sebebi', 'Mesajın bir kopyası yöneticiye iletilir.', [...chat.REPORT_REASONS.map((r) => ({ text: r, onPress: () => guard(async () => { await chat.reportDmMessage(userId!, m.id, r); toast('Şikâyetin alındı'); }) })), { text: 'Vazgeç', style: 'cancel' as const }]) });
     Alert.alert('Mesaj', undefined, [...opts, { text: 'Vazgeç', style: 'cancel' }]);
   }
   const byId = new Map((msgs.data ?? []).map((m) => [m.id, m]));

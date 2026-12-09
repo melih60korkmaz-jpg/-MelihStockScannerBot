@@ -81,11 +81,11 @@ call pg_temp.expect_fail($q$select create_chat_room('Temiz isim','amk herkes',''
 select create_chat_room('Psikoloji ve Kitaplar','Yanlış alarm olmasın','Genel Sohbet','');   -- "psikoloji" içindeki "sik" sorun çıkarmaz
 -- şikâyet türleri paneli: grup mesajı şikâyeti -> kaldır
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f302');
-do $$ declare o uuid; m uuid; begin
-  o := (select id from rid where k = 'official');
-  m := send_group_message(o, 'Uygunsuz mesaj');
-  insert into reports (reporter_id, target_type, target_id, reason, evidence) values (auth.uid(), 'group_message', m, 'Hakaret içeriyor', 'rmb: Uygunsuz mesaj');
-end $$;
+select send_group_message((select id from rid where k = 'official'), 'Uygunsuz mesaj');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000f301');
+select join_chat_group((select id from rid where k = 'official'));
+insert into reports (reporter_id, target_type, target_id, reason)
+  values (auth.uid(), 'group_message', (select id from chat_group_messages where body = 'Uygunsuz mesaj'), 'Hakaret içeriyor');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f303');
 do $$ declare rid_ uuid; begin
   assert (select count(*) from admin_reports('open') where target_type = 'group_message' and summary like '%Uygunsuz%') = 1, 'panelde görünür';
