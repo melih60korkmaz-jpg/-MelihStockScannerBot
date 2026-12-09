@@ -39,6 +39,26 @@ export default function Library() {
   }, []);
   const downloads = useAsync(offline.offlineIndex, []);
   useFocusEffect(useCallback(() => { downloads.reload(); recent.reload(); }, [])); // eslint-disable-line
+  const activeShelf = shelves.data?.find((x) => x.id === active) ?? null;
+  const custom = !!activeShelf && !activeShelf.system_key;
+  const [editName, setEditName] = useState<string | null>(null);
+  async function move(index: number, dir: -1 | 1) {
+    const list = (items.data ?? []).map((i) => i.book.id); const j = index + dir;
+    if (!active || j < 0 || j >= list.length) return;
+    [list[index], list[j]] = [list[j], list[index]];
+    try { await api.reorderShelf(active, list); await items.reload(); } catch (e) { Alert.alert('Sıralanamadı', friendly(e)); }
+  }
+  async function removeFromShelf(bookId: string, title: string) {
+    Alert.alert('Raftan çıkarılsın mı?', `“${title}” bu raftan çıkar; kitap silinmez.`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Çıkar', style: 'destructive', onPress: async () => { try { await api.toggleShelf(active!, bookId, false); await items.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);
+  }
+  async function saveName() {
+    if (!active || editName === null || !editName.trim()) return;
+    try { await api.renameShelf(active, editName); setEditName(null); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
+  }
+  function dropShelf() {
+    if (!active || !activeShelf) return;
+    Alert.alert('Raf silinsin mi?', `“${activeShelf.name}” rafı silinir. İçindeki kitaplar silinmez, yalnızca bu raftan çıkar.`, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Rafı sil', style: 'destructive', onPress: async () => { try { await api.deleteShelf(active); setSel(null); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); } } }]);
+  }
   async function addShelf() {
     try { await api.createShelf(userId!, newName); setNewName(''); await shelves.reload(); } catch (e) { Alert.alert('Hata', friendly(e)); }
   }
@@ -51,6 +71,14 @@ export default function Library() {
           <Pressable onPress={() => setSel(s.id)} style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 18, backgroundColor: s.id === active ? colors.brand : colors.lavenderTint, borderWidth: 1, borderColor: s.id === active ? colors.brand : 'transparent' }}>
             <Text style={{ color: s.id === active ? colors.onBrand : colors.ink }}>{s.name}</Text></Pressable>
         )} />
+      {custom && (editName === null
+        ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
+            <Button kind="ghost" title="Adı değiştir" onPress={() => setEditName(activeShelf!.name)} /><Button kind="ghost" title="Rafı sil" onPress={dropShelf} />
+          </View>
+        : <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 6 }}>
+            <TextInput value={editName} onChangeText={setEditName} maxLength={40} autoFocus placeholder="Raf adı" placeholderTextColor={colors.sub} accessibilityLabel="Raf adı" style={{ flex: 1, backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.line, color: colors.ink }} />
+            <Button title="Kaydet" disabled={!editName.trim()} onPress={saveName} /><Button kind="ghost" title="Vazgeç" onPress={() => setEditName(null)} />
+          </View>)}
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, paddingHorizontal: 16, paddingBottom: 6 }}>
         {([[false, 'list', 'Liste görünümü'], [true, 'library', 'Raf görünümü']] as const).map(([g, ic, lb]) => (
           <Pressable key={lb} onPress={() => setGrid(g)} accessibilityRole="button" accessibilityState={{ selected: grid === g }} accessibilityLabel={lb} hitSlop={6} style={{ width: 40, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: grid === g ? colors.lavenderTint : 'transparent' }}><Icon name={ic} size={20} color={grid === g ? colors.brand : colors.sub} /></Pressable>))}
@@ -79,6 +107,11 @@ export default function Library() {
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: p?.completed ? colors.sage : colors.brand, width: `${Math.round((p?.percent ?? 0) * 100)}%` }} />
                 </View>
                 <Text style={{ color: p?.completed ? colors.sageText : colors.sub, fontSize: 11, marginTop: 4, fontWeight: p?.completed ? '600' : '400' }}>{p ? `${p.completed ? 'Tamamlandı' : 'Okunuyor'} · son okuma ${dateTR(p.updated_at)}` : 'Henüz başlanmadı'}</Text>
+              </View>
+              <View style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pressable onPress={() => move(index, -1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Yukarı taşı" style={{ minWidth: 36, minHeight: 28, alignItems: 'center' }}><Text style={{ color: index === 0 ? colors.line : colors.brand, fontSize: 18 }}>▲</Text></Pressable>
+                <Pressable onPress={() => removeFromShelf(b.id, b.title)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Raftan çıkar" style={{ minWidth: 36, minHeight: 28, alignItems: 'center' }}><Text style={{ color: colors.sub, fontSize: 16 }}>✕</Text></Pressable>
+                <Pressable onPress={() => move(index, 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Aşağı taşı" style={{ minWidth: 36, minHeight: 28, alignItems: 'center' }}><Text style={{ color: index === (items.data?.length ?? 1) - 1 ? colors.line : colors.brand, fontSize: 18 }}>▼</Text></Pressable>
               </View>
             </PressableScale></FadeIn>
           )} />

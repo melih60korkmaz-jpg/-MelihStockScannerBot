@@ -139,7 +139,7 @@ export async function myShelves(): Promise<Shelf[]> {
   return ok(await supabase.from('reading_shelves').select('id, name, system_key').order('created_at')) as Shelf[];
 }
 export async function shelfBookIds(shelfId: string): Promise<string[]> {
-  return (ok(await supabase.from('shelf_books').select('book_id').eq('shelf_id', shelfId).order('added_at', { ascending: false })) as { book_id: string }[]).map((x) => x.book_id);
+  return (ok(await supabase.from('shelf_books').select('book_id').eq('shelf_id', shelfId).order('position', { ascending: true, nullsFirst: false }).order('added_at', { ascending: false })) as { book_id: string }[]).map((x) => x.book_id);
 }
 export async function shelvesContaining(bookId: string): Promise<string[]> {
   return (ok(await supabase.from('shelf_books').select('shelf_id').eq('book_id', bookId)) as { shelf_id: string }[]).map((x) => x.shelf_id);
@@ -147,6 +147,18 @@ export async function shelvesContaining(bookId: string): Promise<string[]> {
 export async function toggleShelf(shelfId: string, bookId: string, on: boolean) {
   const r = on ? await supabase.from('shelf_books').insert({ shelf_id: shelfId, book_id: bookId })
     : await supabase.from('shelf_books').delete().eq('shelf_id', shelfId).eq('book_id', bookId);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function renameShelf(shelfId: string, name: string) {
+  const r = await supabase.from('reading_shelves').update({ name: name.trim() }).eq('id', shelfId);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function deleteShelf(shelfId: string) {
+  const r = await supabase.from('reading_shelves').delete().eq('id', shelfId);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function reorderShelf(shelfId: string, bookIds: string[]) {
+  const r = await supabase.rpc('reorder_shelf', { p_shelf: shelfId, p_books: bookIds });
   if (r.error) throw new Error(r.error.message);
 }
 export async function createShelf(userId: string, name: string) {
