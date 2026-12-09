@@ -379,3 +379,24 @@ Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlar
 - Yeni yüklenen görsellerin dosya adına rastgele ek eklendi (tahmin edilebilirlik azaldı).
 - AÇIK SINIR: `post-images` kovası hâlâ herkese açık; eski görsellerin bağlantısını bilen biri gizli hesabın fotoğrafını görebilir. Özel kovaya taşımak tüm görsel gösterim noktalarını imzalı bağlantıya çevirmeyi gerektirir; riskli olduğu için ayrı bir iş olarak bırakıldı.
 - Gerçek iPhone'da denenmedi.
+
+## Topluluk – 15 senaryo özeti (yerel çok hesaplı veritabanı testleri)
+Yöntem: yerel Postgres'te ≥2 hesapla RLS dahil gerçek sorgular. Arayüz/iPhone testi YAPILMADI.
+| # | Senaryo | Kanıt | Durum |
+|---|---|---|---|
+| 1 | Hikâye 24 saat, süresi dolan görünmez | 99m | Veritabanı testi geçti |
+| 2 | Hikâye kitleleri (herkes/takipçi/yakın/seçili), gizleme | 99m, 99o | Geçti |
+| 3 | Hikâye görüntüleyenler, tepki, arşiv, öne çıkan | 99m | Geçti |
+| 4 | Gizli hesap + takip isteği kabul/red | 99n | Geçti |
+| 5 | Engel/sessize alma akış ve hikâyeden gizler | 80, 99n | Geçti |
+| 6 | Gönderi taslak/görünürlük/yorum kapatma/sabitleme | 99q | Geçti |
+| 7 | Hashtag, etiket, keşfet, arama | 99p | Geçti |
+| 8 | Yorum beğeni/sıralama/yanıt bildirimi | 99q | Geçti |
+| 9 | DM istekleri, gizlilik (herkes/takip/karşılıklı/hiç) | 99f | Geçti |
+| 10 | DM mesaj sabitleme | 99r | Geçti |
+| 11 | Grup rolleri, onaylı/özel grup, davet izni | 99h | Geçti |
+| 12 | Bildirim kategorileri, tekrar yok, DND | 99k | Geçti |
+| 13 | Şikâyet (gönderi/yorum/mesaj/hikâye) | 99m, 99o, 99c | Geçti; yorum şikâyet arayüzü eklendi, cihazda denenmedi |
+| 14 | Spam sınırları (gönderi, yorum, hikâye 30/gün, takip isteği 40/saat) | 60, 99s | Geçti |
+| 15 | Sesli özellik yok | Kod taraması: ses/arama/canlı oda yok | Doğrulandı |
+Bilinen sınırlar: post-images kovası herkese açık; sessiz video yok; öneriler kurala dayalı; cihazda denenmedi.
