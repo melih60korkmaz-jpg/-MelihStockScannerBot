@@ -461,3 +461,10 @@ export async function clearRating(me: string, bookId: string) {
   const r = await supabase.from('book_ratings').delete().eq('book_id', bookId).eq('user_id', me);
   if (r.error) throw new Error(r.error.message);
 }
+
+/** KVKK: kullanıcının kendi verilerinin tamamı (JSON metin). Yalnızca çağıranın kendi kayıtlarını içerir. */
+export async function exportMyData(): Promise<string> {
+  const r = await supabase.rpc('export_my_data');
+  if (r.error) throw new Error(r.error.message);
+  return JSON.stringify(r.data, null, 2);
+}

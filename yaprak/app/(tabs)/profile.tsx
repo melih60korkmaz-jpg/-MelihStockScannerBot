@@ -1,6 +1,6 @@
 import { getAppReduceMotion, setAppReduceMotion } from '../../src/lib/motion';
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Switch, Text, View, Pressable } from 'react-native';
+import { Alert, ScrollView, Share, Switch, Text, View, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BookRow } from '../../src/components/BookRow';
@@ -13,6 +13,7 @@ import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { HighlightsRow } from '../../src/components/StoryTray';
 import { useAuth } from '../../src/lib/auth';
+import { t } from '../../src/lib/i18n';
 import { supabase } from '../../src/lib/supabase';
 import { disablePush, enablePush, savedPushToken, sendTestPush } from '../../src/lib/push';
 import { colors } from '../../src/lib/theme';
@@ -171,6 +172,8 @@ export default function Profile() {
           </View>)}
         <View style={{ marginTop: 20 }}>{row('Gizlilik Politikası', '/legal/privacy')}{row('Kullanım Koşulları', '/legal/terms')}</View>
         <View style={{ height: 16 }} />
+        <Button kind="soft" title={t('profile.export')} onPress={async () => { try { const data = await api.exportMyData(); await Share.share({ message: data, title: t('profile.export.title') }); } catch (e) { Alert.alert(t('profile.export.fail'), friendly(e)); } }} />
+        <View style={{ height: 8 }} />
         <Button kind="ghost" title={deleting ? 'Siliniyor…' : 'Hesabımı sil'} disabled={deleting} onPress={confirmDelete} />
         {role.data && role.data !== 'user' && <Text style={{ color: colors.sub, fontSize: 12, marginTop: 12 }}>Hesap yetkisi: {role.data}</Text>}
       </View>
