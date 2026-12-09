@@ -18,14 +18,14 @@ const DUR = 6000;
 
 /** Tam ekran hikâye görüntüleyici: dokun → sonraki/önceki, basılı tut → duraklat, ilerleme çubukları, tepki, yanıt. */
 export default function StoryView() {
-  const { author, hl, title } = useLocalSearchParams<{ author?: string; hl?: string; title?: string }>();
+  const { author, hl, title, queue } = useLocalSearchParams<{ author?: string; hl?: string; title?: string; queue?: string }>();
   const router = useRouter(); const { userId } = useAuth(); const insets = useSafeAreaInsets(); const { width } = useWindowDimensions();
   const [items, setItems] = useState<Item[] | null>(null); const [err, setErr] = useState<string | null>(null);
   const [i, setI] = useState(0); const [paused, setPaused] = useState(false);
   const [who, setWho] = useState<{ username: string; display_name: string | null; avatar_url: string | null; id: string } | null>(null);
   const [img, setImg] = useState<string | null>(null); const [reply, setReply] = useState(''); const [sheet, setSheet] = useState(false);
   const [viewers, setViewers] = useState<st.Viewer[]>([]);
-  const prog = useRef(new Animated.Value(0)).current; const left = useRef(DUR);
+  const swipe = useRef(0); const prog = useRef(new Animated.Value(0)).current; const left = useRef(DUR);
 
   useEffect(() => { (async () => {
     try {
@@ -40,7 +40,9 @@ export default function StoryView() {
   })(); }, [author, hl]);
 
   const cur = items?.[i]; const mine = !!who && who.id === userId;
-  const next = useCallback(() => { if (!items) return; if (i + 1 >= items.length) router.back(); else setI(i + 1); }, [i, items, router]);
+  const next = useCallback(() => { if (!items) return; if (i + 1 < items.length) { setI(i + 1); return; }
+    const q = (queue ?? '').split(',').filter(Boolean); const at = q.indexOf(author ?? ''); const nx = at >= 0 ? q[at + 1] : undefined;
+    if (nx) router.replace({ pathname: '/story/view', params: { author: nx, queue } }); else router.back(); }, [i, items, router, queue, author]);
   const prev = () => { if (i > 0) setI(i - 1); else { left.current = DUR; prog.setValue(0); } };
 
   useEffect(() => { // yeni hikâyeye geçince: görsel + görüntülendi + sayaç
@@ -65,7 +67,8 @@ export default function StoryView() {
   const openViewers = async () => { setSheet(true); try { setViewers(await st.storyViewers(cur.id)); } catch { setViewers([]); } };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: bg }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: bg }}
+      onTouchStart={(e) => { swipe.current = e.nativeEvent.pageY; }} onTouchEnd={(e) => { if (e.nativeEvent.pageY - swipe.current > 120) router.back(); }}>
       {cur.kind === 'image' && img && <Image source={{ uri: img }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />}
       {cur.kind === 'image' && !!img && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#0003' }} />}
       {cur.kind !== 'image' && <View style={{ flex: 1, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, justifyContent: 'center', padding: 32 }}>

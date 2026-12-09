@@ -17,6 +17,7 @@ import { useAsync } from '../../src/lib/useAsync';
 import * as a3 from '../../src/lib/api3';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
+import { StoryTray } from '../../src/components/StoryTray';
 import { dateTR } from '../../src/lib/format';
 import type { Book } from '../../src/lib/types';
 
@@ -68,6 +69,7 @@ export default function Home() {
         <Text style={{ marginTop: 14, fontSize: 13, color: colors.sub }}>Merhaba{me.data?.display_name || me.data?.username ? `, ${me.data.display_name ?? me.data.username}` : ''}</Text>
         <Text style={{ marginTop: 2, fontSize: 24, lineHeight: 30, fontFamily: DISPLAY, color: colors.ink }}>Bugün hangi dünyaya yolculuk edeceksin?</Text>
       </View>
+      <StoryTray />
       {empty && (
         <EmptyArt kind="books" title="Yaprak’a hoş geldin" text="Burada henüz yayımlanmış kitap yok. İlk hikâyeyi sen başlatabilirsin: kitabını oluştur, bölümlerini yayımla, okurlar seni bulsun.">
           <Button title="İlk kitabımı yazmaya başla" onPress={() => router.push('/write/book')} />

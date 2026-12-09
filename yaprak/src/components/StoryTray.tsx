@@ -12,15 +12,16 @@ export function StoryTray() {
   const [rows, setRows] = useState<TrayRow[] | null>(null);
   useFocusEffect(useCallback(() => { let live = true; storyTray().then((r) => live && setRows(r)).catch(() => live && setRows([])); return () => { live = false; }; }, []));
   const mine = rows?.find((r) => r.is_me); const others = (rows ?? []).filter((r) => !r.is_me);
+  const open = (id: string, from: TrayRow[]) => router.push({ pathname: '/story/view', params: { author: id, queue: from.map((r) => r.author_id).join(',') } });
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 6, gap: 14 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={mine ? 'Hikâyen' : 'Hikâye ekle'} onPress={() => router.push(mine ? { pathname: '/story/view', params: { author: mine.author_id } } : '/story/new')} style={{ alignItems: 'center', width: 64 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={mine ? 'Hikâyen' : 'Hikâye ekle'} onPress={() => mine ? open(mine.author_id, [mine, ...others]) : router.push('/story/new')} style={{ alignItems: 'center', width: 64 }}>
         <View><Avatar url={mine?.avatar_url} name={mine?.username ?? 'Ben'} size={56} />
           <Pressable onPress={() => router.push('/story/new')} accessibilityLabel="Yeni hikâye ekle" hitSlop={8} style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg }}><Icon name="plus" size={13} color={colors.onBrand} /></Pressable></View>
         <Text numberOfLines={1} style={{ fontSize: 11, color: colors.sub, marginTop: 4 }}>Hikâyen</Text>
       </Pressable>
       {others.map((r) => (
-        <Pressable key={r.author_id} onPress={() => router.push({ pathname: '/story/view', params: { author: r.author_id } })} accessibilityRole="button" accessibilityLabel={`${r.display_name ?? r.username} hikâyeleri${r.unseen ? ', yeni' : ''}`} style={{ alignItems: 'center', width: 64 }}>
+        <Pressable key={r.author_id} onPress={() => open(r.author_id, others.slice(others.indexOf(r)))} accessibilityRole="button" accessibilityLabel={`${r.display_name ?? r.username} hikâyeleri${r.unseen ? ', yeni' : ''}`} style={{ alignItems: 'center', width: 64 }}>
           <View style={{ padding: 2, borderRadius: 32, borderWidth: 2.5, borderColor: r.unseen ? colors.brand : colors.line }}><Avatar url={r.avatar_url} name={r.username} size={52} /></View>
           <Text numberOfLines={1} style={{ fontSize: 11, color: r.unseen ? colors.ink : colors.sub, marginTop: 4, fontWeight: r.unseen ? '700' : '400' }}>{r.display_name ?? r.username}</Text>
         </Pressable>))}
