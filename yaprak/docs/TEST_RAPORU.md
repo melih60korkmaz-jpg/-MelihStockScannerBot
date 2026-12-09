@@ -502,3 +502,6 @@ Sınır: gözle tek tek tarama yerine otomatik piksel analizi + birkaç ekran in
 - Derin bağlantı şeması `sayfiye://` (eski `yaprak://` de geçerli tutuldu); bundle id/paket `app.sayfiye.reader`.
 - Bilerek değişmeyenler: EAS slug/projectId, AsyncStorage anahtarları (`yaprak.*`), yerel test veritabanı adı.
 - Doğrulama: tsc temiz, birim testleri geçti. Simge ve ad için yeni native build gerekir.
+
+## Kitap açıklaması sınırı
+- Kitap açıklaması üst sınırı 4000 → 5000 karakter (m71, istemci maxLength ile uyumlu). Yerel test paketi geçti.

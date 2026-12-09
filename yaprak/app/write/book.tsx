@@ -68,7 +68,7 @@ export default function BookForm() {
           <View style={{ height: 8 }} /><Button kind="ghost" title="Kapak yükle" onPress={pickCover} disabled={busy} />
         </View>
         <Field label="Kitap adı" value={f.title} onChangeText={(t) => setF({ ...f, title: t })} maxLength={120} />
-        <Field label="Açıklama" value={f.description} onChangeText={(t) => setF({ ...f, description: t })} multiline maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
+        <Field label="Açıklama" value={f.description} onChangeText={(t) => setF({ ...f, description: t })} multiline maxLength={5000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
         <Field label="Uzun tanıtım yazısı (isteğe bağlı, kitap sayfasında “Kitap hakkında” olarak görünür)" value={f.long_description} onChangeText={(t) => setF({ ...f, long_description: t })} multiline maxLength={10000} style={{ minHeight: 120, textAlignVertical: 'top' }} />
         <Text style={{ color: colors.sub, fontSize: 12, marginBottom: 6 }}>Kitap dili</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[['tr', 'Türkçe'], ['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['ar', 'العربية'], ['az', 'Azərbaycanca']].map(([c, n]) => chip(n, f.language === c, () => setF({ ...f, language: c })))}</View>
