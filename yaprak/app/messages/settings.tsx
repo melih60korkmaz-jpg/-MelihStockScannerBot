@@ -50,7 +50,7 @@ export default function ChatSettings() {
       <Button kind="soft" title="Bildirim ayarları ve Rahatsız Etme" onPress={() => router.push('/notification-settings')} />
       <Button kind="soft" title="Yaptırımlarım ve itiraz" onPress={() => router.push('/sanctions')} />
       <Button kind="soft" title="Engellediklerim" onPress={() => router.push('/messages/blocked')} />
-      <Button kind="soft" title="Yöneticiyle iletişime geç" onPress={() => router.push('/support')} />
+      <Button kind="soft" title="Yardım ve desteke geç" onPress={() => router.push('/support')} />
     </ScrollView>
   );
 }
