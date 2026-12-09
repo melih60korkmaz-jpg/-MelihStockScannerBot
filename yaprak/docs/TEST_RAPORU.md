@@ -249,3 +249,12 @@ Sınırlar (dürüst): ekranlar cihazda denenmedi (fotoğraf yükleme, uzun basm
 | Gerçek DB: m36 uygulandı (fonksiyonlar mevcut); `tsc`, 74 birim testi | Geçti |
 
 Sınırlar: ekranlar cihazda denenmedi; arkadaşlık isteği için bildirim henüz yok (Aşama 5'te bildirim tercihleriyle gelecek).
+
+## Sohbet Aşama 3 — grup sohbetleri (m37, m38)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99h_group_test.sql`: yeni hesap grup kuramaz; kısa ad reddi; keşifte açık+onaylı görünür, davetli görünmez; açık gruba katılım, onaylı grupta istek, davetli gruba doğrudan katılım reddi; üye olmayan yazamaz ve mesajları göremez; aynı mesaj tekrarı reddi; duyuruyu yalnızca yönetici yapar, sabitleme; katılma isteğini yönetici kabul eder; üye yönetim işlemi yapamaz; tek kullanımlık davet bağlantısı ikinci kişide ve uydurma kodda reddedilir; "davet kabul etmem" ayarı davet göndermeyi engeller; reddedilen davet tekrar gönderilemez; susturulan üye yazamaz; çıkarılan üye tekrar katılamaz ve eski mesajları göremez; kapalı gruba yazılamaz | Geçti |
+| Gerçek DB: m37 ve m38 uygulandı (fonksiyonlar mevcut); `tsc`, 74 birim testi, web paketleme | Geçti |
+
+Sınırlar: ekranlar cihazda denenmedi (özellikle uzun basma menüleri, fotoğraf, davet kodu paylaşımı); grup fotoğrafı yükleme arayüzü yok (alan hazır); davet bağlantısı derin bağlantı değil, kod olarak paylaşılır; grup mesajı bildirimi ve sessize alma bildirim davranışı Aşama 5'te bağlanacak; şikâyetler `reports` tablosuna delil kopyasıyla yazılır, yönetici panelinde görünümü Aşama 6'da.

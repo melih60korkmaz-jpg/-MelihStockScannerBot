@@ -63,8 +63,8 @@ export async function chatImageUrl(path: string): Promise<string | null> {
   urlCache.set(path, { url: r.data.signedUrl, exp: Date.now() + 3300_000 });
   return r.data.signedUrl;
 }
-/** Üst çubuktaki mesaj simgesi rozeti: okunmamış mesajlar + bekleyen istekler. */
-export async function chatBadge(): Promise<number> { const [a, b] = await Promise.all([unreadMessages(), pendingRequests()]); return a + b; }
+/** Üst çubuktaki mesaj simgesi rozeti: okunmamış mesajlar + bekleyen istekler + grup davetleri. */
+export async function chatBadge(): Promise<number> { const [a, b, c] = await Promise.all([unreadMessages(), pendingRequests(), supabase.rpc('my_group_invites')]); return a + b + (Array.isArray(c.data) ? c.data.length : 0); }
 
 // Arkadaşlık
 export type FriendState = 'none' | 'friends' | 'outgoing' | 'incoming' | 'declined';

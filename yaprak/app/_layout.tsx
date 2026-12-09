@@ -58,6 +58,11 @@ function Gate() {
       <Stack.Screen name="messages/index" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="messages/settings" options={{ title: 'Sohbet ayarları' }} />
       <Stack.Screen name="messages/friends" options={{ title: 'Arkadaşlarım' }} />
+      <Stack.Screen name="messages/groups" options={{ title: 'Gruplarım' }} />
+      <Stack.Screen name="messages/group-new" options={{ title: 'Grup kur' }} />
+      <Stack.Screen name="messages/discover" options={{ title: 'Grupları keşfet' }} />
+      <Stack.Screen name="messages/group/[id]" options={{ title: 'Grup' }} />
+      <Stack.Screen name="messages/group-info/[id]" options={{ title: 'Grup bilgisi' }} />
       <Stack.Screen name="messages/blocked" options={{ title: 'Engellediklerim' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />
