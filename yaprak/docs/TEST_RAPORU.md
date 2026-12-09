@@ -454,3 +454,7 @@ Sınır: doğum tarihi kullanıcı beyanıdır (doğrulanmış kimlik değil); a
 ## Yapılmayanlar turu 3 — Yorum beğeni/yanıt bildirimleri (m63)
 Kitap/satır içi yorum beğenisi ve yanıtı için bildirim: `book_comment_like` (tekrar yok, kendi beğenisi yok, engelli çift yok), `book_comment_reply` (kitap yazarına ayrıca gitmez; zaten 'comment' alır). Bildirim tercihleri (beğeni/yorum anahtarları) yeni tiplere uygulanır. Bildirime dokununca ilgili bölüme gidilir. Test `99za_comment_notif_test.sql` (3 hesap) geçti; tam DB paketi çıkış 0, denetim 4×"(yok)"; JS testleri ve web export temiz.
 Sınırlar: cihazda doğrulanmadı; push bildirim metni tip bazlı özelleştirilmedi; 14 senaryolu uçtan uca betik ve performans ölçümü (gerçek veriyle) yapılmadı — mevcut listeler sayfalı/limitli (yorum 50/300) ve ilgili indeksler var.
+
+## Denetim turu — istem maddeleri tekrar tarandı (m64)
+Bulunan eksik: Aşama 8'deki "grup daveti" bildirimi yoktu (davet yalnızca Mesajlar > Gruplar'da listeleniyordu). m64: davet edilene `group_invite` bildirimi (tercih: "Grup ve oda"), bildirime dokununca Gruplar ekranı. Test `99zb` geçti; tam paket çıkış 0; denetim 4×"(yok)".
+Bulunan ama yapılmayan: veri dışa aktarma ("verilerimi indir") yok (hesap silme var); metin i18n katmanı yok; destek ekranındaki dişli düğme uygulamadan değil, Expo Go geliştirici menüsü düğmesidir (sürüm derlemesinde görünmez).
