@@ -24,8 +24,8 @@ call pg_temp.expect_fail($q$select * from admin_rooms()$q$);
 call pg_temp.expect_fail($q$select admin_set_chat_creation(true)$q$);
 -- kullanıcı kitap odasına katılıp yazabilir
 do $$ declare o uuid; begin
-  o := (select id from discover_rooms() where name = 'Suç ve Ceza');
-  assert join_chat_group(o) = 'member', 'kitap odasına katılım';
+  o := (select id from discover_rooms() where name = 'Genel Sohbet');
+  assert join_chat_group(o) = 'member', 'odaya katılım';
   perform send_group_message(o, 'Raskolnikov hakkında ne düşünüyorsunuz?');
 end $$;
 -- yönetici oda açar, düzenler, kapatır, yeniden açar
@@ -49,3 +49,10 @@ select create_chat_room('Anahtar açıkken oda','','Genel Sohbet','');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f402');
 select admin_set_chat_creation(false);
 select 1;
+-- m42: yalnızca "Genel Sohbet" odası açık; kapatılan resmi odalar keşifte görünmez, panelde durur
+reset role;
+do $$ begin
+  assert (select count(*) from chat_groups where is_room and official and status = 'active' and name <> 'Test Kitabı 2') = 1, 'tek açık resmi oda';
+  assert (select name from chat_groups where is_room and official and status = 'active' and name <> 'Test Kitabı 2') = 'Genel Sohbet', 'açık oda Genel Sohbet';
+  assert (select count(*) from chat_groups where is_room and official and status = 'closed') >= 20, 'diğerleri kapalı';
+end $$;

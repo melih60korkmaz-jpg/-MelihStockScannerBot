@@ -298,3 +298,12 @@ Karar (kullanıcı): oda ve grupları yalnızca yönetici açar; kullanıcılar 
 | Gerçek DB: m41 uygulandı; 21 resmi oda (14 kategori + 7 kitap), anahtar kapalı; `tsc`, 74 birim testi | Geçti |
 
 Sınırlar: 7 kitap odası (Suç ve Ceza, Sefiller, Simyacı, 1984, Küçük Prens, Yüzüklerin Efendisi, Dune) uygulamadaki kitaplara bağlı değil (üretimde yayımlı kitap yok); yalnızca ad. Yönetici ekranı cihazda denenmedi.
+
+## Tek sohbet odası (m42)
+
+Karar (kullanıcı): şimdilik tek sohbet grubu yeterli. Yalnızca "Genel Sohbet" odası açık; diğer 20 resmi oda silinmedi, kapatıldı (panel > Odalar'dan yeniden açılabilir). Oda listesinde arama ve kategori süzgeci yalnızca 5'ten fazla oda açıkken görünür.
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99j_curated_test.sql` (genişletildi): tek açık resmi oda "Genel Sohbet", diğerleri kapalı; önceki oda/grup/destek testleri "Genel Sohbet" üzerinden geçer | Geçti |
+| Gerçek DB: m42 uygulandı; açık oda listesi yalnızca "Genel Sohbet"; `tsc`, 74 birim testi | Geçti |

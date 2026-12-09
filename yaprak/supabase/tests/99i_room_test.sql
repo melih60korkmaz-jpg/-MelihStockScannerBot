@@ -27,9 +27,9 @@ call pg_temp.expect_fail($q$select create_chat_room('Genel Sohbet','','','')$q$)
 -- B: odalar keşifte, gruplar keşfinde değil; resmî odaya katılıp yazar
 select pg_temp.as_user('00000000-0000-0000-0000-00000000f302');
 do $$ declare o uuid; begin
-  assert (select count(*) from discover_rooms()) >= 15, 'odalar listelenir';
+  assert (select count(*) from discover_rooms()) >= 1, 'odalar listelenir';
   assert (select count(*) from discover_chat_groups() where name = 'Distopya Kulübü') = 0, 'oda grup keşfinde yok';
-  o := (select id from discover_rooms() where name = 'Kitap Severler');
+  o := (select id from discover_rooms() where name = 'Genel Sohbet');
   assert join_chat_group(o) = 'member', 'resmi odaya katılım';
   perform send_group_message(o, 'Herkese merhaba');
   assert (select count(*) from chat_group_messages where group_id = o) = 1, 'mesaj görünür';
