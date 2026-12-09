@@ -24,7 +24,7 @@ import * as v2 from '../../src/lib/api2';
 import * as a3 from '../../src/lib/api3';
 import { InlineSheet, type InlineState } from '../../src/components/InlineSheet';
 import { type InlineComment, listInline } from '../../src/lib/inline';
-import { makeAnchor, resolveAnchor } from '../../src/lib/anchor';
+import { makeAnchor, planMoves, resolveAnchor } from '../../src/lib/anchor';
 
 const THEMES = { light: { bg: '#F1F5F9', fg: '#101B2D' }, sepia: { bg: '#F4ECD8', fg: '#4A3B27' }, dark: { bg: '#101B2D', fg: '#E2E8F0' } } as const;
 type Prefs = { size: number; line: number; para: number; margin: number; theme: keyof typeof THEMES; serif: boolean; mode: 'scroll' | 'page' };
@@ -46,7 +46,8 @@ export default function Reader() {
   const [chrome, setChrome] = useState(true);
   const [panel, setPanel] = useState(false); const [speaking, setSpeaking] = useState(false);
   const [pct, setPct] = useState(0); const [secs, setSecs] = useState(0);
-  const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number> }>({ hl: {}, bm: new Set() });
+  const [marks, setMarks] = useState<{ hl: Record<number, api.Highlight[]>; bm: Set<number>; bmRows: api.BookmarkRow[] }>({ hl: {}, bm: new Set(), bmRows: [] });
+  const healed = useRef(new Set<string>());
   const [sheet, setSheet] = useState<Block | null>(null); const [noteFor, setNoteFor] = useState<{ b: Block; range?: { start: number; end: number } } | null>(null); const [picker, setPicker] = useState<Block | null>(null); const [noteText, setNoteText] = useState('');
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [inl, setInl] = useState<InlineComment[]>([]); const [inlSheet, setInlSheet] = useState<InlineState | null>(null); const [bookAuthor, setBookAuthor] = useState<string | undefined>();
@@ -82,7 +83,7 @@ export default function Reader() {
         } catch { /* uyarı bilgisi alınamazsa okuma engellenmez; erişim kuralı sunucuda uygulanır */ }
       }
       if (!r.offline) void refreshInline(); else setInl([]);
-      if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); }
+      if (!r.offline) { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)), bmRows: m.bookmarks }); }
     } catch (e) { setErr(friendly(e)); }
   }, [id, refreshInline]);
   useEffect(() => { load(); }, [load]);
@@ -91,10 +92,20 @@ export default function Reader() {
   const th = THEMES[prefs.theme];
   // Yorumların metindeki yeri her açılışta alıntı+bağlamla yeniden çözülür; bulunamayanlar "yetim" listelenir (silinmez)
   const inlMap = useMemo(() => {
-    const byPara: Record<number, string[]> = {}; const orphan = new Set<string>();
-    for (const c of inl) { const r = resolveAnchor(blocks, c.anchor); if (r) (byPara[r.index] ??= []).push(c.id); else orphan.add(c.id); }
-    return { byPara, orphan };
+    const byPara: Record<number, string[]> = {}; const rng: Record<number, { start: number; end: number }[]> = {}; const orphan = new Set<string>();
+    for (const c of inl) { const r = resolveAnchor(blocks, c.anchor); if (r) { (byPara[r.index] ??= []).push(c.id); (rng[r.index] ??= []).push({ start: r.start, end: r.end }); } else orphan.add(c.id); }
+    return { byPara, rng, orphan };
   }, [inl, blocks]);
+  // Bölüm düzenlenip vurgu/yer imi kaydıysa (alıntı başka yerde bulunuyorsa) kayıtlar yeni konuma taşınır
+  useEffect(() => {
+    if (offline || !ch || !blocks.length) return;
+    const hl = Object.values(marks.hl).flat();
+    const m = planMoves(blocks, hl, marks.bmRows);
+    const jobs: Promise<unknown>[] = [];
+    for (const x of m.hl) if (!healed.current.has('h' + x.id)) { healed.current.add('h' + x.id); jobs.push(api.moveHighlight(x.id, x.para, x.start, x.end)); }
+    for (const x of m.bm) if (!healed.current.has('b' + x.id)) { healed.current.add('b' + x.id); jobs.push(api.moveBookmark(x.id, x.para)); }
+    if (jobs.length) Promise.allSettled(jobs).then(() => api.chapterMarks(id)).then((mm) => setMarks({ hl: groupHl(mm.highlights), bm: new Set(mm.bookmarks.map((b) => b.para_index)), bmRows: mm.bookmarks })).catch(() => {});
+  }, [blocks, marks, offline, ch, id]);
   const bgFade = useColorFade(th.bg);
   const pageW = width - prefs.margin * 2;
   const pageH = height - insets.top - insets.bottom - 150;
@@ -138,7 +149,7 @@ export default function Reader() {
   };
 
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { Alert.alert('İşlem başarısız', friendly(e)); } };
-  const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)) }); };
+  const refreshMarks = async () => { const m = await api.chapterMarks(id); setMarks({ hl: groupHl(m.highlights), bm: new Set(m.bookmarks.map((b) => b.para_index)), bmRows: m.bookmarks }); };
 
   // Serinin sonraki kitabı: yalnızca son bölümde ve çevrimiçi iken sorgulanır
   const lastChapter = !!ch && chapters.length > 0 && chapters[chapters.length - 1]?.id === id;
@@ -178,11 +189,12 @@ export default function Reader() {
     const orig = blocks.find((x) => x.index === b.index) ?? b;
     const origLen = plain(orig.text).length; const shift = b.rawStart ? plain(orig.text.slice(0, b.rawStart)).length : 0; const pieceLen = plain(b.text).length;
     const ranges = hls.map((h) => ({ start: (h.start_char ?? 0) - shift, end: (h.end_char ?? origLen) - shift })).map((r) => ({ start: Math.max(0, r.start), end: Math.min(pieceLen, r.end) })).filter((r) => r.end > r.start);
-    const spans = applyRanges(parseInline(b.text), ranges);
+    const cr = (inlMap.rng[orig.index] ?? []).map((r) => ({ start: Math.max(0, r.start - shift), end: Math.min(pieceLen, r.end - shift) })).filter((r) => r.end > r.start);
+    const spans = applyRanges(applyRanges(parseInline(b.text), ranges), cr, 'c');
     return (
       <Pressable key={key} onPress={() => { animateLayout(); setChrome((c) => !c); if (chrome) setPanel(false); }} onLongPress={() => !offline && setSheet(orig)} delayLongPress={350} style={{ marginBottom: prefs.para }}>
         <Text selectable style={style}>
-          {spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined }}>{sp.t}</Text>)}
+          {spans.map((sp, i) => <Text key={i} style={{ fontWeight: sp.b ? '700' : undefined, fontStyle: sp.i ? 'italic' : undefined, fontFamily: prefs.serif ? (sp.b ? SERIF_BOLD : sp.i ? SERIF_ITALIC : SERIF) : undefined, backgroundColor: sp.h ? HL_COLOR : undefined, textDecorationLine: sp.c ? 'underline' : undefined, textDecorationStyle: sp.c ? 'dotted' : undefined, textDecorationColor: sp.c ? colors.brand : undefined }}>{sp.t}</Text>)}
         </Text>
         {!b.rawStart && !!inlMap.byPara[orig.index]?.length && <Pressable onPress={() => setInlSheet({ mode: 'thread', ids: inlMap.byPara[orig.index] })} accessibilityRole="button" accessibilityLabel={`${inlMap.byPara[orig.index].length} yorum`} hitSlop={8} style={{ position: 'absolute', right: -6, bottom: -8, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.brand }}><Icon name="message" size={12} color={colors.onBrand} /><Text style={{ color: colors.onBrand, fontSize: 11, fontWeight: '700' }}>{inlMap.byPara[orig.index].length}</Text></Pressable>}
         {bm && <View pointerEvents="none" accessibilityLabel="Yer imi" style={{ position: 'absolute', right: -4, top: -6 }}><Icon name="bookmark" size={18} color={colors.blush} fill /></View>}
@@ -211,7 +223,7 @@ export default function Reader() {
       if (sheetHl.some((h) => h.start_char === null)) await api.removeHighlight(sheetHl.find((h) => h.start_char === null)!.id); else await api.saveHighlight(userId!, ch.book_id, id, sheet.index, plain(sheet.text), null); await refreshMarks(); }) },
     ...(sheetHl.length ? [{ l: `Bu paragrafın tüm vurgularını kaldır (${sheetHl.length})`, f: () => guard(async () => { await api.removeParagraphHighlights(userId!, id, sheet.index); await refreshMarks(); }) }] : []),
     { l: 'Paragrafa not ekle', f: () => { setNoteText(sheetHl.find((h) => h.start_char === null)?.note ?? ''); setNoteFor({ b: sheet }); } },
-    { l: marks.bm.has(sheet.index) ? 'Yer imini kaldır' : 'Yer imi ekle', f: () => guard(async () => { await api.toggleBookmark(userId!, ch.book_id, id, sheet.index, !marks.bm.has(sheet.index)); await refreshMarks(); }) },
+    { l: marks.bm.has(sheet.index) ? 'Yer imini kaldır' : 'Yer imi ekle', f: () => guard(async () => { await api.toggleBookmark(userId!, ch.book_id, id, sheet.index, !marks.bm.has(sheet.index), plain(sheet.text).slice(0, 120)); await refreshMarks(); }) },
   ] : [];
 
   return (

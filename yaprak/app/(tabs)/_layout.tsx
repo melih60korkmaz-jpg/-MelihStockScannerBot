@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { t } from '../../src/lib/i18n';
 import { Animated } from 'react-native';
 import { useReduceMotion } from '../../src/lib/motion';
 import { Pressable, View } from 'react-native';
@@ -35,11 +36,11 @@ export default function TabsLayout() {
       tabBarActiveTintColor: colors.brand, sceneStyle: { backgroundColor: colors.bg }, headerShadowVisible: false, headerStyle: { backgroundColor: colors.bg }, headerRight: () => bell, animation: 'fade',
       tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.line }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.ink, fontFamily: 'Fraunces_600SemiBold' }, tabBarInactiveTintColor: colors.sub, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
-      <Tabs.Screen name="index" options={{ title: 'Yaprak', headerShown: false, tabBarLabel: 'Ana Sayfa', tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="explore" options={{ title: 'Keşfet', tabBarIcon: icon('search') }} />
-      <Tabs.Screen name="write" options={{ title: 'Yaz', tabBarIcon: icon('pen') }} />
-      <Tabs.Screen name="community" options={{ title: 'Topluluk', tabBarIcon: icon('users') }} />
-      <Tabs.Screen name="library" options={{ title: 'Kitaplığım', tabBarIcon: icon('library') }} />
+      <Tabs.Screen name="index" options={{ title: t('app.name'), headerShown: false, tabBarLabel: t('tab.home'), tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="explore" options={{ title: t('tab.explore'), tabBarIcon: icon('search') }} />
+      <Tabs.Screen name="write" options={{ title: t('tab.write'), tabBarIcon: icon('pen') }} />
+      <Tabs.Screen name="community" options={{ title: t('tab.community'), tabBarIcon: icon('users') }} />
+      <Tabs.Screen name="library" options={{ title: t('tab.library'), tabBarIcon: icon('library') }} />
       {/* Profil alt menüde değil; başlıktaki kişi simgesinden ve ana sayfadaki avatardan açılır. */}
       <Tabs.Screen name="profile" options={{ title: 'Profil', headerLeft: () => (<Pressable onPress={() => router.replace('/')} style={{ paddingHorizontal: 16 }} accessibilityRole="button" accessibilityLabel="Ana sayfaya dön" hitSlop={10}><Icon name="back" size={24} color={colors.ink} /></Pressable>) }} />
     </Tabs>

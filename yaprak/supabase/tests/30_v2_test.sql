@@ -304,23 +304,7 @@ select pg_temp.as_user(:'T'); call pg_temp.expect_fail($q$select * from club_pro
 do $$ begin assert (select count(*) from group_plan) = 1, 'herkese açık/davetli kulüp planı görünür'; end $$;
 select pg_temp.as_user(:'T'); do $$ begin assert (select count(*) from group_posts) = 0, 'üye olmayan tartışmayı göremez'; end $$;
 
--- ================= AŞAMA 4: ses =================
-select pg_temp.as_user(:'P');
-insert into chapter_audio(chapter_id, book_id, narrator_id, url, duration_seconds, size_bytes) values (:'C1', :'BK', :'P', 'https://x.test/a.m4a', 120, 100000);
-insert into chapter_audio(chapter_id, book_id, narrator_id, url, duration_seconds) values ('20000000-0000-0000-0000-0000000000c4', :'BK', :'P', 'https://x.test/b.m4a', 60);
-select pg_temp.as_user(:'Q');
-do $$ begin
-  assert (select count(*) from chapter_audio) = 1, 'okur yalnızca yayımlanmış bölümün sesini görür (taslak ses gizli)';
-  assert (select count(*) from audiobooks()) = 1, 'sesli kitap listesi';
-end $$;
-call pg_temp.expect_fail($q$insert into chapter_audio(chapter_id, book_id, narrator_id, url, duration_seconds) values ('20000000-0000-0000-0000-0000000000c2','10000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c2','https://x.test/h.m4a',10)$q$);
-call pg_temp.expect_fail($q$insert into chapter_audio(chapter_id, book_id, narrator_id, url, duration_seconds) values ('20000000-0000-0000-0000-0000000000c2','10000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c1','https://x.test/h.m4a',10)$q$);
-insert into audio_progress(user_id, chapter_id, position_seconds) values (:'Q', :'C1', 42.5);
-insert into audio_progress(user_id, chapter_id, position_seconds) values (:'Q', :'C1', 50) on conflict (user_id, chapter_id) do update set position_seconds = 50;
-do $$ begin assert (select position_seconds from audio_progress) = 50, 'dinleme ilerlemesi kaydedilir'; end $$;
-call pg_temp.expect_fail($q$insert into audio_progress(user_id, chapter_id, position_seconds) values ('00000000-0000-0000-0000-0000000000c1','20000000-0000-0000-0000-0000000000c1', 5)$q$);
-select pg_temp.as_user(:'T'); do $$ begin assert (select count(*) from audio_progress) = 0, 'dinleme ilerlemesi özel'; end $$;
-call pg_temp.expect_fail($q$insert into chapter_audio(chapter_id, book_id, narrator_id, url, duration_seconds) values ('20000000-0000-0000-0000-0000000000c1','10000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c5','x',0)$q$);
+-- (Ses bölümü m67 ile ürün kapsamından çıkarıldı.)
 
 -- ================= Topluluk gönderileri ve akış =================
 select pg_temp.as_user(:'Q');

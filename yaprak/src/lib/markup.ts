@@ -1,6 +1,6 @@
 /** Bölüm içeriği hafif işaretleme kullanır: paragraf başında "~o " (ortala) / "~s " (sağa), "# Başlık", "> alıntı", "* * *" ayraç, "![](url)" görsel, **kalın**, _italik_. */
 export type Block = { type: 'p' | 'h' | 'q' | 'hr' | 'img'; text: string; index: number; rawStart?: number; align?: 'center' | 'right' };
-export type Span = { t: string; b?: boolean; i?: boolean; h?: boolean };
+export type Span = { t: string; b?: boolean; i?: boolean; h?: boolean; c?: boolean };
 export type Range = { start: number; end: number };
 
 export function parseBlocks(content: string): Block[] {
@@ -33,7 +33,7 @@ export function parseInline(text: string): Span[] {
 }
 
 /** Düz metin (işaretlemesiz) koordinatlarındaki vurgu aralıklarını span'lara uygular. */
-export function applyRanges(spans: Span[], ranges: Range[]): Span[] {
+export function applyRanges(spans: Span[], ranges: Range[], key: 'h' | 'c' = 'h'): Span[] {
   if (!ranges.length) return spans;
   const out: Span[] = []; let pos = 0;
   for (const sp of spans) {
@@ -44,7 +44,7 @@ export function applyRanges(spans: Span[], ranges: Range[]): Span[] {
     for (let i = 0; i < pts.length - 1; i++) {
       const s0 = pts[i], e0 = pts[i + 1];
       if (e0 <= s0) continue;
-      out.push({ ...sp, t: sp.t.slice(s0 - a, e0 - a), h: ranges.some((r) => r.start <= s0 && r.end >= e0) || undefined });
+      out.push({ ...sp, t: sp.t.slice(s0 - a, e0 - a), [key]: ranges.some((r) => r.start <= s0 && r.end >= e0) || sp[key] || undefined });
     }
   }
   return out;

@@ -46,3 +46,22 @@ test('300 karakterden uzun seçim kırpılır, boş seçim reddedilir', () => {
   assert.equal(makeAnchor(bl[0], { start: 0, end: 700 })!.q.length, 300);
   assert.equal(makeAnchor(parseBlocks('abc   def')[0], { start: 3, end: 6 }), null);
 });
+
+import { planMoves } from '../src/lib/anchor.ts';
+const S = parseBlocks(base)[1].text.indexOf('soğuk bir rüzgâr');
+test('planMoves: paragraf eklenince vurgu ve yer imi yeni yerine taşınır', () => {
+  const bl2 = parseBlocks('Yeni giriş paragrafı burada.\n\n' + base);
+  const hl = [{ id: 'h1', para_index: 1, quote: 'soğuk bir rüzgâr', start_char: S, end_char: S + 16 }];
+  const bm = [{ id: 'b1', para_index: 1, quote: 'Kapı yavaşça açıldı ve içeri' }];
+  const m = planMoves(bl2, hl, bm);
+  assert.equal(m.hl[0].para, 2); assert.equal(bl2[2].text.slice(m.hl[0].start!, m.hl[0].end!), 'soğuk bir rüzgâr');
+  assert.deepEqual(m.bm, [{ id: 'b1', para: 2 }]);
+});
+test('planMoves: yerinde olan ve bulunamayanlara dokunmaz', () => {
+  const bl = parseBlocks(base);
+  const ok = [{ id: 'h', para_index: 1, quote: 'soğuk bir rüzgâr', start_char: S, end_char: S + 16 }];
+  assert.equal(bl[1].text.slice(S, S + 16), 'soğuk bir rüzgâr');
+  assert.deepEqual(planMoves(bl, ok, [{ id: 'b', para_index: 1, quote: 'Kapı yavaşça açıldı ve içeri' }]), { hl: [], bm: [] });
+  const gone = parseBlocks('Tamamen farklı.');
+  assert.deepEqual(planMoves(gone, ok, [{ id: 'b', para_index: 1, quote: 'Kapı yavaşça açıldı ve içeri' }]), { hl: [], bm: [] });
+});

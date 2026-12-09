@@ -5,3 +5,6 @@ Eski davranışa dönmek için (sırayla):
 2. Kitap listeleyen fonksiyonlarda `public.age_visible(b.age_rating, b.author_id)` ifadesini `not b.mature or b.author_id = auth.uid() or public.is_adult(auth.uid())` ile değiştir (20261208000014, 20, 22, 51 numaralı dosyalardaki tanımlar).
 3. `drop trigger books_rating_sync_trg on public.books;`
 4. Veri kaybı olmaması için sütunlar silinmez; `alter table public.books drop column age_rating, drop column content_tags;` yalnızca gerçekten gerekirse.
+
+## 67 – ses içeriğinin kaldırılması
+Tablolar (chapter_audio, audio_progress), audiobooks() kaldırıldı; 'chapter-audio' kovası boş duruyor, panelden silinebilir. Geri dönmek için m11'deki ilgili bölümleri ve m14'teki audiobooks() tanımını yeniden çalıştır.

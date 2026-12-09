@@ -49,12 +49,14 @@ function Reports() {
   if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={list.loading} onRefresh={() => { list.reload(); ov.reload(); }} />}>
+      {!!list.data?.length && status === 'open' && <Text style={{ color: colors.ink, fontWeight: '700', marginBottom: 6 }}>{list.data.length} açık bildirim · en çok bildirilenler üstte</Text>}
       {ov.data && <Text style={{ color: colors.sub, marginBottom: 10 }}>{ov.data.users} kullanıcı · {ov.data.books} yayımlı kitap · {ov.data.chapters} bölüm · {ov.data.comments} yorum · {ov.data.suspended} askıda · {ov.data.removed_books} kaldırılmış kitap</Text>}
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
         {(['open', 'resolved', 'dismissed'] as const).map((s) => <Pressable key={s} onPress={() => setStatus(s)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, backgroundColor: status === s ? colors.tint : 'transparent', borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.ink }}>{{ open: `Açık${ov.data ? ` (${ov.data.open_reports})` : ''}`, resolved: 'Çözülen', dismissed: 'Reddedilen' }[s]}</Text></Pressable>)}
       </View>
-      {!list.data ? <Loading /> : !list.data.length ? <Empty text={status === 'open' ? 'Açık bildirim yok.' : 'Kayıt yok.'} /> : list.data.map((r) => (
+      {!list.data ? <Loading /> : !list.data.length ? <Empty text={status === 'open' ? 'Açık bildirim yok.' : 'Kayıt yok.'} /> : [...list.data].sort((x, y) => status !== 'open' ? 0 : (y.same_target - x.same_target) || (y.subject_count - x.subject_count) || (+new Date(x.created_at) - +new Date(y.created_at))).map((r) => (
         <View key={r.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10 }}>
+          {status === 'open' && (r.same_target > 2 || r.subject_count > 2) && <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12 }}>ÖNCELİKLİ · birden çok kişi bildirdi</Text>}
           <Text style={{ color: colors.sub, fontSize: 12 }}>{TYPE[r.target_type]} · {dateTR(r.created_at)} · bildiren @{r.reporter}{r.same_target > 1 ? ` · bu içerik için ${r.same_target} bildirim` : ''}</Text>
           <Text style={{ color: colors.ink, fontWeight: '700', marginTop: 4 }}>{r.summary ?? '(içerik silinmiş)'}</Text>
           {!!r.owner_name && r.target_type !== 'user' && <Text style={{ color: colors.sub, fontSize: 12 }}>Sahibi: @{r.owner_name}</Text>}

@@ -11,13 +11,14 @@ import type { AuthorLite } from '../lib/api';
 type State<T> = { data: T[] | null; loading: boolean; error: string | null; reload: () => void };
 
 /** Boşsa tamamen gizlenir (büyük boş alan bırakmaz); yükleniyor ve hata durumları görünür. */
-export function BookRow({ title, state }: { title: string; state: State<Book> }) {
+export function BookRow({ title, state, note }: { title: string; state: State<Book>; note?: string }) {
   if (state.loading && !state.data) return <><H>{title}</H><BookRowSkeleton /></>;
   if (state.error) return <><H>{title}</H><ErrorState message={state.error} onRetry={state.reload} /></>;
   if (!state.data?.length) return null;
   return (
     <FadeIn>
       <H>{title}</H>
+      {!!note && <Text style={{ color: colors.sub, fontSize: 12, marginHorizontal: 16, marginTop: -4, marginBottom: 6 }}>{note}</Text>}
       <FlatList horizontal data={state.data} keyExtractor={(b) => b.id} showsHorizontalScrollIndicator={false} initialNumToRender={4} windowSize={5} maxToRenderPerBatch={4} removeClippedSubviews decelerationRate="fast"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 10, gap: 14 }} renderItem={({ item, index }) => <BookCard book={item} index={index} />} />
     </FadeIn>

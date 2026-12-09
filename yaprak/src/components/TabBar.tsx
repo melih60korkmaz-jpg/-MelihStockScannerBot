@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -9,7 +10,7 @@ import { useReduceMotion } from '../lib/motion';
 import { useThemeMode } from '../lib/themeContext';
 
 const ICONS: Record<string, IconName> = { index: 'home', explore: 'compass', community: 'users', write: 'pen', library: 'library', profile: 'user' };
-const LABELS: Record<string, string> = { index: 'Ana Sayfa', explore: 'Keşfet', community: 'Topluluk', write: 'Yaz', library: 'Kitaplığım', profile: 'Profil' };
+const LABELS: Record<string, string> = { index: t('tab.home'), explore: t('tab.explore'), community: t('tab.community'), write: t('tab.write'), library: t('tab.library'), profile: t('tab.profile') };
 
 /** Alt gezinme: yuvarlatılmış üst köşeler, kayarak hareket eden aktif gösterge, seçili ikonda hafif büyüme; "Yaz" sekmesi özel vurgulu. */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {

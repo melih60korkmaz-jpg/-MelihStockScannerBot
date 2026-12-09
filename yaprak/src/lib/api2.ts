@@ -126,29 +126,6 @@ export const clubPlan = async (groupId: string) => ok(await supabase.from('group
 export const addPlan = async (groupId: string, me: string, p: { week_start: string; title: string; chapter_from: number | null; chapter_to: number | null; note: string }) => { const r = await supabase.from('group_plan').insert({ group_id: groupId, created_by: me, ...p, note: p.note || null }); if (r.error) throw new Error(r.error.message); };
 export const clubProgress = (groupId: string) => rpc<{ user_id: string; username: string; avatar_url: string | null; chapters_read: number; chapters_total: number; completed: boolean }[]>('club_progress', { p_group: groupId });
 
-// ===== Ses =====
-export type AudioRow = { chapter_id: string; book_id: string; narrator_id: string; url: string; duration_seconds: number; size_bytes: number | null };
-export const chapterAudio = async (chapterId: string) => ok(await supabase.from('chapter_audio').select('chapter_id, book_id, narrator_id, url, duration_seconds, size_bytes').eq('chapter_id', chapterId).maybeSingle()) as AudioRow | null;
-export const bookAudio = async (bookId: string) => ok(await supabase.from('chapter_audio').select('chapter_id, book_id, narrator_id, url, duration_seconds, size_bytes').eq('book_id', bookId)) as AudioRow[];
-export type Audiobook = { book_id: string; title: string; cover_url: string | null; author: string; author_id: string; chapters: number; seconds: number };
-export const audiobooks = () => rpc<Audiobook[]>('audiobooks', { p_limit: 40 });
-export async function uploadAudio(userId: string, uri: string): Promise<{ url: string; size: number }> {
-  const buf = await (await fetch(uri)).arrayBuffer();
-  if (buf.byteLength > 30 * 1048576) throw new Error('Ses dosyası 30 MB sınırını aşıyor. Daha kısa bir kayıt dene.');
-  if (buf.byteLength < 2000) throw new Error('Kayıt çok kısa görünüyor.');
-  const low = uri.toLowerCase(); const ext = low.includes('.mp3') ? 'mp3' : low.includes('.wav') ? 'wav' : low.includes('.aac') ? 'aac' : 'm4a';
-  const type = ext === 'mp3' ? 'audio/mpeg' : ext === 'wav' ? 'audio/wav' : ext === 'aac' ? 'audio/aac' : 'audio/mp4';
-  const path = `${userId}/${Date.now()}.${ext}`;
-  const up = await supabase.storage.from('chapter-audio').upload(path, buf, { contentType: type }); if (up.error) throw new Error(up.error.message);
-  return { url: supabase.storage.from('chapter-audio').getPublicUrl(path).data.publicUrl, size: buf.byteLength };
-}
-export async function saveChapterAudio(userId: string, chapterId: string, bookId: string, url: string, seconds: number, size: number) {
-  const r = await supabase.from('chapter_audio').upsert({ chapter_id: chapterId, book_id: bookId, narrator_id: userId, url, duration_seconds: Math.max(1, Math.round(seconds)), size_bytes: size }); if (r.error) throw new Error(r.error.message);
-}
-export const removeChapterAudio = async (chapterId: string) => { const r = await supabase.from('chapter_audio').delete().eq('chapter_id', chapterId); if (r.error) throw new Error(r.error.message); };
-export const getAudioProgress = async (chapterId: string) => ok(await supabase.from('audio_progress').select('position_seconds, completed').eq('chapter_id', chapterId).maybeSingle()) as { position_seconds: number; completed: boolean } | null;
-export const saveAudioProgress = async (me: string, chapterId: string, pos: number, completed: boolean) => { await supabase.from('audio_progress').upsert({ user_id: me, chapter_id: chapterId, position_seconds: pos, completed, updated_at: new Date().toISOString() }); };
-
 // ===== Topluluk =====
 export type FeedItem = { type: 'post' | 'chapter'; id: string; created_at: string; author_id: string; username: string; avatar_url: string | null; kind: string | null; body: string | null;
   book_id: string | null; book_title: string | null; chapter_id: string | null; chapter_title: string | null; quote_id: string | null; event_at: string | null; like_count: number; comment_count: number; liked: boolean };

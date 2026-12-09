@@ -43,3 +43,9 @@ test('hizalama işareti paragraf başında okunur ve metne sızmaz', () => {
   assert.equal(b[1].align, 'right'); assert.equal(b[1].type, 'h'); assert.equal(b[1].text, 'Sağdaki başlık');
   assert.equal(b[2].align, undefined);
 });
+
+import { applyRanges as _ar, parseInline as _pi } from '../src/lib/markup.ts';
+test('ikinci katman (yorum) vurguyu bozmadan uygulanır', () => {
+  const sp = _ar(_ar(_pi('abcdef'), [{ start: 0, end: 3 }]), [{ start: 2, end: 5 }], 'c');
+  assert.deepEqual(sp.map((x) => [x.t, !!x.h, !!x.c]), [['ab', true, false], ['c', true, true], ['de', false, true], ['f', false, false]]);
+});

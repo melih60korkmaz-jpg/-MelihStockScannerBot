@@ -5,7 +5,7 @@ const tr = {
   'profile.export': 'Verilerimi indir (JSON)',
   'profile.export.fail': 'Veriler alınamadı',
   'profile.export.title': 'Yaprak verilerim',
-  'tab.home': 'Ana Sayfa', 'tab.explore': 'Keşfet', 'tab.write': 'Yaz', 'tab.community': 'Topluluk', 'tab.library': 'Kitaplığım',
+  'tab.home': 'Ana Sayfa', 'tab.explore': 'Keşfet', 'tab.write': 'Yaz', 'tab.community': 'Topluluk', 'tab.library': 'Kitaplığım', 'tab.profile': 'Profil', 'app.name': 'Yaprak',
 } as const;
 export type Key = keyof typeof tr;
 const LOCALES: Record<Locale, Record<Key, string>> = { tr };

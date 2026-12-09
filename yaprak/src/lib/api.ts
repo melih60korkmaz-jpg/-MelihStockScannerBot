@@ -305,15 +305,15 @@ export async function awardBadges(): Promise<string[]> { const r = await supabas
 
 // Yer imi / vurgu / not
 export type Highlight = { id: string; para_index: number; quote: string; note: string | null; start_char: number | null; end_char: number | null };
-export type BookmarkRow = { id: string; para_index: number; chapter_id: string };
+export type BookmarkRow = { id: string; para_index: number; chapter_id: string; quote: string | null };
 export async function chapterMarks(chapterId: string) {
   const [h, b] = await Promise.all([
     supabase.from('highlights').select('id, para_index, quote, note, start_char, end_char').eq('chapter_id', chapterId).order('created_at'),
-    supabase.from('bookmarks').select('id, para_index, chapter_id').eq('chapter_id', chapterId)]);
+    supabase.from('bookmarks').select('id, para_index, chapter_id, quote').eq('chapter_id', chapterId)]);
   return { highlights: (h.data ?? []) as Highlight[], bookmarks: (b.data ?? []) as BookmarkRow[] };
 }
-export async function toggleBookmark(userId: string, bookId: string, chapterId: string, para: number, on: boolean) {
-  const r = on ? await supabase.from('bookmarks').insert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para })
+export async function toggleBookmark(userId: string, bookId: string, chapterId: string, para: number, on: boolean, quote?: string) {
+  const r = on ? await supabase.from('bookmarks').insert({ user_id: userId, book_id: bookId, chapter_id: chapterId, para_index: para, quote: quote ? quote.slice(0, 200) : null })
     : await supabase.from('bookmarks').delete().eq('user_id', userId).eq('chapter_id', chapterId).eq('para_index', para);
   if (r.error) throw new Error(r.error.message);
 }
@@ -467,4 +467,14 @@ export async function exportMyData(): Promise<string> {
   const r = await supabase.rpc('export_my_data');
   if (r.error) throw new Error(r.error.message);
   return JSON.stringify(r.data, null, 2);
+}
+
+/** Bölüm düzenlenince kayan vurgu/yer imi konumunu (yalnızca kendi kaydı) yeni yerine taşır. */
+export async function moveHighlight(id: string, para: number, start: number | null, end: number | null) {
+  const r = await supabase.from('highlights').update({ para_index: para, start_char: start, end_char: end }).eq('id', id);
+  if (r.error) throw new Error(r.error.message);
+}
+export async function moveBookmark(id: string, para: number) {
+  const r = await supabase.from('bookmarks').update({ para_index: para }).eq('id', id);
+  if (r.error) throw new Error(r.error.message);
 }

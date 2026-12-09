@@ -94,7 +94,7 @@ export default function Home() {
             </Pressable>))}
         </View></>}
       <BookRow title="Okumaya Devam Et" state={current} />
-      <BookRow title="Sana Özel" state={rec} />
+      <BookRow title="Sana Özel" state={rec} note={recR.data?.[0]?.reason ? `Okuma geçmişine göre: ${recR.data[0].reason}` : undefined} />
       {!!recR.data?.length && <Text style={{ marginHorizontal: 16, marginTop: 4, color: colors.sub, fontSize: 12 }}>Neden önerildi: {recR.data.slice(0, 3).map((r) => `“${r.book.title}” — ${r.reason}`).join(' · ')}</Text>}
       <BookRow title="Takip Ettiklerin" state={mine} />
       <BookRow title="Editörün Seçtikleri" state={picks} />

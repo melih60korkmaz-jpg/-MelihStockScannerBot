@@ -49,3 +49,36 @@ export function parseAnchor(v: unknown): Anchor | null {
   if (typeof o.q !== 'string' || typeof o.p !== 'number') return null;
   return { p: o.p, q: o.q, pre: typeof o.pre === 'string' ? o.pre : '', suf: typeof o.suf === 'string' ? o.suf : '', s: typeof o.s === 'number' ? o.s : 0, e: typeof o.e === 'number' ? o.e : 0 };
 }
+
+export type HlRow = { id: string; para_index: number; quote: string; start_char: number | null; end_char: number | null };
+export type BmRow = { id: string; para_index: number; quote: string | null };
+export type MarkMoves = { hl: { id: string; para: number; start: number | null; end: number | null }[]; bm: { id: string; para: number }[] };
+
+/** Bölüm düzenlendikten sonra kaymış vurgu/yer imlerini bulur. Yalnızca konumdaki metin kayıtlı alıntıyla uyuşmuyorsa
+ *  ve alıntı başka yerde bulunabiliyorsa taşır; bulunamazsa dokunmaz (kayıt ve not korunur). */
+export function planMoves(blocks: Block[], hls: HlRow[], bms: BmRow[]): MarkMoves {
+  const out: MarkMoves = { hl: [], bm: [] };
+  const text = (i: number) => { const b = blocks.find((x) => x.index === i); return b && b.type !== 'img' && b.type !== 'hr' ? plain(b.text) : null; };
+  for (const h of hls) {
+    if (h.quote.trim().length < 8) continue;
+    const t = text(h.para_index);
+    if (h.start_char !== null && h.end_char !== null) {
+      if (t !== null && t.slice(h.start_char, h.end_char) === h.quote) continue;
+      const r = resolveAnchor(blocks, { p: h.para_index, q: h.quote.slice(0, 300), pre: '', suf: '', s: h.start_char, e: h.end_char });
+      if (r && h.quote.length <= 300 && (r.index !== h.para_index || r.start !== h.start_char)) out.hl.push({ id: h.id, para: r.index, start: r.start, end: r.end });
+    } else {
+      if (t !== null && (t === h.quote || t.startsWith(h.quote.slice(0, 120)))) continue;
+      const r = resolveAnchor(blocks, { p: h.para_index, q: h.quote.slice(0, 120), pre: '', suf: '', s: 0, e: 0 });
+      if (r && r.start === 0 && r.index !== h.para_index) out.hl.push({ id: h.id, para: r.index, start: null, end: null });
+    }
+  }
+  const taken = new Set(bms.map((b) => b.para_index));
+  for (const b of bms) {
+    if (!b.quote || b.quote.trim().length < 8) continue;
+    const t = text(b.para_index);
+    if (t !== null && t.startsWith(b.quote)) continue;
+    const r = resolveAnchor(blocks, { p: b.para_index, q: b.quote, pre: '', suf: '', s: 0, e: 0 });
+    if (r && r.start === 0 && r.index !== b.para_index && !taken.has(r.index)) { out.bm.push({ id: b.id, para: r.index }); taken.add(r.index); }
+  }
+  return out;
+}
