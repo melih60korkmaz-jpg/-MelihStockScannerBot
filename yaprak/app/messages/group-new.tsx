@@ -14,20 +14,21 @@ const KINDS: { v: g.GKind; label: string; hint: string }[] = [
   { v: 'private', label: 'Davetli', hint: 'Keşifte görünmez; yalnızca davet veya bağlantıyla girilir.' }];
 
 export default function GroupForm() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, room } = useLocalSearchParams<{ id?: string; room?: string }>();
+  const isRoom = !!room;
   const router = useRouter();
   const [busy, lock] = useBusy();
   const [loaded, setLoaded] = useState(!id);
   const [f, setF] = useState({ name: '', description: '', category: g.CATEGORIES[0], rules: '', kind: 'public' as g.GKind });
   useEffect(() => { if (id) g.groupInfo(id).then((x) => { if (x) setF({ name: x.name, description: x.description, category: x.category, rules: x.rules, kind: x.kind }); setLoaded(true); }); }, [id]);
   const save = () => lock(async () => {
-    try { if (id) { await g.updateGroup(id, f); router.back(); } else { const nid = await g.createGroup(f); router.replace(`/messages/group/${nid}`); } }
+    try { if (id) { await g.updateGroup(id, f); router.back(); } else { const nid = isRoom ? await g.createRoom(f) : await g.createGroup(f); router.replace(`/messages/group/${nid}`); } }
     catch (e) { Alert.alert('Kaydedilemedi', friendly(e)); }
   });
   if (!loaded) return <Loading />;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: id ? 'Grubu düzenle' : 'Grup kur' }} />
+      <Stack.Screen options={{ title: id ? 'Düzenle' : isRoom ? 'Oda kur' : 'Grup kur' }} />
       <Text style={{ color: colors.ink, fontWeight: '700' }}>Grup adı</Text>
       <TextInput value={f.name} onChangeText={(v) => setF({ ...f, name: v })} maxLength={50} placeholder="En az 3 karakter" placeholderTextColor={colors.sub} style={inp} />
       <Text style={{ color: colors.ink, fontWeight: '700' }}>Açıklama</Text>
@@ -41,12 +42,13 @@ export default function GroupForm() {
       </View>
       <Text style={{ color: colors.ink, fontWeight: '700' }}>Grup kuralları</Text>
       <TextInput value={f.rules} onChangeText={(v) => setF({ ...f, rules: v })} maxLength={1500} multiline placeholder="Üyelerin uyması gereken kurallar" placeholderTextColor={colors.sub} style={[inp, { minHeight: 90 }]} />
-      <Text style={{ color: colors.ink, fontWeight: '700' }}>Grup türü</Text>
-      {KINDS.map((k) => { const on = k.v === f.kind; return (
+      {!isRoom && <Text style={{ color: colors.ink, fontWeight: '700' }}>Grup türü</Text>}
+      {isRoom && <Text style={{ color: colors.sub }}>Odalar herkese açıktır ve onay beklemeden hemen açılır. Sorun çıkarsa yöneticiler odayı kapatabilir; kuralları net yaz.</Text>}
+      {!isRoom && KINDS.map((k) => { const on = k.v === f.kind; return (
         <Pressable key={k.v} onPress={() => setF({ ...f, kind: k.v })} accessibilityRole="radio" accessibilityState={{ selected: on }}
           style={{ padding: 12, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.brand : colors.line, backgroundColor: on ? colors.lavenderTint : colors.card }}>
           <Text style={{ color: colors.ink, fontWeight: '700' }}>{k.label}</Text><Text style={{ color: colors.sub, fontSize: 12 }}>{k.hint}</Text></Pressable>); })}
-      <Button title={id ? 'Kaydet' : 'Grubu kur'} disabled={busy || f.name.trim().length < 3} onPress={save} />
+      <Button title={id ? 'Kaydet' : isRoom ? 'Odayı kur' : 'Grubu kur'} disabled={busy || f.name.trim().length < 3} onPress={save} />
     </ScrollView>
   );
 }

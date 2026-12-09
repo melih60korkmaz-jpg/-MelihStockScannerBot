@@ -55,3 +55,18 @@ export async function setState(id: string, s: { muted?: boolean; read?: boolean 
 export async function reportGroup(me: string, type: 'chat_group' | 'group_message' | 'group_admin', target: string, reason: string, evidence?: string) {
   ok(await supabase.from('reports').insert({ reporter_id: me, target_type: type, target_id: target, reason, evidence: evidence?.slice(0, 1000) ?? null }));
 }
+
+// Topluluk odaları
+export type Room = { id: string; name: string; description: string; category: string; member_count: number; official: boolean; joined: boolean };
+export async function discoverRooms(q: string | null, category: string | null): Promise<Room[]> { return ok(await supabase.rpc('discover_rooms', { p_q: q?.trim() || null, p_category: category })) as Room[]; }
+export async function createRoom(r: { name: string; description: string; category: string; rules: string }): Promise<string> { return ok(await supabase.rpc('create_chat_room', { p_name: r.name, p_desc: r.description, p_category: r.category, p_rules: r.rules })) as string; }
+export async function adminSetRoomStatus(id: string, closed: boolean, note?: string) { ok(await supabase.rpc('admin_set_room_status', { p_id: id, p_closed: closed, p_note: note ?? null })); }
+export async function groupIsRoom(id: string): Promise<{ is_room: boolean; official: boolean } | null> { return ok(await supabase.from('chat_groups').select('is_room, official').eq('id', id).maybeSingle()) as { is_room: boolean; official: boolean } | null; }
+
+// Yöneticiyle iletişim
+export type Support = { id: string; subject: string; body: string; status: 'open' | 'answered' | 'closed'; admin_reply: string | null; created_at: string; replied_at: string | null };
+export type AdminSupport = { id: string; user_id: string; username: string; subject: string; body: string; ref_type: string | null; ref_id: string | null; status: string; admin_reply: string | null; created_at: string };
+export async function createSupport(subject: string, body: string, refType?: string, ref?: string): Promise<void> { ok(await supabase.rpc('create_support_request', { p_subject: subject, p_body: body, p_ref_type: refType ?? null, p_ref: ref ?? null })); }
+export async function mySupport(): Promise<Support[]> { return ok(await supabase.from('support_requests').select('id, subject, body, status, admin_reply, created_at, replied_at').order('created_at', { ascending: false }).limit(30)) as Support[]; }
+export async function adminSupport(status: 'open' | 'answered' | 'closed' | 'all'): Promise<AdminSupport[]> { return ok(await supabase.rpc('admin_support', { p_status: status })) as AdminSupport[]; }
+export async function adminReplySupport(id: string, reply: string, close: boolean) { ok(await supabase.rpc('admin_reply_support', { p_id: id, p_reply: reply, p_close: close })); }

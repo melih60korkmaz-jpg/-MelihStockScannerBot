@@ -32,6 +32,8 @@ export default function Hub() {
         </Pressable>); })}
       <Pressable onPress={() => router.push('/messages/groups')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
         <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Gruplar</Text></Pressable>
+      <Pressable onPress={() => router.push('/messages/rooms')} accessibilityRole="button" style={{ minHeight: 34, paddingHorizontal: 14, borderRadius: rounds.pill, justifyContent: 'center', backgroundColor: colors.lavenderTint }}>
+        <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>Topluluklar</Text></Pressable>
     </View>);
   const stack = <Stack.Screen options={{ title: 'Sohbet', headerRight: () => <View style={{ flexDirection: 'row' }}><IconButton icon="users" label="Arkadaşlarım" onPress={() => router.push('/messages/friends')} /><IconButton icon="settings" label="Sohbet ayarları" onPress={() => router.push('/messages/settings')} /></View> }} />;
   if (tab === 'requests') {

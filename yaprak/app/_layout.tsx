@@ -63,6 +63,8 @@ function Gate() {
       <Stack.Screen name="messages/discover" options={{ title: 'Grupları keşfet' }} />
       <Stack.Screen name="messages/group/[id]" options={{ title: 'Grup' }} />
       <Stack.Screen name="messages/group-info/[id]" options={{ title: 'Grup bilgisi' }} />
+      <Stack.Screen name="messages/rooms" options={{ title: 'Topluluklar' }} />
+      <Stack.Screen name="support" options={{ title: 'Yöneticiyle iletişim' }} />
       <Stack.Screen name="messages/blocked" options={{ title: 'Engellediklerim' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />

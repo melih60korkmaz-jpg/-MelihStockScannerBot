@@ -17,6 +17,7 @@ export default function GroupInfo() {
   const mem = useAsync(() => g.members(id), [id]);
   const reqs = useAsync(() => g.joinRequests(id), [id]);
   const my = useAsync(g.myGroups, []);
+  const roomInfo = useAsync(() => g.groupIsRoom(id), [id]);
   const [who, setWho] = useState('');
   const me = mem.data?.find((m) => m.user_id === userId);
   const role = me?.role; const isOwner = role === 'owner'; const isAdmin = isOwner || role === 'admin'; const staff = isAdmin || role === 'moderator';
@@ -80,6 +81,8 @@ export default function GroupInfo() {
           <Text style={{ flex: 1, color: colors.ink }}>{m.display_name ?? m.username}{m.muted_until && new Date(m.muted_until) > new Date() ? '  🔇' : ''}</Text>
           <Text style={{ color: colors.sub, fontSize: 12 }}>{g.ROLE_LABEL[m.role]}</Text>
         </Pressable>))}
+      {roomInfo.data?.official && <Text style={{ color: colors.sub, textAlign: 'center' }}>Bu resmi bir odadır; yönetimi Yaprak ekibi yapar.</Text>}
+      <Button kind="soft" title="Yöneticiyle iletişime geç" onPress={() => router.push({ pathname: '/support', params: { ref: id, type: 'chat_group', about: gi.name } })} />
       <Button kind="ghost" title="Grubu şikâyet et" onPress={() => run(async () => { await g.reportGroup(userId!, 'chat_group', id, 'Grup şikâyeti', gi.name); toast('Şikâyetin alındı'); })} />
       <Button kind="ghost" title="Gruptan ayrıl" onPress={() => Alert.alert('Gruptan ayrılmak istiyor musun?', isOwner ? 'Kurucusun; kurucu yetkisi sıradaki üyeye geçer.' : undefined, [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Ayrıl', style: 'destructive', onPress: () => run(async () => { await g.leaveGroup(id); router.replace('/messages/groups'); }) }])} />
       {isOwner && gi.status === 'active' && <Button kind="danger" title="Grubu kapat" onPress={() => Alert.alert('Grup kapatılsın mı?', 'Kimse yeni mesaj yazamaz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kapat', style: 'destructive', onPress: () => run(() => g.closeGroup(id)) }])} />}

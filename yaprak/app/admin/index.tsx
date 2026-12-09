@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { Button, Empty, ErrorState, Field, H, Loading } from '../../src/components/ui';
 import * as api from '../../src/lib/api';
 import * as a3 from '../../src/lib/api3';
+import * as g from '../../src/lib/groups';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
 import { dateTR } from '../../src/lib/format';
 
-const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
+const TABS = [['reports', 'Bildirimler'], ['users', 'Kullanıcılar'], ['removed', 'Kaldırılanlar'], ['appeals', 'İtirazlar'], ['support', 'Destek'], ['picks', 'Seçki'], ['log', 'Günlük']] as const;
 type Tab = typeof TABS[number][0];
 const TYPE: Record<string, string> = { book: 'Kitap', chapter: 'Bölüm', comment: 'Yorum', user: 'Kullanıcı' };
 
@@ -29,6 +30,7 @@ export default function Admin() {
       {tab === 'users' && <Users isAdmin={role.data === 'admin'} me={userId!} />}
       {tab === 'removed' && <Removed />}
       {tab === 'appeals' && <Appeals />}
+      {tab === 'support' && <SupportTab />}
       {tab === 'picks' && <Picks />}
       {tab === 'log' && <Log />}
     </View>
@@ -162,6 +164,34 @@ function Appeals() {
             </View>
           </View>))}
       </>}
+    </ScrollView>
+  );
+}
+
+function SupportTab() {
+  const list = useAsync(() => g.adminSupport('open'), []);
+  const [reply, setReply] = useState<Record<string, string>>({});
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loading />;
+  const send = async (id: string, close: boolean) => {
+    try { await g.adminReplySupport(id, reply[id] ?? '', close); setReply((r) => ({ ...r, [id]: '' })); await list.reload(); }
+    catch (e) { Alert.alert('Hata', friendly(e)); }
+  };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16 }}>
+      {!list.data.length ? <Empty text="Bekleyen destek mesajı yok." /> : list.data.map((s) => (
+        <View key={s.id} style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, marginBottom: 10, gap: 4 }}>
+          <Text style={{ color: colors.ink, fontWeight: '700' }}>{s.subject}</Text>
+          <Text style={{ color: colors.sub }}>@{s.username} · {dateTR(s.created_at)}{s.ref_type ? ` · ${s.ref_type}` : ''}</Text>
+          <Text style={{ color: colors.ink }}>{s.body}</Text>
+          {s.ref_type === 'chat_group' && !!s.ref_id && <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button kind="ghost" title="Odayı/grubu kapat" onPress={() => Alert.alert('Kapatılsın mı?', 'Yalnızca kullanıcı odaları kapatılır; resmi odalar kapatılamaz.', [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kapat', style: 'destructive', onPress: async () => { try { await g.adminSetRoomStatus(s.ref_id!, true, s.subject); Alert.alert('Kapatıldı'); } catch (e) { Alert.alert('Hata', friendly(e)); } } }])} /></View>}
+          <Field label="Yanıtın (kullanıcıya gösterilir)" value={reply[s.id] ?? ''} onChangeText={(v) => setReply((r) => ({ ...r, [s.id]: v }))} maxLength={1500} multiline />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Button title="Yanıtla" disabled={(reply[s.id] ?? '').trim().length < 2} onPress={() => send(s.id, false)} /></View>
+            <View style={{ flex: 1 }}><Button kind="ghost" title="Yanıtla ve kapat" disabled={(reply[s.id] ?? '').trim().length < 2} onPress={() => send(s.id, true)} /></View>
+          </View>
+        </View>))}
     </ScrollView>
   );
 }

@@ -258,3 +258,14 @@ Sınırlar: ekranlar cihazda denenmedi; arkadaşlık isteği için bildirim hen�
 | Gerçek DB: m37 ve m38 uygulandı (fonksiyonlar mevcut); `tsc`, 74 birim testi, web paketleme | Geçti |
 
 Sınırlar: ekranlar cihazda denenmedi (özellikle uzun basma menüleri, fotoğraf, davet kodu paylaşımı); grup fotoğrafı yükleme arayüzü yok (alan hazır); davet bağlantısı derin bağlantı değil, kod olarak paylaşılır; grup mesajı bildirimi ve sessize alma bildirim davranışı Aşama 5'te bağlanacak; şikâyetler `reports` tablosuna delil kopyasıyla yazılır, yönetici panelinde görünümü Aşama 6'da.
+
+## Sohbet Aşama 4 — Topluluk odaları ve yöneticiyle iletişim (m39)
+
+Karar değişikliği (kullanıcı isteği): odalar yönetici onayı beklemeden kullanıcılarca kurulur; sorun olursa yöneticiye ulaşılabilir.
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99i_room_test.sql`: 14 resmi oda kurulu; yeni hesap oda kuramaz; kullanıcı odayı onaysız açar; aynı/resmi isimle oda reddi; odalar oda keşfinde, grup keşfinde yok; resmi odaya katılım ve mesaj; oda sahibi olmayan odayı düzenleyemez; uygulama yöneticisi odada örtük yönetici (mesaj siler); yönetici kullanıcı odasını kapatır, resmi odayı kapatamaz, yönetici olmayan kapatamaz/açamaz; kapalı odaya yazılamaz; destek mesajı gönderme ve kısa konu reddi; yönetici olmayan destek listesini göremez/yanıtlayamaz; yönetici listeler ve yanıtlar, kullanıcı yanıtı ve bildirimi görür; başkasının destek mesajı görünmez | Geçti |
+| Gerçek DB: m39 uygulandı, 14 resmi oda mevcut, fonksiyonlar mevcut; `tsc`, 74 birim testi | Geçti |
+
+Sınırlar: ekranlar cihazda denenmedi; yönetici panelindeki "Destek" sekmesi ve yeni şikâyet türlerinin (oda/grup/mesaj) panelde eylem düğmeleri Aşama 6'da genişletilecek; yeni destek mesajı için yöneticiye anlık bildirim yok (panelde görünür); kullanıcıların kendi kurduğu oda adları için küfür/uygunsuzluk filtresi yok, şikâyet ve yönetici kapatması esas.
