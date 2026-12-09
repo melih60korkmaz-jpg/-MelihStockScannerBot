@@ -458,3 +458,8 @@ Sınırlar: cihazda doğrulanmadı; push bildirim metni tip bazlı özelleştiri
 ## Denetim turu — istem maddeleri tekrar tarandı (m64)
 Bulunan eksik: Aşama 8'deki "grup daveti" bildirimi yoktu (davet yalnızca Mesajlar > Gruplar'da listeleniyordu). m64: davet edilene `group_invite` bildirimi (tercih: "Grup ve oda"), bildirime dokununca Gruplar ekranı. Test `99zb` geçti; tam paket çıkış 0; denetim 4×"(yok)".
 Bulunan ama yapılmayan: veri dışa aktarma ("verilerimi indir") yok (hesap silme var); metin i18n katmanı yok; destek ekranındaki dişli düğme uygulamadan değil, Expo Go geliştirici menüsü düğmesidir (sürüm derlemesinde görünmez).
+
+## Kapsamlı denetim turu (m65)
+Yapılan otomatik denetimler: (1) istemcinin çağırdığı 143 RPC'nin tamamı veritabanında var; 65 tablo/görünüm referansı geçerli; basit select sütunları şemayla uyumlu. (2) Koddaki tüm yönlendirme hedefleri (84 ekran) gerçek rotalara çözülüyor. (3) Kodda gömülü gizli anahtar, console.log, boş catch yok. (4) Yabancı (ilişkisiz) hesap sondajı: taslak/takipçi-özel gönderi, gizli hesap gönderi/hikâyesi, yayında olmayan kitap/bölüm, herkese açık olmayan alıntı, yayında olmayan kitabın yorumları, 18+ kitap görünmüyor. (5) 84 ekran örnek verilerle web'de açıldı: yakalanmamış sayfa hatası yok (örnek veriyle, gerçek veriyle değil).
+Bulunan ve düzeltilen: davetli (kind=invite) okuma kulüplerinin üye listesi yabancılara görünüyordu → m65 (yalnızca üyeler ve herkese açık kulüpler). Test 99zc.
+Sınırlar: cihazda gerçek akış denenmedi; duman testi yalnızca çökme arar, görsel doğruluğu ölçmez; PostgREST üzerinden gerçek HTTP testi yapılamadı (üretimde test hesabı yok).
