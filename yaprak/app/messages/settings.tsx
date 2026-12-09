@@ -39,13 +39,14 @@ export default function ChatSettings() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
       <Choice title="Bana kimler mesaj gönderebilir?" value={p.who_can_message} onChange={(v) => set({ who_can_message: v })}
         options={[{ v: 'everyone', label: 'Herkes' }, { v: 'following', label: 'Takip ettiklerim' }, { v: 'friends', label: 'Arkadaşlarım' }, { v: 'nobody', label: 'Kimse' }]} />
-      <Text style={{ color: colors.sub, fontSize: 12, marginTop: -10 }}>“Herkes” seçiliyken tanımadığın kişilerin ilk mesajı “İstekler” bölümüne düşer; sen kabul edene kadar sohbet açılmaz.{p.who_can_message === 'friends' ? ' Arkadaşlık sistemi yakında eklenecek; o zamana kadar kimse yeni sohbet başlatamaz.' : ''}</Text>
+      <Text style={{ color: colors.sub, fontSize: 12, marginTop: -10 }}>“Herkes” seçiliyken tanımadığın kişilerin ilk mesajı “İstekler” bölümüne düşer; sen kabul edene kadar sohbet açılmaz.{p.who_can_message === 'friends' ? '' : ''}</Text>
       <Choice title="Gruplara kimler beni ekleyebilir?" value={p.who_can_invite} onChange={(v) => set({ who_can_invite: v })}
         options={[{ v: 'everyone', label: 'Herkes' }, { v: 'friends', label: 'Arkadaşlarım' }, { v: 'nobody', label: 'Kimse' }]} />
       <Text style={{ color: colors.sub, fontSize: 12, marginTop: -10 }}>Grup sohbetleri yakında; bu tercih şimdiden kaydedilir.</Text>
       <Row label="Çevrimiçi durumumu göster" hint="Kapalıyken sen de başkalarınınkini göremezsin." value={p.show_online} onChange={(v) => set({ show_online: v })} />
       <Row label="Son görülmemi göster" hint="Kapalıyken sen de başkalarınınkini göremezsin." value={p.show_last_seen} onChange={(v) => set({ show_last_seen: v })} />
       <Row label="Okundu bilgisi" hint="İkiniz de açıkken karşı taraf mesajı gördüğünü bilir." value={p.read_receipts} onChange={(v) => set({ read_receipts: v })} />
+      <Row label="Arkadaşlık isteği al" hint="Kapalıyken kimse sana arkadaşlık isteği gönderemez." value={p.friend_requests} onChange={(v) => set({ friend_requests: v })} />
       <Button kind="soft" title="Engellediklerim" onPress={() => router.push('/messages/blocked')} />
     </ScrollView>
   );

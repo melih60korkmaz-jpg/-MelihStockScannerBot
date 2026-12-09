@@ -1,3 +1,4 @@
+import { FriendButton } from '../../src/components/FriendButton';
 import React, { useState } from 'react';
 import { Alert, FlatList, Pressable, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -52,6 +53,7 @@ export default function UserPage() {
             {!mine && (
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <FollowButton following={!!fol.data} onPress={async () => { await api.setFollow(userId!, id, !fol.data); await Promise.all([fol.reload(), p.reload()]); }} />
+                <FriendButton id={id} />
                 <Button kind="ghost" title="Mesaj gönder" onPress={() => router.push(`/messages/${id}`)} />
                 <Button kind="ghost" title="Engelle" onPress={() => Alert.alert('Kullanıcı engellensin mi?', 'Bu kullanıcı sizi takip edemez ve yorumları size görünmez.', [{ text: 'Vazgeç', style: 'cancel' },
                   { text: 'Engelle', style: 'destructive', onPress: () => guard(async () => { await api.blockUser(userId!, id); Alert.alert('Kullanıcı engellendi'); }) }])} />

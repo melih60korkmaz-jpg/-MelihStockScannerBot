@@ -57,6 +57,7 @@ function Gate() {
       <Stack.Screen name="admin/index" options={{ title: 'Yönetim paneli' }} />
       <Stack.Screen name="messages/index" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="messages/settings" options={{ title: 'Sohbet ayarları' }} />
+      <Stack.Screen name="messages/friends" options={{ title: 'Arkadaşlarım' }} />
       <Stack.Screen name="messages/blocked" options={{ title: 'Engellediklerim' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />

@@ -31,7 +31,7 @@ export default function Hub() {
           <Text style={{ color: on ? colors.onBrand : colors.ink, fontSize: 13, fontWeight: '600' }}>{t.label}{t.v === 'requests' && nReq ? ` (${nReq})` : ''}</Text>
         </Pressable>); })}
     </View>);
-  const stack = <Stack.Screen options={{ title: 'Sohbet', headerRight: () => <IconButton icon="settings" label="Sohbet ayarları" onPress={() => router.push('/messages/settings')} /> }} />;
+  const stack = <Stack.Screen options={{ title: 'Sohbet', headerRight: () => <View style={{ flexDirection: 'row' }}><IconButton icon="users" label="Arkadaşlarım" onPress={() => router.push('/messages/friends')} /><IconButton icon="settings" label="Sohbet ayarları" onPress={() => router.push('/messages/settings')} /></View> }} />;
   if (tab === 'requests') {
     return (<View style={{ flex: 1 }}>{stack}{header}
       {!reqs.data ? <ListSkeleton /> : <FlatList data={reqs.data} keyExtractor={(r) => r.other_id}

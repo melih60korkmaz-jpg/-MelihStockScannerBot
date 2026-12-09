@@ -240,3 +240,12 @@ Kapsam: görsel kovası (`post-images`), çoklu görselli gönderi (en çok 6), 
 | `tsc`, 74 birim testi, web paketleme | Geçti |
 
 Sınırlar (dürüst): ekranlar cihazda denenmedi (fotoğraf yükleme, uzun basma menüsü, imzalı URL ile görsel); "Arkadaşlarım" ayarı Aşama 2'ye kadar kimseyi geçirmez; engellenen kişinin yeni hesapla dönmesi cihaz/IP bağı olmadan teknik olarak ayırt edilemez — yeni hesaplara günlük sınır, art arda ret sınırı ve bağlantı/görsel kısıtı uygulanır. Eski sürüm uygulama kopyaları doğrudan mesaj yazamaz (güncelleme gerekir).
+
+## Sohbet Aşama 2 — arkadaşlık (m36)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99g_friend_test.sql`: istek gönderme, tekrar/kendine istek reddi, istek sahibi kendi isteğini kabul edemez, kabul → arkadaş; "yalnızca arkadaşlar" ayarlı kişiye arkadaş doğrudan yazar, arkadaş olmayan yazamaz; ret sonrası 30 gün bekleme; "arkadaşlık isteği alma" kapalıyken istek reddi; engel arkadaşlığı düşürür | Geçti |
+| Gerçek DB: m36 uygulandı (fonksiyonlar mevcut); `tsc`, 74 birim testi | Geçti |
+
+Sınırlar: ekranlar cihazda denenmedi; arkadaşlık isteği için bildirim henüz yok (Aşama 5'te bildirim tercihleriyle gelecek).
