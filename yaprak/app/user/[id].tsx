@@ -12,6 +12,7 @@ import * as api from '../../src/lib/api';
 import { useAsync, friendly } from '../../src/lib/useAsync';
 import { useAuth } from '../../src/lib/auth';
 import { colors } from '../../src/lib/theme';
+import { HighlightsRow } from '../../src/components/StoryTray';
 import { BadgeGrid } from '../(tabs)/profile';
 import * as v2 from '../../src/lib/api2';
 
@@ -61,6 +62,7 @@ export default function UserPage() {
               </View>)}
           </View>
           {!!(fq.data ?? []).length && <View style={{ marginHorizontal: 16, marginTop: 8, gap: 8 }}>{(fq.data ?? []).map((q, i) => <Text key={i} style={{ color: colors.ink, fontFamily: SERIF, fontStyle: 'italic', fontSize: 16, lineHeight: 24, borderLeftWidth: 3, borderLeftColor: accent, paddingLeft: 10 }}>“{q}”</Text>)}</View>}
+          <HighlightsRow author={id} mine={mine} />
           <BadgeGridPublic id={id} />
           <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8 }}>
             <Button kind="ghost" icon="tree" title="Bahçe" onPress={() => router.push(`/garden/${id}`)} />

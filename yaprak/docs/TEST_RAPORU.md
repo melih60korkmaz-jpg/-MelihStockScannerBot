@@ -326,3 +326,9 @@ Sınırlar (dürüst): push iletimi yerel testte pg_net taklidiyle doğrulandı;
 | Gerçek DB: m45 ve m46 uygulandı (4 tetikleyici, 4 fonksiyon); `tsc`, 74 birim testi, web paketleme | Geçti |
 
 Sınırlar: ekranlar cihazda denenmedi (şikâyet sebebi menüsü, Yaptırımlarım, panelde Sohbet sekmesi ve yaptırım düğmeleri); otomatik yaptırım yoktur, bildirim sayısı yalnızca panelde gösterilir ve karar yöneticiye aittir; yaptırım kullanıcıyı gruplardan çıkarmaz, yalnızca mesaj ve arkadaşlık isteği göndermesini engeller; grup mesajı şikâyetinde mesaj silinmişse delil kopyası şikâyette durur.
+
+## Sosyal Aşama 2 — Hikâyeler (24 saat)
+- Veritabanı (m47, gerçek DB'ye uygulandı): `stories`, `story_views`, `story_reactions`, `story_highlights`, `story_highlight_items`; özel `story-media` kovası; görünürlük tek fonksiyonda (`story_visible`): engel, askı, süre dolumu, kitle (herkes/takipçi/arkadaş).
+- Yerel çok kullanıcılı test `99m_story_test.sql` geçti: kitle kuralları, engel, medya dosyası erişimi, görüntülenme (tekrar/kendi/yabancı sayılmaz), özet bildirim, tepki doğrulaması, süre dolumu, öne çıkan görünürlüğü ve sahiplik, silme, temizlik, günlük sınır.
+- İstemci: tepsi (Topluluk > Akış), oluşturma (yazı/fotoğraf, kitle, serbest yer adı — GPS yok), tam ekran görüntüleyici (dokun/basılı tut, tepki, yanıt = DM), görüntüleyen listesi, arşiv ve öne çıkanlar, bildirim metinleri.
+- Dürüst sınırlar: cihazda doğrulanmadı; temizlik işi satırları siler, depodaki görsel dosyaları silinmez (yetim dosya kalır); kitap/alıntı/gönderi türleri veritabanında hazır ama paylaşma düğmeleri sonraki aşamada; öne çıkanı başkası izlerken yanıt/tepki kapalı; push metni genel.

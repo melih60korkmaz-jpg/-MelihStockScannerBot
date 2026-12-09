@@ -11,6 +11,7 @@ import { Icon } from '../../src/components/Icon';
 import * as api from '../../src/lib/api';
 import * as a3 from '../../src/lib/api3';
 import { useAsync, friendly } from '../../src/lib/useAsync';
+import { HighlightsRow } from '../../src/components/StoryTray';
 import { useAuth } from '../../src/lib/auth';
 import { supabase } from '../../src/lib/supabase';
 import { disablePush, enablePush, savedPushToken, sendTestPush } from '../../src/lib/push';
@@ -118,6 +119,7 @@ export default function Profile() {
       <View style={{ marginHorizontal: 16 }}>
         {row('Bildirim ayarları ve Rahatsız Etme', '/notification-settings')}{row('Seri ve okuma hedeflerim', '/goals')}{row('Yıllık okuma özetim', '/summary')}{row('Bahçem', `/garden/${userId}`)}{row('Alıntılarım', '/quotes')}{row('Okuma istatistiklerim', '/stats')}{row('Yarışmalar', '/contests')}{row('Yazarlık akademisi', '/academy')}{row('Kapak stüdyosu', '/cover-studio')}{row('Notlarım ve vurgularım', '/notes')}{row('Okuma kulüpleri', '/clubs')}{row('Yazar paneli', '/dashboard')}{(role.data === 'admin' || role.data === 'moderator') && row('Yönetim paneli', '/admin')}{(role.data === 'admin' || role.data === 'moderator') && row('Yarışma yönetimi', '/admin/contest')}{row('Herkese açık profilim', `/user/${userId}`)}
       </View>
+      <HighlightsRow author={userId!} mine />
       <BadgeGrid userId={userId!} />
       <BookRow title="Yayımladığım kitaplar" state={pubBooks} />
       {!!myComments.data?.length && (<><H>Son yorumlarım</H><View style={{ paddingHorizontal: 16 }}>{myComments.data.slice(0, 5).map((c) => (

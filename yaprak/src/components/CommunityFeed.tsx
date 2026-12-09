@@ -6,6 +6,7 @@ import { Button, ErrorState } from './ui';
 import { Chip } from './kit';
 import { EmptyArt } from './Illustrations';
 import { ListSkeleton, FadeIn } from './Motion';
+import { StoryTray } from './StoryTray';
 import { PostCard } from './PostCard';
 import { communityFeed, FEED_FILTERS, type CommunityPost, type FeedFilter } from '../lib/community';
 import { friendly } from '../lib/useAsync';
@@ -50,6 +51,7 @@ export function CommunityFeed() {
 
   return (
     <View style={{ flex: 1 }}>
+      <StoryTray />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center' }}>
         {FEED_FILTERS.map(([k, l]) => <Chip key={k} label={l} on={filter === k} onPress={() => setFilter(k)} />)}
       </ScrollView>
