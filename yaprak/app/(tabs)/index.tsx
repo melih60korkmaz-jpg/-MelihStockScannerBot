@@ -10,7 +10,8 @@ import { DISPLAY } from '../../src/lib/fonts';
 import { Icon } from '../../src/components/Icon';
 import { EmptyArt } from '../../src/components/Illustrations';
 import { PressableScale } from '../../src/components/Motion';
-import { getProfile, unreadCount, unreadMessages, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
+import { chatBadge } from '../../src/lib/chat';
+import { getProfile, unreadCount, listClubs, editorPicks, followedAuthorIds, getBook, latestChapters, listBooks, myProgress, newAuthors, publishDue, readingLists, recommendations, trendingBooks } from '../../src/lib/api';
 import * as v2 from '../../src/lib/api2';
 import { useAsync } from '../../src/lib/useAsync';
 import * as a3 from '../../src/lib/api3';
@@ -44,7 +45,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const me = useAsync(() => getProfile(userId!), [userId]);
   const bell = useAsync(unreadCount, []);
-  const msgs = useAsync(unreadMessages, []);
+  const msgs = useAsync(chatBadge, []);
   const done = useAsync(() => (late ? listBooks({ sort: 'popular', status: 'completed' }) : Promise.resolve([])), [late]);
   const clubs = useAsync(() => (late ? listClubs() : Promise.resolve([])), [late]);
   const feed = useAsync(() => v2.homeFeed(), []);

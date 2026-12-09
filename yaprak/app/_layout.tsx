@@ -55,7 +55,9 @@ function Gate() {
       <Stack.Screen name="legal/privacy" options={{ title: 'Gizlilik Politikası' }} />
       <Stack.Screen name="legal/terms" options={{ title: 'Kullanım Koşulları' }} />
       <Stack.Screen name="admin/index" options={{ title: 'Yönetim paneli' }} />
-      <Stack.Screen name="messages/index" options={{ title: 'Mesajlar' }} />
+      <Stack.Screen name="messages/index" options={{ title: 'Sohbet' }} />
+      <Stack.Screen name="messages/settings" options={{ title: 'Sohbet ayarları' }} />
+      <Stack.Screen name="messages/blocked" options={{ title: 'Engellediklerim' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Sohbet' }} />
       <Stack.Screen name="clubs/index" options={{ title: 'Okuma kulüpleri' }} />
       <Stack.Screen name="clubs/[id]" options={{ title: 'Kulüp' }} />

@@ -391,18 +391,9 @@ export async function recommendations(userId: string): Promise<{ book: Book; rea
   return ranked.map((r) => ({ book: uniq.find((b) => b.id === r.id)!, reason: r.reason }));
 }
 
-// Özel mesajlaşma
-export type InboxRow = { other_id: string; username: string; display_name: string | null; avatar_url: string | null; last_body: string; last_at: string; unread: number };
-export async function inbox(): Promise<InboxRow[]> { return (ok(await supabase.rpc('inbox')) as InboxRow[]).map((r) => ({ ...r, unread: Number(r.unread) })); }
-export async function unreadMessages(): Promise<number> { const r = await supabase.rpc('unread_messages'); return r.error ? 0 : Number(r.data ?? 0); }
-export type Msg = { id: string; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null };
-export async function thread(me: string, other: string): Promise<Msg[]> {
-  const rows = ok(await supabase.from('messages').select('id, sender_id, recipient_id, body, created_at, read_at')
-    .or(`and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me})`).order('created_at', { ascending: false }).limit(100)) as Msg[];
-  return rows.reverse();
-}
-export async function sendMessage(me: string, other: string, body: string) { await insertRow('messages', { sender_id: me, recipient_id: other, body: body.trim() }); }
-export async function markThreadRead(other: string) { await supabase.rpc('mark_thread_read', { p_other: other }); }
+// Özel mesajlaşma: ayrıntılar src/lib/chat.ts içinde
+export { inbox, unreadMessages, thread, sendMessage, markThreadRead } from './chat';
+export type { InboxRow, Msg } from './chat';
 export async function userComments(userId: string): Promise<{ id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[]> {
   return ok(await supabase.from('comments').select('id, body, created_at, book_id, books(title)').eq('user_id', userId).order('created_at', { ascending: false }).limit(10)) as unknown as { id: string; body: string; created_at: string; book_id: string; books: { title: string } | null }[];
 }

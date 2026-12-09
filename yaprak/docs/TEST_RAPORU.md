@@ -230,3 +230,13 @@ Kapsam: görsel kovası (`post-images`), çoklu görselli gönderi (en çok 6), 
 | Bildirimler (cevap/etiket), profil sekmeleri, hikâye/alıntı/günlük entegrasyonu | Sonraki aşamalar |
 
 **Not (navigasyon):** Topluluk, kullanıcı isteğiyle Keşfet içinden çıkarılıp alt çubukta ayrı sekme oldu (Ana Sayfa, Keşfet, Topluluk, Yaz, Kitaplığım, Profil). Web'de 360/390/1024 px genişliklerinde açık/koyu temada kontrol edildi: 6 sekme sığıyor, etiketler kesilmiyor. Cihazda doğrulanmadı.
+
+## Sohbet Aşama 1 — mesaj istekleri, gizlilik, DM zenginleştirme (m35)
+
+| Test | Sonuç |
+|---|---|
+| Yerel PG16 `99f_dm_test.sql`: tanımadık kişiye ilk mesaj "istek" olur, ikinci mesaj engellenir; alıcıda ana kutuda değil istekte görünür; kabul sonrası iki yönlü yazışma; reddedilen gönderen tekrar yazamaz; takip edilen kişiden gelen mesaj doğrudan kabul; "Kimse" ve "Takip ettiklerim" ayarları yeni sohbeti engeller; engel her iki yönde mesajı engeller ve konuşmayı listeden kaldırır; yanıt/kitap paylaşımı/arşiv/sessize alma; yeni mesaj arşivden çıkarır; okundu bilgisi varsayılan gizli, ikisi de açınca görünür; çevrimiçi durum gizli; özel görsel kovası: yalnızca kendi klasörüne yükleme, alıcı görür, üçüncü kişi göremez; doğrudan INSERT ve `read_at` okuma reddi | Geçti |
+| Gerçek DB: m35 uygulandı; `messages` için authenticated'da INSERT ve `read_at` SELECT yok (yetki sorgusuyla doğrulandı) | Geçti |
+| `tsc`, 74 birim testi, web paketleme | Geçti |
+
+Sınırlar (dürüst): ekranlar cihazda denenmedi (fotoğraf yükleme, uzun basma menüsü, imzalı URL ile görsel); "Arkadaşlarım" ayarı Aşama 2'ye kadar kimseyi geçirmez; engellenen kişinin yeni hesapla dönmesi cihaz/IP bağı olmadan teknik olarak ayırt edilemez — yeni hesaplara günlük sınır, art arda ret sınırı ve bağlantı/görsel kısıtı uygulanır. Eski sürüm uygulama kopyaları doğrudan mesaj yazamaz (güncelleme gerekir).
