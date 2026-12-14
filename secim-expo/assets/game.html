@@ -5505,6 +5505,7 @@ function kariyerSon() {
     if (yeniAcil) satirlar.push({k: 'Yeni bölüm', v: 'Açıldı: ' + BOLUMLER[b.no].ad, c: 'good'});
   }
   kayit();
+  if (yil >= 2) puanIste();
   splash({ses: (yil >= 2 || puan >= 120) ? 'zafer' : 'sahne', konfeti: yil === 3, ikon: yil === 3 ? '🏆' : yil ? '⭐' : '🏁', ust: k.id === 'gunluk' ? 'GÜNÜN SENARYOSU' : 'KARİYER · BÖLÜM TAMAMLANDI', baslik: esc(ad), alt: esc(alt), satirlar: satirlar.map(function (l) { return {k: esc(l.k), v: esc(l.v), c: l.c}; })}, function () { render(); queue(); });
 }
 function kariyerBitisKart() {
@@ -5638,7 +5639,7 @@ function hakkindaHtml() {
   var h = '<div class="hk">' + hkHero() +
     '<h2 class="hk-t">Seçim Simülasyonu</h2><p class="hk-s muted">Parti kur, teşkilatı büyüt, sandığı kazan. Tamamen kurgusal, çevrimdışı ve ücretsiz bir siyaset strateji oyunu.</p>' +
     '<div class="eyebrow">Neler var?</div><div class="hk-grid">' + HK_OZ.map(function (o, i) { return '<div class="hk-f" style="--i:' + i + '">' + hkIkon(o[0]) + '<b>' + o[1] + '</b><span>' + o[2] + '</span></div>'; }).join('') + '</div>' +
-    '<div class="eyebrow">Arkadaşlarını davet et</div><div class="card"><p class="small muted" style="margin:0 0 8px">Beğendiysen bir arkadaşına öner; kim daha çok sandalye kazanacak?</p><button class="btn pri" id="hk-dv">📤 Oyunu öner</button></div>' +
+    '<div class="eyebrow">Arkadaşlarını davet et</div><div class="card"><p class="small muted" style="margin:0 0 8px">Beğendiysen bir arkadaşına öner; kim daha çok sandalye kazanacak?</p><button class="btn pri" id="hk-dv">📤 Oyunu öner</button></div><div class="eyebrow">Bize destek ol</div><div class="card"><p class="small muted" style="margin:0 0 8px">Oyunu beğendiysen App Store’da puan vermen ve yorum yazman çok işimize yarar.</p><button class="btn" id="hk-pv">⭐ Uygulamayı puanla</button></div>' +
     '<div class="eyebrow">Geri bildirim</div><div class="card"><p class="small muted" style="margin:0 0 8px">Bir hata mı buldun, bir fikrin mi var? Yaz; mail uygulaman hazır metinle açılır. Yalnızca sürüm ve oyun durumu eklenir, kişisel bilgi eklenmez.</p>' +
     '<div class="chiprow" id="hk-tur">' + HK_TUR.map(function (t) { return '<button class="cx' + (t[0] === HK_SEC ? ' on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
     '<textarea class="in" id="hk-m" rows="4" maxlength="800" placeholder="Ne oldu? Ne olsun isterdin?" aria-label="Geri bildirim metni" style="width:100%;margin-top:8px;resize:none"></textarea>' +
@@ -5654,7 +5655,7 @@ function hakkindaBagla() {
   var t = $('#hk-tur'); if (!t) return;
   t.querySelectorAll('.cx').forEach(function (b) { b.onclick = function () { HK_SEC = b.dataset.v; t.querySelectorAll('.cx').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
   $('#hk-dv').onclick = function () { paylasMetin('🗳️ Seçim Simülasyonu: parti kur, teşkilatı büyüt, sandığı kazan! Kurgusal bir siyaset strateji oyunu; sen de dene.'); };
-  $('#hk-gz').onclick = function () { hkAc(HK_GIZLILIK); }; $('#hk-ds').onclick = function () { hkAc(HK_DESTEK); };
+  $('#hk-pv').onclick = function () { puanVer(); }; $('#hk-gz').onclick = function () { hkAc(HK_GIZLILIK); }; $('#hk-ds').onclick = function () { hkAc(HK_DESTEK); };
   $('#hk-gn').onclick = function () {
     var m = $('#hk-m').value.trim(); if (m.length < 5) { toast('Lütfen en az birkaç kelime yaz.'); return; }
     var etiket = (HK_TUR.filter(function (x) { return x[0] === HK_SEC; })[0] || [0, 'Geri bildirim'])[1].replace(/^\S+\s/, '');
@@ -5665,6 +5666,13 @@ function hakkindaBagla() {
   $('#hk-kp').onclick = function () { var m = $('#hk-m').value.trim(); var tx = m + '\n\n' + hkBaglam() + '\n(' + HK_MAIL + ')'; try { navigator.clipboard.writeText(tx); toast('Kopyalandı. Mail olarak gönderebilirsin.'); } catch (e) { toast('Adres: ' + HK_MAIL); } };
 }
 function hakkindaSheet() { sheet(hakkindaHtml() + '<button class="btn ghost" id="k" style="margin-top:12px">Kapat</button>'); $('#k').onclick = function () { closeSheet(true); }; hakkindaBagla(); }
+
+/* ---- Puanlama: elle (Hakkında düğmesi) ve otomatik (iyi bir anda, yılda bir kez) ---- */
+function puanVer() { try { if (hkNative()) window.ReactNativeWebView.postMessage(JSON.stringify({t: 'rate'})); else toast('Puanlama yalnızca uygulamada açılır.'); } catch (e) {} }
+function puanIste() {
+  try { if (!hkNative() || localStorage.getItem('ss_puan')) return; localStorage.setItem('ss_puan', String(Date.now())); } catch (e) { return; }
+  setTimeout(function () { try { window.ReactNativeWebView.postMessage(JSON.stringify({t: 'review'})); } catch (e) {} }, 3500);
+}
 
 /* ===== YENİ SEKMELER: Hedefler (danışman) · Rozetler · Rehber (sözlük) ===== */
 

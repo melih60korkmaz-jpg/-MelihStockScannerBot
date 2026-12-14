@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
+import * as StoreReview from 'expo-store-review';
 
 /**
  * Seçim Simülasyonu — Expo sarmalayıcı. Oyun (Vite ile tek dosyaya derlenmiş HTML) bir WebView içinde çalışır.
@@ -76,6 +77,15 @@ export default function App() {
           const yedek = () => Share.share({ message: body + '\n\n(mlhkrkmz6061@gmail.com)' }).catch(() => {});
           Linking.canOpenURL(url).then((ok) => (ok ? Linking.openURL(url).catch(yedek) : yedek())).catch(yedek);
         }
+        return;
+      }
+      if (m.t === 'review') {
+        // Apple'ın kendi puanlama penceresi (en fazla yılda 3 kez gösterir; 5.6.1 uyumlu).
+        StoreReview.isAvailableAsync().then((ok) => (ok ? StoreReview.requestReview() : undefined)).catch(() => {});
+        return;
+      }
+      if (m.t === 'rate') {
+        Linking.openURL('https://apps.apple.com/app/id6838305641?action=write-review').catch(() => {});
         return;
       }
       if (m.t === 'url') {

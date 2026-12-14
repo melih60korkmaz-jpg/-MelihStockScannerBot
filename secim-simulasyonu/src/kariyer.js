@@ -141,6 +141,7 @@ function kariyerSon() {
     if (yeniAcil) satirlar.push({k: 'Yeni bölüm', v: 'Açıldı: ' + BOLUMLER[b.no].ad, c: 'good'});
   }
   kayit();
+  if (yil >= 2) puanIste();
   splash({ses: (yil >= 2 || puan >= 120) ? 'zafer' : 'sahne', konfeti: yil === 3, ikon: yil === 3 ? '🏆' : yil ? '⭐' : '🏁', ust: k.id === 'gunluk' ? 'GÜNÜN SENARYOSU' : 'KARİYER · BÖLÜM TAMAMLANDI', baslik: esc(ad), alt: esc(alt), satirlar: satirlar.map(function (l) { return {k: esc(l.k), v: esc(l.v), c: l.c}; })}, function () { render(); queue(); });
 }
 function kariyerBitisKart() {
