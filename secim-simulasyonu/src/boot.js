@@ -1,1 +1,1 @@
-animUygula(); intro(menu);
+animUygula(); intro(function () { menu(); uyariGoster(); });

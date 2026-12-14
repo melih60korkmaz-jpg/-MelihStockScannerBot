@@ -506,3 +506,15 @@ function profilHtml() {
   return h;
 }
 function profilSheet() { sheet('<h2>Profil</h2>' + profilHtml() + '<button class="btn ghost" id="k">Kapat</button>'); $('#k').onclick = function () { closeSheet(true); }; }
+/* ---- İlk açılış: kurgusal içerik bildirimi (bir kez) ---- */
+function uyariGoster() {
+  try { if (localStorage.getItem('ss_uyari')) return; } catch (e) {}
+  var el = document.createElement('div'); el.className = 'uyari'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = '<div class="uy-k"><div class="uy-i" aria-hidden="true">ℹ️</div><h2>Kurgusal Bir Simülasyondur</h2>' +
+    '<p>Seçim Simülasyonu tamamen <b>kurgusal</b> bir strateji oyunudur. Oyundaki partiler, kişiler, olaylar, anketler ve seçim sonuçları uydurmadır ve yalnızca eğlence amaçlıdır.</p>' +
+    '<p>Gerçek hiçbir kişi, parti veya kurumu temsil etmez, desteklemez ya da eleştirmez; gerçek seçimler hakkında tahmin veya yönlendirme içermez. Gerçek isim ya da kısaltmalara benzeyen unsurlar oyunun kurgusunun parçasıdır.</p>' +
+    '<p>Bu uygulama bir oy verme, anket veya siyasi kampanya aracı değildir. Veri toplamaz, çevrimdışı çalışır.</p>' +
+    '<button class="btn pri" id="uyok">Anladım, başla</button></div>';
+  document.body.appendChild(el);
+  $('#uyok', el).onclick = function () { try { localStorage.setItem('ss_uyari', '1'); } catch (e) {} el.remove(); };
+}

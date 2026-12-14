@@ -537,6 +537,12 @@ details.dt[open] summary::after{content:'－'}details.dt p{margin:8px 0 0}
 .mt-im{position:absolute;top:3px;bottom:3px;width:10px;margin-left:-5px;border-radius:5px;background:#ffd45c;box-shadow:0 0 10px #ffd45c}
 .bt-r{border-radius:10px}.bt-r.bt-on{background:rgba(232,176,75,.14);outline:1px solid var(--gold,#e8b04b)}
 .mn-a{text-align:left;margin-top:8px;font-weight:600;line-height:1.4}
+.uyari{position:fixed;inset:0;z-index:400;background:rgba(6,6,10,.88);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.uy-k{max-width:420px;width:100%;background:#17191C;border:1px solid #2d313a;border-radius:18px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.uy-i{font-size:34px;line-height:1;margin-bottom:8px}
+.uy-k h2{margin:0 0 12px;font-size:20px}
+.uy-k p{margin:0 0 10px;font-size:14px;line-height:1.45;color:#c9ccd3;text-align:left}
+.uy-k .btn{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
@@ -5233,6 +5239,18 @@ function profilHtml() {
   return h;
 }
 function profilSheet() { sheet('<h2>Profil</h2>' + profilHtml() + '<button class="btn ghost" id="k">Kapat</button>'); $('#k').onclick = function () { closeSheet(true); }; }
+/* ---- İlk açılış: kurgusal içerik bildirimi (bir kez) ---- */
+function uyariGoster() {
+  try { if (localStorage.getItem('ss_uyari')) return; } catch (e) {}
+  var el = document.createElement('div'); el.className = 'uyari'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = '<div class="uy-k"><div class="uy-i" aria-hidden="true">ℹ️</div><h2>Kurgusal Bir Simülasyondur</h2>' +
+    '<p>Seçim Simülasyonu tamamen <b>kurgusal</b> bir strateji oyunudur. Oyundaki partiler, kişiler, olaylar, anketler ve seçim sonuçları uydurmadır ve yalnızca eğlence amaçlıdır.</p>' +
+    '<p>Gerçek hiçbir kişi, parti veya kurumu temsil etmez, desteklemez ya da eleştirmez; gerçek seçimler hakkında tahmin veya yönlendirme içermez. Gerçek isim ya da kısaltmalara benzeyen unsurlar oyunun kurgusunun parçasıdır.</p>' +
+    '<p>Bu uygulama bir oy verme, anket veya siyasi kampanya aracı değildir. Veri toplamaz, çevrimdışı çalışır.</p>' +
+    '<button class="btn pri" id="uyok">Anladım, başla</button></div>';
+  document.body.appendChild(el);
+  $('#uyok', el).onclick = function () { try { localStorage.setItem('ss_uyari', '1'); } catch (e) {} el.remove(); };
+}
 
 /* ===== GÖRSEL KATMAN: portreler, parti logosu, kriz görselleri, gazete, rozet kutlaması ===== */
 /* Tamamı kurgusaldır; gerçek kişi ya da gerçek parti simgesi çizilmez. */
@@ -6335,7 +6353,7 @@ function derinTick(S) {
 /* ---------- 5) Arkadaşa meydan okuma (günün senaryosu paylaşımı) ---------- */
 var _paylasYaz0 = paylasYaz; paylasYaz = function () { var t = _paylasYaz0(), k = S.kariyer; if (k && k.id === 'gunluk') t += '\nBugünün senaryosu herkes için aynı: beni geçebilir misin? 😉'; return t; };
 
-animUygula(); intro(menu);
+animUygula(); intro(function () { menu(); uyariGoster(); });
 </script>
 </body>
 </html>
