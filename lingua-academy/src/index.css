@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+html, body, #root { min-height: 100%; }
+body { @apply bg-slate-50 text-slate-800 antialiased dark:bg-navy-950 dark:text-slate-100; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+@layer components {
+  .card { @apply rounded-3xl border border-slate-200/70 bg-white p-5 shadow-soft dark:border-white/10 dark:bg-navy-900; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-gradient-to-r from-teal2-500 to-sky2-500 text-white shadow-lg shadow-teal2-500/25 hover:brightness-110; }
+  .btn-navy { @apply btn bg-navy-900 text-white hover:bg-navy-800 dark:bg-white dark:text-navy-900 dark:hover:bg-slate-200; }
+  .btn-ghost { @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full bg-sky2-100 px-2.5 py-1 text-xs font-semibold text-navy-700 dark:bg-white/10 dark:text-sky2-200; }
+  .h1 { @apply text-2xl font-extrabold tracking-tight text-navy-900 dark:text-white sm:text-3xl; }
+  .h2 { @apply text-lg font-bold text-navy-900 dark:text-white; }
+  .muted { @apply text-sm text-slate-500 dark:text-slate-400; }
+  .bar { @apply h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10; }
+  .bar > i { @apply block h-full rounded-full bg-gradient-to-r from-teal2-400 to-sky2-400 transition-all duration-700; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.flip { perspective: 1200px; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { @apply rounded-full bg-slate-300 dark:bg-white/20; }
+.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; }
+/* Mobilde ızgara öğelerinin taşmasını önler */
+.grid:not([class*="grid-cols"]) { grid-template-columns: minmax(0, 1fr); }
+.grid > * { min-width: 0; }

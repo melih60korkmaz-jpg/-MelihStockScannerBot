@@ -1,0 +1,93 @@
+[
+{"id":"sesler","title":"Alfabe, sesler ve okunuş","level":"A0","emoji":"🔤","summary":"Almanca **yazıldığı gibi okunur**. Birkaç harf ve harf grubunun sesini bilmek yeter.",
+"sections":[
+{"h":"Türkçe’den farklı harfler","table":[["Yazı","Okunuş","Örnek"],["w","v","Wasser = vasır"],["v","f (çoğunlukla)","Vater = fatır"],["j","y","Ja = ya"],["z","ts","Zehn = tsen"],["s + ünlü","z","Sonne = zone"],["ß","ss (keskin s)","Straße = ştrase"],["y","ü","Sympathisch ≈ zümpatiş"]]},
+{"h":"Harf grupları","table":[["Yazı","Okunuş","Örnek"],["ei","ay","nein = nayn"],["ie","uzun i","Liebe = libe"],["eu / äu","oy","neu = noy"],["au","ao","Haus = haos"],["sch","ş","Schule = şule"],["st / sp (başta)","şt / şp","Stuhl = ştul"],["ch","h/ıh (hafif)","ich = ih · Buch = buh"],["tsch","ç","Tschüss = çüs"]]},
+{"h":"Umlaut: ä, ö, ü","p":"**ö** ve **ü** Türkçe’deki gibi okunur. **ä** geniş bir ‘e’dir (Käse = keze). Umlaut ses değiştirir: Apfel → **Ä**pfel (çoğul).","examples":[["Käse (keze) – peynir","Umlaut ‘ä’"],["Löffel (löfıl) – kaşık","Umlaut ‘ö’"],["Tür (tür) – kapı","Umlaut ‘ü’"]]},
+{"h":"Büyük harf kuralı","p":"Almanca’da **tüm isimler büyük harfle** yazılır (der Tisch, die Schule, Deutschland). Cümle başı ve resmi ‘Sie’ de büyüktür."}
+],
+"mistakes":[["Wasser → ‘wasır’ diye okumak","Wasser → ‘vasır’","W harfi Almanca’da İngilizce w değil, Türkçe v gibi okunur."],["Vater → ‘vatır’ diye okumak","Vater → ‘fatır’","V harfi çoğu Almanca kelimede f sesidir."],["Schule → ‘sule’ diye okumak","Schule → ‘şule’","‘sch’ üçlüsü tek bir ses: ş."],["Ei → ‘ey’ ya da ‘i’ diye okumak","Ei → ‘ay’","‘ei’ her zaman ‘ay’, ‘ie’ ise uzun ‘i’ okunur."]],
+"exercises":[["‘Wasser’ kelimesinde W harfi hangi sesi verir?","v","v|w|f","Almanca W = v: vasır."],["‘Vogel’ kelimesindeki V hangi sesi verir?","f","f|v|b","Almanca V çoğu kelimede f okunur: fogıl."],["‘Zehn’ (on) kelimesi nasıl başlar?","ts","ts|z|s","Almanca Z = ts: tsen."],["‘nein’ (hayır) nasıl okunur?","nayn","nayn|nin|nen","‘ei’ = ay."],["‘Straße’ kelimesindeki ß hangi sese yakındır?","ss","ss|ş|z","ß keskin ss sesidir."]]},
+
+{"id":"artikel","title":"Artikeller: der, die, das","level":"A0","emoji":"🏷️","summary":"Her ismin bir **cinsiyeti** vardır: **der** (eril), **die** (dişil), **das** (nötr). Kelimeyi hep artikeliyle öğren.",
+"sections":[
+{"h":"Belirli ve belirsiz artikel","table":[["Cinsiyet","Belirli (o…)","Belirsiz (bir…)","Örnek"],["Eril (maskulin)","der","ein","der Tisch / ein Tisch"],["Dişil (feminin)","die","eine","die Lampe / eine Lampe"],["Nötr (neutrum)","das","ein","das Buch / ein Buch"],["Çoğul","die","–","die Bücher"]]},
+{"h":"Cinsiyeti tahmin etme ipuçları","table":[["Son ek / kategori","Artikel","Örnek"],["-ung, -heit, -keit, -schaft, -tion","die","die Wohnung, die Freiheit"],["-chen, -lein","das","das Brötchen, das Mädchen"],["-er (meslek), günler, aylar","der","der Lehrer, der Montag, der Januar"],["-e ile biten çoğu isim","die","die Lampe, die Schule"],["Erkek/kadın insanlar","der / die","der Vater, die Mutter"]]},
+{"h":"Kalıp","formula":"Das ist + ein / eine + isim","examples":[["Das ist ein Tisch. (der Tisch)","Bu bir masa."],["Das ist eine Lampe. (die Lampe)","Bu bir lamba."],["Das ist ein Buch. (das Buch)","Bu bir kitap."]]}
+],
+"mistakes":[["das Tisch","der Tisch","Cinsiyeti mantıkla bulamazsın; artikeliyle ezberle."],["ein Lampe","eine Lampe","Dişil isimlerde ‘ein’ → ‘eine’ olur."],["der Mädchen","das Mädchen","-chen ile biten her isim nötrdür (kız bile)!"],["die Wohnung → der Wohnung","die Wohnung","-ung ile biten isimler hep dişildir."]],
+"exercises":[["___ Tisch ist groß.","Der","Der|Die|Das","Tisch eril: der Tisch."],["___ Lampe ist neu.","Die","Der|Die|Das","Lampe dişil: die Lampe."],["___ Buch ist gut.","Das","Der|Die|Das","Buch nötr: das Buch."],["Das ist ___ Tasche.","eine","ein|eine|einen","Tasche dişil: eine Tasche."],["___ Brötchen ist frisch.","Das","Der|Die|Das","-chen ile biten isimler nötr: das Brötchen."],["___ Wohnung ist hell.","Die","Der|Die|Das","-ung ile biten isimler dişil: die Wohnung."]]},
+
+{"id":"plural","title":"Çoğul (Plural) biçimleri","level":"A0","emoji":"👥","summary":"Çoğulda artikel hep **die** olur. İsmin sonu ise birkaç kalıba göre değişir; **çoğulu kelimeyle birlikte öğren**.",
+"sections":[
+{"h":"Beş ana kalıp","table":[["Kalıp","Tekil","Çoğul"],["-e","der Tisch","die Tische"],["-(e)n","die Frau","die Frauen"],["-er (+ umlaut)","das Kind","die Kinder"],["umlaut (¨)","der Mann","die Männer"],["-s (yabancı)","das Handy","die Handys"],["değişmez","der Lehrer","die Lehrer"]]},
+{"h":"Pratik kurallar","p":"• **Dişil** isimlerin çoğu **-(e)n** alır (die Lampe → die Lampen).\n• **-in** ile biten kadın meslekleri **-innen** olur (die Lehrerin → die Lehrerinnen).\n• **-er, -el, -chen** ile bitenler genelde değişmez (der Lehrer, das Brötchen).\n• Para ve ölçü birimleri sayıdan sonra çoğul almaz: **drei Euro**."},
+{"h":"Cümlede","examples":[["Die Kinder spielen im Garten.","Çocuklar bahçede oynuyor."],["Die Äpfel sind rot.","Elmalar kırmızı."],["Zwei Brötchen, bitte.","İki küçük ekmek lütfen."]]}
+],
+"mistakes":[["die Kinds","die Kinder","‘Kind’ çoğulda -er alır."],["die Frauene","die Frauen","Dişil isimlerde çoğul eki -(e)n’dir."],["zwei Euros","zwei Euro","Para birimi sayıdan sonra çoğul almaz."],["die Lehrerine","die Lehrerinnen","-in ile biten isimler -innen olur (n çift)."]],
+"exercises":[["Ein Kind, zwei ___.","Kinder","Kinder|Kinde|Kindern","Kind → Kinder."],["die Frau → die ___","Frauen","Frauen|Fraue|Fraus","Frau → Frauen."],["der Mann → die ___","Männer","Männer|Manne|Mannen","Mann → Männer (umlaut + -er)."],["das Handy → die ___","Handys","Handys|Handies|Handyn","Yabancı kökenliler -s alır."],["Zwei ___ , bitte. (Euro)","Euro","Euro|Euros|Euren","Euro sayıdan sonra çoğul almaz."]]},
+
+{"id":"sein","title":"‘sein’ (olmak) ve şahıs zamirleri","level":"A0","emoji":"🧑‍🤝‍🧑","summary":"**sein** Almanca’nın en önemli fiilidir. Kimlik, durum, yaş, meslek ve özellikleri anlatır.",
+"sections":[
+{"h":"Şahıs zamirleri ve sein","table":[["Zamir","sein","Örnek"],["ich","bin","Ich bin müde."],["du","bist","Du bist nett."],["er / sie / es","ist","Er ist Student."],["wir","sind","Wir sind hier."],["ihr","seid","Ihr seid glücklich."],["sie / Sie","sind","Sie sind Lehrer."]]},
+{"h":"Formül","formula":"Özne + sein + sıfat / isim / yer","examples":[["Ich bin zwanzig Jahre alt.","Yirmi yaşındayım."],["Er ist Ingenieur.","O mühendis."],["Wo bist du?","Neredesin?"]]},
+{"h":"Evet/hayır sorusu ve olumsuzluk","p":"Soru: fiil **başa** gelir → **Bist** du müde? Olumsuz: **nicht** fiilden sonra → Ich bin **nicht** müde."}
+],
+"mistakes":[["Ich habe 20 Jahre.","Ich bin 20 Jahre alt.","Yaş Almanca’da ‘sein’ ile söylenir."],["Ich ist müde.","Ich bin müde.","sein düzensizdir: ich bin."],["Er ist ein Lehrer.","Er ist Lehrer.","Mesleklerde artikel kullanılmaz."],["Wir ist hier.","Wir sind hier.","wir → sind."]],
+"exercises":[["Ich ___ müde.","bin","bin|bist|ist","ich → bin."],["Du ___ nett.","bist","bin|bist|ist","du → bist."],["Er ___ Student.","ist","ist|sind|bin","er → ist."],["Wir ___ hier.","sind","sind|seid|ist","wir → sind."],["Ihr ___ glücklich.","seid","seid|sind|bist","ihr → seid."],["Ich bin 20 Jahre ___.","alt","alt|hat|bin","Yaş: ‘… Jahre alt’."]]},
+
+{"id":"verben","title":"Fiil çekimi (Präsens)","level":"A1","emoji":"🔧","summary":"Almanca fiil **kişiye göre** değişir. Düzenli fiiller aynı kuralı izler; bazı fiillerde du/er’de kök ünlüsü değişir.",
+"sections":[
+{"h":"Düzenli çekim (lernen)","table":[["Zamir","Ek","Örnek"],["ich","-e","ich lerne"],["du","-st","du lernst"],["er/sie/es","-t","er lernt"],["wir","-en","wir lernen"],["ihr","-t","ihr lernt"],["sie/Sie","-en","sie lernen"]]},
+{"h":"Dikkat edilecek durumlar","p":"• Kök **-t/-d** ile bitiyorsa araya **e** girer: arbeiten → du arbeit**e**st, er arbeit**e**t.\n• Kök **-s/-ß/-z** ile bitiyorsa **du** eki sadece **-t** olur: du heißt, du tanzt.\n• Ünlü değişen fiiller (sadece du ve er/sie/es): **essen** (isst), **sprechen** (sprichst), **lesen** (liest), **sehen** (siehst), **schlafen** (schläfst), **fahren** (fährst), **tragen** (trägst), **nehmen** (nimmst)."},
+{"h":"Cümle yapısı","formula":"Özne + FİİL + … ya da Zaman + FİİL + özne","examples":[["Ich lerne heute Deutsch.","Bugün Almanca öğreniyorum."],["Heute lerne ich Deutsch.","Bugün Almanca öğreniyorum. (fiil yine 2. sırada)"],["Sprichst du Englisch?","İngilizce konuşuyor musun?"]]}
+],
+"mistakes":[["Ich lernst Deutsch.","Ich lerne Deutsch.","ich ile ek -e olur."],["Er esst Brot.","Er isst Brot.","essen düzensiz: er isst."],["Du arbeitst viel.","Du arbeitest viel.","Kök -t ile bitince araya ‘e’ girer."],["Heute ich lerne.","Heute lerne ich.","Fiil her zaman 2. sırada kalır."]],
+"exercises":[["Ich ___ Deutsch. (lernen)","lerne","lerne|lernst|lernt","ich → -e."],["Du ___ viel. (arbeiten)","arbeitest","arbeitest|arbeitst|arbeitet","Kök -t ile bittiği için araya e girer."],["Er ___ Brot. (essen)","isst","isst|esst|esse","essen: e → i: er isst."],["Sie (o) ___ gut Deutsch. (sprechen)","spricht","spricht|sprecht|sprechst","sprechen: e → i."],["Wir ___ Fußball. (spielen)","spielen","spielen|spielt|spiele","wir → -en."],["Heute ___ ich zu Hause. (bleiben)","bleibe","bleibe|bleibt|bleiben","Fiil 2. sırada, ich → -e."]]},
+
+{"id":"haben","title":"‘haben’ ve olumsuzluk (nicht / kein)","level":"A1","emoji":"🤲","summary":"**haben** sahip olmayı ve ‘var’ demeyi sağlar. Olumsuzluk: isimler için **kein**, diğerleri için **nicht**.",
+"sections":[
+{"h":"haben çekimi","table":[["Zamir","haben","Örnek"],["ich","habe","Ich habe einen Bruder."],["du","hast","Du hast Zeit."],["er/sie/es","hat","Sie hat Hunger."],["wir","haben","Wir haben Durst."],["ihr","habt","Ihr habt ein Auto."],["sie/Sie","haben","Sie haben Kinder."]]},
+{"h":"Olumsuzluk: nicht ve kein","p":"• **kein/keine** = ‘hiç … yok’: belirsiz artikel yerine kullanılır. Ich habe **keinen** Bruder. (Hiç erkek kardeşim yok.) Ich habe **keine** Schwester. Ich habe **kein** Auto.\n• **nicht** = fiil, sıfat, yer gibi diğer her şeyi olumsuzlar: Ich arbeite **nicht**. Das ist **nicht** neu."},
+{"h":"İyelik: mein, dein","table":[["","eril/nötr","dişil/çoğul"],["benim","mein","meine"],["senin","dein","deine"],["onun (erkek)","sein","seine"],["onun (kadın)","ihr","ihre"]]}
+],
+"mistakes":[["Ich habe nicht ein Auto.","Ich habe kein Auto.","İsimlerin olumsuzu kein’dır."],["Ich bin kein müde.","Ich bin nicht müde.","Sıfat ‘nicht’ ile olumsuzlanır."],["Ich haben Hunger.","Ich habe Hunger.","ich → habe."],["meine Vater","mein Vater","Eril isimlerde mein (e yok)."]],
+"exercises":[["Ich ___ eine Schwester.","habe","habe|hast|hat","ich → habe."],["Er ___ zwei Kinder.","hat","hat|haben|habt","er → hat."],["Ich habe ___ Auto. (hiç yok)","kein","kein|nicht|keine","Nötr isim (das Auto) → kein."],["Ich bin ___ müde.","nicht","nicht|kein|keine","Sıfatlar ‘nicht’ ile olumsuzlanır."],["Das ist ___ Vater.","mein","mein|meine|meinen","Vater eril → mein."]]},
+
+{"id":"satz","title":"Cümle yapısı ve soru kalıpları","level":"A0","emoji":"🧩","summary":"Almanca cümlede **fiil ikinci sırada** durur. Soru cümlelerinde sıra değişir.",
+"sections":[
+{"h":"Düz cümle: fiil 2. sırada","formula":"1. öğe + FİİL + diğerleri","examples":[["Ich komme aus der Türkei.","Türkiye’denim."],["Heute ist Montag.","Bugün pazartesi."],["Am Montag arbeite ich.","Pazartesi günü çalışırım."]]},
+{"h":"Evet/hayır sorusu: fiil başta","formula":"FİİL + özne + …?","examples":[["Kommst du aus der Türkei?","Türkiye’den misin?"],["Bist du müde?","Yorgun musun?"],["Hast du Geschwister?","Kardeşin var mı?"]]},
+{"h":"W-Fragen (soru sözcükleri)","table":[["Soru sözcüğü","Anlam","Örnek"],["Wer","kim","Wer ist das?"],["Was","ne","Was machst du?"],["Wo","nerede","Wo wohnst du?"],["Woher","nereden","Woher kommst du?"],["Wohin","nereye","Wohin gehst du?"],["Wann","ne zaman","Wann kommst du?"],["Wie","nasıl","Wie heißt du?"],["Wie viel","ne kadar","Wie viel kostet das?"]]},
+{"h":"Olumsuz cümle","p":"**nicht** genelde cümlenin sonuna veya olumsuzlanan kelimenin önüne gelir: Ich komme **nicht**. · Das ist **nicht** teuer. İsimlerde **kein**: Ich habe **kein** Handy."}
+],
+"mistakes":[["Heute ich arbeite.","Heute arbeite ich.","Fiil 2. sırada kalır, özne fiilden sonra gelir."],["Wie du heißt?","Wie heißt du?","Soru sözcüğünden sonra fiil gelir."],["Du kommst aus der Türkei?","Kommst du aus der Türkei?","Evet/hayır sorusunda fiil başa gelir (konuşmada sesle de sorulabilir)."]],
+"exercises":[["___ heißt du? (Adın ne?)","Wie","Wie|Wo|Wer","Ad sormak: Wie heißt du?"],["___ wohnst du? (Nerede?)","Wo","Wo|Woher|Wann","Yer sormak: Wo?"],["Heute ___ ich in Berlin. (arbeiten)","arbeite","arbeite|arbeitest|ich","Fiil 2. sırada, ich → arbeite."],["___ du aus der Türkei? (kommen)","Kommst","Kommst|Komme|Kommen","Evet/hayır sorusunda fiil başta, du → kommst."],["___ kostet das? (ne kadar)","Wie viel","Wie viel|Wann|Wer","Fiyat sormak: Wie viel kostet das?"]]},
+
+{"id":"akkusativ","title":"Akkusativ (-i hâli)","level":"A1","emoji":"🎯","summary":"Cümlede **ne? / kimi?** sorusunun cevabı olan nesne **Akkusativ**’dedir. Sadece **eril** artikeller değişir.",
+"sections":[
+{"h":"Artikel değişimi","table":[["","Nominativ (özne)","Akkusativ (nesne)"],["eril","der / ein","den / einen"],["dişil","die / eine","die / eine"],["nötr","das / ein","das / ein"],["çoğul","die","die"]]},
+{"h":"Nasıl bulunur?","p":"Fiile **‘Ne?’ / ‘Kimi?’** diye sor: Ich möchte **was**? → **einen Kaffee**. Ich sehe **wen**? → **den Mann**. Akkusativ isteyen fiiller: haben, möchten, nehmen, kaufen, brauchen, essen, trinken, sehen, es gibt."},
+{"h":"Örnekler","examples":[["Der Kaffee ist heiß. → Ich möchte einen Kaffee.","Kahve sıcak. → Bir kahve istiyorum."],["Ich nehme den Salat.","Salatayı alıyorum."],["Es gibt einen Balkon.","Bir balkon var."],["Ich kaufe eine Hose.","Bir pantolon alıyorum."]]}
+],
+"mistakes":[["Ich möchte ein Kaffee.","Ich möchte einen Kaffee.","Kaffee eril: Akkusativ’de einen."],["Ich habe ein Bruder.","Ich habe einen Bruder.","Bruder eril → einen."],["Ich kaufe einen Hose.","Ich kaufe eine Hose.","Hose dişil: eine (dişil değişmez)."],["Ich sehe der Mann.","Ich sehe den Mann.","Eril belirli: der → den."]],
+"exercises":[["Ich möchte ___ Kaffee.","einen","einen|ein|eine","Kaffee eril → einen."],["Ich nehme ___ Salat.","den","den|der|die","Salat eril, belirli → den."],["Ich esse ___ Banane.","eine","eine|einen|ein","Banane dişil → eine."],["Ich kaufe ___ Brot.","ein","ein|einen|eine","Brot nötr → ein."],["Es gibt ___ Garten.","einen","einen|ein|eine","Garten eril → einen."],["Ich brauche ___ Pullover.","einen","einen|ein|eine","Pullover eril → einen."]]},
+
+{"id":"modal","title":"Modal fiiller: können, müssen, wollen, möchten","level":"A1","emoji":"💪","summary":"Modal fiiller yeteneği, zorunluluğu, isteği ifade eder. Modal fiil **2. sırada**, ana fiil **sonda mastar** olur.",
+"sections":[
+{"h":"Çekimler","table":[["Zamir","können","müssen","wollen","möchten"],["ich","kann","muss","will","möchte"],["du","kannst","musst","willst","möchtest"],["er/sie/es","kann","muss","will","möchte"],["wir","können","müssen","wollen","möchten"],["ihr","könnt","müsst","wollt","möchtet"],["sie/Sie","können","müssen","wollen","möchten"]]},
+{"h":"Formül","formula":"Özne + MODAL (2. sıra) + … + ANA FİİL (mastar, sonda)","examples":[["Ich kann gut schwimmen.","İyi yüzebilirim."],["Er muss heute arbeiten.","Bugün çalışmak zorunda."],["Ich möchte einen Kaffee trinken.","Bir kahve içmek istiyorum."],["Können Sie mir helfen?","Bana yardım edebilir misiniz?"]]},
+{"h":"Anlamlar","p":"• **können** = yapabilmek / izinli olmak\n• **müssen** = zorunda olmak\n• **wollen** = istemek, niyet etmek (güçlü)\n• **möchten** = istemek (kibar, günlük)"}
+],
+"mistakes":[["Ich kann schwimmen gut.","Ich kann gut schwimmen.","Ana fiil en sonda."],["Ich kann schwimmt.","Ich kann schwimmen.","Ana fiil mastar kalır."],["Er kannst arbeiten.","Er kann arbeiten.","er → kann."],["Ich möchte zu Hause.","Ich möchte nach Hause gehen.","Hareket fiili de gerekir."]],
+"exercises":[["Ich ___ gut schwimmen.","kann","kann|kannst|können","ich → kann."],["Er ___ heute arbeiten.","muss","muss|musst|müssen","er → muss."],["Wir ___ Deutsch lernen.","wollen","wollen|will|willst","wir → wollen."],["Du ___ nicht rauchen.","darfst","darfst|darf|dürfen","dürfen = izinli olmak; du → darfst."],["Ich möchte einen Kaffee ___.","trinken","trinken|trinke|trinkt","Ana fiil mastar ve sonda: trinken."],["___ Sie mir helfen?","Können","Können|Kann|Kannst","Sie → Können (fiil başta, soru)."]]},
+
+{"id":"trennbar","title":"Ayrılabilen fiiller","level":"A1","emoji":"✂️","summary":"Bazı fiillerin **öneki** (an-, auf-, ein-, mit-, aus-) cümlede **ayrılıp sona** gider.",
+"sections":[
+{"h":"Mantık","p":"Fiil = önek + kök: **an**|rufen, **auf**|stehen, **ein**|kaufen. Çekimde kök 2. sırada, önek **cümlenin sonunda** durur. Mastarda birleşik kalır.","formula":"Özne + KÖK (2. sıra) + … + ÖNEK (sonda)","examples":[["Ich rufe dich morgen an.","Seni yarın arayacağım."],["Er steht um sieben Uhr auf.","O saat yedide kalkar."],["Wir kaufen heute ein.","Bugün alışveriş yapıyoruz."]]},
+{"h":"Modal fiil ve soruyla","examples":[["Ich muss dich anrufen.","Seni aramam gerek. (modalle birleşik)"],["Rufst du mich an?","Beni arayacak mısın?"],["Wann stehst du auf?","Ne zaman kalkıyorsun?"]]},
+{"h":"Sık kullanılanlar","table":[["Mastar","Anlam","Çekim"],["anrufen","aramak","ich rufe … an"],["aufstehen","kalkmak","ich stehe … auf"],["einkaufen","alışveriş yapmak","ich kaufe … ein"],["mitkommen","birlikte gelmek","ich komme … mit"],["aufmachen","açmak","ich mache … auf"],["zumachen","kapatmak","ich mache … zu"]]}
+],
+"mistakes":[["Ich anrufe dich.","Ich rufe dich an.","Önek sona gider."],["Ich aufstehe um sieben.","Ich stehe um sieben auf.","Kök 2. sırada, önek sonda."],["Ich muss anrufen dich.","Ich muss dich anrufen.","Modalle fiil mastarı sonda ve birleşiktir."]],
+"exercises":[["Ich rufe dich morgen ___.","an","an|auf|ein","anrufen: önek ‘an’ sona gider."],["Er steht um sieben Uhr ___.","auf","auf|an|aus","aufstehen: önek ‘auf’."],["Wir kaufen heute ___.","ein","ein|an|mit","einkaufen: önek ‘ein’."],["Ich muss dich ___. (aramak)","anrufen","anrufen|rufen an|anruft","Modalle birlikte mastar birleşik: anrufen."],["Kommst du ___? (birlikte)","mit","mit|an|auf","mitkommen: önek ‘mit’ sona gider."]]}
+]

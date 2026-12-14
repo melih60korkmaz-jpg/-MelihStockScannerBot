@@ -1,0 +1,90 @@
+[
+{"id":"alphabet","title":"Alfabe, sesler ve okunuş","level":"A0","emoji":"🔤","summary":"İngilizce’de **yazılış ile okunuş her zaman aynı değildir**. Harf kombinasyonlarını bilmek okumayı kolaylaştırır.",
+"sections":[
+{"h":"Alfabe","table":[["Harf","Adı","Harf","Adı","Harf","Adı"],["A","ey","J","cey","S","es"],["B","bi","K","key","T","ti"],["C","si","L","el","U","yu"],["D","di","M","em","V","vi"],["E","i","N","en","W","dabılyu"],["F","ef","O","ou","X","eks"],["G","ci","P","pi","Y","vay"],["H","eyç","Q","kyu","Z","zed"],["I","ay","R","a:r",""," "]]},
+{"h":"Önemli ses kalıpları","table":[["Yazı","Okunuş","Örnek"],["sh","ş","fish = fiş"],["ch","ç","chair = çeı"],["th","dil ucu sesi","three, that"],["ph","f","phone = foun"],["ee / ea","uzun i:","tree = tri:"],["oo","u / u:","book = buk, moon = mu:n"],["igh","ay","night = nayt"],["kn-","n (k okunmaz)","knife = nayf"],["wr-","r (w okunmaz)","write = rayt"],["qu","kw","queen = kwi:n"]]},
+{"h":"Kural","p":"İngilizce’de ünlüler uzun/kısa okunabilir. **Kelimeyi duymadan okuma tahmin etme!** Sözlükte IPA’ya ya da okunuş yazısına bak, sesli dinle. İsimler büyük harfle **başlamaz** (özel isimler hariç)."}
+],
+"mistakes":[["fish → ‘fis’ okumak","fish → ‘fiş’","‘sh’ ikilisi ş sesini verir."],["knife → ‘knaif’ (k ile)","knife → ‘nayf’","kn- ile başlayan kelimelerde k okunmaz."],["three → ‘tri’","three → ‘thri:’","‘th’ için dilini dişlerinin arasına koy."],["phone → ‘pon’","phone → ‘foun’","ph = f."]],
+"exercises":[["‘fish’ kelimesindeki ‘sh’ hangi sesi verir?","ş","ş|s|ç","sh = ş."],["‘knife’ kelimesinde hangi harf okunmaz?","k","k|n|f","kn- ile başlayan kelimelerde k okunmaz."],["‘phone’ kelimesindeki ‘ph’ ___ okunur.","f","f|p|h","ph = f."],["‘night’ kelimesi nasıl okunur?","nayt","nayt|nigt|nit","igh = ay."],["‘chair’ kelimesi ___ sesiyle başlar.","ç","ç|ş|k","ch = ç."]]},
+
+{"id":"tobe","title":"to be (am / is / are)","level":"A0","emoji":"🧑‍🤝‍🧑","summary":"**be** fiili ‘olmak’ demektir: kimlik, durum, yaş, yer ve özellik anlatır.",
+"sections":[
+{"h":"Çekim ve kısaltmalar","table":[["Zamir","be","Kısaltma","Örnek"],["I","am","I’m","I’m tired."],["you","are","you’re","You’re kind."],["he","is","he’s","He’s a teacher."],["she","is","she’s","She’s happy."],["it","is","it’s","It’s cold."],["we","are","we’re","We’re here."],["they","are","they’re","They’re students."]]},
+{"h":"Soru ve olumsuz","formula":"Am/Is/Are + özne …? · Özne + am/is/are + not","examples":[["Are you tired? – Yes, I am.","Yorgun musun? – Evet."],["She is not (isn’t) a doctor.","O doktor değil."],["How old are you? – I’m twenty.","Kaç yaşındasın? – Yirmi."]]},
+{"h":"Dikkat","p":"• İngilizce cümlede **özne her zaman yazılır**: ‘Yorgunum’ = **I am** tired.\n• Yaş için **have** değil **be** kullanılır: I **am** 20.\n• Olumsuz kısaltmalar: isn’t, aren’t. (am not → I’m not)"}
+],
+"mistakes":[["I have 20 years.","I am 20 years old.","Yaş be ile söylenir."],["She are happy.","She is happy.","she → is."],["Tired.","I’m tired.","Özne atlanmaz."],["Do you are tired?","Are you tired?","be ile do kullanılmaz."]],
+"exercises":[["I ___ tired.","am","am|is|are","I → am."],["She ___ kind.","is","is|are|am","she → is."],["We ___ here.","are","are|is|am","we → are."],["___ they students?","Are","Are|Is|Do","they → Are, soru için başa gelir."],["He ___ not at home.","is","is|are|am","he → is not (isn’t)."],["How old ___ you?","are","are|is|do","you → are."]]},
+
+{"id":"articles","title":"a / an / the ve some / any","level":"A0","emoji":"🏷️","summary":"**a/an** ‘bir’, **the** ‘o (bilinen)’ demektir. Sayılamaz isimlerde **some/any** kullanılır.",
+"sections":[
+{"h":"a mı an mı?","table":[["Belirteç","Ne zaman?","Örnek"],["a","sessiz sesle başlayan tekil, sayılabilir isim","a book, a university (yu-)"],["an","sesli sesle başlayan tekil, sayılabilir isim","an apple, an hour (h okunmaz)"],["the","bilinen, belirli ya da tek olan şey","The sun is hot."],["–","çoğul / sayılamaz genel kullanım","I like music."]]},
+{"h":"some / any","p":"• **some**: olumlu cümle → I have **some** bread.\n• **any**: soru ve olumsuz → Do you have **any** milk? I don’t have **any** sugar.\n• Sayılamaz isimler: water, milk, bread, rice, money, music. **a water** denmez; **a glass of water** denir."},
+{"h":"Formül","formula":"a/an + sayılabilir tekil · some/any + sayılamaz veya çoğul","examples":[["It’s a pen. It’s an egg.","Bu bir kalem. Bu bir yumurta."],["I’d like some tea.","Biraz çay istiyorum."],["The pen on the table is mine.","Masadaki kalem benim."]]}
+],
+"mistakes":[["a apple","an apple","Sesli sesle başlıyor → an."],["an university","a university","‘university’ yu- sesiyle başlar → a."],["a water","some water / a glass of water","Sayılamaz isimle a kullanılmaz."],["I don’t have some milk.","I don’t have any milk.","Olumsuzda any kullanılır."]],
+"exercises":[["This is ___ egg.","an","a|an|the","egg sesli → an."],["It is ___ pen.","a","a|an|the","pen sessiz → a."],["I have ___ bread.","some","some|a|an","Sayılamaz + olumlu → some."],["Do you have ___ milk?","any","some|any|a","Soru → any."],["___ sun is hot. (tek olan şey)","The","A|An|The","Tek olan şey için the."]]},
+
+{"id":"plurals","title":"Çoğul isimler","level":"A0","emoji":"👥","summary":"İsmin sonuna genelde **-s** eklenir; bazı isimler **-es**, **-ies** alır, bazıları da **düzensizdir**.",
+"sections":[
+{"h":"Kurallar","table":[["Kural","Tekil","Çoğul"],["+s","friend","friends"],["+es (s, x, ch, sh, o)","bus / box / watch","buses / boxes / watches"],["sessiz + y → ies","baby","babies"],["f/fe → ves","wife / knife","wives / knives"],["düzensiz","man / woman","men / women"],["düzensiz","child / person","children / people"],["değişmez","fish / sheep","fish / sheep"]]},
+{"h":"Cümlede","p":"Çoğulda **a/an** kullanılmaz ve fiil çoğul olur: A friend **is** here. → Two friends **are** here.","examples":[["Two babies are sleeping.","İki bebek uyuyor."],["The children are happy.","Çocuklar mutlu."],["My glasses are new.","Gözlüğüm yeni. (hep çoğul)"]]}
+],
+"mistakes":[["two childs","two children","child düzensizdir."],["three womans","three women","woman → women."],["two babys","two babies","Sessiz + y → ies."],["a friends","a friend / friends","Çoğulda a kullanılmaz."]],
+"exercises":[["One child, two ___.","children","children|childs|childes","child → children."],["One baby, two ___.","babies","babies|babys|babyes","y → ies."],["One box, two ___.","boxes","boxes|boxs|boxies","x → es."],["One man, two ___.","men","men|mans|manes","man → men."],["One person, two ___.","people","people|persons|peoples","person → people."]]},
+
+{"id":"possessive","title":"İyelik sıfatları ve ’s","level":"A1","emoji":"🤲","summary":"**my, your, his, her, its, our, their** isimden önce gelir. Kişi adlarında **’s** kullanılır.",
+"sections":[
+{"h":"İyelik sıfatları","table":[["Zamir","İyelik sıfatı","Örnek"],["I","my","my mother"],["you","your","your brother"],["he","his","his sister"],["she","her","her brother"],["it","its","its name"],["we","our","our house"],["they","their","their parents"]]},
+{"h":"have / has (got)","table":[["Zamir","have","Örnek"],["I / you / we / they","have","I have a sister."],["he / she / it","has","She has two brothers."]],"p":"Olumsuz ve soru: **I don’t have** a car. / **Do you have** a car? (have got ile: I haven’t got … / Have you got …?)"},
+{"h":"’s ile sahiplik","examples":[["Anna’s brother is a doctor.","Anna’nın erkek kardeşi doktor."],["This is my father’s car.","Bu babamın arabası."]]}
+],
+"mistakes":[["I have 20 years.","I am 20 years old.","Yaş için have kullanılmaz."],["She has got a brothers.","She has a brother.","Çoğul + a kullanılmaz."],["He is my sister.","He is my brother.","Cinsiyet uyumuna dikkat."],["Her brother (Tom’un erkek kardeşi)","His brother","his/her sahibin cinsiyetine bakar."]],
+"exercises":[["I ___ a sister.","have","have|has|am","I → have."],["She ___ two brothers.","has","has|have|is","she → has."],["This is Tom. ___ sister is Anna.","His","His|Her|Their","Sahip erkek → his."],["This is Anna. ___ brother is Tom.","Her","His|Her|Its","Sahip kadın → her."],["We love ___ grandmother.","our","our|we|ours","we → our."]]},
+
+{"id":"presentsimple","title":"Present Simple","level":"A1","emoji":"🔁","summary":"Alışkanlıkları, rutinleri ve genel gerçekleri anlatır. **he/she/it** ile fiile **-s** gelir.",
+"sections":[
+{"h":"Formül","formula":"Özne + fiil (+ s/es: he, she, it)","table":[["Zamir","work","go","study"],["I","work","go","study"],["you","work","go","study"],["he/she/it","works","goes","studies"],["we","work","go","study"],["they","work","go","study"]]},
+{"h":"-s eklenirken","p":"• **-s, -sh, -ch, -x, -o** ile bitenler → **-es**: watch → watches, go → goes.\n• **Sessiz + y** → **-ies**: study → studies. (play → plays: ünlü + y)\n• Sıklık zarfları fiilden önce: I **always** drink tea. (always, usually, often, sometimes, never)"},
+{"h":"Örnekler","examples":[["I work every day.","Her gün çalışırım."],["She drinks tea in the morning.","Sabahları çay içer."],["They play football on Sundays.","Pazar günleri futbol oynarlar."]]}
+],
+"mistakes":[["She work in a bank.","She works in a bank.","he/she/it → -s."],["He studys every day.","He studies every day.","Sessiz + y → ies."],["I am work every day.","I work every day.","be ve fiil birlikte kullanılmaz."],["She watchs TV.","She watches TV.","-ch → -es."]],
+"exercises":[["She ___ tea. (drink)","drinks","drinks|drink|drinking","she → -s."],["He ___ English. (study)","studies","studies|studys|study","y → ies."],["They ___ football. (play)","play","play|plays|playing","they → yalın."],["My father ___ TV. (watch)","watches","watches|watchs|watch","-ch → es."],["I ___ up at seven. (get)","get","get|gets|getting","I → yalın."]]},
+
+{"id":"questions","title":"Soru ve olumsuz: do / does","level":"A1","emoji":"❓","summary":"Present Simple’da soru ve olumsuz cümleler **do / does** ile kurulur. **to be** ile kurulmaz.",
+"sections":[
+{"h":"Formüller","table":[["","Formül","Örnek"],["Olumlu","özne + fiil","I like pizza."],["Olumsuz","özne + don’t/doesn’t + yalın fiil","She doesn’t like pizza."],["Soru","Do/Does + özne + yalın fiil?","Does she like pizza?"],["Kısa cevap","Yes, I do. / No, she doesn’t.",""]]},
+{"h":"Soru sözcükleri","table":[["Soru sözcüğü","Anlam","Örnek"],["What","ne","What do you do?"],["Where","nerede","Where do you live?"],["When","ne zaman","When does it start?"],["Who","kim","Who is that?"],["How","nasıl","How are you?"],["How much","ne kadar (fiyat/sayılamaz)","How much is it?"],["How many","kaç tane","How many brothers do you have?"]]},
+{"h":"Dikkat","p":"does/doesn’t’den sonra fiil **yalın** olur: She doesn’t **eat** (✓), ~~doesn’t eats~~ (✗). **be** fiili için: **Are you** hungry? (do yok)."}
+],
+"mistakes":[["Do she like tea?","Does she like tea?","he/she/it → does."],["She doesn’t likes tea.","She doesn’t like tea.","does’tan sonra fiil yalın."],["Do you are tired?","Are you tired?","be ile do kullanılmaz."],["How many water?","How much water?","Sayılamaz → much."]],
+"exercises":[["___ you like pizza?","Do","Do|Does|Are","you → Do."],["___ he speak English?","Does","Does|Do|Is","he → Does."],["She ___ eat meat.","doesn’t","doesn’t|don’t|isn’t","she → doesn’t."],["How ___ is the coffee?","much","much|many|old","Fiyat → much."],["How ___ brothers do you have?","many","many|much|old","Sayılabilir → many."]]},
+
+{"id":"thereis","title":"there is / there are ve yer edatları","level":"A1","emoji":"📍","summary":"**there is/are** ‘… var’ demektir. **in, on, under, next to** gibi edatlar yer bildirir.",
+"sections":[
+{"h":"there is / there are","table":[["","Tekil / sayılamaz","Çoğul"],["Olumlu","There is a balcony.","There are two bedrooms."],["Olumsuz","There isn’t a garden.","There aren’t any chairs."],["Soru","Is there a balcony?","Are there any shops?"]]},
+{"h":"Yer edatları","table":[["Edat","Anlam","Örnek"],["in","içinde","The key is in the bag."],["on","üstünde","The lamp is on the table."],["under","altında","The cat is under the chair."],["next to","yanında","The bank is next to the post office."],["between","arasında","The shop is between the bank and the hotel."],["behind / in front of","arkasında / önünde","The garden is behind the house."]]},
+{"h":"Yol tarifi (emir hâli)","examples":[["Turn left.","Sola dönün."],["Go straight on.","Düz devam edin."],["Take the second street on the right.","Sağdaki ikinci sokağa girin."]]}
+],
+"mistakes":[["It has a balcony in the flat.","There is a balcony in the flat.","‘var’ demek için there is kullanılır."],["There is two rooms.","There are two rooms.","Çoğul → are."],["The lamp is in the table.","The lamp is on the table.","Yüzey üstü → on."],["You turn left. (tarif)","Turn left.","Emirde özne yazılmaz."]],
+"exercises":[["There ___ a balcony.","is","is|are|am","Tekil → there is."],["There ___ two bedrooms.","are","are|is|am","Çoğul → there are."],["The key is ___ the bag.","in","in|on|at","İçinde → in."],["The cat is ___ the chair. (altında)","under","under|on|next","Altında → under."],["___ there a bank near here?","Is","Is|Are|Do","Tekil soru → Is there?"]]},
+
+{"id":"can","title":"can / can’t (yetenek ve rica)","level":"A1","emoji":"💪","summary":"**can** ‘yapabilmek’ demektir. Tüm kişilerde aynıdır; arkasından **yalın fiil** gelir.",
+"sections":[
+{"h":"Formül","formula":"Özne + can / can’t + yalın fiil","table":[["","Örnek","Türkçe"],["Olumlu","I can swim.","Yüzebilirim."],["Olumsuz","She can’t drive.","O araba süremez."],["Soru","Can you cook?","Yemek yapabilir misin?"],["Kısa cevap","Yes, I can. / No, I can’t.",""]]},
+{"h":"Kullanım alanları","p":"• **Yetenek:** I can speak English.\n• **İzin / rica:** Can I open the window? Can I have a coffee, please?\n• **Olasılık:** It can be cold in winter.\n• **like + -ing:** I like swimming. (can ile karıştırma!)"},
+{"h":"Dikkat","p":"~~He cans~~ ✗ → He **can** ✓. ~~I can to swim~~ ✗ → I can swim ✓. Soruda do/does gerekmez: **Can** you swim? ✓ (~~Do you can swim?~~ ✗)"}
+],
+"mistakes":[["He cans swim.","He can swim.","can kişiyle değişmez."],["I can to swim.","I can swim.","can’den sonra to kullanılmaz."],["Do you can cook?","Can you cook?","can ile do/does kullanılmaz."],["She can swims.","She can swim.","can’den sonra yalın fiil."]],
+"exercises":[["I ___ swim well.","can","can|cans|am","can her kişide aynı."],["She ___ drive. (olumsuz)","can’t","can’t|doesn’t|isn’t","Olumsuz: can’t."],["___ you cook?","Can","Can|Do|Are","Soru: Can + özne."],["He can ___ English.","speak","speak|speaks|speaking","can’den sonra yalın fiil."],["I like ___ . (swim)","swimming","swimming|swim|swims","like + -ing."]]},
+
+{"id":"continuous","title":"Present Continuous","level":"A1","emoji":"🌧️","summary":"**Şu anda** olan eylemleri anlatır: **am/is/are + fiil-ing**.",
+"sections":[
+{"h":"Formül","formula":"Özne + am / is / are + fiil-ing","table":[["Zamir","be","Örnek"],["I","am","I am reading."],["he / she / it","is","It is raining."],["you / we / they","are","They are playing."]]},
+{"h":"-ing ekleme","table":[["Kural","Fiil","-ing"],["+ing","work","working"],["e düşer","make","making"],["ünsüz ikilenir","run / swim","running / swimming"],["ie → y","lie","lying"]]},
+{"h":"Present Simple ile fark","examples":[["I drink tea every day. (alışkanlık)","Her gün çay içerim."],["I am drinking tea now. (şu an)","Şu an çay içiyorum."],["It rains in winter. / It is raining now.","Kışın yağmur yağar. / Şu an yağmur yağıyor."]]}
+],
+"mistakes":[["I reading a book.","I am reading a book.","be fiili şart."],["She is cook.","She is cooking.","Fiile -ing eklenir."],["They are runing.","They are running.","Ünsüz ikilenir."],["I am knowing.","I know.","Durum fiilleri (know, like) Continuous almaz."]],
+"exercises":[["It ___ raining now.","is","is|are|am","it → is."],["They ___ playing football.","are","are|is|am","they → are."],["I am ___ a book. (read)","reading","reading|read|reads","am + -ing."],["She is ___ . (run)","running","running|runing|runs","Ünsüz ikilenir."],["We ___ not working.","are","are|is|am","we → are."]]}
+]
