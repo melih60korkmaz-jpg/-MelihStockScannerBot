@@ -9,3 +9,8 @@ export function ucanYazi(metin: string, x = innerWidth / 2, y = innerHeight / 2,
   const e = document.createElement('div'); e.className = 'ucan'; e.textContent = metin; e.style.cssText = `left:${x}px;top:${y}px;color:${renk}`; root().appendChild(e); setTimeout(() => e.remove(), 1500);
 }
 export function titret(el: Element | null): void { if (!el) return; el.classList.remove('titre'); void (el as HTMLElement).offsetWidth; el.classList.add('titre'); }
+/** Kasa değişimi: kasa rakamının altından yukarı süzülen "+12 B ₺" / "−3 B ₺" (yeşil/kırmızı). */
+export function paraUc(metin: string, hedef: Element | null, artis: boolean, renk?: string): void {
+  if (!hedef) return; const r = hedef.getBoundingClientRect(), e = document.createElement('div');
+  e.className = 'ucan para'; e.textContent = metin; e.style.cssText = `left:${r.left + r.width / 2}px;top:${r.bottom + 6}px;color:${renk ?? (artis ? 'var(--ok)' : 'var(--bad)')}`; root().appendChild(e); setTimeout(() => e.remove(), 1500);
+}

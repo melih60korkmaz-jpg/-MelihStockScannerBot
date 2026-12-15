@@ -21,7 +21,7 @@ import { kararKaydet, Kd } from '../core/karar';
 import { yolKontrol } from '../core/rehber';
 import '../core/kademe';
 import { ZORLUK } from '../core/derin';
-import { confetti } from './juice';
+import { confetti, paraUc, titret } from './juice';
 import { yardimAc, ogrCiz } from './yardim';
 import { menuAc } from './menu';
 import './oyun.css';
@@ -87,20 +87,28 @@ function nav(): void {
 }
 function spdBar(): void { const V: Array<[number, string]> = [[0, '⏸'], [1, '▶'], [2, '⏩'], [4, '⏭']]; $('#spd').innerHTML = V.map(([v, t]) => `<button data-s="${v}" class="${S!.hiz === v ? 'on' : ''}">${t}</button>`).join(''); $('#spd').querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { S!.hiz = +b.dataset.s!; spdBar(); }; }); }
 /* Kasa rakamı yumuşakça artar/azalır; artış yeşil, düşüş kırmızı kısa bir vurguyla gösterilir. */
-let kasaGor = NaN, kasaHed = 0, kasaRaf = 0, kasaSon = 0, kasaT = 0;
+let kasaBir = 0, kasaUcT = 0, kasaGor = NaN, kasaHed = 0, kasaRaf = 0, kasaSon = 0, kasaT = 0;
 function kasaYaz(): void { const el = document.getElementById('tKasaV'); if (el) { const t = kisa(kasaGor); if (el.textContent !== t) el.textContent = t; } }
 function kasaAdim(now: number): void {
   const dt = Math.min(0.1, (now - kasaSon) / 1000 || 0.016); kasaSon = now; kasaGor += (kasaHed - kasaGor) * Math.min(1, dt * 7);
   if (Math.abs(kasaHed - kasaGor) < 1) { kasaGor = kasaHed; kasaRaf = 0; } else kasaRaf = requestAnimationFrame(kasaAdim); kasaYaz();
 }
 function kasaHedefle(v: number): void {
-  if (Number.isNaN(kasaGor)) kasaGor = v; const fark = v - kasaHed; kasaHed = v;
+  const ilk = Number.isNaN(kasaGor); if (ilk) kasaGor = v; const fark = v - kasaHed; kasaHed = v;
   if (animEtkin() === 'kapali') { kasaGor = v; kasaYaz(); return; }
+  if (animEtkin() === 'tam' && !ilk) { kasaBir += fark; const t = performance.now(); if (t - kasaUcT > 1400 && Math.abs(kasaBir) >= 500) { paraUc(`${kasaBir > 0 ? '+' : '−'}${kisa(Math.abs(kasaBir))} ₺`, document.getElementById('tKasa'), kasaBir > 0); kasaBir = 0; kasaUcT = t; } }
   if (Math.abs(fark) >= 1) { const el = document.getElementById('tKasa'); if (el) { el.classList.remove('up', 'dn'); void el.offsetWidth; el.classList.add(fark > 0 ? 'up' : 'dn'); clearTimeout(kasaT); kasaT = window.setTimeout(() => el.classList.remove('up', 'dn'), 950); } }
   if (!kasaRaf && Math.abs(kasaHed - kasaGor) >= 1) { kasaSon = performance.now(); kasaRaf = requestAnimationFrame(kasaAdim); }
 }
+/* Gün içi satışlar kasaya gün sonunda işlendiği için, canlı hissi satış tutarındaki artıştan verilir ("+X ₺ satış", altın rengi). */
+let satGun = -1, satToplam = 0, satBir = 0, satUcT = 0;
+function satisUc(): void {
+  if (!S || animEtkin() !== 'tam') return; const g = S.subeler.reduce((a, b) => a + Object.values(b.bugun.gelir).reduce((x, y) => x + y, 0), 0), d = dayOf(S);
+  if (d !== satGun || g < satToplam) { satGun = d; satToplam = g; satBir = 0; return; } satBir += g - satToplam; satToplam = g;
+  const t = performance.now(); if (t - satUcT > 1400 && satBir >= 200) { paraUc(`+${kisa(satBir)} ₺ satış`, document.getElementById('tKasa'), true, 'var(--gold)'); satBir = 0; satUcT = t; }
+}
 function hud(): void {
-  if (!S) return; { const sv = document.getElementById('tServis'); if (sv) { const h = servisHazirMi(S); sv.classList.toggle('hazir', h); sv.classList.toggle('bekle', !h); } } const b = S.subeler.length ? cur() : null, hv = b ? S.hava[b.city] ?? 'gunesli' : 'gunesli', ikon = { gunesli: '☀️', bulutlu: '⛅', yagmur: '🌧️', kar: '❄️' }[hv], gece = Math.floor((S.dk % 1440) / 60) >= 19 || Math.floor((S.dk % 1440) / 60) < 6;
+  if (!S) return; satisUc(); { const sv = document.getElementById('tServis'); if (sv) { const h = servisHazirMi(S); sv.classList.toggle('hazir', h); sv.classList.toggle('bekle', !h); } } const b = S.subeler.length ? cur() : null, hv = b ? S.hava[b.city] ?? 'gunesli' : 'gunesli', ikon = { gunesli: '☀️', bulutlu: '⛅', yagmur: '🌧️', kar: '❄️' }[hv], gece = Math.floor((S.dk % 1440) / 60) >= 19 || Math.floor((S.dk % 1440) / 60) < 6;
   $('#tBrand').textContent = S.marka.ad; $('#tSub').textContent = `Gün ${dayOf(S) + 1} · ${S.subeler.length} şube`; $('#tTime').innerHTML = `<span>${gece ? '🌙' : ikon}</span><div><b>${timeText(S)}</b><small>${dateText(S)}</small></div>`; if (!document.getElementById('tKasaV')) { $('#tKasa').innerHTML = `<i class="coin">₺</i><b id="tKasaV">${kisa(S.kasa)}</b>`; kasaGor = S.kasa; } kasaHedefle(S.kasa); $('#tMarka').innerHTML = `<i>★</i><b>${Math.round(S.marka_puani)}</b>`; $('#tKasa').title = `${fmt(S.kasa)} · ${LEVELS[levelOf(S) - 1]?.ad ?? ''}`;
 }
 /** Yoğun Saat mini oyununu açar; oyun saati o sürede durur. */
@@ -112,7 +120,7 @@ function servisBaslat(): void {
 }
 function loop(dt: number): void {
   if (!S) return; const dk = oyunDakikasi(dt, S.hiz, S.ayar.gunSn); accMin += dk; let n = 0;
-  while (accMin >= 10 && n < 8) { accMin -= 10; const ev = step(S, 10); if (ev.some((e) => e.t === 'musteri')) sfx.door(); if (ev.some((e) => e.t === 'olay')) sfx.warn(); n++; if (S.oyunBitti) break; }
+  while (accMin >= 10 && n < 8) { accMin -= 10; const ev = step(S, 10); if (ev.some((e) => e.t === 'musteri')) sfx.door(); if (ev.some((e) => e.t === 'olay')) { sfx.warn(); if (animEtkin() === 'tam') titret(document.getElementById('page')); } n++; if (S.oyunBitti) break; }
   if (dayOf(S) !== lastSumDay) { lastSumDay = dayOf(S); gunOzeti(); if (TAB === 'ekonomi') page(true); } oppT += dt; if (oppT > 2) { oppT = 0; checkOpportunities(); } uiT += dt; saveT += dt; if (uiT > 0.5) { uiT = 0; hud(); if (LIVE_TABS.has(TAB) && performance.now() - sayfaZ > 750 && !(TAB === 'subeler' && ctx.subeAcik !== null && ctx.subeSekme !== 'ozet')) page(true); if (S.bekleyen.length && !modalOpen) showEvent(); if (S.oyunBitti) gameOver(); }
   if (saveT > 15) { saveT = 0; save(S); }
 }

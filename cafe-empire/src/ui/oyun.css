@@ -52,3 +52,6 @@ html[data-anim="hafif"] .buhar,html[data-anim="hafif"] .cekirdek,html[data-anim=
 html[data-anim="hafif"] .sahne .sh-yuru,html[data-anim="hafif"] .sahne .sh-sira,html[data-anim="hafif"] .sahne .sh-yildiz,html[data-anim="kapali"] .sahne *{animation:none}
 html[data-anim="kapali"] .sahne .sh-yuru{display:none}
 html[data-anim="hafif"] .sahne .sh-yuru{display:none}
+.ucan.para{font-size:15px;font-variant-numeric:tabular-nums;animation:shPara 1.5s ease-out forwards}
+@keyframes shPara{0%{opacity:0;transform:translate(-50%,-4px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,22px)}}
+html[data-anim="hafif"] .ucan.para,html[data-anim="kapali"] .ucan.para{display:none}
