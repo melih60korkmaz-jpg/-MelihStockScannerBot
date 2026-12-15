@@ -10,6 +10,7 @@ import { PLATFORMLAR, platformaKatil, platformdanCik, platformBoost, platformKom
 import { INVESTS, yl } from '../core/invest';
 import { regionMap, METRICS, zoomVb, NAT_VB, SINIF_RENK, type Metric } from './map';
 import { uyarilar } from './uyari';
+import { sahneSvg } from './sahne';
 import { ctx, cur, esc, bar, tr, cls, stat, note, bchips, S as getS, cityFacts, PANELS, GRUPLAR, fxPush, merkezSection, frSection, type Helpers } from './panels';
 import { kontrolHtml } from './eco';
 import type { Branch, GameState } from '../core/types';
@@ -105,9 +106,8 @@ export function kurHtml(): string {
 /* ===================== Şubeler ===================== */
 function masaDoluluk(s: GameState, b: Branch): number { const h = Math.floor(hourOf(s)), lam = dailyDemand(s, b) * ((HOUR_CURVE[h] ?? 0) / HOUR_SUM), masa = b.masa ?? Math.max(4, Math.round(b.m2 / 6.5)); return Math.min(masa, Math.round(lam * 0.34)); }
 function salonSvg(s: GameState, b: Branch): string {
-  const masa = b.masa ?? Math.max(4, Math.round(b.m2 / 6.5)), dolu = masaDoluluk(s, b), kol = Math.min(6, Math.ceil(masa / 2)), pers = b.staff.filter((e) => e.tip === 'barista' || e.tip === 'kasiyer').length;
-  const m = Array.from({ length: masa }, (_, i) => { const x = 28 + (i % kol) * (264 / kol) + 14, y = 54 + Math.floor(i / kol) * 34, on = i < dolu; return `<circle cx="${x}" cy="${y}" r="9" fill="${on ? '#e9dc5a' : 'none'}" stroke="${on ? '#e9dc5a' : '#6b7080'}" stroke-width="2"/>${on ? `<circle cx="${x}" cy="${y}" r="3" fill="#222"/>` : ''}`; }).join('');
-  return `<svg viewBox="0 0 320 ${Math.max(100, 70 + Math.ceil(masa / kol) * 34)}" class="salon"><rect x="90" y="8" width="140" height="18" rx="9" fill="#2a2d36" stroke="#e0983c"/><text x="160" y="21" text-anchor="middle" font-size="9" fill="#e9dc5a" font-weight="700">BAR · ${pers} PERSONEL</text>${m}</svg><div class="row tiny muted"><span>● Dolu masa</span><span>○ Boş masa</span><span>${dolu}/${masa} dolu</span></div>`;
+  const masa = b.masa ?? Math.max(4, Math.round(b.m2 / 6.5)), dolu = masaDoluluk(s, b), pers = b.staff.filter((e) => e.tip === 'barista' || e.tip === 'kasiyer').length;
+  return `${sahneSvg({ saat: hourOf(s), masa, dolu, personel: pers, bekleyen: b.backlog, acik: b.acik, kayip: b.bugun.kayip, ikon: SHOP[b.tip].ikon, ad: SHOP[b.tip].ad, tohum: b.id * 31 + 7 })}<div class="row tiny muted"><span>Salon: ${dolu}/${masa} masa dolu</span><span>${pers} personel</span><span>${b.backlog > 0 ? b.backlog + ' sipariş bekliyor' : 'bekleyen sipariş yok'}</span></div>`;
 }
 export function pSubeler2(): string {
   const s = getS(); const sec = s.subeler.find((x) => x.id === ctx.subeAcik);
