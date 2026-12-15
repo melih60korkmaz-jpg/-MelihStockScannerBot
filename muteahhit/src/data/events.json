@@ -3679,5 +3679,894 @@
     ]
    }
   ]
+ },
+ {
+  "id": "cevre_izni",
+  "c": "mevzuat",
+  "t": "Çevre denetimi geldi",
+  "x": "Çevre müfettişleri şantiyeyi inceliyor: toz, gürültü ve atık kayıtları isteniyor.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Tüm kayıtları eksiksiz ver",
+    "e": [
+     [
+      "cash",
+      -400000
+     ],
+     [
+      "rep",
+      2
+     ]
+    ]
+   },
+   {
+    "l": "Eksik kayıtları sonradan tamamla",
+    "e": [],
+    "p": 0.5,
+    "s": [
+     [
+      "rep",
+      1
+     ]
+    ],
+    "f": [
+     [
+      "cash",
+      -1500000
+     ],
+     [
+      "rep",
+      -3
+     ],
+     [
+      "stall",
+      5
+     ]
+    ]
+   },
+   {
+    "l": "İtiraz yoluna git",
+    "e": [
+     [
+      "cash",
+      -250000
+     ]
+    ],
+    "p": 0.4,
+    "s": [
+     [
+      "rep",
+      1
+     ]
+    ],
+    "f": [
+     [
+      "cash",
+      -1000000
+     ],
+     [
+      "stall",
+      8
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "depo_yangini",
+  "c": "guvenlik",
+  "t": "Malzeme deposunda yangın",
+  "x": "Gece depoda küçük bir yangın çıktı. İtfaiye zamanında müdahale etti ama bazı malzemeler zarar gördü.",
+  "w": 2,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Sigorta hasar dosyası aç",
+    "e": [
+     [
+      "cash",
+      -200000
+     ]
+    ],
+    "p": 0.65,
+    "s": [
+     [
+      "cash",
+      1100000
+     ]
+    ],
+    "f": [
+     [
+      "cash",
+      -300000
+     ]
+    ]
+   },
+   {
+    "l": "Zararı kendin karşıla",
+    "e": [
+     [
+      "cash",
+      -900000
+     ]
+    ]
+   },
+   {
+    "l": "Güvenlik sistemini yenile",
+    "e": [
+     [
+      "cash",
+      -1300000
+     ],
+     [
+      "rep",
+      2
+     ],
+     [
+      "morale",
+      3
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "vinc_arizasi",
+  "c": "guvenlik",
+  "t": "Vinç arızası",
+  "x": "Kule vinçte metal yorgunluğu tespit edildi. Çalışmaya devam etmek risk oluşturuyor.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Hemen bakıma al",
+    "e": [
+     [
+      "cash",
+      -800000
+     ],
+     [
+      "stall",
+      4
+     ]
+    ]
+   },
+   {
+    "l": "Hafta sonuna kadar idare et",
+    "e": [],
+    "p": 0.5,
+    "s": [
+     [
+      "rep",
+      0
+     ]
+    ],
+    "f": [
+     [
+      "stall",
+      12
+     ],
+     [
+      "cash",
+      -1800000
+     ],
+     [
+      "rep",
+      -4
+     ],
+     [
+      "morale",
+      -5
+     ]
+    ]
+   },
+   {
+    "l": "Yedek vinç kirala",
+    "e": [
+     [
+      "cash",
+      -1400000
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "belediye_toplanti",
+  "c": "firsat",
+  "t": "Belediye yatırımcıları topluyor",
+  "x": "Belediye bölge için yatırımcı toplantısı düzenliyor. Katılmak hem tanışma hem fırsat demek.",
+  "w": 3,
+  "need": [
+   "open",
+   "rep>6"
+  ],
+  "ch": [
+   {
+    "l": "Katıl ve sponsor ol",
+    "e": [
+     [
+      "cash",
+      -700000
+     ],
+     [
+      "rep",
+      3
+     ]
+    ],
+    "p": 0.45,
+    "s": [
+     [
+      "land",
+      3
+     ]
+    ],
+    "f": []
+   },
+   {
+    "l": "Sadece katıl",
+    "e": [
+     [
+      "rep",
+      1
+     ]
+    ]
+   },
+   {
+    "l": "Katılma",
+    "e": []
+   }
+  ],
+  "def": 1
+ },
+ {
+  "id": "demir_hirsizligi",
+  "c": "guvenlik",
+  "t": "Şantiyeden demir çalındı",
+  "x": "Sabah gelen ekip demir stoklarının bir kısmının çalındığını fark etti.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Polise başvur, bekçi tut",
+    "e": [
+     [
+      "cash",
+      -500000
+     ],
+     [
+      "rep",
+      1
+     ]
+    ]
+   },
+   {
+    "l": "Sigortadan talep et",
+    "e": [],
+    "p": 0.5,
+    "s": [
+     [
+      "cash",
+      600000
+     ]
+    ],
+    "f": [
+     [
+      "cash",
+      -700000
+     ]
+    ]
+   },
+   {
+    "l": "Zararı yut",
+    "e": [
+     [
+      "cash",
+      -600000
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "yagis_uyarisi",
+  "c": "doga",
+  "t": "Aşırı yağış uyarısı",
+  "x": "Meteoroloji önümüzdeki günler için sağanak uyarısı yaptı. Şantiyede su baskını riski var.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Önlem al: pompa ve branda",
+    "e": [
+     [
+      "cash",
+      -450000
+     ]
+    ]
+   },
+   {
+    "l": "Riske gir",
+    "e": [],
+    "p": 0.45,
+    "s": [
+     [
+      "rep",
+      0
+     ]
+    ],
+    "f": [
+     [
+      "stall",
+      7
+     ],
+     [
+      "cash",
+      -1100000
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "usta_teklifi",
+  "c": "insan",
+  "t": "Rakip firma ustanızı çağırıyor",
+  "x": "Rakip bir firma ustalarınızdan birine yüksek maaş teklif etti.",
+  "w": 3,
+  "need": [
+   "staff>1",
+   "rivals"
+  ],
+  "ch": [
+   {
+    "l": "Karşı teklif yap (+%20 maaş)",
+    "e": [
+     [
+      "cash",
+      -350000
+     ],
+     [
+      "tmorale",
+      8
+     ]
+    ]
+   },
+   {
+    "l": "Gitmesine izin ver",
+    "e": [
+     [
+      "leave",
+      1
+     ],
+     [
+      "morale",
+      -3
+     ]
+    ]
+   },
+   {
+    "l": "Prim ve ek izin ver",
+    "e": [
+     [
+      "cash",
+      -150000
+     ],
+     [
+      "tmorale",
+      4
+     ]
+    ],
+    "p": 0.6,
+    "s": [],
+    "f": [
+     [
+      "leave",
+      1
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "musteri_sikayeti",
+  "c": "hukuk",
+  "t": "Müşteri teslim gecikmesinden şikâyetçi",
+  "x": "Bir alıcı teslimin gecikmesi nedeniyle tazminat istiyor ve basına gitmekten söz ediyor.",
+  "w": 3,
+  "need": [
+   "sold>0",
+   "month:5"
+  ],
+  "ch": [
+   {
+    "l": "Tazminat öde, özür dile",
+    "e": [
+     [
+      "cash",
+      -800000
+     ],
+     [
+      "sat",
+      4
+     ],
+     [
+      "rep",
+      1
+     ]
+    ]
+   },
+   {
+    "l": "Müzakere et",
+    "e": [
+     [
+      "cash",
+      -200000
+     ]
+    ],
+    "p": 0.55,
+    "s": [
+     [
+      "sat",
+      2
+     ]
+    ],
+    "f": [
+     [
+      "rep",
+      -3
+     ],
+     [
+      "cash",
+      -600000
+     ]
+    ]
+   },
+   {
+    "l": "Hukuki yola bırak",
+    "e": [
+     [
+      "cash",
+      -300000
+     ],
+     [
+      "rep",
+      -2
+     ]
+    ]
+   }
+  ],
+  "def": 1
+ },
+ {
+  "id": "enerji_zammi",
+  "c": "piyasa",
+  "t": "Elektrik ve akaryakıt zammı",
+  "x": "Enerji maliyetleri yükseldi; şantiye jeneratörleri ve araçlar artık daha pahalıya çalışıyor.",
+  "w": 3,
+  "need": [],
+  "ch": [
+   {
+    "l": "Verimlilik yatırımı yap",
+    "e": [
+     [
+      "cash",
+      -700000
+     ],
+     [
+      "mat",
+      -1
+     ]
+    ]
+   },
+   {
+    "l": "Maliyeti göze al",
+    "e": [
+     [
+      "cash",
+      -500000
+     ]
+    ]
+   }
+  ],
+  "def": 1
+ },
+ {
+  "id": "uzak_arsa",
+  "c": "firsat",
+  "t": "Uzak bir ilden arsa teklifi",
+  "x": "Bir arsa sahibi acil nakit için ihtiyaç fazlası arsayı çok uygun fiyata satıyor.",
+  "w": 3,
+  "need": [
+   "cash>5"
+  ],
+  "ch": [
+   {
+    "l": "Hemen satın al",
+    "e": [
+     [
+      "cash",
+      -2200000
+     ],
+     [
+      "land",
+      2
+     ]
+    ],
+    "p": 0.7,
+    "s": [
+     [
+      "rep",
+      1
+     ]
+    ],
+    "f": [
+     [
+      "land",
+      -2
+     ]
+    ]
+   },
+   {
+    "l": "Önce incelet",
+    "e": [
+     [
+      "cash",
+      -100000
+     ]
+    ]
+   },
+   {
+    "l": "Geç",
+    "e": []
+   }
+  ],
+  "def": 2
+ },
+ {
+  "id": "ihale_sizdirma",
+  "c": "rakip",
+  "t": "İhale şartnamesi sızdı",
+  "x": "Bir aracı, yaklaşan ihalenin gizli şartnamesini size satmayı teklif ediyor.",
+  "w": 2,
+  "need": [
+   "rivals",
+   "month:6"
+  ],
+  "ch": [
+   {
+    "l": "Reddet ve bildir",
+    "e": [
+     [
+      "rep",
+      4
+     ],
+     [
+      "rrel",
+      -3
+     ]
+    ]
+   },
+   {
+    "l": "Satın al (çok riskli)",
+    "e": [
+     [
+      "cash",
+      -900000
+     ]
+    ],
+    "p": 0.4,
+    "s": [
+     [
+      "cash",
+      5000000
+     ]
+    ],
+    "f": [
+     [
+      "rep",
+      -12
+     ],
+     [
+      "score",
+      -50
+     ],
+     [
+      "cash",
+      -3000000
+     ]
+    ]
+   },
+   {
+    "l": "Görmezden gel",
+    "e": [
+     [
+      "rep",
+      1
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "mahalle_dernegi",
+  "c": "insan",
+  "t": "Mahalle derneği inşaata tepkili",
+  "x": "Mahalle sakinleri gürültü ve trafik nedeniyle dernek kurup toplantı çağrısı yaptı.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Toplantıya katıl, söz ver",
+    "e": [
+     [
+      "cash",
+      -300000
+     ],
+     [
+      "rep",
+      2
+     ],
+     [
+      "sat",
+      2
+     ]
+    ]
+   },
+   {
+    "l": "Çocuk parkı bağışla",
+    "e": [
+     [
+      "cash",
+      -900000
+     ],
+     [
+      "rep",
+      4
+     ]
+    ]
+   },
+   {
+    "l": "Önemseme",
+    "e": [
+     [
+      "rep",
+      -3
+     ]
+    ],
+    "p": 0.4,
+    "s": [],
+    "f": [
+     [
+      "stall",
+      6
+     ],
+     [
+      "rep",
+      -2
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "sicak_para",
+  "c": "finans",
+  "t": "Banka kısa vadeli kredi öneriyor",
+  "x": "Banka size hızlı onaylı bir işletme kredisi öneriyor, ama faiz yüksek.",
+  "w": 3,
+  "need": [
+   "cash>5"
+  ],
+  "ch": [
+   {
+    "l": "Kredi al",
+    "e": [
+     [
+      "cash",
+      4000000
+     ],
+     [
+      "rate",
+      2
+     ]
+    ]
+   },
+   {
+    "l": "Kabul etme",
+    "e": [
+     [
+      "score",
+      2
+     ]
+    ]
+   }
+  ],
+  "def": 1
+ },
+ {
+  "id": "tedarikci_gecikme",
+  "c": "piyasa",
+  "t": "Tedarikçi teslimatı geciktirdi",
+  "x": "Ana çimento tedarikçiniz üretim sorunu nedeniyle teslimatı bir hafta erteledi.",
+  "w": 3,
+  "need": [
+   "project"
+  ],
+  "ch": [
+   {
+    "l": "Pahalıya spot piyasadan al",
+    "e": [
+     [
+      "cash",
+      -700000
+     ]
+    ]
+   },
+   {
+    "l": "Bekle",
+    "e": [
+     [
+      "stall",
+      5
+     ]
+    ]
+   },
+   {
+    "l": "Alternatif tedarikçi bul",
+    "e": [
+     [
+      "cash",
+      -250000
+     ]
+    ],
+    "p": 0.65,
+    "s": [
+     [
+      "mat",
+      -2
+     ]
+    ],
+    "f": [
+     [
+      "stall",
+      3
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "belediye_ruhsat",
+  "c": "mevzuat",
+  "t": "Ruhsat işlemi uzadı",
+  "x": "Belediyedeki bir yetkili ruhsat dosyanızı yeniden incelemeye aldı; yeni evrak isteniyor.",
+  "w": 3,
+  "need": [
+   "project",
+   "open"
+  ],
+  "ch": [
+   {
+    "l": "Evrakları hızla tamamla",
+    "e": [
+     [
+      "cash",
+      -350000
+     ],
+     [
+      "stall",
+      2
+     ]
+    ]
+   },
+   {
+    "l": "Danışman tut",
+    "e": [
+     [
+      "cash",
+      -700000
+     ]
+    ],
+    "p": 0.7,
+    "s": [
+     [
+      "rep",
+      1
+     ]
+    ],
+    "f": [
+     [
+      "stall",
+      5
+     ]
+    ]
+   },
+   {
+    "l": "Bekle",
+    "e": [
+     [
+      "stall",
+      8
+     ]
+    ]
+   }
+  ],
+  "def": 0
+ },
+ {
+  "id": "prim_kampanyasi",
+  "c": "firsat",
+  "t": "Satış dönemi kampanyası",
+  "x": "Satış danışmanınız “ilk 10 daireye indirim” kampanyası yapmayı öneriyor.",
+  "w": 3,
+  "need": [
+   "sold>0"
+  ],
+  "ch": [
+   {
+    "l": "Kampanyayı başlat",
+    "e": [
+     [
+      "cash",
+      -500000
+     ]
+    ],
+    "p": 0.6,
+    "s": [
+     [
+      "sat",
+      3
+     ],
+     [
+      "rep",
+      2
+     ],
+     [
+      "housing",
+      1
+     ]
+    ],
+    "f": [
+     [
+      "rep",
+      -1
+     ]
+    ]
+   },
+   {
+    "l": "Hayır, fiyat koru",
+    "e": [
+     [
+      "rep",
+      1
+     ]
+    ]
+   }
+  ],
+  "def": 1
  }
 ]
