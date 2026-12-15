@@ -1,4 +1,5 @@
 import { TL, type Money } from '../core/money';
+import { tx } from '../i18n';
 import { pick, rand } from '../core/rng';
 import type { GameEvent, GameState, PendingEvent } from '../core/types';
 import { EVENTS, cityData, eventDef, type EffectTuple, type EventDef } from '../data';
@@ -91,7 +92,7 @@ export function eventsDaily(s: GameState, events: GameEvent[]): void {
   resolveEvent(s, d ? (d.def ?? d.ch.length - 1) : 0, events, true);
 }
 
-export const fill = (s: GameState, text: string, p: PendingEvent): string => text.replace(/\{kisi\}/g, s.staff.find((x) => x.id === p.staffId)?.name ?? 'Bir çalışanınız').replace('{proje}', s.projects.find((x) => x.id === p.projectId)?.name ?? 'şantiyeniz').replace('{sehir}', cityData(p.city ?? '')?.label ?? 'bir ilde').replace(/\{rakip\}/g, s.rivals.find((r) => r.id === p.rivalId)?.name ?? 'Bir rakip firma');
+export const fill = (s: GameState, text: string, p: PendingEvent): string => tx(text).replace(/\{kisi\}/g, s.staff.find((x) => x.id === p.staffId)?.name ?? tx('Bir çalışanınız')).replace('{proje}', s.projects.find((x) => x.id === p.projectId)?.name ?? tx('şantiyeniz')).replace('{sehir}', cityData(p.city ?? '')?.label ?? tx('bir ilde')).replace(/\{rakip\}/g, s.rivals.find((r) => r.id === p.rivalId)?.name ?? tx('Bir rakip firma'));
 
 export function describeEffect(s: GameState, e: EffectTuple): string {
   const k = e[0], v = Number(e[1] ?? 0), f = eventScale(s), m = (x: Money) => `${(Math.abs(x) / 100 / 1e6).toFixed(2).replace('.', ',')} M₺`;

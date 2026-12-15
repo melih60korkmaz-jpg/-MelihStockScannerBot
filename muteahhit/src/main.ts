@@ -23,7 +23,10 @@ import { openEventDecision } from './ui/screens/eventModal';
 import { siteIntro } from './ui/cinema';
 import { initIap, iapSync } from './platform/iap';
 import { toast } from './ui/dom';
+import { initLang } from './i18n';
+import { installI18n } from './i18n/dom';
 
+initLang(); // ayar deposu oluşmadan ÖNCE: eski oyuncuyu yeni kullanıcıdan ayırmak için
 const settings = new SettingsStore();
 const audio = new AudioEngine(settings);
 const haptic = makeHaptics(settings);
@@ -119,6 +122,8 @@ addEventListener('orientationchange', () => setTimeout(() => scene?.resize(), 20
 // Uygulama içi satın alma: kabuktan gelen kartı oyun durumuna ekle; ekleyemezsek (şirket yok) ack göndermeyiz, sonra yeniden iletilir.
 initIap((txId, cards) => { const st = app.store; if (!st.state.company) return false; const r = st.run('GrantBoost', { txId, cards }); if (r.ok) { app.audio.sfx('coin'); toast(`⚡ +${cards} hızlandırma kartı`); void saves.autosave(st.state).catch(() => {}); } return r.ok || r.error.includes('zaten işlendi'); }, (t) => toast(t));
 
+if (document.body) installI18n(); else addEventListener('DOMContentLoaded', () => installI18n());
+(app as any).hub = (tab: string) => app.go(hubScreen(app, tab as never), 'none');
 (window as any).__app = app; // test/hata ayıklama
 (window as any).__music = music;
 (window as any).__openEvent = () => openEventDecision(app); // hata ayıklama: bekleyen olay penceresini aç

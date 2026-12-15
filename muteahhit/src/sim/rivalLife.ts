@@ -2,6 +2,7 @@ import { TL, type Money } from '../core/money';
 import type { GameState, Rival } from '../core/types';
 import { cityData } from '../data';
 import { netWorth } from './finance';
+import { tx } from '../i18n';
 
 /**
  * Rakip kimliği: sahibi, logosu, sloganı ve hikâyesi kayıtta tutulmaz; firmanın kimliğinden (id|ad) türetilir.
@@ -28,7 +29,7 @@ export interface RivalProfile { owner: string; shape: number; color: number; mot
 export function rivalProfile(s: GameState, r: Rival): RivalProfile {
   const hs = hashStr(`${r.id}|${r.name}`), owner = OWNERS[hs % OWNERS.length]!, city = cityData(r.home)?.label ?? r.home;
   const years = Math.max(3, 6 + (hs >>> 8) % 25), motto = MOTTOS[r.style][(hs >>> 4) % 3]!;
-  const story = STORIES[(hs >>> 12) % STORIES.length]!.replace(/\{o\}/g, owner).replace(/\{c\}/g, city).replace(/\{n\}/g, String(years));
+  const story = tx(STORIES[(hs >>> 12) % STORIES.length]!).replace(/\{o\}/g, owner).replace(/\{c\}/g, city).replace(/\{n\}/g, String(years));
   const status = r.failed ? 'Faaliyeti sona erdi.' : r.last ? `Son hamlesi: ${LAST[r.last] ?? r.last}.` : 'Henüz dikkat çeken bir hamlesi yok.';
   return { owner, shape: hs % 10, color: (hs >>> 5) % 8, motto, story, status };
 }
