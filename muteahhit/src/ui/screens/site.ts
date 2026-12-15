@@ -33,6 +33,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
   const proj = () => app.store.state.projects.find((p) => p.id === projectId);
   const parcelOf = (p: Project) => app.store.state.parcels.find((x) => x.id === p.parcelId);
   let sheetOpen = false, tab: 'genel' | 'asamalar' | 'kaynak' | 'maliyet' = 'genel', reportShown = false;
+  let shownTab: '' | 'genel' | 'asamalar' | 'kaynak' | 'maliyet' = '';
 
   const specOf = (p: Project) => { const pc = parcelOf(p)!, t = buildingType(p.type)!; return { type: p.type, quality: p.quality, seed: p.designSeed, floors: p.floors, footprint: Math.max(60, pc ? pc.area * pc.taks : 120), plotW: 40, plotD: 30, use: t.use, name: p.name, roads: pc?.roads ?? 1, corner: pc?.corner ?? false, region: cityData(p.cityId)?.province.region, density: pc ? districtData(pc.city, pc.district)?.density : 60, brand: { hex: brandHex(app.store.state.company!.emblem.color), shape: app.store.state.company!.emblem.shape, color: app.store.state.company!.emblem.color } }; };
   const stateOf = (p: Project): SiteState => {
@@ -93,7 +94,9 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
   };
 
   const drawSheet = (p: Project) => {
-    const s = app.store.state, b = p.build; sheet.innerHTML = '';
+    const s = app.store.state, b = p.build;
+    // Oyun her tikte paneli yeniden çizer: kaydırma konumunu (aynı sekmedeyken) koru.
+    const keepScroll = shownTab === tab ? (sheet.querySelector('.body2') as HTMLElement | null)?.scrollTop ?? 0 : 0; shownTab = tab; sheet.innerHTML = '';
     const overall = p.status === 'insaat' && b ? (STAGES.slice(1, b.stage).reduce((a, x) => a + x.cost, 0) + STAGES[b.stage]!.cost * b.progress) / 100 : p.status === 'taslak' ? 0 : 1;
     const bar = h('div', { class: 'bar', role: 'button', tabindex: 0, 'aria-expanded': String(sheetOpen), onclick: () => { press(app); sheetOpen = !sheetOpen; drawSheet(proj()!); } },
       h('b', {}, p.status === 'insaat' && b ? STAGES[b.stage]!.label : p.status === 'taslak' ? 'Taslak' : p.status === 'tamamlandi' ? 'Teslim edildi' : 'Satıldı'),
@@ -112,7 +115,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
       }
       if (p.status === 'tamamlandi' && p.result) rows.push(['Kalite puanı', String(p.result.qualityScore)], ['Süre', `${p.result.days} gün (plan ${p.result.plannedDays})`]);
       body.append(kv(rows));
-      if (b && p.status === 'insaat') { const left = Math.max(0, (s.boost?.speedUntil[p.id] ?? 0) - s.clock.day); body.append(left > 0 ? h('div', { class: 'row', style: 'margin-top:8px' }, `⚡ Hızlandırma sürüyor: ${left} gün kaldı`) : h('button', { class: 'btn gold block', style: 'margin-top:8px', onclick: () => { if ((s.boost?.cards ?? 0) < 1) { openBoostShop(app); return; } const r = app.store.run('SpeedBuild', { projectId: p.id }); if (r.ok) { app.audio.sfx('confirm'); toast('⚡ İnşaat hızlandırıldı'); } else toast(r.error); drawSheet(proj()!); } }, `⚡ İnşaatı hızlandır (1 kart · ${s.boost?.cards ?? 0} var)`)); }
+      if (b && p.status === 'insaat') { const left = Math.max(0, (s.boost?.speedUntil[p.id] ?? 0) - s.clock.day); body.prepend(left > 0 ? h('div', { class: 'row', style: 'margin-bottom:8px' }, `⚡ Hızlandırma sürüyor: ${left} gün kaldı`) : h('button', { class: 'btn gold block', style: 'margin-bottom:8px', onclick: () => { if ((s.boost?.cards ?? 0) < 1) { openBoostShop(app); return; } const r = app.store.run('SpeedBuild', { projectId: p.id }); if (r.ok) { app.audio.sfx('confirm'); toast('⚡ İnşaat hızlandırıldı'); } else toast(r.error); drawSheet(proj()!); } }, `⚡ İnşaatı hızlandır (1 kart · ${s.boost?.cards ?? 0} var)`)); }
       if (p.status === 'taslak') body.append(h('button', { class: 'btn gold block lg', style: 'margin-top:10px', onclick: () => { startConstructionUI(app, p.id); } }, 'İnşaatı başlat'));
       if (p.status === 'tamamlandi') body.append(saleBox(p));
     } else if (tab === 'asamalar') {
@@ -133,6 +136,7 @@ export function siteScreen(app: App, projectId: number, backTo: () => void): HTM
         ['Fiyat endeksi etkisi', b ? `×${(0.6 * s.macro.materialIndex / b.priceBase.mat + 0.4 * s.costIndex / b.priceBase.cost).toFixed(2)}` : '—'], ['Arsa maliyeti', fmt(land)], ['Tahmini satış değeri', fmt(rev)], ['Tahmini kâr', fmt(Math.round(rev * 0.98) - p.budget.total - land), true]]),
         h('div', { class: 'hint' }, 'Kendi saha ekibiniz taşeron işçilik bedelinin bir kısmını tasarruf ettirir; maaşlarınız ayrıca ödenir.'));
     }
+    body.scrollTop = keepScroll;
   };
 
   const saleBox = (p: Project) => {
