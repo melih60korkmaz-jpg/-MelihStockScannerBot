@@ -56,3 +56,6 @@ html[data-anim="hafif"] .sahne .sh-yuru{display:none}
 @keyframes shPara{0%{opacity:0;transform:translate(-50%,-4px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,22px)}}
 html[data-anim="hafif"] .ucan.para,html[data-anim="kapali"] .ucan.para{display:none}
 .scimg{height:96px}.scimg .dsvg{width:100%;height:100%;display:block}
+.bosd{width:min(170px,50%);height:auto;display:block;margin:0 auto 4px}.bosd .sh-tabela{animation:shTabela 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+@keyframes shTabela{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+html[data-anim="hafif"] .bosd .sh-tabela,html[data-anim="kapali"] .bosd .sh-tabela{animation:none}

@@ -10,14 +10,14 @@ import { PLATFORMLAR, platformaKatil, platformdanCik, platformBoost, platformKom
 import { INVESTS, yl } from '../core/invest';
 import { regionMap, METRICS, zoomVb, NAT_VB, SINIF_RENK, type Metric } from './map';
 import { uyarilar } from './uyari';
-import { sahneSvg } from './sahne';
+import { sahneSvg, bosDukkan } from './sahne';
 import { ctx, cur, esc, bar, tr, cls, stat, note, bchips, S as getS, cityFacts, PANELS, GRUPLAR, fxPush, merkezSection, frSection, type Helpers } from './panels';
 import { kontrolHtml } from './eco';
 import type { Branch, GameState } from '../core/types';
 
 export const kisa = (v: number): string => (Math.abs(v) >= 1e6 ? `${tr(v / 1e6, Math.abs(v) >= 1e7 ? 0 : 1)} Mn` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)} B` : String(Math.round(v)));
 const ok = (m: string): Result => ({ ok: true, m }), no = (m: string): Result => ({ ok: false, m });
-const bosKart = (m: string): string => `<div class="empty"><div class="eico">🏪</div><b>Henüz şuben yok</b><div class="small muted">${m}</div><button class="btn pri" data-a="git" data-t="harita">Şube kur ›</button></div>`;
+const bosKart = (m: string): string => `<div class="empty"><div class="eico">${bosDukkan(hourOf(getS()))}</div><b>Henüz şuben yok</b><div class="small muted">${m}</div><button class="btn pri" data-a="git" data-t="harita">Şube kur ›</button></div>`;
 
 /* ===================== Dükkân resmi (statik, 2B) ===================== */
 export function dukkanSvg(s: GameState, b: Branch | null): string {

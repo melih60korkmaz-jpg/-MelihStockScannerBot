@@ -51,3 +51,16 @@ ${g.acik ? '' : '<rect width="320" height="156" fill="#0b0d14" opacity=".45"/>'}
 }
 /** Şube kartı için kısa özet. */
 export function sahneAciklama(b: Branch): string { return `${b.staff.length} personel`; }
+
+/** Şubesiz boş durum çizimi: kapalı, "KİRALIK" tabelalı dükkân; tabela hafifçe sallanır, gece/gündüz saate uyar. */
+export function bosDukkan(saat: number): string {
+  const gk = gokyuzu(saat);
+  return `<svg class="bosd" viewBox="0 0 200 120" role="img" aria-label="Boş dükkân: kiralık"><rect width="200" height="120" rx="12" fill="${gk.renk}"/>
+<rect x="0" y="96" width="200" height="24" fill="#3a3d46"/><rect x="40" y="34" width="120" height="62" fill="#3b2f33"/>
+<path d="M34 34 h132 l-8 -14 h-116 z" fill="#783d4a"/><path d="M34 34 h132 v6 h-132z" fill="#955b66"/>
+<rect x="52" y="48" width="34" height="34" rx="2" fill="#25272d" stroke="#6d5a4a" stroke-width="2"/><rect x="114" y="48" width="34" height="34" rx="2" fill="#25272d" stroke="#6d5a4a" stroke-width="2"/>
+<rect x="92" y="52" width="16" height="44" rx="2" fill="#2a1f24" stroke="#6d5a4a" stroke-width="2"/><circle cx="104" cy="76" r="1.6" fill="#c6a477"/>
+<g class="sh-tabela" style="${gec(4)}"><line x1="100" y1="34" x2="100" y2="42" stroke="#8a929c" stroke-width="1.5"/><rect x="82" y="42" width="36" height="12" rx="2" fill="#c6a477"/><text x="100" y="51" text-anchor="middle" font-size="7" font-weight="800" fill="#2a1f24">KİRALIK</text></g>
+${gk.yildiz ? '<circle cx="24" cy="18" r="1.3" fill="#fff6d0"/><circle cx="170" cy="14" r="1.3" fill="#fff6d0"/><circle cx="184" cy="30" r="1.1" fill="#fff6d0"/>' : '<circle cx="176" cy="20" r="8" fill="#fff0b0" opacity=".9"/>'}
+</svg>`;
+}
