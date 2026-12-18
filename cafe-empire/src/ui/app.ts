@@ -5,6 +5,7 @@ import { animUygula, animEtkin, kareIzle, kapatAnimli } from './anim';
 import { cityById, CITIES } from '../data/turkey';
 import { ilDurum } from '../core/region';
 import { LEVELS } from '../data/catalog';
+import { seviyeKontrol, seviyeSifirla } from './seviye';
 import { newGame, fmt, type Result } from '../core/actions';
 import { step, dateText, timeText, dayOf, levelOf, resolveEvent } from '../core/sim';
 import { oyunDakikasi } from '../core/pace';
@@ -21,7 +22,7 @@ import { kararKaydet, Kd } from '../core/karar';
 import { yolKontrol } from '../core/rehber';
 import '../core/kademe';
 import { ZORLUK } from '../core/derin';
-import { confetti } from './juice';
+import { confetti, ucanYazi } from './juice';
 import { yardimAc, ogrCiz } from './yardim';
 import { menuAc } from './menu';
 import './oyun.css';
@@ -71,8 +72,8 @@ function zoomTo(vb: VB, done?: () => void, ms = 650): void {
 
 /* ===================== Oyun ekranı ===================== */
 function enter(): void {
-  if (!S) return; cancelAnimationFrame(zoomRaf); kasaGor = NaN; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
-  root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan">🎮 Servis</button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
+  if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); kasaGor = NaN; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
+  root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><button class="chip lvl" id="tSv" title="Seviye"></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan" aria-label="Servis">🎮<span class="lbl"> Servis</span></button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
   setAudio({ ses: S.ayar.ses, muzik: S.ayar.muzik, vol: S.ayar.ses_vol }); root.onpointerdown = () => startAudio(); lastSumDay = dayOf(S); lastAch = new Set(Object.keys(S.basarim)); $('#tHelp').onclick = () => yardimGoster(); $('#tServis').onclick = () => servisBaslat(); $('#tMenu').onclick = () => menuAc(root, S!, TAB, { git: (t) => sekmeAc(t), kilit: (id) => act('kilit', { id }) }); $('#tSet').onclick = () => sekmeAc('ayar'); $('#tKasa').onclick = () => sekmeAc('finans'); $('#tMarka').onclick = () => sekmeAc('prestij');
   S.hiz = 1; nav(); spdBar(); hud(); page(false);
   cancelAnimationFrame(rafId); let son = performance.now(); const kare = (n: number): void => { rafId = requestAnimationFrame(kare); const dt = Math.min(0.1, (n - son) / 1000); son = n; kareIzle(dt); loop(dt); }; rafId = requestAnimationFrame(kare); S.tur = -1; ogrYenile();
@@ -84,6 +85,7 @@ function nav(): void {
   const gt = grupOf(TAB).id; $('#tSet')?.classList.toggle('on', TAB === 'ayar');
   if (yeniGrup.has(gt)) yeniGrup.delete(gt); $('#nav').innerHTML = gorunurGruplar(S!).map((g) => `<button data-g="${g.id}" class="${gt === g.id ? 'on' : ''}" style="--c:${g.renk}"><i>${g.ik}</i><span>${g.ad}</span>${(g.id === 'harita' && newOpp && TAB !== 'harita') || yeniGrup.has(g.id) ? '<u class="dot"></u>' : ''}</button>`).join('');
   $('#nav').querySelectorAll<HTMLElement>('[data-g]').forEach((b) => { b.onclick = () => { const g = GRUPLAR.find((x) => x.id === b.dataset.g)!; sekmeAc(sonSekme[g.id] ?? g.tabs[0]!); }; });
+  requestAnimationFrame(dockOlc);
 }
 function spdBar(): void { const V: Array<[number, string]> = [[0, '⏸'], [1, '▶'], [2, '⏩'], [4, '⏭']]; $('#spd').innerHTML = V.map(([v, t]) => `<button data-s="${v}" class="${S!.hiz === v ? 'on' : ''}">${t}</button>`).join(''); $('#spd').querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { S!.hiz = +b.dataset.s!; spdBar(); }; }); }
 /* Kasa rakamı yumuşakça artar/azalır; artış yeşil, düşüş kırmızı kısa bir vurguyla gösterilir. */
@@ -96,12 +98,13 @@ function kasaAdim(now: number): void {
 function kasaHedefle(v: number): void {
   if (Number.isNaN(kasaGor)) kasaGor = v; const fark = v - kasaHed; kasaHed = v;
   if (animEtkin() === 'kapali') { kasaGor = v; kasaYaz(); return; }
+  if (Math.abs(fark) >= Math.max(25000, Math.abs(kasaHed) * 0.015) && animEtkin() !== 'kapali') { const r = document.getElementById('tKasa')?.getBoundingClientRect(); if (r && r.width) ucanYazi(`${fark > 0 ? '+' : '−'}${kisa(Math.abs(fark))}`, r.left + r.width / 2, r.bottom + 14, fark > 0 ? '#43A77B' : '#D9535F'); }
   if (Math.abs(fark) >= 1) { const el = document.getElementById('tKasa'); if (el) { el.classList.remove('up', 'dn'); void el.offsetWidth; el.classList.add(fark > 0 ? 'up' : 'dn'); clearTimeout(kasaT); kasaT = window.setTimeout(() => el.classList.remove('up', 'dn'), 950); } }
   if (!kasaRaf && Math.abs(kasaHed - kasaGor) >= 1) { kasaSon = performance.now(); kasaRaf = requestAnimationFrame(kasaAdim); }
 }
 function hud(): void {
   if (!S) return; { const sv = document.getElementById('tServis'); if (sv) { const h = servisHazirMi(S); sv.classList.toggle('hazir', h); sv.classList.toggle('bekle', !h); } } const b = S.subeler.length ? cur() : null, hv = b ? S.hava[b.city] ?? 'gunesli' : 'gunesli', ikon = { gunesli: '☀️', bulutlu: '⛅', yagmur: '🌧️', kar: '❄️' }[hv], gece = Math.floor((S.dk % 1440) / 60) >= 19 || Math.floor((S.dk % 1440) / 60) < 6;
-  $('#tBrand').textContent = S.marka.ad; $('#tSub').textContent = `Gün ${dayOf(S) + 1} · ${S.subeler.length} şube`; $('#tTime').innerHTML = `<span>${gece ? '🌙' : ikon}</span><div><b>${timeText(S)}</b><small>${dateText(S)}</small></div>`; if (!document.getElementById('tKasaV')) { $('#tKasa').innerHTML = `<i class="coin">₺</i><b id="tKasaV">${kisa(S.kasa)}</b>`; kasaGor = S.kasa; } kasaHedefle(S.kasa); $('#tMarka').innerHTML = `<i>★</i><b>${Math.round(S.marka_puani)}</b>`; $('#tKasa').title = `${fmt(S.kasa)} · ${LEVELS[levelOf(S) - 1]?.ad ?? ''}`;
+  $('#tBrand').textContent = S.marka.ad; $('#tSub').textContent = `Gün ${dayOf(S) + 1} · ${S.subeler.length} şube`; $('#tTime').innerHTML = `<span>${gece ? '🌙' : ikon}</span><div><b>${timeText(S)}</b><small>${dateText(S)}</small></div>`; if (!document.getElementById('tKasaV')) { $('#tKasa').innerHTML = `<i class="coin">₺</i><b id="tKasaV">${kisa(S.kasa)}</b>`; kasaGor = S.kasa; } kasaHedefle(S.kasa); $('#tMarka').innerHTML = `<i>★</i><b>${Math.round(S.marka_puani)}</b>`; seviyeKontrol(S, root); $('#tKasa').title = `${fmt(S.kasa)} · ${LEVELS[levelOf(S) - 1]?.ad ?? ''}`;
 }
 /** Yoğun Saat mini oyununu açar; oyun saati o sürede durur. */
 function servisBaslat(): void {
@@ -111,7 +114,7 @@ function servisBaslat(): void {
   const hiz = S.hiz; S.hiz = 0; spdBar(); servisAc(root, S, () => { hud(); save(S!); }); const izle = setInterval(() => { if (!root.querySelector('.sv')) { clearInterval(izle); if (S && !S.oyunBitti) { S.hiz = hiz || 1; spdBar(); hud(); } } }, 250);
 }
 function loop(dt: number): void {
-  if (!S) return; const dk = oyunDakikasi(dt, S.hiz, S.ayar.gunSn); accMin += dk; let n = 0;
+  if (!S) return; if (S.kasa !== kasaHed && !Number.isNaN(kasaGor)) kasaHedefle(S.kasa); /* kasa değişince sayaç hemen yanıt verir (HUD yenilemesini beklemez) */ const dk = oyunDakikasi(dt, S.hiz, S.ayar.gunSn); accMin += dk; let n = 0;
   while (accMin >= 10 && n < 8) { accMin -= 10; const ev = step(S, 10); if (ev.some((e) => e.t === 'musteri')) sfx.door(); if (ev.some((e) => e.t === 'olay')) sfx.warn(); n++; if (S.oyunBitti) break; }
   if (dayOf(S) !== lastSumDay) { lastSumDay = dayOf(S); gunOzeti(); if (TAB === 'ekonomi') page(true); } oppT += dt; if (oppT > 2) { oppT = 0; checkOpportunities(); } uiT += dt; saveT += dt; if (uiT > 0.5) { uiT = 0; hud(); if (LIVE_TABS.has(TAB) && performance.now() - sayfaZ > 750 && !(TAB === 'subeler' && ctx.subeAcik !== null && ctx.subeSekme !== 'ozet')) page(true); if (S.bekleyen.length && !modalOpen) showEvent(); if (S.oyunBitti) gameOver(); }
   if (saveT > 15) { saveT = 0; save(S); }
@@ -187,9 +190,16 @@ function act(a: string, d: DOMStringMap): void {
 }
 /** Dikey tutulunca oyunu duraklat, yatay olunca eski hıza dön; destekleyen tarayıcılarda yatay kilidi dene. */
 let hizEski = 1, dikeyde = false;
+/** Alt menünün (dock) gerçek yüksekliğini ölçer; sayfa alanı tam dock'un üstünde biter (güvenli alan, yazı boyu ve yön değişimi dahil). */
+function dockOlc(): void {
+  const nav = document.querySelector<HTMLElement>('#nav'); if (!nav) return;
+  const r = nav.getBoundingClientRect(); if (r.height < 10) return;
+  const ust = Math.ceil(innerHeight - r.top) + 10;   // 10px: seçili düğmenin yukarı kalkışı ve nefes payı
+  document.documentElement.style.setProperty('--dock-ust', ust + 'px');
+}
 function yonKontrol(): void {
   const dikey = innerHeight > innerWidth && innerWidth <= 900; if (dikey === dikeyde || !S) { dikeyde = dikey; return; } dikeyde = dikey;
   if (dikey) { hizEski = S.hiz || 1; S.hiz = 0; } else { S.hiz = hizEski; spdBar(); }
 }
 function yatayKilit(): void { try { void (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')?.catch(() => 0); } catch { /* desteklenmiyor */ } }
-export function boot(): void { animUygula(); window.addEventListener('resize', yonKontrol); window.addEventListener('orientationchange', yonKontrol); document.addEventListener('pointerdown', yatayKilit, { once: true }); void kurtar().catch(() => false).finally(() => title()); (window as unknown as Record<string, unknown>).__app = { get S() { return S; }, get TAB() { return TAB; }, openTab: (t: string) => sekmeAc(t), tabIds: () => NAV.map((n) => n[0]) }; }
+export function boot(): void { animUygula(); window.addEventListener('resize', dockOlc); window.addEventListener('orientationchange', dockOlc); window.addEventListener('resize', yonKontrol); window.addEventListener('orientationchange', yonKontrol); document.addEventListener('pointerdown', yatayKilit, { once: true }); void kurtar().catch(() => false).finally(() => title()); (window as unknown as Record<string, unknown>).__app = { get S() { return S; }, get TAB() { return TAB; }, openTab: (t: string) => sekmeAc(t), tabIds: () => NAV.map((n) => n[0]) }; }

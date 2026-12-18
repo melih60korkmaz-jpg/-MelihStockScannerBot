@@ -1,0 +1,50 @@
+/** Seviye göstergesi (HUD rozeti + ilerleme halkası) ve seviye atlama kutlaması. Yalnızca okur; oyun verisini değiştirmez. */
+import { LEVELS } from '../data/catalog';
+import { levelOf } from '../core/sim';
+import type { GameState } from '../core/types';
+import { animEtkin, kapatAnimli } from './anim';
+import { confetti } from './juice';
+import { sfx } from './audio';
+
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c] ?? c);
+
+/** Sonraki seviyeye ilerleme 0..1 (şube ve marka şartının zayıf olanı). Son seviyede 1. */
+export function seviyeIlerleme(s: GameState): number {
+  const n = levelOf(s), nx = LEVELS[n]; if (!nx) return 1;
+  const a = nx.sube > 0 ? s.subeler.length / nx.sube : 1, b = nx.marka > 0 ? s.marka_puani / nx.marka : 1;
+  return Math.max(0, Math.min(1, Math.min(a, b)));
+}
+/** HUD rozeti içeriği: halka + "Sv N". */
+export function rozetHtml(s: GameState): string {
+  const n = levelOf(s), p = Math.round(seviyeIlerleme(s) * 100), ad = LEVELS[n - 1]?.ad ?? '';
+  return `<span class="svr" style="--p:${p}%" title="${esc(ad)} · sonraki seviyeye %${p}"><em>${n}</em></span><b>Sv ${n}</b>`;
+}
+
+let gorulen = 0;          // son gösterilen seviye (0: henüz ölçülmedi)
+let kuyruk: number[] = [];
+let acik = false;
+
+/** Her HUD yenilemesinde çağrılır: rozeti günceller, seviye yükseldiyse kutlamayı kuyruğa alır. */
+export function seviyeKontrol(s: GameState, root: HTMLElement): void {
+  const el = document.getElementById('tSv'); const n = levelOf(s);
+  if (el) { const h = rozetHtml(s); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.dataset.n = String(n); }
+  if (gorulen === 0) { gorulen = n; return; }
+  if (n > gorulen) { kuyruk.push(n); gorulen = n; /* tek ölçümde birden çok seviye atlandıysa yalnızca vardığı seviye kutlanır */ if (el && animEtkin() !== 'kapali') { el.classList.remove('svup'); void el.offsetWidth; el.classList.add('svup'); } }
+  else if (n < gorulen) gorulen = n;   // yeni oyun / kayıt yükleme
+  if (!acik && kuyruk.length) kutla(kuyruk.shift()!, root);
+}
+/** Yeni oyun ya da kayıt yüklendiğinde sayacı sıfırlar (ilk ölçüm kutlama göstermez). */
+export function seviyeSifirla(): void { gorulen = 0; kuyruk = []; }
+
+function kutla(n: number, root: HTMLElement): void {
+  const d = LEVELS[n - 1]; if (!d) return; acik = true;
+  const kapali = animEtkin() === 'kapali';
+  const o = document.createElement('div'); o.className = 'svup-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `Seviye ${n}`);
+  o.innerHTML = `<div class="svup-c"><div class="svup-ray"></div><div class="svup-badge"><span>SEVİYE</span><b>${n}</b></div><h2>${esc(d.ad)}</h2><p>${esc(d.ac)}</p><button class="btn pri" data-sv="ok">Devam</button></div>`;
+  root.appendChild(o);
+  if (!kapali) { sfx.ach(); confetti(animEtkin() === 'tam' ? 90 : 36); }
+  let bitti = false;
+  const bitir = (): void => { if (bitti) return; bitti = true; clearTimeout(t); kapatAnimli(o); setTimeout(() => { acik = false; if (kuyruk.length) kutla(kuyruk.shift()!, root); }, 260); };
+  o.addEventListener('click', bitir);
+  const t = window.setTimeout(bitir, 4800);
+}

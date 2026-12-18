@@ -3,6 +3,7 @@
    Bütün renk, köşe, gölge ve süre değerleri burada; ekranlar yalnızca bu değişkenleri kullanır.
    ============================================================================ */
 :root{
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
   /* yüzeyler */
   --bg:#202124; --bg2:#292A2F; --p:#2B2C31; --p2:#35353B; --p3:#414148; --line:#48464A;
   /* bordo */
@@ -106,7 +107,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .toast.ok{border-left-color:var(--ok)}.toast.bad{border-left-color:var(--bad)}.toast.warn{border-left-color:var(--warn)}
 
 /* ---------- alt menü: gereksiz boşluk yok, ortalı ---------- */
-.nav{height:auto;padding:5px 6px calc(5px + env(safe-area-inset-bottom));align-items:center;box-sizing:border-box}
+.nav{height:auto;padding:5px 6px;align-items:center;box-sizing:border-box}
 .nav button{min-height:52px;align-self:center}
 
 /* ---------- yerleşim düzeltmeleri ---------- */
