@@ -12,6 +12,9 @@ import { regionMap, METRICS, zoomVb, NAT_VB, SINIF_RENK, type Metric } from './m
 import { uyarilar } from './uyari';
 import { ctx, cur, esc, bar, tr, cls, stat, note, bchips, S as getS, cityFacts, PANELS, GRUPLAR, fxPush, merkezSection, frSection, type Helpers } from './panels';
 import { kontrolHtml } from './eco';
+import { seviyeIlerleme } from './seviye';
+import { oneriler } from '../core/rehber';
+import { hareketli } from './art';
 import type { Branch, GameState } from '../core/types';
 
 export const kisa = (v: number): string => (Math.abs(v) >= 1e6 ? `${tr(v / 1e6, Math.abs(v) >= 1e7 ? 0 : 1)} Mn` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)} B` : String(Math.round(v)));
@@ -37,6 +40,7 @@ function oneriIlceler(s: GameState): Array<{ d: Ilce; neden: string }> {
   const turist = [...l].sort((a, b) => profilOf(b).turizm - profilOf(a).turizm)[0], ogr = [...l].sort((a, b) => profilOf(b).ogrenci - profilOf(a).ogrenci)[0], ucuz = [...l].filter((d) => sinifOf(d) === 'Mahalle').sort((a, b) => profilOf(a).kira - profilOf(b).kira)[0];
   const r: Array<{ d: Ilce; neden: string }> = []; if (turist) r.push({ d: turist, neden: 'Turist ve yaya trafiği yüksek' }); if (ogr && ogr !== turist) r.push({ d: ogr, neden: 'Öğrenci semti, talep güçlü' }); if (ucuz && ucuz !== turist && ucuz !== ogr) r.push({ d: ucuz, neden: 'Kira makul, riski düşük' }); return r;
 }
+export let bilAcik = false;
 export function pAna(): string {
   const s = getS();
   if (!s.subeler.length) {
@@ -45,17 +49,22 @@ export function pAna(): string {
     <div class="eyebrow2" style="margin:8px 2px 4px">ÖNERİLEN SEMTLER</div><div class="hqoner">${ol.map((o) => `<button class="onc" data-a="haritaGit" data-id="${o.d.id}"><b>${esc(o.d.ad)}</b><small>${esc(cityById(o.d.il).ad)}</small><span>${o.neden}</span><em style="color:${SINIF_RENK[sinifOf(o.d)]}">● ${sinifOf(o.d)}</em></button>`).join('')}</div>
     <div class="hqgrid">${[['📋', 'Menü ve fiyat'], ['👥', 'Personel'], ['📦', 'Stok ve depo'], ['📣', 'Pazarlama']].map(([i, a2]) => `<div class="hqt dis"><i>${i}</i><b>${a2}</b><small>Şube açınca</small></div>`).join('')}</div></div>`;
   }
-  const b = cur(), ci = cityById(b.city), son30 = s.rapor.slice(-30), ay = son30.reduce((a, r) => a + r.toplamGelir, 0), kar30 = son30.reduce((a, r) => a + r.kar, 0), bugun = s.subeler.reduce((a, x) => a + Object.values(x.bugun.gelir).reduce((p, q) => p + q, 0), 0), bm = s.subeler.reduce((a, x) => a + x.bugun.musteri, 0);
+  const b = cur(), son30 = s.rapor.slice(-30), kar30 = son30.reduce((a, r) => a + r.kar, 0), bugun = s.subeler.reduce((a, x) => a + Object.values(x.bugun.gelir).reduce((p, q) => p + q, 0), 0), bm = s.subeler.reduce((a, x) => a + x.bugun.musteri, 0), dun = s.rapor[s.rapor.length - 1];
   const memn = s.subeler.reduce((a, x) => a + x.memnuniyet, 0) / s.subeler.length, gorev = s.gorevler.find((x) => !x.tamam);
-  const kart = s.subeler.map((x) => { const g = Object.values(x.bugun.gelir).reduce((p, q) => p + q, 0), u = uyarilar(s, x); return `<button class="sc ${x.id === b.id ? 'sel' : ''}" data-a="subeAcik" data-id="${x.id}"><div class="scimg">${dukkanSvg(s, x)}</div><div class="scb"><b>${esc(ilceOf(x.ilce)?.ad ?? cityById(x.city).ad)}</b><small>${esc(cityById(x.city).ad)} · ${SHOP[x.tip].ad}</small><div class="scs"><span>${x.bugun.musteri} kişi</span><span>${fmt(g)}</span><span>☺ ${Math.round(x.memnuniyet)}</span></div>${u.length ? `<div class="scw">${u.slice(0, 2).map((y) => `${y.ik} ${esc(y.m)}`).join(' · ')}</div>` : '<div class="scw ok">✓ Sorun yok</div>'}</div></button>`; }).join('') + `<button class="sc add" data-a="git" data-t="harita"><i>＋</i><b>Yeni şube</b><small>Haritadan semt seç</small></button>`;
-  const kisayol = [['📋', 'Menü ve fiyat', 'menu', ''], ['👥', 'Personel', 'personel', ''], ['📦', 'Stok', 'stok', ''], ['📣', 'Pazarlama', 'sosyal', ''], ['🛵', 'Teslimat', 'online', ''], ['💰', 'Kasa', 'finans', ''], ['🥇', 'Liderlik', 'siralama', ''], ['🎯', 'Hedefler', 'hedefler', '']];
-  return `<div class="hq"><div class="hqkpi"><div class="kp big"><small>KASA</small><b class="para">${fmt(s.kasa)}</b><em>${s.borc > 0 ? 'Borç ' + fmt(s.borc) : 'Borç yok'}</em></div><div class="kp"><small>BUGÜN CİRO</small><b>${fmt(bugun)}</b><em>${bm} müşteri</em></div><div class="kp"><small>30 GÜN CİRO</small><b>${fmt(ay)}</b><em class="${cls(kar30)}">net ${fmt(kar30)}</em></div><div class="kp"><small>MEMNUNİYET</small><b>${memn >= 70 ? '😀' : memn >= 50 ? '🙂' : '😕'} ${Math.round(memn)}</b><em>${s.subeler.length} şube · ${ci.ad}</em></div></div>
-  ${siradakiBanner()}<div class="eyebrow2" style="margin:10px 2px 4px">DÜKKÂNLARIM</div><div class="hqshops">${kart}</div>${zaferHtml()}${gorev ? `<button class="gor" data-a="git" data-t="hedefler"><i>🎯</i><span><b>${esc(gorev.ad)}</b><small>${esc(gorev.ac)}</small></span><em>+${kisa(gorev.odul)} ₺</em></button>` : ''}
-  <div class="hqgrid">${kisayol.map(([i, a2, t2, sk]) => `<button class="hqt" data-a="git" data-t="${t2}" data-sk="${sk}"><i>${i}</i><b>${a2}</b></button>`).join('')}</div>${siradaki(s, b)}${yonetimKartlari()}</div>`;
-}
-function siradaki(s: GameState, b: Branch): string {
-  const u: string[] = []; const az = PRODUCTS.length && Object.entries(b.stok).filter(([k, v]) => k !== 'clean' && (v as number) < 1).length; if (az) u.push(`📦 ${az} malzeme bitmiş: Tedarik → Stok`); if (b.hijyen < 45) u.push('🧽 Hijyen düşük: temizlik personeli al'); if (b.sikayetler.length) u.push(`😠 ${b.sikayetler.length} çalışan şikâyeti var`); if (b.backlog > 400) u.push('⏱️ Kuyruk uzun: personel ya da ekipman ekle');
-  return u.length ? `<div class="cardx warn"><b>⚠️ Dikkat</b>${u.map((x) => `<div class="small">${x}</div>`).join('')}</div>` : '';
+  const sv = levelOf(s), nx = LEVELS[sv], ilr = Math.round(seviyeIlerleme(s) * 100), lad = LEVELS[sv - 1]?.ad ?? '';
+  const kart = s.subeler.map((x) => { const g = Object.values(x.bugun.gelir).reduce((p, q) => p + q, 0), u = uyarilar(s, x); return `<button class="sc ${x.id === b.id ? 'sel' : ''}" data-a="subeAcik" data-id="${x.id}"><div class="scimg">${dukkanSvg(s, x)}</div><div class="scb"><b>${esc(ilceOf(x.ilce)?.ad ?? cityById(x.city).ad)}</b><small>${esc(cityById(x.city).ad)} · ${SHOP[x.tip].ad}</small><div class="scs"><span>${x.bugun.musteri} kişi</span><span>${fmt(g)}</span><span>☺ ${Math.round(x.memnuniyet)}</span></div>${u.length ? `<div class="scw">${u.slice(0, 2).map((y) => `${y.ik} ${esc(y.m)}`).join(' · ')}</div>` : '<div class="scw ok">✓ Sorun yok</div>'}</div></button>`; }).join('') +
+    (s.subeler.length < 6 ? `<button class="sc yeni" data-a="git" data-t="harita"><div class="scb" style="text-align:center;padding:26px 10px"><b>＋ Yeni şube</b><small>Haritadan semt seç</small></div></button>` : '');
+  const hepsi = oneriler(s), on = bilAcik ? hepsi.slice(0, 12) : hepsi.slice(0, 3);
+  const bil = on.length ? on.map((o, i) => `<div class="nr ${i === 0 ? 'ilk' : ''}"><i>${hareketli(o.ik)}</i><span><b>${esc(o.baslik)}</b><em>${esc(o.ac)}</em></span>${o.eylem ? `<button class="btn sm ${i === 0 ? 'pri' : ''}" data-a="${o.eylem}">${i === 0 ? 'Başla ›' : '›'}</button>` : o.git ? `<button class="btn sm ${i === 0 ? 'pri' : ''}" data-a="git" data-t="${o.git}">${i === 0 ? 'Başla ›' : '›'}</button>` : ''}</div>`).join('') : '<div class="nr ok"><i>✅</i><span><b>Her şey yolunda</b><em>Büyümek için yeni bir semt ya da sistem keşfet.</em></span></div>';
+  const kisayol = [['📋', 'Menü ve fiyat', 'menu'], ['👥', 'Personel', 'personel'], ['📦', 'Stok', 'stok'], ['💰', 'Kasa', 'finans']];
+  const fark = (a: number, b2: number): string => (b2 > 0 ? `<em class="${a >= b2 ? 'good' : 'mu'}">dün ${fmt(b2)}</em>` : '<em>dün veri yok</em>');
+  return `<div class="hq2"><div class="h2top"><div class="h2lv"><span class="svr big" style="--p:${ilr}%"><em>${sv}</em></span><div class="h2lt"><small>${esc(s.marka.ad)} · Gün ${dayOf(s) + 1}</small><b>${esc(lad)}</b><div class="xp" title="Sonraki seviyeye %${ilr}"><i style="width:${ilr}%"></i></div><em>${nx ? `Sv ${sv + 1}: ${s.subeler.length}/${nx.sube} şube · ${Math.round(s.marka_puani)}/${nx.marka} marka` : 'En yüksek seviye'}</em></div></div>
+  <div class="h2k"><div class="st gold"><small>KASA</small><b class="para">${fmt(s.kasa)}</b><em class="${s.borc > 0 ? 'badc' : ''}">${s.borc > 0 ? 'Borç ' + fmt(s.borc) : 'Borç yok'}</em></div><div class="st"><small>BUGÜN GELİR</small><b>${fmt(bugun)}</b>${fark(bugun, dun?.toplamGelir ?? 0)}</div><div class="st"><small>MÜŞTERİ</small><b>${bm}</b><em>${dun ? 'dün ' + dun.musteri : 'dün veri yok'}</em></div><div class="st"><small>MEMNUNİYET</small><b>${memn >= 70 ? '😀' : memn >= 50 ? '🙂' : '😕'} ${Math.round(memn)}</b><em class="${cls(kar30)}">30g net ${fmt(kar30)}</em></div></div></div>
+  <div class="h2n" id="hqAlerts"><div class="h2h"><b>🔔 Bildirimler</b><span class="pill">${hepsi.length}</span></div>${bil}${hepsi.length > 3 ? `<button class="nr more" data-a="bilTog">${bilAcik ? 'Daha az göster ▴' : `+${hepsi.length - 3} bildirim daha ▾`}</button>` : ''}</div>
+  <div class="h2h sec"><b>Dükkânlarım</b><span class="muted tiny">${s.subeler.length} şube</span></div><div class="hqshops">${kart}</div>
+  ${gorev ? `<button class="gor" data-a="git" data-t="hedefler"><i>🎯</i><span><b>${esc(gorev.ad)}</b><small>${esc(gorev.ac)}</small></span><em>+${kisa(gorev.odul)} ₺</em></button>` : ''}
+  <div class="hqgrid h2q">${kisayol.map(([i, a2, t2]) => `<button class="hqt" data-a="git" data-t="${t2}"><i>${i}</i><b>${a2}</b></button>`).join('')}</div>
+  <div class="h2h sec"><b>Rehber ve analiz</b></div>${zaferHtml()}${yonetimKartlari()}</div>`;
 }
 
 /* ===================== Harita ===================== */
@@ -173,6 +182,7 @@ export function handlePages(a: string, d: DOMStringMap, h: Helpers & { kurYenile
   const s = getS();
   switch (a) {
     case 'haritaGit': { const dd = ILCELER[+d.id!]!; ctx.zoomIl = dd.il; ctx.mapsel = dd.il; ctx.selIlce = dd.id; ctx.mapm = 'erisim'; ctx.vb = zoomVb(dd.il); h.go('harita'); return true; }
+    case 'bilTog': bilAcik = !bilAcik; h.refresh(); return true;
     case 'mapTip': ctx.mapTip = d.t as ShopTypeId; h.refresh(); return true;
     case 'ilanYenile': { const dd = ILCELER[+d.id!]!; h.res(ilanYenile(s, dd, ctx.mapTip)); return true; }
     case 'kurAc': { const dd = ILCELER[+d.id!]!, l = ilanlar(s, dd, ctx.mapTip).find((x) => x.id === d.ilan); if (!l) { h.toast('İlan bulunamadı.'); return true; } ctx.kur = { ilceId: dd.id, tip: ctx.mapTip, sc: varsayilanSecim(l, `${s.marka.ad} ${dd.ad}`), adim: 1 }; h.kurYenile(); return true; }

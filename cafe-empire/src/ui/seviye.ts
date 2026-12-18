@@ -17,7 +17,7 @@ export function seviyeIlerleme(s: GameState): number {
 /** HUD rozeti içeriği: halka + "Sv N". */
 export function rozetHtml(s: GameState): string {
   const n = levelOf(s), p = Math.round(seviyeIlerleme(s) * 100), ad = LEVELS[n - 1]?.ad ?? '';
-  return `<span class="svr" style="--p:${p}%" title="${esc(ad)} · sonraki seviyeye %${p}"><em>${n}</em></span><b>Sv ${n}</b>`;
+  return `<span class="svr" style="--p:${p}%" title="${esc(ad)} · sonraki seviyeye %${p}"><em>${n}</em></span><span class="lvt"><b>Sv ${n}</b><span class="xp"><i style="width:${p}%"></i></span></span>`;
 }
 
 let gorulen = 0;          // son gösterilen seviye (0: henüz ölçülmedi)

@@ -79,7 +79,7 @@ html[data-anim="hafif"] #app *,html[data-anim="hafif"] #app *::before,html[data-
 /* ---------- seviye rozeti ve seviye atlama kutlaması ---------- */
 .chip.lvl{display:flex;align-items:center;gap:6px;border-radius:16px;padding:3px 10px 3px 4px;background:var(--p2);border:1px solid rgba(198,164,119,.4);color:var(--tx)}
 .chip.lvl b{color:var(--sh);font-size:12px;letter-spacing:.3px}
-@media (max-width:899px){.chip.lvl{padding:3px;gap:0}.chip.lvl b{display:none}#tServis .lbl{display:none}}
+@media (max-width:899px){.chip.lvl{padding:3px;gap:0}.chip.lvl .lvt{display:none}#tServis .lbl{display:none}}
 .svr{--p:0%;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) var(--p),rgba(230,214,197,.16) 0);flex:none}
 .svr em{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--sh-l)}
 .chip.lvl.svup{animation:svPop 900ms var(--e) both}
