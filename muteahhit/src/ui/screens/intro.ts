@@ -1,5 +1,6 @@
 import { h, type UiCtx } from '../dom';
 import type { SettingsStore } from '../../platform/settings';
+import { getLang, setLang, onLang, type Lang } from '../../i18n';
 
 const WORD = 'MÜTEAHHİT';
 
@@ -33,7 +34,15 @@ export function tapGate(): Promise<void> {
     const el = h('div', { class: 'splash', role: 'button', tabindex: 0, 'aria-label': 'Başlamak için dokunun' },
       h('div', { style: 'font:700 28px var(--font-h);letter-spacing:.2em;color:var(--gold)' }, 'MÜTEAHHİT'),
       h('div', { class: 'hint' }, 'BAŞLAMAK İÇİN DOKUN'));
-    const go = () => { el.remove(); resolve(); };
+    // Dil seçimi: dokunuş oyunu başlatmaz, yalnızca dili değiştirir.
+    const langs: [Lang, string][] = [['tr', 'Türkçe'], ['en', 'English']];
+    const btns = langs.map(([code, label]) => h('button', { class: 'lang-btn', type: 'button', 'data-lang': code, 'aria-label': label, onclick: (e: Event) => { e.stopPropagation(); setLang(code); } }, label));
+    const sync = () => btns.forEach((b) => b.classList.toggle('on', b.getAttribute('data-lang') === getLang()));
+    const off = onLang(sync); sync();
+    el.append(h('div', { class: 'lang-row' }, ...btns));
+    const stop = (e: Event) => e.stopPropagation();
+    btns.forEach((b) => b.addEventListener('pointerdown', stop));
+    const go = () => { off(); el.remove(); resolve(); };
     el.addEventListener('pointerdown', go, { once: true });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(); });
     document.body.append(el);
