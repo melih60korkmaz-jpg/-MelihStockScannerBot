@@ -27,6 +27,8 @@ import { oneriler } from '../core/rehber';
 import { yardimAc, ogrCiz } from './yardim';
 import { menuAc } from './menu';
 import './oyun.css';
+import './iso.css';
+import { isoKur, isoYuva, isoTik } from './iso/gorunum';
 import { servisAc } from './servis';
 import { servisHazirMi } from '../core/servis';
 import { ogrKontrol, ogrEylem, OGR, type OgrAdim } from '../core/ogretici';
@@ -76,7 +78,7 @@ function enter(): void {
   if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); kasaGor = NaN; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
   root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><button class="chip lvl" id="tSv" title="Seviye"></button><button class="chip bell sifir" id="tBell" title="Bildirimler" aria-label="Bildirimler">🔔<u></u></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan" aria-label="Servis">🎮<span class="lbl"> Servis</span></button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
   setAudio({ ses: S.ayar.ses, muzik: S.ayar.muzik, vol: S.ayar.ses_vol }); root.onpointerdown = () => startAudio(); lastSumDay = dayOf(S); lastAch = new Set(Object.keys(S.basarim)); $('#tBell').onclick = bildirimAc; $('#tHelp').onclick = () => yardimGoster(); $('#tServis').onclick = () => servisBaslat(); $('#tMenu').onclick = () => menuAc(root, S!, TAB, { git: (t) => sekmeAc(t), kilit: (id) => act('kilit', { id }) }); $('#tSet').onclick = () => sekmeAc('ayar'); $('#tKasa').onclick = () => sekmeAc('finans'); $('#tMarka').onclick = () => sekmeAc('prestij');
-  S.hiz = 1; nav(); spdBar(); hud(); page(false);
+  isoKur({ root, git: (tab) => sekmeAc(tab) }); S.hiz = 1; nav(); spdBar(); hud(); page(false);
   cancelAnimationFrame(rafId); let son = performance.now(); const kare = (n: number): void => { rafId = requestAnimationFrame(kare); const dt = Math.min(0.1, (n - son) / 1000); son = n; kareIzle(dt); loop(dt); }; rafId = requestAnimationFrame(kare); S.tur = -1; ogrYenile();
   document.addEventListener('visibilitychange', () => { if (document.hidden && S) { save(S); } });
 }
@@ -110,7 +112,7 @@ function bildirimGuncelle(): void {
 function bildirimAc(): void { if (TAB !== 'ana') sekmeAc('ana'); setTimeout(() => document.getElementById('hqAlerts')?.scrollIntoView({ block: 'start', behavior: animEtkin() === 'kapali' ? 'auto' : 'smooth' }), 120); }
 function hud(): void {
   if (!S) return; { const sv = document.getElementById('tServis'); if (sv) { const h = servisHazirMi(S); sv.classList.toggle('hazir', h); sv.classList.toggle('bekle', !h); } } const b = S.subeler.length ? cur() : null, hv = b ? S.hava[b.city] ?? 'gunesli' : 'gunesli', ikon = { gunesli: '☀️', bulutlu: '⛅', yagmur: '🌧️', kar: '❄️' }[hv], gece = Math.floor((S.dk % 1440) / 60) >= 19 || Math.floor((S.dk % 1440) / 60) < 6;
-  $('#tBrand').textContent = S.marka.ad; $('#tSub').textContent = `Gün ${dayOf(S) + 1} · ${S.subeler.length} şube`; $('#tTime').innerHTML = `<span>${gece ? '🌙' : ikon}</span><div><b>${timeText(S)}</b><small>${dateText(S)}</small></div>`; if (!document.getElementById('tKasaV')) { $('#tKasa').innerHTML = `<i class="coin">₺</i><b id="tKasaV">${kisa(S.kasa)}</b>`; kasaGor = S.kasa; } kasaHedefle(S.kasa); $('#tMarka').innerHTML = `<i>★</i><b>${Math.round(S.marka_puani)}</b>`; seviyeKontrol(S, root); bildirimGuncelle(); $('#tKasa').title = `${fmt(S.kasa)} · ${LEVELS[levelOf(S) - 1]?.ad ?? ''}`;
+  $('#tBrand').textContent = S.marka.ad; $('#tSub').textContent = `Gün ${dayOf(S) + 1} · ${S.subeler.length} şube`; $('#tTime').innerHTML = `<span>${gece ? '🌙' : ikon}</span><div><b>${timeText(S)}</b><small>${dateText(S)}</small></div>`; if (!document.getElementById('tKasaV')) { $('#tKasa').innerHTML = `<i class="coin">₺</i><b id="tKasaV">${kisa(S.kasa)}</b>`; kasaGor = S.kasa; } kasaHedefle(S.kasa); $('#tMarka').innerHTML = `<i>★</i><b>${Math.round(S.marka_puani)}</b>`; seviyeKontrol(S, root); bildirimGuncelle(); isoTik(S); $('#tKasa').title = `${fmt(S.kasa)} · ${LEVELS[levelOf(S) - 1]?.ad ?? ''}`;
 }
 /** Yoğun Saat mini oyununu açar; oyun saati o sürede durur. */
 function servisBaslat(): void {
@@ -165,7 +167,7 @@ function page(keep: boolean): void {
   if (!S) return; if (!keep) sayfaZ = performance.now(); const el = $('#page'); const sc = keep ? el.querySelector<HTMLElement>('.pb')?.scrollTop ?? 0 : 0, nm = NAV.find((n) => n[0] === TAB)!; ctx.S = S;
   const body = isBranchTab(TAB) && !S.subeler.length ? BOS_UYARI(TAB) : (ALL[TAB] ?? ALL.ana!)(); const wasAnim = ctx.anim; ctx.anim = false;
   const gr = grupOf(TAB), alt = altSekmeler(S, gr, TAB);
-  el.innerHTML = `${alt}<div class="pb ${FIT.has(TAB) ? 'fit' : 'cols'}${keep ? '' : ' in'}" data-tab="${TAB}">${body}</div>`; el.querySelectorAll<HTMLElement>('.subtabs [data-n]').forEach((b) => { b.onclick = () => sekmeAc(b.dataset.n!); }); el.querySelectorAll<HTMLElement>('.subtabs [data-lock]').forEach((b) => { b.onclick = () => act('kilit', { id: b.dataset.lock! }); }); el.querySelectorAll<HTMLElement>('.subtabs [data-mn]').forEach((b) => { b.onclick = () => document.getElementById('tMenu')?.click(); }); const pb = el.querySelector<HTMLElement>('.pb')!; pb.scrollTop = sc; bind(pb); if (wasAnim) animateCounters(pb); void nm;
+  el.innerHTML = `${alt}<div class="pb ${FIT.has(TAB) ? 'fit' : 'cols'}${keep ? '' : ' in'}" data-tab="${TAB}">${body}</div>`; isoYuva(S, el); el.querySelectorAll<HTMLElement>('.subtabs [data-n]').forEach((b) => { b.onclick = () => sekmeAc(b.dataset.n!); }); el.querySelectorAll<HTMLElement>('.subtabs [data-lock]').forEach((b) => { b.onclick = () => act('kilit', { id: b.dataset.lock! }); }); el.querySelectorAll<HTMLElement>('.subtabs [data-mn]').forEach((b) => { b.onclick = () => document.getElementById('tMenu')?.click(); }); const pb = el.querySelector<HTMLElement>('.pb')!; pb.scrollTop = sc; bind(pb); if (wasAnim) animateCounters(pb); void nm;
 }
 function animateCounters(pb: HTMLElement): void {
   const els = [...pb.querySelectorAll<HTMLElement>('.cnt')]; if (!els.length) return; if (animEtkin() === 'kapali') { for (const e of els) e.textContent = fmt(+e.dataset.v!); return; } const t0 = performance.now(), ease = (t: number): number => 1 - Math.pow(1 - t, 3), sure = animEtkin() === 'hafif' ? 500 : 900;

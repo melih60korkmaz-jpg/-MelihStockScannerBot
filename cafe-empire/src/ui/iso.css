@@ -1,0 +1,31 @@
+/* ===== İzometrik kafe sahnesi (Faz 3) ===== */
+.h2wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;align-items:stretch}
+.h2wrap .h2top{display:flex;flex-direction:column;gap:8px}.h2wrap .h2k{grid-template-columns:repeat(2,minmax(0,1fr))}
+.h2scene{min-width:0;min-height:236px;position:relative}
+.isoSlot{position:absolute;inset:0}
+.isoOn{position:absolute;inset:0;border-radius:var(--r-l);overflow:hidden;border:1px solid rgba(198,164,119,.45);box-shadow:var(--gol-1),var(--ic-ust);background:#1A1B1E;cursor:pointer;touch-action:pan-y}
+.isoOn .isoSvg,.isoVp .isoSvg{display:block;width:100%;height:100%}
+.isoEtiket{position:absolute;left:8px;top:7px;display:flex;flex-direction:column;gap:1px;padding:4px 9px;border-radius:12px;background:rgba(32,33,36,.72);backdrop-filter:blur(3px);pointer-events:none}
+.isoEtiket b{font-family:var(--fd);font-size:12.5px;color:var(--sh-l)}.isoEtiket span{font-size:10px;color:var(--mu)}
+.isoBuyut{position:absolute;right:8px;bottom:8px;min-height:34px;padding:6px 12px;border-radius:var(--r-pill);background:linear-gradient(180deg,var(--bo2),var(--bo));border:1px solid rgba(198,164,119,.6);color:var(--sh-l);font-size:12px;font-weight:700}
+.isoO{position:absolute;inset:0;z-index:140;background:#17181A;animation:ceFadeIn var(--d3) var(--e2) both;overflow:hidden}
+.isoO.cikis{animation:ceFadeOut var(--d2) var(--e2) both;pointer-events:none}
+.isoVp{position:absolute;inset:0;outline:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.isoUst{position:absolute;left:calc(10px + var(--sal));top:calc(8px + var(--sat));display:flex;flex-direction:column;padding:5px 11px;border-radius:12px;background:rgba(32,33,36,.78);pointer-events:none}
+.isoUst b{font-family:var(--fd);font-size:13px;color:var(--sh-l)}.isoUst span{font-size:10.5px;color:var(--mu)}
+.isoBar{position:absolute;right:calc(10px + var(--sar));top:calc(8px + var(--sat));display:flex;flex-direction:column;gap:6px}
+.isoBar button{width:44px;height:44px;border-radius:14px;background:rgba(32,33,36,.86);border:1px solid rgba(198,164,119,.5);color:var(--sh-l);font-size:18px;font-weight:700}
+.isoBar button:active{transform:scale(.94)}
+.isoIpucu{position:absolute;left:50%;bottom:calc(10px + var(--sab));transform:translateX(-50%);padding:5px 12px;border-radius:var(--r-pill);background:rgba(32,33,36,.82);color:var(--mu);font-size:11px;pointer-events:none;transition:opacity var(--d3) var(--e2)}.isoIpucu.gizle{opacity:0}
+.isoInfo{position:absolute;left:calc(10px + var(--sal));bottom:calc(10px + var(--sab));width:min(248px,46%);max-height:calc(100% - 78px);overflow-y:auto;padding:8px 10px;border-radius:var(--r-l);background:linear-gradient(180deg,var(--p2),var(--p));border:1px solid rgba(198,164,119,.5);box-shadow:var(--gol-2);animation:cePop var(--d3) var(--e) both}
+.isoInfo[hidden]{display:none}
+.isoInfo .ih{display:flex;align-items:center;justify-content:space-between;gap:8px}.isoInfo .ih b{font-family:var(--fd);font-size:13px;color:var(--sh-l)}
+.isoInfo .ih button{width:32px;height:32px;flex:none;border-radius:10px;background:var(--p);border:1px solid var(--line);color:var(--tx)}
+.isoInfo .ik{font-size:10px;color:var(--gold);margin:1px 0 4px}.isoInfo .ir{font-size:11px;line-height:1.3;color:var(--tx);padding:3px 0;border-top:1px solid var(--line)}.isoInfo .ir.iy{color:var(--gold)}.isoInfo .is{font-size:10px;color:var(--mu);margin-top:6px}
+.isoInfo .btn{margin-top:6px;width:100%}
+.isoO.bilgiAcik .isoIpucu{opacity:0}
+.ob{cursor:pointer}.ob.sec{filter:drop-shadow(0 0 5px #E6D6C5) drop-shadow(0 0 2px #C6A477)}
+@media (max-width:759px){.h2wrap .h2k{grid-template-columns:repeat(2,minmax(0,1fr))}.h2wrap .h2lv{padding:6px 8px}.isoInfo{width:min(260px,56%)}.isoBuyut{font-size:11px;padding:5px 9px}}
+@media (max-width:540px){.h2wrap{grid-template-columns:1fr}.h2scene{min-height:200px;height:200px}.h2wrap .h2k{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-aspect-ratio:1/1){.h2wrap{grid-template-columns:1fr}.h2scene{height:260px}}
+html[data-anim="kapali"] .isoInfo,html[data-anim="kapali"] .isoO{animation:none}
