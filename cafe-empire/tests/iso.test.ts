@@ -96,3 +96,33 @@ describe('izometrik sahne — yerleşim ve derinlik', () => {
     const s = oyun(), b = s.subeler[0]!; b.masa = 80; const sc = sahneKur(s, b); expect(sc.masaGercek).toBe(80); expect(sc.masaGosterilen).toBeLessThan(80); expect(sc.nesneler.find((o) => o.id === 'masa-0')!.satirlar[0]).toContain('gösteriliyor');
   });
 });
+
+describe('izometrik sahne — personel', () => {
+  it('yalnızca o an vardiyada olan gerçek çalışanlar çizilir; kişi bilgisi çalışan kaydından gelir', async () => {
+    const { isWorking } = await import('../src/core/hr');
+    const { dayOf, dateOf, hourOf } = await import('../src/core/calendar');
+    const s = oyun(), b = s.subeler[0]!;
+    for (let g = 0; g < 24 * 60; g += 60) {
+      s.dk = dayOf(s) * 1440 + g;
+      const sc = sahneKur(s, b), saat = hourOf(s), hg = dateOf(dayOf(s)).haftaGun;
+      const calisan = b.staff.filter((e) => isWorking(b, e, saat, hg, dayOf(s)));
+      const ciz = sc.nesneler.filter((o) => o.kisi);
+      expect(ciz.length + sc.sigmayan).toBe(calisan.length);
+      for (const o of ciz) { const e = b.staff.find((x) => `kisi-${x.id}` === o.id)!; expect(e).toBeTruthy(); expect(o.ad).toBe(e.ad); expect(calisan).toContain(e); }
+      expect(sc.sig).toContain(calisan.map((e) => e.id).join('.'));
+    }
+  });
+  it('yerinde duran personel başka nesneyle kesişmez; gezenler derinlik sıralamasına girmez; SVG üretir', () => {
+    const s = oyun(), b = s.subeler[0]!; s.kasa = 1e9;
+    const kalan = b.staff.length; expect(kalan).toBeGreaterThan(0);
+    for (const e of b.staff) { e.vardiya = 'tam'; e.hasta = 0; e.izin = -1; e.egitim = null; }
+    s.dk = dayOf0(s) + 12 * 60;
+    const sc = sahneKur(s, b);
+    const sabit = sc.nesneler.filter((o) => o.kisi && !o.kisi.rota), digerleri = yerde(sc.nesneler).filter((o) => !o.kisi);
+    for (const p of sabit) for (const o of digerleri) expect(kesisir(p, o), `${p.id} x ${o.id}`).toBe(false);
+    for (const g of sc.nesneler.filter((o) => o.kisi?.rota)) expect(derinlikSirala(sc.nesneler)).not.toContain(g);
+    const svg = cizSahne(sc, 't').svg;
+    for (const o of sc.nesneler.filter((q) => q.kisi)) expect(svg).toContain(`data-o="${o.id}"`);
+  });
+});
+const dayOf0 = (s: { dk: number }) => Math.floor(s.dk / 1440) * 1440;

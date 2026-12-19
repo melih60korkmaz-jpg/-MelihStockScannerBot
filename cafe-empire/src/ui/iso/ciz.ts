@@ -12,6 +12,26 @@ const hex = (h: string): [number, number, number] => { const n = parseInt(h.slic
 export const sh = (h: string, k: number): string => { const [r, g, b] = hex(h), f = (v: number): string => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0'); return `#${f(r)}${f(g)}${f(b)}`; };
 const C = { bg: '#202124', bo: '#46232D', bo2: '#783D4A', sam: '#E6D6C5', altin: '#C6A477' };
 
+
+/** Personel figürü (ayak noktası 0,0; yaklaşık 1,5 kare yüksekliğinde). Görünüm tohumu çalışanın kaydından gelir. */
+const TEN = ['#F1D3B8', '#E2B48F', '#C98E65', '#9C6A48', '#6F4A32'], SAC = ['#2B1D16', '#4A3022', '#7A4F2E', '#1B1B1D', '#A8743F'];
+function kisiFigur(tip: string, tohum: number, renk: string, renk2: string, gez: boolean): string {
+  const ten = TEN[Math.abs(tohum) % TEN.length]!, sac = SAC[Math.abs(tohum * 7 + 3) % SAC.length]!;
+  const gom = { barista: '#F2ECE3', kasiyer: renk2, servis: '#F2ECE3', temizlik: '#2E7D7A', vardiya_sor: '#E6D6C5', sube_muduru: '#2A2B30' }[tip] ?? '#F2ECE3';
+  const pant = tip === 'sube_muduru' ? '#1D1E21' : tip === 'temizlik' ? '#24605E' : '#2A2B30';
+  let ek = '';
+  if (tip === 'barista') ek = `<path d="M-6.5 -22 L6.5 -22 L7.5 -9 L-7.5 -9 Z" fill="${renk}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><rect x="-3" y="-21" width="6" height="3" rx=".8" fill="rgba(255,255,255,.35)"/>`;
+  else if (tip === 'servis') ek = `<path d="M-6 -23 L6 -23 L5 -13 L-5 -13 Z" fill="#1D1E21" opacity=".88"/><ellipse cx="9" cy="-17" rx="6" ry="2.2" fill="#C6A477" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><circle cx="9" cy="-19.2" r="2" fill="#F2ECE3"/>`;
+  else if (tip === 'sube_muduru') ek = `<path d="M0 -24 L2 -22 L0 -14 L-2 -22 Z" fill="#C6A477"/>`;
+  else if (tip === 'vardiya_sor') ek = `<rect x="5" y="-19" width="6" height="8" rx="1" fill="#C6A477" stroke="rgba(0,0,0,.35)" stroke-width=".6"/><rect x="6.3" y="-17.5" width="3.4" height=".9" fill="#46232D"/><rect x="6.3" y="-15.5" width="3.4" height=".9" fill="#46232D"/>`;
+  else if (tip === 'temizlik') ek = `<line x1="9" y1="-30" x2="12" y2="-1" stroke="#9A7B4F" stroke-width="1.6" stroke-linecap="round"/><path d="M8 -2 L15 -2 L16 1 L7 1 Z" fill="#E6D6C5" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
+  else if (tip === 'kasiyer') ek = `<rect x="-3.5" y="-20" width="7" height="3.5" rx=".8" fill="${sh(renk, 0.9)}"/>`;
+  const sapka = tip === 'barista' ? `<path d="M-5.6 -32 Q0 -39 5.6 -32 L5.6 -30.5 L-5.6 -30.5 Z" fill="${renk}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>` : '';
+  return `<ellipse cx="0" cy="1" rx="9" ry="3.6" fill="#000" opacity=".28"/><g class="kb${gez ? ' yurur' : ''}"><rect x="-4.6" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="0.8" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="-5" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/><rect x="0.4" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/>`
+    + `<path d="M-7 -27 Q0 -29.5 7 -27 L8 -10 L-8 -10 Z" fill="${gom}" stroke="rgba(0,0,0,.32)" stroke-width=".7"/><rect x="-9.6" y="-26" width="3.2" height="12" rx="1.5" fill="${gom}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/><rect x="6.4" y="-26" width="3.2" height="12" rx="1.5" fill="${gom}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/><circle cx="-8" cy="-13.4" r="1.7" fill="${ten}"/><circle cx="8" cy="-13.4" r="1.7" fill="${ten}"/>${ek}`
+    + `<rect x="-1.8" y="-29.5" width="3.6" height="3" fill="${sh(ten, 0.9)}"/><circle cx="0" cy="-33" r="5.2" fill="${ten}" stroke="rgba(0,0,0,.28)" stroke-width=".6"/><path d="M-5.3 -34 Q0 -41 5.3 -34 Q3 -37 0 -37 Q-3 -37 -5.3 -34 Z" fill="${sac}"/>${sapka}<circle cx="-1.9" cy="-32.6" r=".6" fill="#222"/><circle cx="1.9" cy="-32.6" r=".6" fill="#222"/></g>`;
+}
+
 export interface Cikti { svg: string; w: number; h: number; ox: number; oy: number }
 
 export function cizSahne(sc: Sahne, uid: string): Cikti {
@@ -184,6 +204,7 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
         if (ss) { if (bx === 'x') s += box(sx, sy, 0.39, 0.09, o.d, 0.42, rnk); else s += box(sx, sy, 0.39, o.w, 0.09, 0.42, rnk); }
         return s;
       }
+      case 'personel': { const [fx, fy] = P(cx, cy, 0); return `<g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})"><rect x="-12" y="-44" width="24" height="48" fill="transparent"/>${kisiFigur(o.kisi!.tip, o.kisi!.tohum, sc.marka.renk, sc.marka.renk2, false)}</g>`; }
       case 'bitki': {
         const [px, py] = P(cx, cy, 0), hh = o.h * ZU, r = Math.min(bw, bd) * 26;
         return box(cx - bw * 0.35, cy - bd * 0.35, 0, bw * 0.7, bd * 0.7, 0.38, '#783D4A') + `<circle cx="${(px - r * 0.5).toFixed(1)}" cy="${(py - hh * 0.62).toFixed(1)}" r="${(r * 0.8).toFixed(1)}" fill="#2F6249"/><circle cx="${(px + r * 0.55).toFixed(1)}" cy="${(py - hh * 0.7).toFixed(1)}" r="${(r * 0.75).toFixed(1)}" fill="#3F7D5B"/><circle cx="${px.toFixed(1)}" cy="${(py - hh * 0.95).toFixed(1)}" r="${(r * 0.85).toFixed(1)}" fill="#4E9A6E"/><circle cx="${(px - r * 0.2).toFixed(1)}" cy="${(py - hh * 1.02).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="#7FBF93" opacity=".7"/>`;
@@ -202,17 +223,34 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
 
   /* ---------- Işıklar ---------- */
   const lambalar = sc.nesneler.filter((o) => o.tur === 'lamba');
-  const isikKat = !gece && !aksam ? '' : lambalar.map((o) => { const [lx, ly] = P(o.x + 0.2, o.y + 0.2, 0); return `<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="86" ry="46" fill="${u('isik')}" opacity="${gece ? 0.95 : 0.55}"/>`; }).join('');
+  const isikKat = !gece && !aksam ? '' : lambalar.map((o) => { const [lx, ly] = P(o.x + 0.2, o.y + 0.2, 0); return `<g class="isoGlow"><ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="86" ry="46" fill="${u('isik')}" opacity="${gece ? 0.95 : 0.55}"/></g>`; }).join('');
   const lambaSvg = lambalar.map((o) => { const lx = o.x + 0.2, ly = o.y + 0.2, zt = 2.45, [sx, sy] = P(lx, ly, zt), [tx0, ty0] = P(lx, ly, 3.3); return `<g class="ob t-lamba" data-o="${o.id}"><line x1="${tx0.toFixed(1)}" y1="${ty0.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(sy - 2).toFixed(1)}" stroke="${gold}" stroke-width="1.2" opacity=".75"/><path d="M${(sx - 11).toFixed(1)} ${(sy + 9).toFixed(1)}L${(sx - 4).toFixed(1)} ${(sy - 1).toFixed(1)}L${(sx + 4).toFixed(1)} ${(sy - 1).toFixed(1)}L${(sx + 11).toFixed(1)} ${(sy + 9).toFixed(1)}Z" fill="${dekor === 3 ? gold : sh(C.sam, 0.8)}" stroke="rgba(0,0,0,.3)" stroke-width=".7"/><ellipse cx="${sx.toFixed(1)}" cy="${(sy + 9).toFixed(1)}" rx="11" ry="3.2" fill="${gece || aksam ? '#FFE2A8' : '#E9DFCF'}"/></g>`; }).join('');
+
+  /* ---------- Hareket ve ışık efektleri (yalnızca kozmetik; oyun verisini değiştirmez) ---------- */
+  const azHareket = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gezenler = sc.nesneler.filter((o) => o.kisi?.rota).map((o) => {
+    const r = o.kisi!.rota!, a = P(r[0]![0], r[0]![1], 0), b2 = P(r[1]![0], r[1]![1], 0);
+    const mesafe = Math.hypot(r[1]![0] - r[0]![0], r[1]![1] - r[0]![1]), dur = Math.round((2 * mesafe / 0.8 + 6) * 10) / 10;
+    const govde = `<rect x="-12" y="-44" width="24" height="48" fill="transparent"/>${kisiFigur(o.kisi!.tip, o.kisi!.tohum, sc.marka.renk, sc.marka.renk2, !azHareket)}`;
+    const hareket = azHareket ? '' : `<animateMotion dur="${dur}s" begin="-${(o.kisi!.faz * 3.1 % dur).toFixed(1)}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1;0;0" keyTimes="0;0.4;0.5;0.9;1" path="M${a[0].toFixed(1)},${a[1].toFixed(1)} L${b2[0].toFixed(1)},${b2[1].toFixed(1)}"/>`;
+    return `<g class="ob t-personel" data-o="${o.id}"${azHareket ? ` transform="translate(${a[0].toFixed(1)} ${a[1].toFixed(1)})"` : ''}>${govde}${hareket}</g>`;
+  }).join('');
+  // Pencerelerden zemine düşen güneş/ay ışığı: gündüz sıcak, akşam turuncu, gece soluk mavi.
+  const isikRenk = gece ? ['#9DB4FF', 0.07] : aksam ? ['#FFB066', 0.17] : ['#FFF3D6', 0.16];
+  const huzmeler = sc.nesneler.filter((o) => o.tur === 'pencere' && o.duvar === 'R').map((o, i) => { const u0 = o.u0!, u1 = o.u1!, k = 2.4 + 0.3 * (i % 2); return `<g class="huzme" style="animation-delay:${i * 700}ms"><polygon points="${pts([[u0, 0, 0], [u1, 0, 0], [u1 + k, k * 1.15, 0], [u0 + k, k * 1.15, 0]])}" fill="${isikRenk[0]}" opacity="${isikRenk[1]}"/></g>`; }).join('');
+  const ledKat = sc.nesneler.find((o) => o.tur === 'led') && (gece || aksam) ? `<g class="isoGlow"><polygon points="${pts(wp('R', 1.2, W - 0.3, 2.84, 3.04))}" fill="#FFD9A0" opacity=".55"/></g>` : '';
+  const tabelaKat = sc.nesneler.find((o) => o.tur === 'tabela') && gece ? (() => { const o = sc.nesneler.find((q) => q.tur === 'tabela')!; const [tx1, ty1] = P((o.u0! + o.u1!) / 2, 0, (o.z0! + o.z1!) / 2); return `<g class="isoGlow"><ellipse cx="${tx1.toFixed(1)}" cy="${ty1.toFixed(1)}" rx="64" ry="32" fill="${u('isik')}" opacity=".55"/></g>`; })() : '';
+  const buharNok = sc.capalar.find((c) => c.tur === 'buhar'), bariVar = sc.nesneler.some((o) => o.kisi?.tip === 'barista');
+  const buhar = buharNok && bariVar && !azHareket ? (() => { const [bx, by] = P(buharNok.x, buharNok.y, buharNok.z); return [0, 1, 2].map((i) => `<path class="buhar" style="animation-delay:${i * 900}ms" d="M${(bx + (i - 1) * 4).toFixed(1)} ${by.toFixed(1)} q-4 -8 0 -15 t0 -15" fill="none" stroke="#F2ECE3" stroke-width="2" stroke-linecap="round"/>`).join(''); })() : '';
   const ton = gece ? `<rect x="0" y="0" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#0E1030" opacity=".30" pointer-events="none"/>` : aksam ? `<rect x="0" y="0" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#7A3A2C" opacity=".10" pointer-events="none"/>` : '';
   void esik;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="isoSvg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${sc.sube} izometrik kafe sahnesi">${defs}<rect width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${u('bg')}"/>
 <g class="isoKat" data-kat="zemin">${kenar}${zemin}${tahta}${bordur}</g><g class="isoKat" data-kat="golge">${golgeSvg}</g>
 <g class="isoKat" data-kat="duvar">${duvar}${duvarSvg}</g>
-<g class="isoKat" data-kat="yerde">${yerde}</g>
-<g class="isoKat" data-kat="isik">${ton}${isikKat}${lambaSvg}</g>
-<g class="isoKat" data-kat="anim" id="${g('anim')}"></g></svg>`;
+<g class="isoKat" data-kat="huzme" pointer-events="none">${huzmeler}</g><g class="isoKat" data-kat="yerde">${yerde}</g><g class="isoKat" data-kat="gezen">${gezenler}</g>
+<g class="isoKat" data-kat="isik">${ton}${isikKat}${lambaSvg}${ledKat}${tabelaKat}</g>
+<g class="isoKat" data-kat="anim" id="${g('anim')}" pointer-events="none">${buhar}</g></svg>`;
   return { svg, w, h, ox, oy };
 }
 

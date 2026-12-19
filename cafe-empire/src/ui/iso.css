@@ -32,3 +32,16 @@ html[data-anim="kapali"] .isoInfo,html[data-anim="kapali"] .isoO{animation:none}
 .isoGec{position:absolute;left:8px;bottom:8px;display:flex;gap:6px}
 .isoGec button,.isoUst button{width:40px;height:40px;border-radius:12px;background:rgba(32,33,36,.86);border:1px solid rgba(198,164,119,.5);color:var(--sh-l);font-size:20px;font-weight:700}
 .isoUst{flex-direction:row!important;align-items:center;gap:8px;pointer-events:auto!important}.isoUst div{display:flex;flex-direction:column}
+
+/* Sahne hareketi: yalnızca kozmetik. Hareket azaltma tercihinde kapalı. */
+.kb{transform-box:fill-box;transform-origin:50% 100%;animation:kbNefes 2400ms ease-in-out infinite alternate}
+.kb.yurur{animation:kbYuru 420ms ease-in-out infinite alternate}
+@keyframes kbNefes{from{transform:translateY(0)}to{transform:translateY(-.8px)}}
+@keyframes kbYuru{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-1.8px) rotate(1.5deg)}}
+.isoGlow{animation:isoNefes 3200ms ease-in-out infinite alternate}
+@keyframes isoNefes{from{opacity:.82}to{opacity:1}}
+.huzme{animation:huzmeNefes 6s ease-in-out infinite alternate}
+@keyframes huzmeNefes{from{opacity:.75}to{opacity:1}}
+.buhar{transform-box:fill-box;animation:buharCik 2700ms ease-out infinite;opacity:0}
+@keyframes buharCik{0%{opacity:0;transform:translateY(4px) scale(.8)}25%{opacity:.7}100%{opacity:0;transform:translateY(-12px) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.kb,.kb.yurur,.isoGlow,.huzme,.buhar{animation:none}}
