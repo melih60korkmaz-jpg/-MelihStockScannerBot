@@ -322,7 +322,8 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
   const tabelaKat = sc.nesneler.find((o) => o.tur === 'tabela') && gece ? (() => { const o = sc.nesneler.find((q) => q.tur === 'tabela')!; const [tx1, ty1] = P((o.u0! + o.u1!) / 2, 0, (o.z0! + o.z1!) / 2); return `<g class="isoGlow"><ellipse cx="${tx1.toFixed(1)}" cy="${ty1.toFixed(1)}" rx="64" ry="32" fill="${u('isik')}" opacity=".55"/></g>`; })() : '';
   const buharNok = sc.capalar.find((c) => c.tur === 'buhar'), bariVar = sc.nesneler.some((o) => o.kisi?.tip === 'barista');
   const buhar = buharNok && bariVar && !azHareket ? (() => { const [bx, by] = P(buharNok.x, buharNok.y, buharNok.z); return [0, 1, 2].map((i) => `<path class="buhar" style="animation-delay:${i * 900}ms" d="M${(bx + (i - 1) * 4).toFixed(1)} ${by.toFixed(1)} q-4 -8 0 -15 t0 -15" fill="none" stroke="#F2ECE3" stroke-width="2" stroke-linecap="round"/>`).join(''); })() : '';
-  const ton = gece ? `<rect x="0" y="0" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#0E1030" opacity=".30" pointer-events="none"/>` : aksam ? `<rect x="0" y="0" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="#7A3A2C" opacity=".10" pointer-events="none"/>` : '';
+  const siluet = pts([[0, D, 0], [0, D, H], [0, 0, H], [W, 0, H], [W, 0, 0], [zemW, 0, 0], [zemW, D, 0]]);
+  const ton = gece ? `<polygon points="${siluet}" fill="#0E1030" opacity=".30" pointer-events="none"/>` : aksam ? `<polygon points="${siluet}" fill="#7A3A2C" opacity=".10" pointer-events="none"/>` : '';
   void esik;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="isoSvg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${sc.sube} izometrik kafe sahnesi">${defs}<rect width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${u('bg')}"/>

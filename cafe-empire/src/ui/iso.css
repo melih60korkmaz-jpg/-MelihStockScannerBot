@@ -45,3 +45,41 @@ html[data-anim="kapali"] .isoInfo,html[data-anim="kapali"] .isoO{animation:none}
 .buhar{transform-box:fill-box;animation:buharCik 2700ms ease-out infinite;opacity:0}
 @keyframes buharCik{0%{opacity:0;transform:translateY(4px) scale(.8)}25%{opacity:.7}100%{opacity:0;transform:translateY(-12px) scale(1.15)}}
 @media (prefers-reduced-motion:reduce){.kb,.kb.yurur,.isoGlow,.huzme,.buhar{animation:none}}
+
+/* ===== Merkez: tam ekran oyun dünyası (Görsel V4) =====
+ * Yatay telefonda ilk ekran = izometrik kafe sahnesi; kasa/seviye/istatistikler sahnenin üstünde cam paneller.
+ * Sahne artık dock'un arkasında kırpılmaz: ilk ekran tam olarak görünür alana oturur, kartlar aşağı kaydırınca gelir. */
+@media (min-width:541px) and (min-aspect-ratio:1/1){
+  .hq2{display:flex;flex-direction:column}
+  .hq2 .h2wrap{position:relative;display:block;flex:0 0 auto;height:calc(100% - 6px);min-height:206px;margin-bottom:8px}
+  .hq2 .h2scene{position:absolute;inset:0;min-height:0}
+  .hq2 .isoOn{border-radius:var(--r-l);background:radial-gradient(120% 100% at 30% 20%,#2C2D33,#17181B);box-shadow:var(--gol-1),0 10px 28px rgba(0,0,0,.35)}
+  .hq2 .isoOn::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 46px rgba(0,0,0,.5),inset 0 1px 0 rgba(230,214,197,.12)}
+  .hq2 .isoOn .isoSvg{width:calc(100% - var(--pw));margin-right:auto}
+  .hq2 .h2wrap{--pw:min(41%,336px)}
+  .hq2 .h2top{position:absolute;right:8px;top:8px;bottom:8px;width:calc(var(--pw) - 8px);display:flex;flex-direction:column;gap:6px;justify-content:flex-start;z-index:2;pointer-events:none}
+  .hq2 .h2top>*{pointer-events:auto}
+  .hq2 .h2lv,.hq2 .h2k .st{background:linear-gradient(180deg,rgba(60,31,40,.82),rgba(43,24,31,.78));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(198,164,119,.4);box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(230,214,197,.14)}
+  .hq2 .h2k{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px}
+  .hq2 .h2k .st{background:linear-gradient(180deg,rgba(53,53,59,.82),rgba(36,37,41,.8));padding:6px 9px;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
+  .hq2 .h2k .st.gold{background:linear-gradient(180deg,rgba(70,45,52,.86),rgba(43,26,32,.84));border-color:rgba(198,164,119,.7)}
+  .hq2 .h2lv{flex:0 0 auto}
+  .hq2 .isoBuyut{right:auto;left:104px;bottom:8px}
+}
+@media (min-width:541px) and (min-aspect-ratio:1/1) and (max-height:420px){
+  .hq2 .st small{font-size:8.5px;letter-spacing:.6px}.hq2 .st b,.hq2 .st b.para{font-size:15px;line-height:1.1}.hq2 .st em{font-size:9.5px}
+  .hq2 .h2lv{padding:5px 8px}.hq2 .svr.big{width:38px;height:38px}.hq2 .svr.big em{width:29px;height:29px;font-size:15px}
+}
+@media (min-width:541px) and (min-aspect-ratio:1/1){
+  .hq2 .isoOn .isoSvg>rect:first-of-type{fill:transparent}
+  .hq2 .isoOn .isoSvg{transform:scale(1.1);transform-origin:46% 56%}
+}
+@media (min-width:820px){.brandw{min-width:0;flex:0 1 auto}.brandw>div{display:block;max-width:112px;min-width:0}.brandw b{max-width:100%}.brandw b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brandw small{display:none}}
+
+/* XP halkası/çubuğu: önceki değerden yeniye akar (yalnızca boyama; 6 px'lik çubukta yerleşim maliyeti ihmal edilebilir). */
+@property --xp{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes xpIn{from{--xp:var(--p0)}to{--xp:var(--p)}}
+@keyframes xpBar{from{width:var(--p0)}to{width:var(--p)}}
+.svr{--p0:var(--p);--xp:var(--p);animation:xpIn var(--d4) var(--e) both}
+.xp i{animation:xpBar var(--d4) var(--e) both}
+@media (prefers-reduced-motion:reduce){.svr,.xp i{animation:none}}

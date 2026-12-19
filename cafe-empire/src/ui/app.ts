@@ -29,6 +29,7 @@ import { menuAc } from './menu';
 import './oyun.css';
 import './iso.css';
 import { isoKur, isoYuva, isoTik } from './iso/gorunum';
+import { sayac } from './sayac';
 import { servisAc } from './servis';
 import { servisHazirMi } from '../core/servis';
 import { ogrKontrol, ogrEylem, OGR, type OgrAdim } from '../core/ogretici';
@@ -75,7 +76,7 @@ function zoomTo(vb: VB, done?: () => void, ms = 650): void {
 
 /* ===================== Oyun ekranı ===================== */
 function enter(): void {
-  if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); kasaGor = NaN; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
+  if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); kasaGor = NaN; sayac.kasa = NaN; sayac.xp = {}; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
   root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><button class="chip lvl" id="tSv" title="Seviye"></button><button class="chip bell sifir" id="tBell" title="Bildirimler" aria-label="Bildirimler">🔔<u></u></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan" aria-label="Servis">🎮<span class="lbl"> Servis</span></button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
   setAudio({ ses: S.ayar.ses, muzik: S.ayar.muzik, vol: S.ayar.ses_vol }); root.onpointerdown = () => startAudio(); lastSumDay = dayOf(S); lastAch = new Set(Object.keys(S.basarim)); $('#tBell').onclick = bildirimAc; $('#tHelp').onclick = () => yardimGoster(); $('#tServis').onclick = () => servisBaslat(); $('#tMenu').onclick = () => menuAc(root, S!, TAB, { git: (t) => sekmeAc(t), kilit: (id) => act('kilit', { id }) }); $('#tSet').onclick = () => sekmeAc('ayar'); $('#tKasa').onclick = () => sekmeAc('finans'); $('#tMarka').onclick = () => sekmeAc('prestij');
   isoKur({ root, git: (tab) => sekmeAc(tab) }); S.hiz = 1; nav(); spdBar(); hud(); page(false);
@@ -93,7 +94,10 @@ function nav(): void {
 function spdBar(): void { const V: Array<[number, string]> = [[0, '⏸'], [1, '▶'], [2, '⏩'], [4, '⏭']]; $('#spd').innerHTML = V.map(([v, t]) => `<button data-s="${v}" class="${S!.hiz === v ? 'on' : ''}">${t}</button>`).join(''); $('#spd').querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { S!.hiz = +b.dataset.s!; spdBar(); }; }); }
 /* Kasa rakamı yumuşakça artar/azalır; artış yeşil, düşüş kırmızı kısa bir vurguyla gösterilir. */
 let kasaGor = NaN, kasaHed = 0, kasaRaf = 0, kasaSon = 0, kasaT = 0;
-function kasaYaz(): void { const el = document.getElementById('tKasaV'); if (el) { const t = kisa(kasaGor); if (el.textContent !== t) el.textContent = t; } }
+function kasaYaz(): void {
+  sayac.kasa = kasaGor; const el = document.getElementById('tKasaV'); if (el) { const t = kisa(kasaGor); if (el.textContent !== t) el.textContent = t; }
+  const m = document.getElementById('mKasa'); if (m) { const t = fmt(kasaGor); if (m.textContent !== t) m.textContent = t; }   // Merkez kasa kutusu da aynı sayaçla akar
+}
 function kasaAdim(now: number): void {
   const dt = Math.min(0.1, (now - kasaSon) / 1000 || 0.016); kasaSon = now; kasaGor += (kasaHed - kasaGor) * Math.min(1, dt * 7);
   if (Math.abs(kasaHed - kasaGor) < 1) { kasaGor = kasaHed; kasaRaf = 0; } else kasaRaf = requestAnimationFrame(kasaAdim); kasaYaz();
