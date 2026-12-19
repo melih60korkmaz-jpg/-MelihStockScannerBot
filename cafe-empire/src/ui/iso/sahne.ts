@@ -38,6 +38,17 @@ export interface Sahne {
   sig: string; sube: string;
   /** Şu an vardiyada olan personel sayısı / şubedeki toplam personel / sahnede yeri olmayanlar. */
   calisan: number; toplamPersonel: number; sigmayan: number;
+  /** Müşteri yolu için sabit noktalar: kapı içi, koridor (y), tezgâh önü sırası ve kuzey sıra masalarındaki koltuklar. */
+  gez: { giris: [number, number]; koridor: number; sira: [number, number]; koltuklar: Array<{ id: string; x: number; y: number }> };
+}
+export interface Nokta { x: number; y: number; bekle: number }
+/** Gerçek bir müşteri geldiğinde izlenecek yol: kapı → tezgâh (sipariş) → (varsa boş koltuk) → kapı. koltuk=-1: paket/ayakta. */
+export function musteriYolu(sc: Sahne, koltuk: number): Nokta[] {
+  const { giris, koridor, sira, koltuklar } = sc.gez, k = koltuklar[koltuk];
+  const yol: Nokta[] = [{ x: giris[0], y: giris[1], bekle: 0 }, { x: giris[0], y: koridor, bekle: 0 }, { x: sira[0], y: koridor, bekle: 0 }, { x: sira[0], y: sira[1], bekle: 3 }, { x: sira[0], y: koridor, bekle: 0 }];
+  if (k) yol.push({ x: k.x, y: koridor, bekle: 0 }, { x: k.x, y: k.y, bekle: 25 }, { x: k.x, y: koridor, bekle: 0 });
+  yol.push({ x: giris[0], y: koridor, bekle: 0 }, { x: giris[0], y: giris[1], bekle: 0 });
+  return yol;
 }
 export const fazOf = (saat: number): Faz => (saat >= 19 || saat < 6 ? 'gece' : saat >= 17 || saat < 8 ? 'aksam' : 'gunduz');
 
@@ -71,8 +82,8 @@ export function sahneKur(s: GameState, b: Branch): Sahne {
   /* ---- Tezgâh ve arka bar ---- */
   const cl = Math.min(D - 2, 3 + Math.floor((W - 8) / 2)), cy0 = 1;
   const pers = (t: string): number => b.staff.filter((e) => e.tip === t).length;
-  const tezgahSatir = [`Barista ${pers('barista')} · Kasiyer ${pers('kasiyer')} · Servis ${pers('servis')} · Temizlik ${pers('temizlik')}`, `Şu an vardiyada: ${b.staff.filter((e) => isWorking(b, e, saat, dateOf(dayOf(s)).haftaGun, dayOf(s))).length}/${b.staff.length}`, `Konsept: ${({ takeaway: 'Paket servis', self: 'Self servis', garson: 'Garsonlu servis', karma: 'Karma' } as Record<string, string>)[b.konsept ?? 'self']}`];
-  put({ id: 'tezgah', tur: 'tezgah', x: 2, y: cy0, w: 1, d: cl, h: 1, ad: 'Sipariş tezgâhı', kaynak: 'Şube personeli ve konsept', satirlar: tezgahSatir, git: 'personel' });
+  const tezgahSatir = [`Barista ${pers('barista')} · Kasiyer ${pers('kasiyer')} · Servis ${pers('servis')} · Temizlik ${pers('temizlik')}`, `Şu an vardiyada: ${b.staff.filter((e) => isWorking(b, e, saat, dateOf(dayOf(s)).haftaGun, dayOf(s))).length}/${b.staff.length}`, `Bugün gelen müşteri: ${Math.round(b.bugun?.musteri ?? 0)}`, `Konsept: ${({ takeaway: 'Paket servis', self: 'Self servis', garson: 'Garsonlu servis', karma: 'Karma' } as Record<string, string>)[b.konsept ?? 'self']}`];
+  const tezgahObj = put({ id: 'tezgah', tur: 'tezgah', x: 2, y: cy0, w: 1, d: cl, h: 1, ad: 'Sipariş tezgâhı', kaynak: 'Şube personeli ve konsept', satirlar: tezgahSatir, git: 'personel' });
   const mk = (id: string, tur: Tur, x: number, y: number, w: number, d: number, h: number, ad: string, duzey: number, kaynak: string, ex: { satirlar: string[]; git?: string; yeniDuzey?: string }, ust?: string): Obj => put({ id, tur, x, y, w, d, h, ad, duzey, kaynak, ust, ...ex });
   // Espresso: her kafede temel makine vardır (seviye 0); yükseltme seviyeleri b.yat.espresso'dan gelir.
   const esp = lv(b, 'espresso');
@@ -156,14 +167,16 @@ export function sahneKur(s: GameState, b: Branch): Sahne {
   tip('sube_muduru').forEach((e, i) => kisiEkle(e, kapiX - 1.0 - i * 0.7, 0.6));
   tip('vardiya_sor').forEach((e, i) => kisiEkle(e, 3.35 + i * 0.6, 0.5));
   // Gezenler: servis iki koridorda, temizlik ön şeritte (yalnızca gerçekten vardiyada olanlar)
-  const rotalar: Array<Array<[number, number]>> = [[[3.4, 1.5], [3.4, D - 1.3]], [[3.4, 1.15], [Math.max(5, W - 1.0), 1.15]]];
+  const rotalar: Array<Array<[number, number]>> = [[[3.4, 1.7], [3.4, D - 1.3]], [[3.4, 1.45], [Math.max(5, W - 2.4), 1.45]]];
   tip('servis').forEach((e, i) => { const r = rotalar[i % 2]!; kisiEkle(e, r[0]![0], r[0]![1], r, i); });
-  tip('temizlik').forEach((e, i) => kisiEkle(e, 4, D - 0.35, [[4, D - 0.35 - 0.0 * i], [Math.max(5, W - 1.0), D - 0.35]], i + 1));
+  tip('temizlik').forEach((e, i) => kisiEkle(e, 4, D - 0.22, [[4, D - 0.22], [Math.max(5, W - 1.0), D - 0.22]], i + 1));
   const kisiSay = nesneler.filter((o) => o.kisi).length;
+  if (sigmayan > 0) tezgahObj.satirlar.push(`${sigmayan} çalışan daha vardiyada (sahnede yer kalmadı)`);
+  const koltuklar = nesneler.filter((o) => o.tur === 'sandalye' && o.id.startsWith('masa-') && Math.abs(o.y + o.d / 2 - 2.0) < 1e-6).map((o) => ({ id: o.id, x: o.x + o.w / 2, y: o.y + o.d / 2 }));
   capalar.push({ tur: 'garson-rota', x: 3.5, y: 1.5, z: 0, ref: 'tezgah' });
 
   const sig = [b.id, b.m2, nMasa, dekor, b.konsept ?? '', b.tip, faz, s.marka.renk, s.marka.renk2, b.ad, Object.entries(b.yat ?? {}).sort().join(','), Object.entries(b.facade ?? {}).sort().join(','), b.staff.length, stokluKalem, calisanlar.map((e) => e.id).join('.')].join('|');
-  return { W, D, tx, H, faz, dekor, marka: { ad: b.ad, renk: s.marka.renk, renk2: s.marka.renk2 }, nesneler, capalar, masaGercek: nMasa, masaGosterilen: masaGoster, disGercek: nDis, disGosterilen: disGoster, sig, sube: b.ad, calisan: kisiSay, toplamPersonel: b.staff.length, sigmayan };
+  return { W, D, tx, H, faz, dekor, marka: { ad: b.ad, renk: s.marka.renk, renk2: s.marka.renk2 }, nesneler, capalar, masaGercek: nMasa, masaGosterilen: masaGoster, disGercek: nDis, disGosterilen: disGoster, sig, sube: b.ad, calisan: kisiSay, toplamPersonel: b.staff.length, sigmayan, gez: { giris: [kapiX + 0.6, 0.45], koridor: 1.45, sira: [3.4, cy0 + cl - 0.8], koltuklar } };
 }
 
 /** Yerde duran nesneleri arkadan öne doğru sıralar (sol-arka köşe en uzak). Taban dikdörtgenleri üst üste binmediği için

@@ -4,7 +4,7 @@
  * yakınlaştırma viewBox ile yapıldığı için her ölçekte keskin; ~300 düğümlük statik sahne mobilde hafiftir.
  * Işık kaynağı sol üst: üst yüz %100, sol (+y) yüz %80, sağ (+x) yüz %62.
  */
-import { derinlikSirala, type Obj, type Sahne } from './sahne';
+import { derinlikSirala, type Nokta, type Obj, type Sahne } from './sahne';
 
 export const TW = 32, TH = 16, ZU = 28, PAD = 26;
 type V3 = [number, number, number];
@@ -15,10 +15,11 @@ const C = { bg: '#202124', bo: '#46232D', bo2: '#783D4A', sam: '#E6D6C5', altin:
 
 /** Personel figürü (ayak noktası 0,0; yaklaşık 1,5 kare yüksekliğinde). Görünüm tohumu çalışanın kaydından gelir. */
 const TEN = ['#F1D3B8', '#E2B48F', '#C98E65', '#9C6A48', '#6F4A32'], SAC = ['#2B1D16', '#4A3022', '#7A4F2E', '#1B1B1D', '#A8743F'];
-function kisiFigur(tip: string, tohum: number, renk: string, renk2: string, gez: boolean): string {
+function kisiFigur(tip: string, tohum: number, renk: string, renk2: string, gez: boolean, oturan = false): string {
   const ten = TEN[Math.abs(tohum) % TEN.length]!, sac = SAC[Math.abs(tohum * 7 + 3) % SAC.length]!;
-  const gom = { barista: '#F2ECE3', kasiyer: renk2, servis: '#F2ECE3', temizlik: '#2E7D7A', vardiya_sor: '#E6D6C5', sube_muduru: '#2A2B30' }[tip] ?? '#F2ECE3';
-  const pant = tip === 'sube_muduru' ? '#1D1E21' : tip === 'temizlik' ? '#24605E' : '#2A2B30';
+  const MGOM = ['#6F8FB5', '#B5766F', '#7FA37A', '#C9A15B', '#8C7BB0', '#D8D2C6'];
+  const gom = tip === 'musteri' ? MGOM[Math.abs(tohum) % MGOM.length]! : { barista: '#F2ECE3', kasiyer: renk2, servis: '#F2ECE3', temizlik: '#2E7D7A', vardiya_sor: '#E6D6C5', sube_muduru: '#2A2B30' }[tip] ?? '#F2ECE3';
+  const pant = tip === 'musteri' ? '#3B4658' : tip === 'sube_muduru' ? '#1D1E21' : tip === 'temizlik' ? '#24605E' : '#2A2B30';
   let ek = '';
   if (tip === 'barista') ek = `<path d="M-6.5 -22 L6.5 -22 L7.5 -9 L-7.5 -9 Z" fill="${renk}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><rect x="-3" y="-21" width="6" height="3" rx=".8" fill="rgba(255,255,255,.35)"/>`;
   else if (tip === 'servis') ek = `<path d="M-6 -23 L6 -23 L5 -13 L-5 -13 Z" fill="#1D1E21" opacity=".88"/><ellipse cx="9" cy="-17" rx="6" ry="2.2" fill="#C6A477" stroke="rgba(0,0,0,.3)" stroke-width=".6"/><circle cx="9" cy="-19.2" r="2" fill="#F2ECE3"/>`;
@@ -27,9 +28,26 @@ function kisiFigur(tip: string, tohum: number, renk: string, renk2: string, gez:
   else if (tip === 'temizlik') ek = `<line x1="9" y1="-30" x2="12" y2="-1" stroke="#9A7B4F" stroke-width="1.6" stroke-linecap="round"/><path d="M8 -2 L15 -2 L16 1 L7 1 Z" fill="#E6D6C5" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
   else if (tip === 'kasiyer') ek = `<rect x="-3.5" y="-20" width="7" height="3.5" rx=".8" fill="${sh(renk, 0.9)}"/>`;
   const sapka = tip === 'barista' ? `<path d="M-5.6 -32 Q0 -39 5.6 -32 L5.6 -30.5 L-5.6 -30.5 Z" fill="${renk}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>` : '';
-  return `<ellipse cx="0" cy="1" rx="9" ry="3.6" fill="#000" opacity=".28"/><g class="kb${gez ? ' yurur' : ''}"><rect x="-4.6" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="0.8" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="-5" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/><rect x="0.4" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/>`
+  return `<ellipse cx="0" cy="1" rx="9" ry="3.6" fill="#000" opacity=".28"/><g class="kb${gez ? ' yurur' : ''}"${oturan ? ' transform="translate(0 5)"' : ''}>${oturan ? '' : `<rect x="-4.6" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="0.8" y="-10" width="3.8" height="10.5" rx="1.4" fill="${pant}"/><rect x="-5" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/><rect x="0.4" y="-1" width="4.6" height="2.4" rx="1.1" fill="#16171A"/>`}`
     + `<path d="M-7 -27 Q0 -29.5 7 -27 L8 -10 L-8 -10 Z" fill="${gom}" stroke="rgba(0,0,0,.32)" stroke-width=".7"/><rect x="-9.6" y="-26" width="3.2" height="12" rx="1.5" fill="${gom}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/><rect x="6.4" y="-26" width="3.2" height="12" rx="1.5" fill="${gom}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/><circle cx="-8" cy="-13.4" r="1.7" fill="${ten}"/><circle cx="8" cy="-13.4" r="1.7" fill="${ten}"/>${ek}`
     + `<rect x="-1.8" y="-29.5" width="3.6" height="3" fill="${sh(ten, 0.9)}"/><circle cx="0" cy="-33" r="5.2" fill="${ten}" stroke="rgba(0,0,0,.28)" stroke-width=".6"/><path d="M-5.3 -34 Q0 -41 5.3 -34 Q3 -37 0 -37 Q-3 -37 -5.3 -34 Z" fill="${sac}"/>${sapka}<circle cx="-1.9" cy="-32.6" r=".6" fill="#222"/><circle cx="1.9" cy="-32.6" r=".6" fill="#222"/></g>`;
+}
+
+/** Gerçek bir müşteri için yürüyüş + oturma animasyonu (SMIL). t0: svg.getCurrentTime(). Dönen sure saniye cinsinden. */
+export function musteriSvg(sc: Sahne, c: { ox: number; oy: number }, yol: Nokta[], tohum: number, t0: number): { svg: string; sure: number } {
+  const P = (x: number, y: number): [number, number] => [(x - y) * TW + c.ox, (x + y) * TH + c.oy];
+  const pt = yol.map((n) => P(n.x, n.y)), cum: number[] = [0];
+  for (let i = 1; i < pt.length; i++) cum.push(cum[i - 1]! + Math.hypot(pt[i]![0] - pt[i - 1]![0], pt[i]![1] - pt[i - 1]![1]));
+  const toplam = Math.max(1, cum[cum.length - 1]!); let zaman = 0; const kp: number[] = [0], kt: number[] = [0], hold: Array<[number, number]> = [];
+  const olay: Array<[number, number, number]> = [];
+  for (let i = 1; i < yol.length; i++) { const dg = Math.hypot(yol[i]!.x - yol[i - 1]!.x, yol[i]!.y - yol[i - 1]!.y), mv = dg / 0.9; zaman += mv; kp.push(cum[i]! / toplam); kt.push(zaman); if (yol[i]!.bekle > 0) { olay.push([i, zaman, yol[i]!.bekle]); zaman += yol[i]!.bekle; kp.push(cum[i]! / toplam); kt.push(zaman); } }
+  void hold; const sure = zaman, tt = kt.map((v) => (v / sure).toFixed(4)).join(';'), pp = kp.map((v) => v.toFixed(4)).join(';');
+  const yol0 = `M${pt.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' L')}`;
+  const oturma = olay.find((o) => yol[o[0]]!.bekle > 5);
+  const b = (x: number): string => `${(t0 + x).toFixed(2)}s`;
+  const yuru = `<g>${kisiFigur('musteri', tohum, sc.marka.renk, sc.marka.renk2, true)}${oturma ? `<set attributeName="visibility" to="hidden" begin="${b(oturma[1])}" dur="${oturma[2]}s" fill="remove"/>` : ''}</g>`;
+  const otur = oturma ? `<g visibility="hidden">${kisiFigur('musteri', tohum, sc.marka.renk, sc.marka.renk2, false, true)}<set attributeName="visibility" to="visible" begin="${b(oturma[1])}" dur="${oturma[2]}s" fill="remove"/></g>` : '';
+  return { sure, svg: `<g class="ob t-musteri" data-musteri="1" pointer-events="none">${yuru}${otur}<animateMotion begin="${b(0)}" dur="${sure.toFixed(2)}s" repeatCount="1" fill="freeze" calcMode="linear" keyPoints="${pp}" keyTimes="${tt}" path="${yol0}"/></g>` };
 }
 
 export interface Cikti { svg: string; w: number; h: number; ox: number; oy: number }

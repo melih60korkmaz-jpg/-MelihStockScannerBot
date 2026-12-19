@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/actions';
 import { serialize, deserialize } from '../src/core/save';
-import { masaSayisi, disMasaSayisi, sahneKur, derinlikSirala, type Obj } from '../src/ui/iso/sahne';
-import { cizSahne } from '../src/ui/iso/ciz';
+import { masaSayisi, disMasaSayisi, sahneKur, derinlikSirala, musteriYolu, type Obj, type Sahne } from '../src/ui/iso/sahne';
+import { cizSahne, musteriSvg } from '../src/ui/iso/ciz';
 import { buyInvest, INVESTS } from '../src/core/invest';
 
 const oyun = () => newGame({ ad: 'T', sehir: 34, tip: 'cadde', seed: 7, ilce: '34:Kadıköy' }).s;
@@ -126,3 +126,54 @@ describe('izometrik sahne — personel', () => {
   });
 });
 const dayOf0 = (s: { dk: number }) => Math.floor(s.dk / 1440) * 1440;
+
+/** Bir yol boyunca (yarıçap r) hiçbir yer-nesnesinin taban dikdörtgenine girilmediğini denetler. */
+function yolTemiz(sc: Sahne, pts: Array<[number, number]>, r: number, haric: (o: Obj) => boolean = () => false): string[] {
+  const engel = sc.nesneler.filter((o) => !o.duvar && o.tur !== 'lamba' && !(o.kisi?.rota) && !haric(o)), kotu: string[] = [];
+  for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 40; k++) { const x = pts[i - 1]![0] + (pts[i]![0] - pts[i - 1]![0]) * k / 40, y = pts[i - 1]![1] + (pts[i]![1] - pts[i - 1]![1]) * k / 40; for (const o of engel) if (x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.d) kotu.push(`${o.id}/${o.tur}@${x.toFixed(2)},${y.toFixed(2)}`); }
+  return [...new Set(kotu)];
+}
+function doluSahne(masa: number, dekor: number): { s: ReturnType<typeof oyun>; sc: Sahne } {
+  const s = oyun(), b = s.subeler[0]!; b.masa = masa; b.dekor = dekor; b.facade.peyzaj = 2; b.facade.oturma = 2;
+  const ref = b.staff[0]!; for (const [i, t] of (['barista', 'barista', 'barista', 'kasiyer', 'servis', 'servis', 'servis', 'temizlik', 'temizlik', 'vardiya_sor', 'sube_muduru'] as const).entries()) b.staff.push({ ...ref, id: 9000 + i, tip: t });
+  for (const e of b.staff) { e.vardiya = 'tam'; e.hasta = 0; e.izin = -1; e.egitim = null; }
+  s.dk = Math.floor(s.dk / 1440) * 1440 + 12 * 60; return { s, sc: sahneKur(s, b) };
+}
+describe('izometrik sahne — yürüyen figürler ve müşteri', () => {
+  it('gezen personelin rotası hiçbir nesnenin içinden geçmez (farklı boyut ve dekorlarda)', () => {
+    for (const [m, d] of [[2, 1], [6, 2], [9, 3], [14, 3], [4, 1]] as const) {
+      const { sc } = doluSahne(m, d);
+      for (const o of sc.nesneler.filter((q) => q.kisi?.rota)) expect(yolTemiz(sc, o.kisi!.rota!, 0.2), `${o.id} masa=${m}`).toEqual([]);
+    }
+  });
+  it('müşteri yolu: kapıdan girer, tezgâhta bekler, koltuk varsa oturur, kapıdan çıkar; nesnelerin içinden geçmez', () => {
+    for (const [m, d] of [[4, 1], [8, 3], [12, 2]] as const) {
+      const { sc } = doluSahne(m, d); expect(sc.gez.koltuklar.length).toBeGreaterThan(0);
+      for (let k = -1; k < sc.gez.koltuklar.length; k++) {
+        const yol = musteriYolu(sc, k), hedef = sc.gez.koltuklar[k];
+        expect(yol[0]).toMatchObject({ x: sc.gez.giris[0], y: sc.gez.giris[1] }); expect(yol[yol.length - 1]).toMatchObject({ x: sc.gez.giris[0], y: sc.gez.giris[1] });
+        expect(yol.filter((n) => n.bekle > 0).length).toBe(k >= 0 ? 2 : 1);
+        const kotu = yolTemiz(sc, yol.map((n) => [n.x, n.y] as [number, number]), 0.18, (o) => !!hedef && o.id === hedef.id && o.tur === 'sandalye');
+        expect(kotu, `masa=${m} koltuk=${k}`).toEqual([]);
+      }
+    }
+  });
+  it('müşteri animasyonu geçerli: keyTimes 0→1 artan, keyPoints 0→1 artan, süre pozitif, oturma anında figür değişir', () => {
+    const { sc } = doluSahne(8, 2), c = cizSahne(sc, 'm'); const r = musteriSvg(sc, c, musteriYolu(sc, 0), 5, 0);
+    const al = (n: string) => r.svg.match(new RegExp(`${n}="([^"]+)"`))![1]!.split(';').map(Number);
+    const kt = al('keyTimes'), kp = al('keyPoints'); expect(kt.length).toBe(kp.length); expect(kt[0]).toBe(0); expect(kt[kt.length - 1]).toBe(1); expect(kp[kp.length - 1]).toBe(1);
+    for (let i = 1; i < kt.length; i++) { expect(kt[i]!).toBeGreaterThanOrEqual(kt[i - 1]!); expect(kp[i]!).toBeGreaterThanOrEqual(kp[i - 1]!); }
+    expect(r.sure).toBeGreaterThan(20); expect(r.svg.match(/<set /g)!.length).toBe(2); expect(r.svg).not.toContain('NaN');
+    expect(musteriSvg(sc, c, musteriYolu(sc, -1), 5, 0).svg.match(/<set /g)).toBeNull();
+  });
+  it('buhar yalnızca barista vardiyadayken çizilir; sığmayan çalışan panelde belirtilir; müşteri sayısı gerçek veriden', () => {
+    const { s, sc } = doluSahne(6, 2), b = s.subeler[0]!;
+    expect(cizSahne(sc, 'b').svg).toContain('class="buhar"');
+    for (const e of b.staff.filter((x) => x.tip === 'barista')) e.hasta = 3;
+    expect(cizSahne(sahneKur(s, b), 'b').svg).not.toContain('class="buhar"');
+    b.bugun.musteri = 37; expect(sahneKur(s, b).nesneler.find((o) => o.id === 'tezgah')!.satirlar.join('|')).toContain('Bugün gelen müşteri: 37');
+    const kalabalik = doluSahne(2, 1); for (let i = 0; i < 8; i++) kalabalik.s.subeler[0]!.staff.push({ ...kalabalik.s.subeler[0]!.staff[0]!, id: 9500 + i, tip: 'barista' });
+    const k2 = sahneKur(kalabalik.s, kalabalik.s.subeler[0]!); expect(k2.sigmayan).toBeGreaterThan(0);
+    expect(k2.nesneler.find((o) => o.id === 'tezgah')!.satirlar.join('|')).toContain('sahnede yer kalmadı');
+  });
+});

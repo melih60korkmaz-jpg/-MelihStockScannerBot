@@ -7,8 +7,8 @@ import { levelOf } from '../../core/sim';
 import { DEKOR } from '../../core/kur';
 import { animEtkin } from '../anim';
 import type { GameState } from '../../core/types';
-import { cizSahne, nesneMerkez, type Cikti } from './ciz';
-import { sahneKur, type Obj, type Sahne } from './sahne';
+import { cizSahne, musteriSvg, nesneMerkez, type Cikti } from './ciz';
+import { musteriYolu, sahneKur, type Obj, type Sahne } from './sahne';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c] ?? c);
 let uidSay = 0;
@@ -142,10 +142,34 @@ function bagla(el: HTMLElement): void {
   el.addEventListener('wheel', (e) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoomNokta(e.clientX - r.left, e.clientY - r.top, sc * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
 }
 
+
+/* ---------- Gerçek müşteri geldikçe sahnede müşteri yürür (b.bugun.musteri artışından; kayda yazılmaz) ---------- */
+const musSon = new Map<number, number>(); const dolu = new Map<string, number>(); let aktifMus = 0;
+const hareketAzalt = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function musteriTakip(s: GameState, b: GameState['subeler'][number], sc: Sahne): void {
+  const simdi = Number(b.bugun?.musteri ?? 0), once = musSon.get(b.id); musSon.set(b.id, simdi);
+  if (once === undefined || simdi <= once) return;
+  if (animEtkin() === 'kapali' || hareketAzalt() || document.hidden) return;
+  const kokler: Array<{ svg: SVGSVGElement; c: { ox: number; oy: number } }> = [];
+  const hs = host?.querySelector<SVGSVGElement>('svg.isoSvg'); if (hs && cikti) kokler.push({ svg: hs, c: cikti });
+  if (ov && svgEl && gc) kokler.push({ svg: svgEl, c: gc });
+  if (!kokler.length) return;
+  const n = Math.min(2, simdi - once);
+  for (let i = 0; i < n && aktifMus < 6; i++) {
+    const tn = Date.now(); for (const [k, v] of dolu) if (v < tn) dolu.delete(k);
+    const bos = sc.gez.koltuklar.map((_, j) => j).filter((j) => !dolu.has(`${b.id}:${j}`));
+    const koltuk = b.konsept === 'takeaway' || !bos.length || (simdi + i) % 4 === 3 ? -1 : bos[(simdi + i) % bos.length]!;
+    const yol = musteriYolu(sc, koltuk); let sure = 0;
+    for (const k of kokler) { const m = musteriSvg(sc, k.c, yol, simdi + i, k.svg.getCurrentTime()); sure = m.sure; const layer = k.svg.querySelector('[data-kat="anim"]'); if (!layer) continue; layer.insertAdjacentHTML('beforeend', m.svg); const el = layer.lastElementChild; setTimeout(() => el?.remove(), m.sure * 1000 + 400); }
+    if (koltuk >= 0) dolu.set(`${b.id}:${koltuk}`, Date.now() + sure * 1000);
+    aktifMus++; setTimeout(() => { aktifMus = Math.max(0, aktifMus - 1); }, sure * 1000);
+  }
+}
+
 /** Her HUD tikinde (0,5 sn): oyun verisi (ekipman alımı, gün/gece) değiştiyse sahneyi tazeler. */
 export function isoTik(s: GameState): void {
   sRef = s; if (!host && !ov) return; const b = isoSube(s); if (!b) return;
-  const yeni = sahneKur(s, b); if (yeni.sig === (ov ? ovSig : hostSig)) return; sahne = yeni;
+  const yeni = sahneKur(s, b); musteriTakip(s, b, yeni); if (yeni.sig === (ov ? ovSig : hostSig)) return; sahne = yeni;
   if (ov && svgEl && vp) { const ci = cizSahne(yeni, ovUid + 'x'); const t = document.createElement('div'); t.innerHTML = ci.svg; const eskiVB = svgEl.getAttribute('viewBox')!; const yenisvg = t.firstElementChild as SVGSVGElement; yenisvg.setAttribute('viewBox', eskiVB); svgEl.replaceWith(yenisvg); svgEl = yenisvg; gc = ci; ovSig = yeni.sig; hostSig = ''; const ub = ov.querySelector('.isoUst'); if (ub) ub.innerHTML = ustHtml(yeni); if (secili) { const id = secili; secili = null; if (yeni.nesneler.some((n) => n.id === id)) sec(id, false); else secimiBirak(); } }
   else { host && (hostSig = ''); yenidenKur(s); }
 }
