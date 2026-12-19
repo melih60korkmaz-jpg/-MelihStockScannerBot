@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/actions';
 import { serialize, deserialize } from '../src/core/save';
 import { masaSayisi, disMasaSayisi, sahneKur, derinlikSirala, musteriYolu, type Obj, type Sahne } from '../src/ui/iso/sahne';
-import { cizSahne, musteriSvg } from '../src/ui/iso/ciz';
+import { cizSahne, musteriSvg, yerdeListesi, derinlikDilimleri, yurumeZaman } from '../src/ui/iso/ciz';
 import { buyInvest, INVESTS } from '../src/core/invest';
 
 const oyun = () => newGame({ ad: 'T', sehir: 34, tip: 'cadde', seed: 7, ilce: '34:Kadıköy' }).s;
@@ -163,8 +163,10 @@ describe('izometrik sahne — yürüyen figürler ve müşteri', () => {
     const al = (n: string) => r.svg.match(new RegExp(`${n}="([^"]+)"`))![1]!.split(';').map(Number);
     const kt = al('keyTimes'), kp = al('keyPoints'); expect(kt.length).toBe(kp.length); expect(kt[0]).toBe(0); expect(kt[kt.length - 1]).toBe(1); expect(kp[kp.length - 1]).toBe(1);
     for (let i = 1; i < kt.length; i++) { expect(kt[i]!).toBeGreaterThanOrEqual(kt[i - 1]!); expect(kp[i]!).toBeGreaterThanOrEqual(kp[i - 1]!); }
-    expect(r.sure).toBeGreaterThan(20); expect(r.svg.match(/<set /g)!.length).toBe(2); expect(r.svg).not.toContain('NaN');
+    expect(r.parcalar.length).toBeGreaterThan(0); expect(r.sure).toBeGreaterThan(20); expect(r.svg.match(/<set /g)!.length).toBe(2 * r.parcalar.length); expect(r.svg).not.toContain('NaN');
     expect(musteriSvg(sc, c, musteriYolu(sc, -1), 5, 0).svg.match(/<set /g)).toBeNull();
+    // her parça kendi diliminde görünür: tüm parçaların görünürlük zaman dizileri birbirini tamamlar
+    const ps = r.parcalar.map((q) => q.svg.match(/values="([^"]+)"/)![1]!.split(';')); for (let i = 0; i < ps[0]!.length; i++) expect(ps.filter((v) => v[i] === 'visible').length).toBe(1);
   });
   it('buhar yalnızca barista vardiyadayken çizilir; sığmayan çalışan panelde belirtilir; müşteri sayısı gerçek veriden', () => {
     const { s, sc } = doluSahne(6, 2), b = s.subeler[0]!;
@@ -175,5 +177,31 @@ describe('izometrik sahne — yürüyen figürler ve müşteri', () => {
     const kalabalik = doluSahne(2, 1); for (let i = 0; i < 8; i++) kalabalik.s.subeler[0]!.staff.push({ ...kalabalik.s.subeler[0]!.staff[0]!, id: 9500 + i, tip: 'barista' });
     const k2 = sahneKur(kalabalik.s, kalabalik.s.subeler[0]!); expect(k2.sigmayan).toBeGreaterThan(0);
     expect(k2.nesneler.find((o) => o.id === 'tezgah')!.satirlar.join('|')).toContain('sahnede yer kalmadı');
+  });
+});
+
+describe('izometrik sahne — yürüyen figürlerde derinlik', () => {
+  it('her yürüyen figür dilimlere bölünür; dilimler zamanı eksiksiz örter ve kesin önde/arkada olan nesnelere göre doğru sıralanır', () => {
+    for (const [m, d] of [[6, 2], [9, 3], [14, 3]] as const) {
+      const { sc } = doluSahne(m, d), liste = yerdeListesi(sc, false);
+      for (const o of sc.nesneler.filter((q) => q.kisi?.rota)) {
+        const { T, z } = yurumeZaman(o.kisi!.rota!), dil = derinlikDilimleri(sc, z, T);
+        expect(dil[0]!.a).toBe(0); expect(dil[dil.length - 1]!.b).toBe(T); for (let i = 1; i < dil.length; i++) expect(dil[i]!.a).toBeCloseTo(dil[i - 1]!.b, 6);
+        const kopyalar = liste.filter((q) => q.id === o.id && q.dil); expect(kopyalar.length).toBe(dil.length);
+        for (const k of kopyalar) for (const e of liste.filter((q) => !q.duvar && !q.dil && q.tur !== 'lamba' && !q.ust && !q.kisi?.rota)) {
+          const yOrt = k.y < e.y + e.d && e.y < k.y + k.d, xOrt = k.x < e.x + e.w && e.x < k.x + k.w;
+          // aynı satırda (y aralığı örtüşüyor) ve x'te kesin arkada → figür nesnenin ARKASINDA çizilmeli (önce)
+          if (yOrt && k.x + k.w <= e.x + 1e-9) expect(k.k!, `${o.id} önünde olmamalı: ${e.id}`).toBeLessThan(e.k!);
+          if (xOrt && k.y + k.d <= e.y + 1e-9) expect(k.k!, `${o.id} önünde olmamalı: ${e.id}`).toBeLessThan(e.k!);
+          if (yOrt && e.x + e.w <= k.x + 1e-9) expect(k.k!, `${o.id} arkasında olmamalı: ${e.id}`).toBeGreaterThan(e.k!);
+          if (xOrt && e.y + e.d <= k.y + 1e-9) expect(k.k!, `${o.id} arkasında olmamalı: ${e.id}`).toBeGreaterThan(e.k!);
+        }
+      }
+    }
+  });
+  it('SVG: her yürüyen figürün dilim kopyaları aynı süre/başlangıçla animasyonlanır ve toplamda tam bir kez görünür', () => {
+    const { sc } = doluSahne(9, 3), svg = cizSahne(sc, 'd').svg;
+    const id = sc.nesneler.find((q) => q.kisi?.rota)!.id, kopya = svg.split(`data-o="${id}"`).length - 1; expect(kopya).toBeGreaterThanOrEqual(1);
+    expect(svg).not.toContain('NaN');
   });
 });

@@ -33,21 +33,89 @@ function kisiFigur(tip: string, tohum: number, renk: string, renk2: string, gez:
     + `<rect x="-1.8" y="-29.5" width="3.6" height="3" fill="${sh(ten, 0.9)}"/><circle cx="0" cy="-33" r="5.2" fill="${ten}" stroke="rgba(0,0,0,.28)" stroke-width=".6"/><path d="M-5.3 -34 Q0 -41 5.3 -34 Q3 -37 0 -37 Q-3 -37 -5.3 -34 Z" fill="${sac}"/>${sapka}<circle cx="-1.9" cy="-32.6" r=".6" fill="#222"/><circle cx="1.9" cy="-32.6" r=".6" fill="#222"/></g>`;
 }
 
-/** Gerçek bir müşteri için yürüyüş + oturma animasyonu (SMIL). t0: svg.getCurrentTime(). Dönen sure saniye cinsinden. */
-export function musteriSvg(sc: Sahne, c: { ox: number; oy: number }, yol: Nokta[], tohum: number, t0: number): { svg: string; sure: number } {
+/* ---------- Yürüyen figürlerin doğru derinlikte çizilmesi ----------
+ * Yürüyen bir figür zamanla farklı nesnelerin önüne/arkasına geçer. Rota boyunca "hangi nesnelerin önünde/arkasında" bilgisi
+ * değiştiği anlarda rota dilimlere bölünür; her dilim için figürün bir kopyası derinlik sıralamasında o dilimin yerine konur
+ * ve yalnızca kendi diliminin zamanında görünür (SMIL kesikli görünürlük). Böylece figür masanın arkasından geçerken arkada,
+ * önünden geçerken önde çizilir. */
+export interface Zp { t: number; x: number; y: number }
+export interface Dilim { a: number; b: number; x: number; y: number }
+const konumAt = (z: Zp[], t: number): [number, number] => {
+  for (let i = 1; i < z.length; i++) { if (t <= z[i]!.t + 1e-9) { const p = z[i - 1]!, q = z[i]!, k = q.t === p.t ? 1 : Math.max(0, Math.min(1, (t - p.t) / (q.t - p.t))); return [p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k]; } }
+  const s = z[z.length - 1]!; return [s.x, s.y];
+};
+const engeller = (sc: Sahne): Obj[] => sc.nesneler.filter((o) => !o.duvar && o.tur !== 'lamba' && !o.kisi?.rota);
+/** Konumdaki figürle ekranda üst üste binen nesnelerin göreli sırası (nesne indeksi → b: figür arkada, f: önde, p/q: belirsiz, merkez toplamına göre). */
+function bagil(eng: Obj[], px: number, py: number): Map<number, string> {
+  const ax = px - 0.2, ay = py - 0.2, fx = (px - py) * TW, fy = (px + py) * TH, m = new Map<number, string>();
+  eng.forEach((o, i) => {
+    const l = (o.x - (o.y + o.d)) * TW, r = (o.x + o.w - o.y) * TW, ust = (o.x + o.y) * TH - o.h * ZU, alt = (o.x + o.w + o.y + o.d) * TH;
+    if (fx + 12 < l || fx - 12 > r || fy - 44 > alt || fy + 4 < ust) return;
+    const aArka = ax + 0.4 <= o.x + 1e-9 || ay + 0.4 <= o.y + 1e-9, oArka = o.x + o.w <= ax + 1e-9 || o.y + o.d <= ay + 1e-9;
+    m.set(i, aArka && !oArka ? 'b' : oArka && !aArka ? 'f' : (px + py < o.x + o.w / 2 + o.y + o.d / 2 ? 'b' : 'f'));
+  });
+  return m;
+}
+/** Yalnızca bir nesneyle göreli sıra DEĞİŞTİĞİNDE yeni dilim açılır (nesnelerin ekrana girip çıkması dilim açmaz). */
+export function derinlikDilimleri(sc: Sahne, z: Zp[], T: number): Dilim[] {
+  const eng = engeller(sc), N = Math.max(4, Math.ceil(T / 0.25)), out: Dilim[] = [];
+  let bas = 0, kayit = bagil(eng, ...konumAt(z, 0));
+  const kapat = (bit: number): void => { const [mx, my] = konumAt(z, (bas + bit) / 2); out.push({ a: bas, b: bit, x: mx, y: my }); bas = bit; };
+  for (let k = 1; k <= N; k++) {
+    const t = (k * T) / N, m = bagil(eng, ...konumAt(z, t)); let celisir = false;
+    for (const [i, r] of m) if (kayit.has(i) && kayit.get(i) !== r) { celisir = true; break; }
+    if (celisir) { kapat(t); kayit = m; } else for (const [i, r] of m) kayit.set(i, r);
+  }
+  kapat(T); return out;
+}
+/** Staff yürüyüş zaman çizelgesi: ileri (0–%40), bekle (%40–50), geri (%50–90), bekle (%90–100). */
+export function yurumeZaman(rota: Array<[number, number]>): { T: number; z: Zp[] } {
+  const [a, b] = [rota[0]!, rota[1]!], T = Math.round((2 * Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8 + 6) * 10) / 10;
+  return { T, z: [{ t: 0, x: a[0], y: a[1] }, { t: 0.4 * T, x: b[0], y: b[1] }, { t: 0.5 * T, x: b[0], y: b[1] }, { t: 0.9 * T, x: a[0], y: a[1] }, { t: T, x: a[0], y: a[1] }] };
+}
+/** Yerdeki nesneler + yürüyen personelin dilim kopyaları; derinliğe göre sıralı. Her öğeye sıra numarası `k` verilir. */
+export type Sirali = Obj & { dil?: { j: number; n: number; T: number; sinirlar: number[] }; k?: number };
+export function yerdeListesi(sc: Sahne, azHareket: boolean): Sirali[] {
+  const liste: Sirali[] = [...sc.nesneler];
+  for (const o of sc.nesneler.filter((q) => q.kisi?.rota)) {
+    const r = o.kisi!.rota!;
+    if (azHareket) { liste.push({ ...o, x: r[0]![0] - 0.2, y: r[0]![1] - 0.2, kisi: { ...o.kisi!, rota: undefined } }); continue; }
+    const { T, z } = yurumeZaman(r), d = derinlikDilimleri(sc, z, T), sinirlar = d.map((q) => q.a);
+    d.forEach((q, j) => liste.push({ ...o, kisi: { ...o.kisi!, rota: undefined }, x: q.x - 0.2, y: q.y - 0.2, w: 0.4, d: 0.4, h: 1.5, dil: { j, n: d.length, T, sinirlar } }));
+  }
+  const s = derinlikSirala(liste) as Sirali[]; s.forEach((o, i) => { o.k = i; }); return s;
+}
+/** Çalışma anında eklenen figürlerin (müşteri) dilimleri için: her dilimin DOM'da önüne konacağı öğenin sıra numarası (null = en sona). */
+export function dilimYerleri(sc: Sahne, dilimler: Dilim[]): Array<number | null> {
+  const taban = yerdeListesi(sc, false), probe = dilimler.map((q, i): Sirali => ({ id: `__p${i}`, tur: 'personel', x: q.x - 0.2, y: q.y - 0.2, w: 0.4, d: 0.4, h: 1.5, duzey: 0, ad: '', kaynak: '', satirlar: [], kisi: { tip: 'musteri', tohum: 0, faz: 0 } }));
+  const s = derinlikSirala([...taban.map((o) => ({ ...o })), ...probe]) as Sirali[];
+  return probe.map((p) => { const i = s.findIndex((o) => o.id === p.id); for (let j = i + 1; j < s.length; j++) if (s[j]!.k !== undefined && !s[j]!.id.startsWith('__p')) return s[j]!.k!; return null; });
+}
+/** Dilimlere ait kesikli görünürlük animasyonu (tüm dilimler aynı süre ve başlangıç çizelgesini paylaşır). */
+const gorunurluk = (sinirlar: number[], j: number, T: number, begin: string, tekrar: string): string => {
+  const kt = sinirlar.map((v) => (v / T).toFixed(4)).join(';'), val = sinirlar.map((_, i) => (i === j ? 'visible' : 'hidden')).join(';');
+  return `<animate attributeName="visibility" calcMode="discrete" values="${val}" keyTimes="${kt}" begin="${begin}" dur="${T}s" repeatCount="${tekrar}"${tekrar === '1' ? ' fill="freeze"' : ''}/>`;
+};
+
+/** Gerçek bir müşteri için yürüyüş + oturma animasyonu (SMIL). t0: svg.getCurrentTime(). Parçalar derinlik dilimleridir; her biri
+ *  `once` (null = sona) sıra numaralı öğenin önüne eklenmelidir. */
+export function musteriSvg(sc: Sahne, c: { ox: number; oy: number }, yol: Nokta[], tohum: number, t0: number): { svg: string; sure: number; parcalar: Array<{ svg: string; once: number | null }> } {
   const P = (x: number, y: number): [number, number] => [(x - y) * TW + c.ox, (x + y) * TH + c.oy];
   const pt = yol.map((n) => P(n.x, n.y)), cum: number[] = [0];
   for (let i = 1; i < pt.length; i++) cum.push(cum[i - 1]! + Math.hypot(pt[i]![0] - pt[i - 1]![0], pt[i]![1] - pt[i - 1]![1]));
-  const toplam = Math.max(1, cum[cum.length - 1]!); let zaman = 0; const kp: number[] = [0], kt: number[] = [0], hold: Array<[number, number]> = [];
-  const olay: Array<[number, number, number]> = [];
-  for (let i = 1; i < yol.length; i++) { const dg = Math.hypot(yol[i]!.x - yol[i - 1]!.x, yol[i]!.y - yol[i - 1]!.y), mv = dg / 0.9; zaman += mv; kp.push(cum[i]! / toplam); kt.push(zaman); if (yol[i]!.bekle > 0) { olay.push([i, zaman, yol[i]!.bekle]); zaman += yol[i]!.bekle; kp.push(cum[i]! / toplam); kt.push(zaman); } }
-  void hold; const sure = zaman, tt = kt.map((v) => (v / sure).toFixed(4)).join(';'), pp = kp.map((v) => v.toFixed(4)).join(';');
+  const toplam = Math.max(1, cum[cum.length - 1]!); let zaman = 0; const kp: number[] = [0], kt: number[] = [0], olay: Array<[number, number, number]> = [];
+  const zp: Zp[] = [{ t: 0, x: yol[0]!.x, y: yol[0]!.y }];
+  for (let i = 1; i < yol.length; i++) { const dg = Math.hypot(yol[i]!.x - yol[i - 1]!.x, yol[i]!.y - yol[i - 1]!.y), mv = dg / 0.9; zaman += mv; kp.push(cum[i]! / toplam); kt.push(zaman); zp.push({ t: zaman, x: yol[i]!.x, y: yol[i]!.y }); if (yol[i]!.bekle > 0) { olay.push([i, zaman, yol[i]!.bekle]); zaman += yol[i]!.bekle; kp.push(cum[i]! / toplam); kt.push(zaman); zp.push({ t: zaman, x: yol[i]!.x, y: yol[i]!.y }); } }
+  const sure = zaman, tt = kt.map((v) => (v / sure).toFixed(4)).join(';'), pp = kp.map((v) => v.toFixed(4)).join(';');
   const yol0 = `M${pt.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' L')}`;
   const oturma = olay.find((o) => yol[o[0]]!.bekle > 5);
   const b = (x: number): string => `${(t0 + x).toFixed(2)}s`;
   const yuru = `<g>${kisiFigur('musteri', tohum, sc.marka.renk, sc.marka.renk2, true)}${oturma ? `<set attributeName="visibility" to="hidden" begin="${b(oturma[1])}" dur="${oturma[2]}s" fill="remove"/>` : ''}</g>`;
   const otur = oturma ? `<g visibility="hidden">${kisiFigur('musteri', tohum, sc.marka.renk, sc.marka.renk2, false, true)}<set attributeName="visibility" to="visible" begin="${b(oturma[1])}" dur="${oturma[2]}s" fill="remove"/></g>` : '';
-  return { sure, svg: `<g class="ob t-musteri" data-musteri="1" pointer-events="none">${yuru}${otur}<animateMotion begin="${b(0)}" dur="${sure.toFixed(2)}s" repeatCount="1" fill="freeze" calcMode="linear" keyPoints="${pp}" keyTimes="${tt}" path="${yol0}"/></g>` };
+  const hareket = `<animateMotion begin="${b(0)}" dur="${sure.toFixed(2)}s" repeatCount="1" fill="freeze" calcMode="linear" keyPoints="${pp}" keyTimes="${tt}" path="${yol0}"/>`;
+  const dil = derinlikDilimleri(sc, zp, sure), yer = dilimYerleri(sc, dil), sinirlar = dil.map((q) => q.a);
+  const parcalar = dil.map((_, j) => ({ once: yer[j]!, svg: `<g class="ob t-musteri" data-musteri="1" pointer-events="none" visibility="hidden">${yuru}${otur}${hareket}${gorunurluk(sinirlar, j, sure, b(0), '1')}</g>` }));
+  return { sure, parcalar, svg: parcalar.map((q) => q.svg).join('') };
 }
 
 export interface Cikti { svg: string; w: number; h: number; ox: number; oy: number }
@@ -232,11 +300,13 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
   };
   function bh(o: Obj): number { return o.h; }
   /* gölge: tek path, sol-üst ışık → +x yönüne düşer */
-  const golgeler = sc.nesneler.filter((o) => !o.duvar && o.tur !== 'lamba' && o.h > 0.2 && !o.ust).map((o) => { const k = Math.min(0.9, o.h * 0.45) * (o.tur === 'bitki' ? 0.7 : 1), x0 = o.x, x1 = o.x + o.w + k, y0 = o.y + 0.0, y1 = o.y + o.d + 0.0; const [a, b] = P(x0, y0), [c, d] = P(x1, y0), [e, f] = P(x1, y1), [gx, hy] = P(x0, y1); return `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${d.toFixed(1)}L${e.toFixed(1)} ${f.toFixed(1)}L${gx.toFixed(1)} ${hy.toFixed(1)}Z`; });
+  const golgeler = sc.nesneler.filter((o) => !o.duvar && o.tur !== 'lamba' && o.tur !== 'personel' && o.h > 0.2 && !o.ust).map((o) => { const k = Math.min(0.9, o.h * 0.45) * (o.tur === 'bitki' ? 0.7 : 1), x0 = o.x, x1 = o.x + o.w + k, y0 = o.y + 0.0, y1 = o.y + o.d + 0.0; const [a, b] = P(x0, y0), [c, d] = P(x1, y0), [e, f] = P(x1, y1), [gx, hy] = P(x0, y1); return `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${d.toFixed(1)}L${e.toFixed(1)} ${f.toFixed(1)}L${gx.toFixed(1)} ${hy.toFixed(1)}Z`; });
   const golgeSvg = `<path d="${golgeler.join('')}" fill="#000" opacity="${gece ? 0.22 : 0.26}"/>`;
 
-  const sirali = derinlikSirala(sc.nesneler);
-  const yerde = sirali.map((o) => `<g class="ob t-${o.tur}" data-o="${o.id}">${zemin0(o)}</g>`).join('');
+  const azHareket = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sirali = yerdeListesi(sc, azHareket);
+  const yurenKopya = (o: Sirali): string => { const r = sc.nesneler.find((q) => q.id === o.id)!.kisi!.rota!, a0 = P(r[0]![0], r[0]![1], 0), b2 = P(r[1]![0], r[1]![1], 0), d = o.dil!, begin = `-${(o.kisi!.faz * 3.1 % d.T).toFixed(1)}s`; const govde = `<rect x="-12" y="-44" width="24" height="48" fill="transparent"/>${kisiFigur(o.kisi!.tip, o.kisi!.tohum, sc.marka.renk, sc.marka.renk2, true)}`; return `<g class="ob t-personel" data-o="${o.id}" visibility="hidden">${govde}<animateMotion dur="${d.T}s" begin="${begin}" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1;0;0" keyTimes="0;0.4;0.5;0.9;1" path="M${a0[0].toFixed(1)},${a0[1].toFixed(1)} L${b2[0].toFixed(1)},${b2[1].toFixed(1)}"/>${gorunurluk(d.sinirlar, d.j, d.T, begin, 'indefinite')}</g>`; };
+  const yerde = sirali.map((o) => (o.dil ? `<g data-k="${o.k}">${yurenKopya(o)}</g>` : `<g class="ob t-${o.tur}" data-o="${o.id}" data-k="${o.k}">${zemin0(o)}</g>`)).join('');
   const duvarSvg = sc.nesneler.filter((o) => o.duvar).map((o) => `<g class="ob t-${o.tur} w" data-o="${o.id}">${duvarNesne(o)}</g>`).join('');
 
   /* ---------- Işıklar ---------- */
@@ -245,14 +315,6 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
   const lambaSvg = lambalar.map((o) => { const lx = o.x + 0.2, ly = o.y + 0.2, zt = 2.45, [sx, sy] = P(lx, ly, zt), [tx0, ty0] = P(lx, ly, 3.3); return `<g class="ob t-lamba" data-o="${o.id}"><line x1="${tx0.toFixed(1)}" y1="${ty0.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(sy - 2).toFixed(1)}" stroke="${gold}" stroke-width="1.2" opacity=".75"/><path d="M${(sx - 11).toFixed(1)} ${(sy + 9).toFixed(1)}L${(sx - 4).toFixed(1)} ${(sy - 1).toFixed(1)}L${(sx + 4).toFixed(1)} ${(sy - 1).toFixed(1)}L${(sx + 11).toFixed(1)} ${(sy + 9).toFixed(1)}Z" fill="${dekor === 3 ? gold : sh(C.sam, 0.8)}" stroke="rgba(0,0,0,.3)" stroke-width=".7"/><ellipse cx="${sx.toFixed(1)}" cy="${(sy + 9).toFixed(1)}" rx="11" ry="3.2" fill="${gece || aksam ? '#FFE2A8' : '#E9DFCF'}"/></g>`; }).join('');
 
   /* ---------- Hareket ve ışık efektleri (yalnızca kozmetik; oyun verisini değiştirmez) ---------- */
-  const azHareket = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const gezenler = sc.nesneler.filter((o) => o.kisi?.rota).map((o) => {
-    const r = o.kisi!.rota!, a = P(r[0]![0], r[0]![1], 0), b2 = P(r[1]![0], r[1]![1], 0);
-    const mesafe = Math.hypot(r[1]![0] - r[0]![0], r[1]![1] - r[0]![1]), dur = Math.round((2 * mesafe / 0.8 + 6) * 10) / 10;
-    const govde = `<rect x="-12" y="-44" width="24" height="48" fill="transparent"/>${kisiFigur(o.kisi!.tip, o.kisi!.tohum, sc.marka.renk, sc.marka.renk2, !azHareket)}`;
-    const hareket = azHareket ? '' : `<animateMotion dur="${dur}s" begin="-${(o.kisi!.faz * 3.1 % dur).toFixed(1)}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1;0;0" keyTimes="0;0.4;0.5;0.9;1" path="M${a[0].toFixed(1)},${a[1].toFixed(1)} L${b2[0].toFixed(1)},${b2[1].toFixed(1)}"/>`;
-    return `<g class="ob t-personel" data-o="${o.id}"${azHareket ? ` transform="translate(${a[0].toFixed(1)} ${a[1].toFixed(1)})"` : ''}>${govde}${hareket}</g>`;
-  }).join('');
   // Pencerelerden zemine düşen güneş/ay ışığı: gündüz sıcak, akşam turuncu, gece soluk mavi.
   const isikRenk = gece ? ['#9DB4FF', 0.07] : aksam ? ['#FFB066', 0.17] : ['#FFF3D6', 0.16];
   const huzmeler = sc.nesneler.filter((o) => o.tur === 'pencere' && o.duvar === 'R').map((o, i) => { const u0 = o.u0!, u1 = o.u1!, k = 2.4 + 0.3 * (i % 2); return `<g class="huzme" style="animation-delay:${i * 700}ms"><polygon points="${pts([[u0, 0, 0], [u1, 0, 0], [u1 + k, k * 1.15, 0], [u0 + k, k * 1.15, 0]])}" fill="${isikRenk[0]}" opacity="${isikRenk[1]}"/></g>`; }).join('');
@@ -266,7 +328,7 @@ export function cizSahne(sc: Sahne, uid: string): Cikti {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="isoSvg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${sc.sube} izometrik kafe sahnesi">${defs}<rect width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${u('bg')}"/>
 <g class="isoKat" data-kat="zemin">${kenar}${zemin}${tahta}${bordur}</g><g class="isoKat" data-kat="golge">${golgeSvg}</g>
 <g class="isoKat" data-kat="duvar">${duvar}${duvarSvg}</g>
-<g class="isoKat" data-kat="huzme" pointer-events="none">${huzmeler}</g><g class="isoKat" data-kat="yerde">${yerde}</g><g class="isoKat" data-kat="gezen">${gezenler}</g>
+<g class="isoKat" data-kat="huzme" pointer-events="none">${huzmeler}</g><g class="isoKat" data-kat="yerde">${yerde}</g>
 <g class="isoKat" data-kat="isik">${ton}${isikKat}${lambaSvg}${ledKat}${tabelaKat}</g>
 <g class="isoKat" data-kat="anim" id="${g('anim')}" pointer-events="none">${buhar}</g></svg>`;
   return { svg, w, h, ox, oy };

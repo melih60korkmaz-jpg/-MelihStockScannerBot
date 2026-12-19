@@ -160,7 +160,12 @@ function musteriTakip(s: GameState, b: GameState['subeler'][number], sc: Sahne):
     const bos = sc.gez.koltuklar.map((_, j) => j).filter((j) => !dolu.has(`${b.id}:${j}`));
     const koltuk = b.konsept === 'takeaway' || !bos.length || (simdi + i) % 4 === 3 ? -1 : bos[(simdi + i) % bos.length]!;
     const yol = musteriYolu(sc, koltuk); let sure = 0;
-    for (const k of kokler) { const m = musteriSvg(sc, k.c, yol, simdi + i, k.svg.getCurrentTime()); sure = m.sure; const layer = k.svg.querySelector('[data-kat="anim"]'); if (!layer) continue; layer.insertAdjacentHTML('beforeend', m.svg); const el = layer.lastElementChild; setTimeout(() => el?.remove(), m.sure * 1000 + 400); }
+    for (const k of kokler) {
+      const m = musteriSvg(sc, k.c, yol, simdi + i, k.svg.getCurrentTime()); sure = m.sure; const layer = k.svg.querySelector('[data-kat="yerde"]'); if (!layer) continue;
+      const eklenen: Element[] = [];
+      for (const q of m.parcalar) { const o = q.once === null ? null : layer.querySelector(`:scope > [data-k="${q.once}"]`); const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = q.svg; const el = tmp.firstElementChild!; layer.insertBefore(el, o); eklenen.push(el); }
+      setTimeout(() => eklenen.forEach((e) => e.remove()), m.sure * 1000 + 400);
+    }
     if (koltuk >= 0) dolu.set(`${b.id}:${koltuk}`, Date.now() + sure * 1000);
     aktifMus++; setTimeout(() => { aktifMus = Math.max(0, aktifMus - 1); }, sure * 1000);
   }
