@@ -76,7 +76,7 @@ function zoomTo(vb: VB, done?: () => void, ms = 650): void {
 
 /* ===================== Oyun ekranı ===================== */
 function enter(): void {
-  if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); kasaGor = NaN; sayac.kasa = NaN; sayac.xp = {}; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
+  if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); navSon = -1; kasaGor = NaN; sayac.kasa = NaN; sayac.xp = {}; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
   root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><button class="chip lvl" id="tSv" title="Seviye"></button><button class="chip bell sifir" id="tBell" title="Bildirimler" aria-label="Bildirimler">🔔<u></u></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan" aria-label="Servis">🎮<span class="lbl"> Servis</span></button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
   setAudio({ ses: S.ayar.ses, muzik: S.ayar.muzik, vol: S.ayar.ses_vol }); root.onpointerdown = () => startAudio(); lastSumDay = dayOf(S); lastAch = new Set(Object.keys(S.basarim)); $('#tBell').onclick = bildirimAc; $('#tHelp').onclick = () => yardimGoster(); $('#tServis').onclick = () => servisBaslat(); $('#tMenu').onclick = () => menuAc(root, S!, TAB, { git: (t) => sekmeAc(t), kilit: (id) => act('kilit', { id }) }); $('#tSet').onclick = () => sekmeAc('ayar'); $('#tKasa').onclick = () => sekmeAc('finans'); $('#tMarka').onclick = () => sekmeAc('prestij');
   isoKur({ root, git: (tab) => sekmeAc(tab) }); S.hiz = 1; nav(); spdBar(); hud(); page(false);
@@ -84,12 +84,21 @@ function enter(): void {
   document.addEventListener('visibilitychange', () => { if (document.hidden && S) { save(S); } });
 }
 const sonSekme: Record<string, string> = {};
-function sekmeAc(tab: string): void { TAB = tab; sonSekme[grupOf(tab).id] = tab; ctx.anim = true; sfx.tick(); if (tab === 'harita') newOpp = false; nav(); page(false); const pg = $('#page'); pg.classList.remove('gecis'); void pg.offsetWidth; pg.classList.add('gecis'); setTimeout(() => pg.classList.remove('gecis'), 350); ogrBildir(ogrKontrol(S!, ogrUi(), dayOf(S!))); ogrYenile(); }
+function sekmeAc(tab: string): void { const eskiG = GRUPLAR.findIndex((g) => g.id === grupOf(TAB).id), yeniG = GRUPLAR.findIndex((g) => g.id === grupOf(tab).id); $('#page').dataset.yon = yeniG > eskiG ? 'sag' : yeniG < eskiG ? 'sol' : 'ayni'; TAB = tab; sonSekme[grupOf(tab).id] = tab; ctx.anim = true; sfx.tick(); if (tab === 'harita') newOpp = false; nav(); page(false); const pg = $('#page'); pg.classList.remove('gecis'); void pg.offsetWidth; pg.classList.add('gecis'); setTimeout(() => pg.classList.remove('gecis'), 350); ogrBildir(ogrKontrol(S!, ogrUi(), dayOf(S!))); ogrYenile(); }
 function nav(): void {
   const gt = grupOf(TAB).id; $('#tSet')?.classList.toggle('on', TAB === 'ayar');
   if (yeniGrup.has(gt)) yeniGrup.delete(gt); $('#nav').innerHTML = gorunurGruplar(S!).map((g) => `<button data-g="${g.id}" class="${gt === g.id ? 'on' : ''}" style="--c:${g.renk}"><i>${g.ik}</i><span>${g.ad}</span>${(g.id === 'harita' && newOpp && TAB !== 'harita') || yeniGrup.has(g.id) ? '<u class="dot"></u>' : ''}</button>`).join('');
   $('#nav').querySelectorAll<HTMLElement>('[data-g]').forEach((b) => { b.onclick = () => { const g = GRUPLAR.find((x) => x.id === b.dataset.g)!; sekmeAc(sonSekme[g.id] ?? g.tabs[0]!); }; });
+  navGostergeci();
   requestAnimationFrame(dockOlc);
+}
+/** Alt menüde seçili düğmenin altındaki altın çizgi: önceki düğmeden yenisine kayar (animasyon kapalıysa doğrudan oturur). */
+let navSon = -1;
+function navGostergeci(): void {
+  const nv = $('#nav'), on = nv.querySelector<HTMLElement>('button.on'); if (!on) return;
+  const ind = document.createElement('b'); ind.className = 'navInd'; nv.appendChild(ind); const x = on.offsetLeft + on.offsetWidth / 2 - 11; ind.style.left = x + 'px';
+  if (navSon >= 0 && animEtkin() !== 'kapali' && navSon !== x) { ind.style.transition = 'none'; ind.style.transform = `translateX(${navSon - x}px)`; void ind.offsetWidth; ind.style.transition = ''; requestAnimationFrame(() => { ind.style.transform = 'none'; }); }
+  navSon = x;
 }
 function spdBar(): void { const V: Array<[number, string]> = [[0, '⏸'], [1, '▶'], [2, '⏩'], [4, '⏭']]; $('#spd').innerHTML = V.map(([v, t]) => `<button data-s="${v}" class="${S!.hiz === v ? 'on' : ''}">${t}</button>`).join(''); $('#spd').querySelectorAll<HTMLElement>('button').forEach((b) => { b.onclick = () => { S!.hiz = +b.dataset.s!; spdBar(); }; }); }
 /* Kasa rakamı yumuşakça artar/azalır; artış yeşil, düşüş kırmızı kısa bir vurguyla gösterilir. */

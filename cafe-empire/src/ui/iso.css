@@ -83,3 +83,22 @@ html[data-anim="kapali"] .isoInfo,html[data-anim="kapali"] .isoO{animation:none}
 .svr{--p0:var(--p);--xp:var(--p);animation:xpIn var(--d4) var(--e) both}
 .xp i{animation:xpBar var(--d4) var(--e) both}
 @media (prefers-reduced-motion:reduce){.svr,.xp i{animation:none}}
+
+/* ===== Alt menü ve ekran geçişleri (Görsel V4) ===== */
+.nav .navInd{position:absolute;bottom:3px;width:22px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold),#E9D3AA);box-shadow:0 0 8px rgba(198,164,119,.85);pointer-events:none;z-index:2;transition:transform var(--d3) var(--e)}
+@media (min-aspect-ratio:1/1) and (max-height:430px){
+  .nav{height:55px;padding:4px 6px}
+  .nav button{height:45px;min-width:52px}
+  .nav button i{font-size:19px}
+  .nav button span,.nav button.on span{font-size:9px}
+  .nav button.on{transform:translateY(-4px) scale(1.05)}
+}
+.nav button{transition:transform var(--d2) var(--e),box-shadow var(--d2) var(--e),filter var(--d2) var(--e)}
+.nav button:not(.on):active{filter:brightness(1.25)}
+/* Sekme geçişi: gidilen yöne doğru hafif kayarak ve solarak gelir. */
+@keyframes geciSag{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes geciSol{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+#page[data-yon="sag"] .pb.in{animation:geciSag var(--d3) var(--e) both}
+#page[data-yon="sol"] .pb.in{animation:geciSol var(--d3) var(--e) both}
+html[data-anim="hafif"] #page .pb.in,html[data-anim="kapali"] #page .pb.in{animation:none}
+@media (prefers-reduced-motion:reduce){#page .pb.in,.nav .navInd{animation:none;transition:none}}
