@@ -102,3 +102,10 @@ html[data-anim="kapali"] .isoInfo,html[data-anim="kapali"] .isoO{animation:none}
 #page[data-yon="sol"] .pb.in{animation:geciSol var(--d3) var(--e) both}
 html[data-anim="hafif"] #page .pb.in,html[data-anim="kapali"] #page .pb.in{animation:none}
 @media (prefers-reduced-motion:reduce){#page .pb.in,.nav .navInd{animation:none;transition:none}}
+
+/* Kısa yatay ekranda üst sekme şeridi ve içerik boşlukları daralır: içeriğe ~15 px daha yer kalır (tüm ekranlar). */
+@media (min-aspect-ratio:1/1) and (max-height:430px){
+  .page .subtabs{padding:5px 2px 4px}
+  .page .subtabs button{padding:4px 11px;font-size:12px;min-height:30px}
+  .page .pb{padding-top:6px}
+}
