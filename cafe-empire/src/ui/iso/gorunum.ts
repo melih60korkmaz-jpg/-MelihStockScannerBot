@@ -12,6 +12,12 @@ import { sahneKur, type Obj, type Sahne } from './sahne';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c] ?? c);
 let uidSay = 0;
+/** Sahnede gösterilen şube (kayıt dışı, yalnızca arayüz durumu). Silinmiş şubede ilk şubeye düşer. */
+let seciliSube = -1;
+const isoSube = (s: GameState) => s.subeler.find((x) => x.id === seciliSube) ?? s.subeler[0];
+function subeGec(yon: number): void {
+  const s = sRef; if (!s || s.subeler.length < 2) return; const i = Math.max(0, s.subeler.findIndex((x) => x.id === isoSube(s)?.id)); seciliSube = s.subeler[(i + yon + s.subeler.length) % s.subeler.length]!.id; isoTik(s); if (ov) { secili = null; olc(); sigdirKamera(); uygula(); }
+}
 
 interface Ctl { git: (tab: string) => void; root: HTMLElement }
 let ctl: Ctl | null = null;
@@ -20,18 +26,20 @@ export function isoKur(c: Ctl): void { ctl = c; }
 /* ---------- Kalıcı önizleme ---------- */
 let host: HTMLElement | null = null, hostSig = '', sahne: Sahne | null = null, cikti: Cikti | null = null;
 function yenidenKur(s: GameState): boolean {
-  const b = s.subeler[0]; if (!b) { sahne = null; return false; }
+  const b = isoSube(s); if (!b) { sahne = null; return false; }
   const sc = sahneKur(s, b); if (host && sc.sig === hostSig) { sahne = sc; return false; }   // aynı görünüm: yeniden çizme
   sahne = sc; hostSig = sc.sig; cikti = cizSahne(sc, `on${++uidSay}`);
   if (!host) { host = document.createElement('div'); host.className = 'isoOn'; host.addEventListener('click', onizlemeTik); }
-  host.innerHTML = `${cikti.svg}<div class="isoEtiket"><b>${esc(sc.sube)}</b><span>${sc.masaGercek} masa · ${esc(DEKOR[sc.dekor - 1]!.ad)} dekor</span></div><button class="isoBuyut" aria-label="Sahneyi tam ekran aç" type="button">⤢ Kafeyi incele</button>`;
+  host.innerHTML = `${cikti.svg}<div class="isoEtiket"><b>${esc(sc.sube)}</b><span>${sc.masaGercek} masa · ${esc(DEKOR[sc.dekor - 1]!.ad)} dekor</span></div>${sayi() > 1 ? '<div class="isoGec"><button data-sw="-1" aria-label="Önceki şube" type="button">‹</button><button data-sw="1" aria-label="Sonraki şube" type="button">›</button></div>' : ''}<button class="isoBuyut" aria-label="Sahneyi tam ekran aç" type="button">⤢ Kafeyi incele</button>`;
   return true;
 }
 /** Sayfa her çizildiğinde çağrılır: kalıcı önizleme düğümünü #isoSlot yuvasına koyar. */
 export function isoYuva(s: GameState, page: HTMLElement): void {
   const slot = page.querySelector<HTMLElement>('#isoSlot'); if (!slot) return; yenidenKur(s); if (host && sahne) slot.appendChild(host);
 }
+const sayi = (): number => sRef?.subeler.length ?? 0;
 function onizlemeTik(e: MouseEvent): void {
+  const sw = (e.target as Element).closest<HTMLElement>('[data-sw]'); if (sw) { e.stopPropagation(); subeGec(+sw.dataset.sw!); return; }
   const hedef = (e.target as Element).closest('[data-o]') as HTMLElement | null; acTamEkran(hedef?.dataset.o);
 }
 
@@ -60,14 +68,15 @@ function zoomNokta(px: number, py: number, yeni: number): void {
   yeni = Math.max(sMin, Math.min(sMax, yeni)); const wx = cx + (px - vpW / 2) / sc, wy = cy + (py - vpH / 2) / sc; sc = yeni; cx = wx - (px - vpW / 2) / sc; cy = wy - (py - vpH / 2) / sc; sinir(); iste();
 }
 
+const ustHtml = (s: Sahne): string => `${sayi() > 1 ? '<button data-sw="-1" aria-label="Önceki şube" type="button">‹</button>' : ''}<div><b>${esc(s.sube)}</b><span>${s.masaGercek} masa · ${esc(DEKOR[s.dekor - 1]!.ad)} dekor · ${s.faz === 'gece' ? 'Gece' : s.faz === 'aksam' ? 'Akşam' : 'Gündüz'}</span></div>${sayi() > 1 ? '<button data-sw="1" aria-label="Sonraki şube" type="button">›</button>' : ''}`;
 export function acTamEkran(odak?: string): void {
   if (!ctl || !sahne || !cikti || ov) return;
   ov = document.createElement('div'); ov.className = 'isoO';
   ovUid = `ov${++uidSay}`; const ci = cizSahne(sahne, ovUid); ovSig = sahne.sig; gc = ci;
   const s = sahne;
-  ov.innerHTML = `<div class="isoVp" tabindex="0">${ci.svg}</div><div class="isoUst"><b>${esc(s.sube)}</b><span>${s.masaGercek} masa · ${esc(DEKOR[s.dekor - 1]!.ad)} dekor · ${s.faz === 'gece' ? 'Gece' : s.faz === 'aksam' ? 'Akşam' : 'Gündüz'}</span></div><div class="isoBar"><button data-i="kapat" aria-label="Kapat" type="button">✕</button><button data-i="yak" aria-label="Yakınlaştır" type="button">＋</button><button data-i="uzak" aria-label="Uzaklaştır" type="button">－</button><button data-i="sifir" aria-label="Sahneyi sığdır" type="button">⌂</button></div><div class="isoInfo" hidden></div><div class="isoIpucu">Kaydır · iki parmakla yakınlaştır · nesneye dokun</div>`;
+  ov.innerHTML = `<div class="isoVp" tabindex="0">${ci.svg}</div><div class="isoUst">${ustHtml(s)}</div><div class="isoBar"><button data-i="kapat" aria-label="Kapat" type="button">✕</button><button data-i="yak" aria-label="Yakınlaştır" type="button">＋</button><button data-i="uzak" aria-label="Uzaklaştır" type="button">－</button><button data-i="sifir" aria-label="Sahneyi sığdır" type="button">⌂</button></div><div class="isoInfo" hidden></div><div class="isoIpucu">Kaydır · iki parmakla yakınlaştır · nesneye dokun</div>`;
   ctl.root.appendChild(ov); vp = ov.querySelector<HTMLElement>('.isoVp')!; svgEl = vp.querySelector('svg'); bilgi = ov.querySelector<HTMLElement>('.isoInfo')!;
-  olc(); sigdirKamera(); uygula(); bagla(vp); ov.querySelector('.isoBar')!.addEventListener('click', barTik); bilgi.addEventListener('click', bilgiTik);
+  olc(); sigdirKamera(); uygula(); bagla(vp); ov.querySelector('.isoBar')!.addEventListener('click', barTik); ov.querySelector('.isoUst')!.addEventListener('click', (e) => { const sw = (e.target as Element).closest<HTMLElement>('[data-sw]'); if (sw) subeGec(+sw.dataset.sw!); }); bilgi.addEventListener('click', bilgiTik);
   ov.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') kapat(); });
   window.addEventListener('resize', yenidenOlc);
   setTimeout(() => { const t = ov?.querySelector<HTMLElement>('.isoIpucu'); t?.classList.add('gizle'); }, 3500);
@@ -135,9 +144,9 @@ function bagla(el: HTMLElement): void {
 
 /** Her HUD tikinde (0,5 sn): oyun verisi (ekipman alımı, gün/gece) değiştiyse sahneyi tazeler. */
 export function isoTik(s: GameState): void {
-  sRef = s; if (!host && !ov) return; const b = s.subeler[0]; if (!b) return;
+  sRef = s; if (!host && !ov) return; const b = isoSube(s); if (!b) return;
   const yeni = sahneKur(s, b); if (yeni.sig === (ov ? ovSig : hostSig)) return; sahne = yeni;
-  if (ov && svgEl && vp) { const ci = cizSahne(yeni, ovUid + 'x'); const t = document.createElement('div'); t.innerHTML = ci.svg; const eskiVB = svgEl.getAttribute('viewBox')!; const yenisvg = t.firstElementChild as SVGSVGElement; yenisvg.setAttribute('viewBox', eskiVB); svgEl.replaceWith(yenisvg); svgEl = yenisvg; gc = ci; ovSig = yeni.sig; hostSig = ''; if (secili) { const id = secili; secili = null; if (yeni.nesneler.some((n) => n.id === id)) sec(id, false); else secimiBirak(); } }
+  if (ov && svgEl && vp) { const ci = cizSahne(yeni, ovUid + 'x'); const t = document.createElement('div'); t.innerHTML = ci.svg; const eskiVB = svgEl.getAttribute('viewBox')!; const yenisvg = t.firstElementChild as SVGSVGElement; yenisvg.setAttribute('viewBox', eskiVB); svgEl.replaceWith(yenisvg); svgEl = yenisvg; gc = ci; ovSig = yeni.sig; hostSig = ''; const ub = ov.querySelector('.isoUst'); if (ub) ub.innerHTML = ustHtml(yeni); if (secili) { const id = secili; secili = null; if (yeni.nesneler.some((n) => n.id === id)) sec(id, false); else secimiBirak(); } }
   else { host && (hostSig = ''); yenidenKur(s); }
 }
 export function isoAcikMi(): boolean { return !!ov; }
