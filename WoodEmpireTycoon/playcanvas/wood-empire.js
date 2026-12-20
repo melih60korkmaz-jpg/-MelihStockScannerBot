@@ -856,8 +856,7 @@
         var img = new Image(), dev = this.dev;
         img.onload = function () {
             try {
-                var tx = new pc.Texture(dev, { width: img.width, height: img.height, format: pc.PIXELFORMAT_RGBA8, mipmaps: true, minFilter: pc.FILTER_LINEAR_MIPMAP_LINEAR, magFilter: pc.FILTER_LINEAR, addressU: pc.ADDRESS_CLAMP_TO_EDGE, addressV: pc.ADDRESS_CLAMP_TO_EDGE });
-                tx.setSource(img);
+                var tx = mkTex(dev, img.width, img.height, function (cx) { cx.drawImage(img, 0, 0); }, 5, true);   // WebGPU: doğrudan <img> kaynağı desteklenmez, tuvalden yüklenir
                 var m = new pc.StandardMaterial(); m.diffuse = new pc.Color(0, 0, 0); m.useLighting = false; m.emissive = new pc.Color(1.0, 1.1, 0.92); m.emissiveMap = tx; m.opacityMap = tx; m.opacityMapChannel = 'a'; m.alphaTest = 0.5; m.cull = pc.CULLFACE_NONE; m.update();
                 var pos = [], uv = [], idx = [], n = 0, rx = Math.SQRT1_2, ar = img.width / img.height;
                 list.forEach(function (t) {
