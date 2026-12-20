@@ -966,7 +966,7 @@
         // testere kesici
         b = this.B(); b.add('cyl', M.bladeTier, [0, 0, 0], [1.6, 0.05, 1.6], [90, 0, 0], [1, 1]); b.add('cyl', M.metalDark, [0, 0, 0], [0.3, 0.12, 0.3], [90, 0, 0]);
         for (i = 0; i < 16; i++) { var a = i / 16 * TAU; b.add('box', M.bladeTier, [Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0], [0.14, 0.1, 0.045], [0, 0, a * 57.3 + 25]); }
-        this.blade = b.build('blade', true); this.put(this.blade, this.SAWX, 1.3, 0); this.buildExtraSaws();
+        this.blade = b.build('blade', true); this.put(this.blade, this.SAWX, 1.3, 0); this.buildExtraSaws(); this.buildMachines();
         this.sawLamps = []; for (i = 0; i < 6; i++) { var lbd = this.B(); lbd.add('box', M.lampG, [0, 0, 0], [0.11, 0.11, 0.11]); var le = lbd.build('sawLamp', false); le.enabled = false; this.put(le, this.SAWX - 0.5 + i * 0.2, 2.42, 0.8); this.sawLamps.push(le); }
 
         // kesilebilir ağaçlar
@@ -1070,6 +1070,8 @@
         w.carry = new pc.Entity('bundle');                                        // 3 kütüklük demet
         [[0, 0, 0], [0, 0.2, 0.17], [0, 0.2, -0.17]].forEach(function (o) { var l = self.logT.clone(); l.enabled = true; l.setLocalScale(0.5, 0.5, 0.5); l.setLocalPosition(o[0], o[1], o[2]); w.carry.addChild(l); });
         w.carry.enabled = false; w.carry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.carry);
+        w.pcarry = new pc.Entity('pbundle'); [0, 0.1, 0.2].forEach(function (y) { var pl = self.plankT.clone(); pl.enabled = true; pl.setLocalPosition(0, y, 0); pl.setLocalEulerAngles(0, 90, 0); pl.setLocalScale(0.8, 1, 0.8); w.pcarry.addChild(pl); });
+        w.pcarry.enabled = false; w.pcarry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.pcarry);
         this.put(w.root, w.x, 0, w.z); this.workers.push(w);
         return w;
     };
@@ -1175,7 +1177,7 @@
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
         this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
-        this.animBelts(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
+        this.animBelts(dt); this.animMachines(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
         this.animTruck(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
     };
 
@@ -1200,6 +1202,72 @@
             for (i = 0; i < 16; i++) { var a = i / 16 * 6.2832; bb.add('box', M.bladeTier, [Math.cos(a) * 0.77, Math.sin(a) * 0.77, 0], [0.13, 0.1, 0.045], [0, 0, a * 57.3 + 25]); }
             var bl = bb.build('xsawBlade' + k, true); root.addChild(bl); bl.setLocalPosition(0, 1.5, 0);
             this.put(root, px, 0, pz); root.enabled = false; this.xs.push({ root: root, blade: bl, px: px, pz: pz });
+        }
+    };
+
+    // planya, kurutma fırını ve paketleme istasyonu: üretime bağlı çalışır, arızada durur
+    G.buildMachines = function () {
+        var M = this.M, i, b, R = {}; this.mach = R;
+        M.lampOk = M.screen.clone(); M.lampOk.emissive = new pc.Color(0.2, 1, 0.45); M.lampOk.emissiveIntensity = 2; M.lampOk.update();
+        // PLANYA: 2. bant üzerinde portal; silindirler yalnızca tahta geçerken döner
+        b = this.B();
+        b.add('box', M.metalDark, [0, 1.55, 0], [1.9, 0.42, 1.7]); b.add('box', M.hazard, [0, 1.3, 0.86], [1.9, 0.1, 0.04], [0, 0, 0], [3, 1]);
+        b.add('box', M.steel, [-0.8, 0.8, 0.8], [0.14, 1.5, 0.14]); b.add('box', M.steel, [0.8, 0.8, 0.8], [0.14, 1.5, 0.14]);
+        b.add('box', M.steel, [-0.8, 0.8, -0.8], [0.14, 1.5, 0.14]); b.add('box', M.steel, [0.8, 0.8, -0.8], [0.14, 1.5, 0.14]);
+        b.add('box', M.screen, [0.55, 1.58, 0.87], [0.4, 0.2, 0.03]);
+        R.planer = this.put(b.build('planer', true), 7.0, 0, 0);
+        R.pr = [];
+        for (i = 0; i < 2; i++) { var rb = this.B(); rb.add('cyl', M.blade, [0, 0, 0], [0.26, 1.5, 0.26], [90, 0, 0], [2, 1]); rb.add('box', M.metalDark, [0, 0, 0], [0.05, 1.52, 0.05], [0, 0, 0]); var re = rb.build('proller' + i, true); this.put(re, 6.65 + i * 0.7, 1.05, 0); R.pr.push(re); }
+        R.pLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.16, 0.16, 0.16]).build('plamp', false), 7.5, 1.9, 0.9);
+        R.pLampR = this.put(this.B().add('sph', M.redLamp, [0, 0, 0], [0.16, 0.16, 0.16]).build('plampR', false), 7.5, 1.9, 0.9);
+        // KURUTMA FIRINI: bandın arkasında; çalışırken pencere parlar, buhar çıkar
+        b = this.B();
+        b.add('box', M.wallGrey, [0, 0.95, 0], [2.7, 1.9, 1.9]); b.add('box', M.roofMetal, [0, 2.0, 0], [2.9, 0.16, 2.1]);
+        b.add('cyl', M.metalDark, [-0.9, 2.6, 0.2], [0.34, 1.0, 0.34]); b.add('cyl', M.metalDark, [0.3, 2.45, 0.2], [0.28, 0.7, 0.28]);
+        b.add('box', M.metalDark, [0.2, 0.8, 0.97], [1.3, 1.5, 0.06]); b.add('box', M.hazard, [0.2, 0.12, 1.0], [1.3, 0.16, 0.04], [0, 0, 0], [4, 1]);
+        b.add('box', M.steel, [-0.95, 0.9, 0.97], [0.3, 1.5, 0.05]);
+        R.kiln = this.put(b.build('kiln', true), 7.6, 0, -3.2);
+        R.kGlow = this.put(this.B().add('box', M.beacon, [0, 0, 0], [0.9, 0.5, 0.04]).build('kglow', false), 7.8, 1.2, -2.2);
+        R.kLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.15, 0.15, 0.15]).build('klamp', false), 6.65, 1.75, -2.2);
+        R.steam = []; var sg = this.GEO;
+        for (i = 0; i < 5; i++) { var se = this.B().add('sph', M.smoke, [0, 0, 0], [1, 1, 1]).build('steam' + i, false); this.put(se, 6.7, 3, -3); se.enabled = false; R.steam.push({ e: se, t: i * 0.7 }); }
+        // PAKETLEME İSTASYONU (Paketleme tesisi alınınca görünür): masa + bağlama kolu + paket
+        b = this.B();
+        b.add('box', M.metalDark, [0, 0.4, 0], [1.9, 0.8, 1.1]); b.add('box', M.steel, [0, 0.84, 0], [2.0, 0.08, 1.2]);
+        b.add('box', M.steel, [-0.8, 1.35, 0], [0.12, 1.0, 0.12]); b.add('box', M.steel, [0.8, 1.35, 0], [0.12, 1.0, 0.12]);
+        b.add('box', M.steel, [0, 1.85, 0], [1.8, 0.12, 0.3]); b.add('box', M.tape, [0, 0.9, 0.6], [1.9, 0.05, 0.05]);
+        R.pack = this.put(b.build('packst', true), 8.0, 0, 2.6); R.pack.enabled = false;
+        var bd = this.B(); bd.add('box', M.pallet, [0, 0, 0], [0.9, 0.34, 0.6]); bd.add('box', M.timber, [0, 0.0, 0], [0.92, 0.28, 0.62]); bd.add('box', M.tape, [-0.2, 0.0, 0], [0.05, 0.36, 0.64]); bd.add('box', M.tape, [0.2, 0.0, 0], [0.05, 0.36, 0.64]);
+        R.bundle = this.put(bd.build('bundle', false), 8.0, 1.05, 2.6); R.bundle.enabled = false;
+        R.arm = this.put(this.B().add('box', M.hazard, [0, 0, 0], [0.5, 0.1, 0.1], [0, 0, 0], [2, 1]).build('packarm', false), 8.0, 1.75, 2.6); R.arm.enabled = false;
+        R.pkLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.14, 0.14, 0.14]).build('pklamp', false), 8.8, 2.0, 2.6); R.pkLamp.enabled = false;
+        R.pt = 0; R.pk = 0;
+    };
+    G.animMachines = function (dt) {
+        var R = this.mach, s = this.sim, d = s.D, tm = this.time || 0, i, run = s.sawActive && !this.halt, planks = this.planksV, inZ = 0;
+        if (!R) return;
+        for (i = 0; i < planks.length; i++) if (planks[i].x > 6.0 && planks[i].x < 8.0) inZ++;
+        var pOn = !this.halt && (inZ > 0 || run);
+        R.pv = (R.pv || 0) + ((this.halt ? 0 : inZ > 0 ? 900 : pOn ? 260 : 0) - (R.pv || 0)) * Math.min(1, dt * 5);
+        if (R.pv > 1) for (i = 0; i < 2; i++) R.pr[i].rotateLocal(0, 0, (i ? -1 : 1) * R.pv * dt);
+        if (inZ > 0 && !this.halt) { R.dt = (R.dt || 0) + dt; if (R.dt > 0.18) { R.dt = 0; this.burst(7.0, 0.85, 0.1, 1, false); } }
+        var pl = this.halt ? 0 : 1; if (R.pLampR.enabled !== !pl) R.pLampR.enabled = !pl; if (R.pLamp.enabled !== !!pl) R.pLamp.enabled = !!pl;
+        var kOn = run || (!this.halt && R.steamTail > 0); R.steamTail = run ? 6 : Math.max(0, (R.steamTail || 0) - dt);
+        var gl = kOn ? 0.6 + 0.4 * Math.sin(tm * 3) : 0; if (R.kGlow.enabled !== kOn) R.kGlow.enabled = kOn; if (R.kLamp.enabled !== !this.halt) R.kLamp.enabled = !this.halt;
+        if (kOn) R.kGlow.setLocalScale(1, 0.85 + 0.15 * gl, 1);
+        for (i = 0; i < R.steam.length; i++) {
+            var st = R.steam[i]; if (kOn || st.t > 0) { st.t += dt; if (st.t > 3.2) st.t = kOn ? 0 : -1; }
+            var on = st.t > 0 && st.t <= 3.2; st.e.enabled = on;
+            if (on) { var k = st.t / 3.2, sc = (0.25 + k * 0.8) * (1 - k * 0.55); st.e.setPosition(6.7 + k * 0.9 + (i % 2) * 0.1, 3.1 + k * 2.2, -3 - k * 0.3); st.e.setLocalScale(sc, sc, sc); }
+        }
+        var pk = d.packStation > 0; if (R.pack.enabled !== pk) { R.pack.enabled = pk; R.bundle.enabled = pk; R.arm.enabled = pk; R.pkLamp.enabled = pk; }
+        if (pk) {
+            var packers = (d.roles.packer || 0), act = run && packers > 0; R.pk = act ? Math.min(1, R.pk + dt * 3) : Math.max(0, R.pk - dt * 3);
+            if (act) R.pt += dt * (0.6 + 0.2 * packers);
+            var ph = R.pt % 1, press = Math.max(0, Math.sin(ph * Math.PI * 2)) * R.pk;
+            R.arm.setLocalPosition(8.0, 1.75 - press * 0.6, 2.6); R.bundle.setLocalScale(1, 0.8 + 0.2 * (1 - press * 0.3), 1);
+            R.bundle.setLocalPosition(8.0, 1.05, 2.6); R.bundle.enabled = act || R.pk > 0.05 || true;
+            var lampOn = act && !this.halt; if (R.pkLamp.enabled !== lampOn) R.pkLamp.enabled = lampOn;
         }
     };
     G.adapt = function (raw) {
@@ -1276,20 +1344,20 @@
     };
 
     G.animBelts = function (dt) {
-        var s = this.sim, d = s.D, i, SX = this.SAWX, cutting = false, BV = 4.2;
+        var s = this.sim, d = s.D, i, SX = this.SAWX, cutting = false, BV = 4.2, halt = d.sawCond <= 0 || d.repairT > 0; this.halt = halt;
         this.logs.sort(function (a, b) { return b.x - a.x; });
         var boost = clamp(this.pendingBelt * 0.35 + this.logs.length * 0.18, 0, 2.6);      // kütük çoksa bant ve kesim hızlanır
         for (i = 0; i < this.logs.length; i++) {
             var lg = this.logs[i], front = lg.x + 0.65, inCut = front > SX && lg.x - 0.65 < SX;
             var v = inCut ? 1.1 + boost : BV;
             if (!inCut && front > SX - 1.0 && lg.x < SX) v = Math.min(BV, 1.6 + boost);   // bıçağa yaklaşırken yavaşlar
-            var nx = lg.x + v * dt;
+            var nx = halt ? lg.x : lg.x + v * dt;
             if (i > 0) nx = Math.min(nx, this.logs[i - 1].x - 1.45);
             lg.x = Math.max(lg.x, nx);
             lg.e.setLocalPosition(lg.x, 0.9, 0);
-            if (inCut) { cutting = true; var cp = clamp((lg.x - (SX - 0.65)) / 1.3, 0, 1); lg.e.setLocalScale(1 - 0.15 * cp, 1, 1);
+            if (inCut) { cutting = !halt; var cp = clamp((lg.x - (SX - 0.65)) / 1.3, 0, 1); lg.e.setLocalScale(1 - 0.15 * cp, 1, 1);
                 if (!lg.p1 && cp > 0.5) { lg.p1 = true; this.spawnPlank(-0.2, 0); } }
-            if (lg.x >= SX + 0.7) {
+            if (lg.x >= SX + 0.7 && !halt) {
                 if (!lg.p1) this.spawnPlank(-0.2, 0);
                 for (var pn = 1; pn < PLANKS_PER_LOG; pn++) this.spawnPlank(0.2, -0.15);
                 this.burst(SX + 0.5, 1.0, 0.5, 4, false); lg.e.destroy(); this.logs.splice(i, 1); i--;
@@ -1301,10 +1369,10 @@
             if (pk.y > 0.72 || pk.vy > 0) { pk.vy -= 9.5 * dt; pk.y += pk.vy * dt; if (pk.y <= 0.72) { pk.y = 0.72; pk.vy = pk.vy < -1.5 ? -pk.vy * 0.25 : 0; } }
             pk.x += (pk.y > 0.74 ? 1.2 : 2.2) * dt;
             pk.e.setLocalPosition(pk.x, pk.y, pk.z); pk.e.setLocalEulerAngles(0, 0, pk.y > 0.74 ? -12 : 0);
-            if (pk.x >= this.BELT2 - 0.3) { pk.e.destroy(); this.planksV.splice(i, 1); this.pop = 1; this.burst(this.BELT2 + 0.2, 0.9, pk.z, 1, false); }
+            if (pk.x >= this.BELT2 - 0.3) { this.arrived = Math.min(12, (this.arrived || 0) + 1); pk.e.destroy(); this.planksV.splice(i, 1); this.pop = 1; this.burst(this.BELT2 + 0.2, 0.9, pk.z, 1, false); }
         }
         // bant yalnızca malzeme akarken döner; üretim durunca durur
-        this.scroll(this.M.beltA, this.logs.length > 0 || s.sawActive ? BV * dt : 0);
+        this.scroll(this.M.beltA, !halt && (this.logs.length > 0 || s.sawActive) ? BV * dt : 0);
         this.scroll(this.M.beltB, this.planksV.length > 0 ? 2.2 * dt : 0);
     };
 
@@ -1348,7 +1416,7 @@
     };
 
     G.poseWorker = function (w, axeA, lean, mode) {
-        var carrying = w.carry.enabled;
+        var carrying = w.carry.enabled || w.pcarry.enabled;
         w.axe.enabled = w.role === 'forester' && !carrying;
         w.root.setLocalPosition(w.x, w.walking ? Math.abs(Math.sin(w.phase)) * 0.06 : 0, w.z); w.root.setLocalEulerAngles(lean, w.yaw, 0);
         if (this.far) return;
@@ -1370,7 +1438,7 @@
             var role = self.visRoles[idx]; w.root.enabled = !!role; if (!role) return;
             if (w.role !== role) {                                                       // görev değişti: eski işi bırak
                 if (w.tree) { if (w.tree.claim === w) w.tree.claim = null; if (w.tree.tclaim === w) w.tree.tclaim = null; w.tree = null; }
-                w.role = role; w.state = role === 'forester' ? 'seek' : 'hidle'; w.carry.enabled = false; w.t = 0;
+                w.role = role; w.state = role === 'forester' ? 'seek' : 'hidle'; w.carry.enabled = false; w.pcarry.enabled = false; w.t = 0;
             }
             w.walking = false; var axeA = -35, lean = 0, mode = '';
             if (role === 'operator') {
@@ -1380,7 +1448,13 @@
                 var tx = loading ? self.truck.x + 1.0 : 16.9, tz = loading ? 7.5 : 3.6;
                 if (self.moveTo(w, tx, tz, 2.2, dt)) { self.faceTo(w, loading ? self.truck.x + 1.0 : 15.6, loading ? 5.6 : 2.4, dt); mode = loading ? 'signal' : ''; }
             } else if (role === 'depot' || role === 'packer') {
-                if (self.moveTo(w, 13.2 + (idx % 2) * 1.1, 1.3, 1.6, dt)) { self.faceTo(w, 14.6, -0.6, dt); mode = s.sawActive ? 'signal' : ''; }
+                var wk = s.sawActive && !self.halt, pkr = role === 'packer' && d.packStation > 0, ax = 9.6, az = 1.9 + (idx % 2) * 0.5;
+                var bx = pkr ? 8.0 + (idx % 2) * 0.8 : 12.9 + (idx % 2) * 0.9, bz = pkr ? 3.6 : 1.4;
+                if (w.state !== 'dA' && w.state !== 'dL' && w.state !== 'dB') w.state = 'dA';
+                if (w.state === 'dA') { if (!wk) { if (self.moveTo(w, bx, bz, 1.6, dt)) { self.faceTo(w, pkr ? 8.0 : 14.6, pkr ? 2.6 : -0.6, dt); } } else if (self.moveTo(w, ax, az, 1.7, dt)) { w.state = 'dL'; w.t = 0; } }
+                if (w.state === 'dL') { w.t += dt; lean = 8; axeA = -20; self.faceTo(w, 9.5, 0, dt); if (w.t > 0.5) { w.pcarry.enabled = true; w.state = 'dB'; } }
+                if (w.state === 'dB') { if (self.moveTo(w, bx, bz, 1.7, dt)) { w.pcarry.enabled = false; self.burst(bx, 0.9, bz, 1, false); w.state = 'dA'; if (pkr) self.mach.pt += 0.5; } }
+                if (w.state === 'dA' && !wk) mode = '';
             } else if (role === 'forklift') {
                 if (self.moveTo(w, 10.9, 3.4, 1.8, dt)) { self.faceTo(w, self.truck.x, 5.6, dt); mode = self.truck.state === 'load' ? 'signal' : ''; }
             } else if (role === 'hauler') {
@@ -1444,7 +1518,7 @@
     };
 
     G.animSaw = function (dt) {
-        var self2 = this, s = this.sim, tm = this.time || 0, working = s.sawActive || this.logs.length > 0, cut = this.cutting;
+        var self2 = this, s = this.sim, tm = this.time || 0, working = (s.sawActive || this.logs.length > 0) && !this.halt, cut = this.cutting;
         var target = cut ? 1500 : (working ? 650 : 0);                                      // üretim durunca bıçak da durur
         this.bladeV = (this.bladeV || 0) + (target - (this.bladeV || 0)) * Math.min(1, dt * (target > this.bladeV ? 6 : 2.5));
         if (this.bladeV > 1) this.blade.rotateLocal(0, 0, -this.bladeV * dt);
@@ -1502,7 +1576,7 @@
         var T = this.truck, te = this.truckE, f = this.fork, tm = this.time || 0, DOCK = this.DOCKX - 0.55, trips = 3, TL = 3.2, RET = 1.0, d = this.sim.D, self = this;
         var HX = 15.6, HZ = 2.4, SX = [10.7, 12.4, 14.1], CX = [-0.4, 0.95, 2.3];
         if (T.state === 'idle') {
-            if (this.soldSinceTruck >= 8 || this.orderTruck) {
+            if ((this.soldSinceTruck >= 8 || this.orderTruck) && !this.fs) {
                 this.soldSinceTruck = 0; this.orderTruck = false; T.state = 'in'; te.cargo.forEach(function (c) { c.enabled = false; });
                 var fl = this.sim.D.planks / this.sim.storageCap; this.order3 = [0, 1, 2].sort(function (a, b) { return clamp(fl * 3 - b, 0, 1) - clamp(fl * 3 - a, 0, 1) || a - b; });
             }
@@ -1543,6 +1617,23 @@
                 var q = smooth(clamp((T.t - trips * TL) / RET, 0, 1)), lx = T.x + CX[trips - 1];
                 fx = lerp(lx, HX, q); fz = lerp(ZT, HZ, q); fy = lerp(1.0, 0.35, q);
             }
+        }
+        if (!this.fs && T.state === 'idle' && (this.arrived || 0) >= 4 && !this.halt) {      // depo içi sevkiyat: bant ucundan palet alıp raflara taşır
+            this.arrived -= 4; this.fk = ((this.fk || 0) + 1) % 3; var sxk = SX[this.fk];
+            this.fs = { x: HX, z: HZ, yaw: 0, fy: 0.35, pal: false, i: 0, w: 0, k: this.fk, path: [{ x: 9.9, z: 3.4, fy: 0.32 }, { w: 0.4, fy: 0.7, pal: true }, { x: sxk, z: 3.4, fy: 0.7, pal: true }, { x: sxk, z: 2.5, fy: 0.7, pal: true },
+                { w: 0.4, fy: 0.32, pal: false, pop: true }, { x: sxk, z: 3.4, fy: 0.32 }, { x: HX, z: HZ, fy: 0.35 }] };
+        }
+        if (this.fs) {
+            var F = this.fs, wp = F.path[F.i];
+            if (!wp) { this.fs = null; }
+            else if (wp.w !== undefined) { F.w += dt; F.fy += (wp.fy - F.fy) * Math.min(1, dt * 5); F.pal = !!wp.pal; if (F.w >= wp.w) { F.w = 0; if (wp.pop) { this.pop = 1; this.burst(SX[F.k], 1.0, 2.3, 3, false); } F.i++; } }
+            else {
+                var ddx = wp.x - F.x, ddz = wp.z - F.z, dd = Math.hypot(ddx, ddz), stp = Math.min(dd, 3.2 * dt);
+                if (dd > 0.02) { F.x += ddx / dd * stp; F.z += ddz / dd * stp; var ty = Math.atan2(ddx, ddz) * 57.2958; F.yaw += (((ty - F.yaw + 540) % 360) - 180) * Math.min(1, dt * 7); }
+                F.fy += (wp.fy - F.fy) * Math.min(1, dt * 5); F.pal = !!wp.pal;
+                if (dd <= 0.05) F.i++;
+            }
+            if (this.fs) { fx = F.x; fz = F.z; fyaw = F.yaw; fy = F.fy; pallet = F.pal; }
         }
         var fmoved = Math.abs(fx - this.fprev[0]) + Math.abs(fz - this.fprev[1]) + Math.abs(fyaw - this.fprev[2]) > 0.004; this.fprev[0] = fx; this.fprev[1] = fz; this.fprev[2] = fyaw;
         if (fmoved) { this.fpuffT += dt; if (this.fpuffT > 0.3) { this.fpuffT = 0; this.puff(fx, 1.0, fz - 1.0); } }
