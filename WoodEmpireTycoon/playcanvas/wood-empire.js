@@ -54,8 +54,8 @@
         { id: 'work1', t: 'Patron', d: '10 işçi çalıştır', val: function (d) { return d.workers; }, target: 10, reward: 700 },
         { id: 'saw1', t: 'Mühendis', d: 'Testereyi seviye 5 yap', val: function (d) { return d.sawLevel; }, target: 5, reward: 900 },
         { id: 'ord1', t: 'Sipariş Ustası', d: '10 sipariş teslim et', val: function (d) { return d.ordersDone; }, target: 10, reward: 1500 },
-        { id: 'earn1', t: 'İlk Servet', d: 'Toplam ₺10.000 kazan', val: function (d) { return d.totalEarned; }, target: 1e4, reward: 1200 },
-        { id: 'earn2', t: 'Milyoner Yolu', d: 'Toplam ₺250.000 kazan', val: function (d) { return d.totalEarned; }, target: 2.5e5, reward: 20000 },
+        { id: 'earn1', t: 'İlk Servet', d: 'Toplam $10.000 kazan', val: function (d) { return d.totalEarned; }, target: 1e4, reward: 1200 },
+        { id: 'earn2', t: 'Milyoner Yolu', d: 'Toplam $250.000 kazan', val: function (d) { return d.totalEarned; }, target: 2.5e5, reward: 20000 },
         { id: 'fleet', t: 'Lojistik Patronu', d: '3 ek araç satın al', val: function (d) { return d.fleet; }, target: 3, reward: 3000 },
         { id: 'auto', t: 'Tam Otomasyon', d: 'Endüstriyel Kesici + paketleme + 2 testere', val: function (d) { return (d.toolHarv ? 1 : 0) + (d.packStation ? 1 : 0) + (d.sawCount >= 2 ? 1 : 0); }, target: 3, reward: 5000 },
         { id: 'reg', t: 'Yeni Ufuklar', d: 'İkinci orman bölgesini aç', val: function (d) { return d.region2; }, target: 1, reward: 2000 }
@@ -1164,9 +1164,9 @@
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); }
         this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
-        if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +₺' + fmt(this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.lastReward); }
+        if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +$' + fmt(this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.lastReward); }
         this.lastReward = d.orderReward;
-        if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +₺' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
+        if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
         this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
         this.animBelts(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
@@ -1478,7 +1478,7 @@
         } else if (T.state === 'in') { T.x = Math.max(DOCK, T.x - 10 * dt); if (T.x <= DOCK) { T.state = 'load'; T.t = 0; } }
         else if (T.state === 'load') {
             T.t += dt;
-            if (T.t >= trips * TL + RET + 0.2) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; AUD.play('cash'); this.popup('+₺' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
+            if (T.t >= trips * TL + RET + 0.2) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; AUD.play('cash'); this.popup('+$' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
         }
         else if (T.state === 'out') { T.x += 10 * dt; if (T.x > 31) { T.state = 'idle'; T.x = 31; te.cargo.forEach(function (c) { c.enabled = false; }); } }
         var moving = T.state === 'in' || T.state === 'out';
@@ -1561,7 +1561,7 @@
     var K = DS.ink;
     function ring(n, r1, r2, fill, tooth) { var s = '', i; for (i = 0; i < n; i++) { var a = i / n * 6.2832, b = a + 0.5 * 6.2832 / n; s += '<path d="M' + (12 + Math.cos(a) * r1).toFixed(1) + ' ' + (12 + Math.sin(a) * r1).toFixed(1) + 'L' + (12 + Math.cos(a + 0.12) * r2).toFixed(1) + ' ' + (12 + Math.sin(a + 0.12) * r2).toFixed(1) + 'L' + (12 + Math.cos(b - 0.12) * r2).toFixed(1) + ' ' + (12 + Math.sin(b - 0.12) * r2).toFixed(1) + 'L' + (12 + Math.cos(b) * r1).toFixed(1) + ' ' + (12 + Math.sin(b) * r1).toFixed(1) + 'z" fill="' + fill + '" stroke="' + K + '" stroke-width="1" stroke-linejoin="round"/>'; } return s; }
     var ICONS = {
-        coin: '<circle cx="12" cy="12" r="9.5" fill="' + DS.action + '" stroke="' + K + '" stroke-width="1.4"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="' + DS.actionDark + '" stroke-width="1.3"/><path d="M10.4 7.8v8.4M10.4 11.6l4.8-2M10.4 14l4.8-2" stroke="' + DS.actionDark + '" stroke-width="1.5" stroke-linecap="round" fill="none"/>',
+        coin: '<circle cx="12" cy="12" r="9.5" fill="' + DS.action + '" stroke="' + K + '" stroke-width="1.4"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="' + DS.actionDark + '" stroke-width="1.3"/><text x="12" y="16.2" text-anchor="middle" font-size="11.5" font-weight="900" font-family="Arial,Helvetica,sans-serif" fill="' + DS.actionDark + '">$</text>',
         log: '<circle cx="12" cy="12" r="9.5" fill="' + DS.wood + '" stroke="' + K + '" stroke-width="1.4"/><circle cx="12" cy="12" r="6.3" fill="' + DS.woodLight + '"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="' + DS.woodDark + '" stroke-width="1.2"/><circle cx="12" cy="12" r="1" fill="' + DS.woodDark + '"/>',
         plank: '<rect x="2.5" y="13" width="19" height="6" rx="1.4" fill="' + DS.woodLight + '" stroke="' + K + '" stroke-width="1.4"/><rect x="2.5" y="5.5" width="19" height="6" rx="1.4" fill="' + DS.wood + '" stroke="' + K + '" stroke-width="1.4"/><path d="M6 8.5h5M13 16h6" stroke="' + DS.woodDark + '" stroke-width="1.2" stroke-linecap="round"/>',
         axe: '<path d="M5 20.5L16.5 7" stroke="' + DS.woodDark + '" stroke-width="3.2" stroke-linecap="round"/><path d="M5 20.5L16.5 7" stroke="' + DS.wood + '" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 4.2c4.2-1.4 8 .6 8 5-2.2 2.3-5.4 2.4-8.4.2z" fill="' + DS.steel + '" stroke="' + K + '" stroke-width="1.4" stroke-linejoin="round"/>',
@@ -1694,8 +1694,8 @@
         this.hStatus = el('div', '', top); this.hStatus.id = 'we-status';
         // para animasyonu ve ödül bildirimleri
         this.moneyBump = function () { var p = self.hMoney.p; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); };
-        this.onOrderDone = function (reward) { var g = self.gOrder; g.dn.innerHTML = ic('check', 24) + '<span>Sipariş teslim edildi · +₺' + fmt(reward) + '</span>'; g.g.classList.add('fin'); self.moneyBump(); setTimeout(function () { g.g.classList.remove('fin'); }, 2600); };
-        this.onQuestDone = function (reward, text) { var g = self.gQuest; g.dn.innerHTML = ic('check', 24) + '<span>Görev tamam · +₺' + fmt(reward) + '</span>'; g.g.classList.add('fin'); self.moneyBump(); setTimeout(function () { g.g.classList.remove('fin'); }, 2600); };
+        this.onOrderDone = function (reward) { var g = self.gOrder; g.dn.innerHTML = ic('check', 24) + '<span>Sipariş teslim edildi · +$' + fmt(reward) + '</span>'; g.g.classList.add('fin'); self.moneyBump(); setTimeout(function () { g.g.classList.remove('fin'); }, 2600); };
+        this.onQuestDone = function (reward, text) { var g = self.gQuest; g.dn.innerHTML = ic('check', 24) + '<span>Görev tamam · +$' + fmt(reward) + '</span>'; g.g.classList.add('fin'); self.moneyBump(); setTimeout(function () { g.g.classList.remove('fin'); }, 2600); };
 
         // ---------- Kamera kontrolleri ----------
         var zoom = el('div', '', null); zoom.id = 'we-zoom';
@@ -1716,23 +1716,23 @@
         this.ups = [
             { k: 'workers', icn: 'worker', fx: 'İşçi Al', n: 'İŞÇİLER', title: 'Personel Yönetimi', lvl: function () { return sim.D.workers; }, tier: function () { return Math.min(3, Math.floor(sim.D.workers / 5)); },
               lv: function () { return '<b>' + sim.D.workers + '/' + MAX_WORKERS + '</b>'; }, bar: function () { return sim.D.workers / MAX_WORKERS; }, info: function () { return 'Kesim ' + f1(sim.cutRate) + ' · Zincir ' + f1(sim.chain().flow) + '/sn'; },
-              adv: function (n) { return 'Yeni işçi: −₺' + f1(n.wage - sim.wage) + '/sn gider'; },
-              cost: function () { return sim.workerCost; }, max: function () { return sim.D.workers >= MAX_WORKERS; }, buy: function () { return sim.buyWorker(); }, btn_: function (c) { return 'İşçi al · ₺' + fmt(c); },
+              adv: function (n) { return 'Yeni işçi: −$' + f1(n.wage - sim.wage) + '/sn gider'; },
+              cost: function () { return sim.workerCost; }, max: function () { return sim.D.workers >= MAX_WORKERS; }, buy: function () { return sim.buyWorker(); }, btn_: function (c) { return 'İşçi al · $' + fmt(c); },
               desc: 'İşçilere görev ata: ormanda kesim, kütük taşıma, testere operatörlüğü ve sevkiyat. Zincirin en yavaş halkası üretimi belirler.', next: 'workers', custom: true, rows: [] },
             { k: 'axe', icn: 'axe', fx: 'Balta', n: 'BALTA', title: 'Balta ve Kesim Ekipmanı', lvl: function () { return sim.D.axeLevel; }, tier: function () { return tierOf(sim.D.axeLevel); },
               lv: function () { return '<b>Sv ' + sim.D.axeLevel + '</b>'; }, bar: function () { return (sim.D.axeLevel % 3) / 3; }, info: function () { return sim.logsPerTap + ' kütük/dokunuş'; },
               adv: function (n) { return 'Sonraki: +' + (n.logsPerTap - sim.logsPerTap) + ' kütük/dokunuş'; },
-              cost: function () { return sim.axeCost; }, max: function () { return false; }, buy: function () { return sim.buyAxe(); }, btn_: function (c) { return 'Geliştir · ₺' + fmt(c); },
+              cost: function () { return sim.axeCost; }, max: function () { return false; }, buy: function () { return sim.buyAxe(); }, btn_: function (c) { return 'Geliştir · $' + fmt(c); },
               desc: 'Ağaçlara dokunarak kestiğin kütük miktarını artırır. Her 3 seviyede balta ve işçilerin baltası yeni aşamaya geçer.', next: 'axeLevel',
               rows: [['Kesim başına kütük', function (s) { return '+' + s.logsPerTap; }], ['Kesim verimliliği', function (s) { return Math.round(s.logsPerTap * 100) + '%'; }]],
-              xrows: [['Mevcut ekipman', function () { return EQUIP[tierOf(sim.D.axeLevel)]; }], ['Ekipman seviyesi', function () { return sim.D.axeLevel; }], ['Orman işçisi aleti', function () { return sim.D.toolHarv ? 'Endüstriyel Kesici (×2.2)' : sim.D.toolSaw ? 'Motorlu Testere (×1.5)' : 'Balta (×1.0)'; }], ['Alet gideri', function () { return '−₺' + f2(sim.toolUpkeep) + '/sn'; }]],
+              xrows: [['Mevcut ekipman', function () { return EQUIP[tierOf(sim.D.axeLevel)]; }], ['Ekipman seviyesi', function () { return sim.D.axeLevel; }], ['Orman işçisi aleti', function () { return sim.D.toolHarv ? 'Endüstriyel Kesici (×2.2)' : sim.D.toolSaw ? 'Motorlu Testere (×1.5)' : 'Balta (×1.0)'; }], ['Alet gideri', function () { return '−$' + f2(sim.toolUpkeep) + '/sn'; }]],
               acts: TOOLS.map(function (t) { return { t: t.n, d: function () { var st = sim.toolState(t); return st.indexOf('lock:') === 0 ? st.slice(5) : t.d; }, cost: function () { return t.cost; }, st: function () { return sim.toolState(t); }, buy: function () { return sim.buyTool(t.id); }, btn: 'Satın al' }; }) },
             { k: 'saw', icn: 'saw', fx: 'Testere', n: 'TESTERE', title: 'Testere Makinesi', lvl: function () { return sim.D.sawLevel; }, tier: function () { return tierOf(sim.D.sawLevel); },
               lv: function () { return '<b>Sv ' + sim.D.sawLevel + '</b>'; }, bar: function () { return (sim.D.sawLevel % 3) / 3; }, info: function () { return f2(sim.effSawRate) + ' kütük/sn' + (sim.D.sawCond < 99.5 ? ' · %' + Math.round(sim.D.sawCond) : ''); },
               adv: function (n) { return 'Sonraki: +' + f2(n.effSawRate - sim.effSawRate) + ' kütük/sn'; },
-              cost: function () { return sim.sawCost; }, max: function () { return false; }, buy: function () { return sim.buySaw(); }, btn_: function (c) { return 'Geliştir · ₺' + fmt(c); },
+              cost: function () { return sim.sawCost; }, max: function () { return false; }, buy: function () { return sim.buySaw(); }, btn_: function (c) { return 'Geliştir · $' + fmt(c); },
               desc: 'Kütükleri tahtaya çeviren ana makine. Seviye arttıkça bıçak, ışıklar ve tahta kalitesi gelişir.', next: 'sawLevel',
-              rows: [['Kesim kapasitesi', function (s) { return f2(s.effSawRate) + ' kütük/sn'; }], ['Üretim hızı', function (s) { return f2(s.effSawRate * PLANKS_PER_LOG) + ' tahta/sn'; }], ['Tahta kalitesi', function (s) { return 'x' + f2(s.quality); }], ['Enerji tüketimi', function (s) { return '−₺' + f2(s.power) + '/sn'; }]],
+              rows: [['Kesim kapasitesi', function (s) { return f2(s.effSawRate) + ' kütük/sn'; }], ['Üretim hızı', function (s) { return f2(s.effSawRate * PLANKS_PER_LOG) + ' tahta/sn'; }], ['Tahta kalitesi', function (s) { return 'x' + f2(s.quality); }], ['Enerji tüketimi', function (s) { return '−$' + f2(s.power) + '/sn'; }]],
               xrows: [['Operatör etkisi', function () { return sim.D.roles.operator >= 1 ? '×' + f2(sim.opFactor) + ' (atanmış)' : '×' + f2(NO_OPERATOR) + ' (operatör yok)'; }], ['Makine sayısı', function () { return sim.D.sawCount; }], ['Makine durumu', function () { var c = sim.D.sawCond; return '%' + Math.round(c) + (c <= 0 ? ' · ARIZALI' : c < 30 ? ' · aşınmış' : ' · iyi'); }], ['Durum', function () { return sim.D.sawCond <= 0 ? 'Arızalı (bakım gerekli)' : sim.sawActive ? 'Çalışıyor' : 'Beklemede'; }]],
               acts: [{ t: 'Bakım ve onarım', d: function () { return sim.D.roles.operator >= 1 ? 'Operatör var: makine arızalanmaz ama %' + SAW_FLOOR + ' altına aşınır, hız düşer' : 'Operatör yok: makine %0 olunca arızalanır ve durur'; }, cost: function () { return sim.repairCost; }, st: function () { return sim.D.sawCond >= 99.5 ? 'owned:Makine sağlam' : ''; }, buy: function () { return sim.repairSaw(); }, btn: 'Bakım yap' },
                 { t: 'Ek testere makinesi', d: function () { return 'Makine ' + sim.D.sawCount + '/' + SAW_MAX + ' · kapasite +%70 · enerji gideri artar · sahnede tek makine görünür'; }, cost: function () { return sim.sawMachineCost; }, st: function () { return sim.D.sawCount >= SAW_MAX ? 'owned:Makine sayısı dolu' : ''; }, buy: function () { return sim.buySawMachine(); }, btn: 'Satın al' }],
@@ -1740,7 +1740,7 @@
             { k: 'storage', icn: 'depot', fx: 'Depo', n: 'DEPO', title: 'Depo ve Stok', lvl: function () { return sim.D.storageLevel; }, tier: function () { return tierOf(sim.D.storageLevel); },
               lv: function () { return '<b>Sv ' + sim.D.storageLevel + '</b>'; }, bar: function () { return sim.D.planks / sim.storageCap; }, info: function () { return Math.floor(sim.D.planks) + '/' + sim.storageCap + ' tahta'; },
               adv: function (n) { return 'Sonraki: +' + (n.storageCap - sim.storageCap) + ' kapasite'; },
-              cost: function () { return sim.storageCost; }, max: function () { return false; }, buy: function () { return sim.buyStorage(); }, btn_: function (c) { return 'Genişlet · ₺' + fmt(c); },
+              cost: function () { return sim.storageCost; }, max: function () { return false; }, buy: function () { return sim.buyStorage(); }, btn_: function (c) { return 'Genişlet · $' + fmt(c); },
               desc: 'Üretilen tahtalar satılana kadar depoda bekler. Depo dolarsa testere durur.', next: 'storageLevel',
               rows: [['Tahta kapasitesi', function (s) { return s.storageCap; }]],
               xbars: [['Tahta stoku', function () { return [sim.D.planks, sim.storageCap, Math.floor(sim.D.planks) + ' / ' + sim.storageCap]; }], ['Kütük stoku (fabrika yığını)', function () { return [sim.D.logs, sim.yardCap, Math.floor(sim.D.logs) + ' / ' + sim.yardCap]; }], ['Kesim alanı (taşınmayı bekleyen)', function () { return [sim.D.forestLogs, sim.forestCap, Math.floor(sim.D.forestLogs) + ' / ' + sim.forestCap]; }]],
@@ -1751,21 +1751,21 @@
             { k: 'truck', icn: 'truck', fx: 'Sevkiyat', n: 'SEVKİYAT', title: 'Sevkiyat', lvl: function () { return sim.D.truckLevel; }, tier: function () { return tierOf(sim.D.truckLevel); },
               lv: function () { return '<b>Sv ' + sim.D.truckLevel + '</b>'; }, bar: function () { return (sim.D.truckLevel % 3) / 3; }, info: function () { return f1(sim.effSellRate) + ' tahta/sn'; },
               adv: function (n) { return 'Sonraki: +' + f1(n.effSellRate - sim.effSellRate) + ' tahta/sn'; },
-              cost: function () { return sim.truckCost; }, max: function () { return false; }, buy: function () { return sim.buyTruck(); }, btn_: function (c) { return 'Geliştir · ₺' + fmt(c); },
+              cost: function () { return sim.truckCost; }, max: function () { return false; }, buy: function () { return sim.buyTruck(); }, btn_: function (c) { return 'Geliştir · $' + fmt(c); },
               desc: 'Tahtaları depodan alıp satar, siparişleri teslim eder. Kamyon her 3 seviyede yenilenir.', next: 'truckLevel',
               rows: [['Yükleme hızı', function (s) { return f1(s.effSellRate) + ' tahta/sn'; }], ['Sipariş teslim süresi', function (s) { var left = Math.max(0, s.D.orderNeed - s.orderProgress); return Math.ceil(left / s.effSellRate) + ' sn'; }]],
               xrows: [['Aktif araç', function () { return TRUCKS[tierOf(sim.D.truckLevel)]; }], ['Teslimat durumu', function () { return TSTATE[self.truck.state] || ''; }], ['Teslim edilen sipariş', function () { return sim.D.ordersDone; }], ['Filo', function () { var n = ['Kamyon']; for (var i = 0; i < sim.D.fleet; i++) n.push(VEHICLES[i].n); return n.join(' + '); }]],
-              acts: [{ t: function () { return sim.D.fleet >= FLEET_MAX ? 'Araç filosu' : VEHICLES[sim.D.fleet].n + ' satın al'; }, d: function () { var v = VEHICLES[Math.min(sim.D.fleet, FLEET_MAX - 1)]; return 'Sevkiyat +%' + Math.round(v.add * 100) + ' · −₺' + f2(v.upkeep) + '/sn gider · sahnede konvoy olarak görünür'; }, cost: function () { return sim.fleetCost; }, st: function () { return sim.D.fleet >= FLEET_MAX ? 'owned:Filo dolu' : ''; }, buy: function () { return sim.buyVehicle(); }, btn: 'Satın al' }],
+              acts: [{ t: function () { return sim.D.fleet >= FLEET_MAX ? 'Araç filosu' : VEHICLES[sim.D.fleet].n + ' satın al'; }, d: function () { var v = VEHICLES[Math.min(sim.D.fleet, FLEET_MAX - 1)]; return 'Sevkiyat +%' + Math.round(v.add * 100) + ' · −$' + f2(v.upkeep) + '/sn gider · sahnede konvoy olarak görünür'; }, cost: function () { return sim.fleetCost; }, st: function () { return sim.D.fleet >= FLEET_MAX ? 'owned:Filo dolu' : ''; }, buy: function () { return sim.buyVehicle(); }, btn: 'Satın al' }],
               locks: [lock('Farklı araç modelleri', 'Henüz yok; ek araçlar ana kamyonun kopyası olarak görünür')] }
         ];
         function doBuy(u, card, quiet) {
             var c = u.cost();
             if (u.max()) return false;
-            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return false; }
+            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(c - sim.D.money) + ' daha gerekli'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return false; }
             if (!u.buy()) return false;
             AUD.play('buy'); self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ }
             card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
-            var f = el('div', 'we-pop', null, '−₺' + fmt(c)), r = card.offsetParent ? card.getBoundingClientRect() : { left: innerWidth / 2 - 40, width: 80, top: innerHeight * 0.55 }; f.style.transform = 'translate(' + (r.left + r.width / 2 - 24) + 'px,' + (r.top - 6) + 'px)'; f.style.color = '#ff9d8a';
+            var f = el('div', 'we-pop', null, '−$' + fmt(c)), r = card.offsetParent ? card.getBoundingClientRect() : { left: innerWidth / 2 - 40, width: 80, top: innerHeight * 0.55 }; f.style.transform = 'translate(' + (r.left + r.width / 2 - 24) + 'px,' + (r.top - 6) + 'px)'; f.style.color = '#ff9d8a';
             f.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -40px' }], { duration: 800 }).onfinish = function () { f.remove(); };
             return true;
         }
@@ -1831,7 +1831,7 @@
         function staffUpd(u) {
             var ch = sim.chain(), d = sim.D, nm = { cut: 'Kesim', haul: 'Taşıma', saw: 'Testere', sell: 'Satış' };
             setT(u.sT.tot.b, d.workers + '/' + MAX_WORKERS); setT(u.sT.idle.b, String(sim.idleWorkers)); setC(u.sT.idle.d, 'bad', sim.idleWorkers > 0);
-            setT(u.sT.wage.b, '₺' + f1(sim.wage)); setT(u.sT.out.b, f1(ch.flow) + '/sn');
+            setT(u.sT.wage.b, '$' + f1(sim.wage)); setT(u.sT.out.b, f1(ch.flow) + '/sn');
             u.cChips.forEach(function (c) { setT(c.v, f1(ch[c.k]) + '/sn'); setC(c.e, 'bn', c.k === ch.limiting); });
             setH(u.cNote, 'Zincir hızı: <b>' + f1(ch.flow) + ' kütük/sn</b> · Darboğaz: <b>' + nm[ch.limiting] + '</b>');
             u.cIdle.textContent = sim.idleWorkers > 0 ? 'Görevsiz ' + sim.idleWorkers + ' işçi var (maaş alıyor, üretmiyor)' : ''; u.cIdle.style.display = sim.idleWorkers > 0 ? 'block' : 'none';
@@ -1847,13 +1847,13 @@
                 if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + sim.slots(x.r.id); } else x.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(x.r.id); x.n = n; }
                 var lk = !sim.roleOpen(id); setC(x.rw, 'lock', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= sim.slots(x.r.id));
                 if (lk) { setT(x.stat, 'Kilitli · ' + x.r.req[2] + ' gerekli'); return; }
-                setT(x.stat, 'Maaş ₺' + f2(x.r.wage) + '/sn · Hız ' + spd + ' · Verim %' + e + ' · Katkı ' + con);
+                setT(x.stat, 'Maaş $' + f2(x.r.wage) + '/sn · Hız ' + spd + ' · Verim %' + e + ' · Katkı ' + con);
             });
             u.cHire.forEach(function (h) { setC(h.b, 'on', d.hireRole === h.r.id); setC(h.b, 'dis', !sim.roleOpen(h.r.id)); });
         }
         function actBuy(u, a, box) {
             var c = a.cost(); if (a.st()) return;
-            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(c - sim.D.money) + ' daha gerekli'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
             if (a.buy()) { AUD.play('buy'); self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast((typeof a.t === 'function' ? a.t() : a.t) + ' tamam'); }
         }
         function openModal(u) {
@@ -1901,14 +1901,14 @@
             u.mA.forEach(function (x) {
                 var a = x.a, st = a.st(), ac = a.cost(), lk = st.indexOf('lock:') === 0, ow = st.indexOf('owned') === 0, pr = d.money < ac;
                 setT(x.tt, typeof a.t === 'function' ? a.t() : a.t); setT(x.dd, a.d());
-                setT(x.bt, ow ? (st.slice(6) || 'Sahip') : lk ? 'Kilitli' : pr ? 'Yetersiz bakiye · ₺' + fmt(ac - d.money) : a.btn + ' · ₺' + fmt(ac)); setC(x.bt, 'dis', !!st || pr);
+                setT(x.bt, ow ? (st.slice(6) || 'Sahip') : lk ? 'Kilitli' : pr ? 'Yetersiz bakiye · $' + fmt(ac - d.money) : a.btn + ' · $' + fmt(ac)); setC(x.bt, 'dis', !!st || pr);
             });
             var w = '';
             if (u.k === 'saw' && d.sawCond <= 0) w = 'Testere arızalı! Üretim durdu. Bakım yap veya operatör ata.';
             if (u.k === 'storage' && d.planks >= sim.storageCap - 0.5) w = 'Depo dolu! Testere durdu. Sevkiyatı veya depoyu geliştir.';
             setT(u.mWarn, w); setC(u.mWarn, 'on', w);
             var poor = d.money < c && !mx;
-            setT(u.mBuy, mx ? 'MAKSİMUM SEVİYE' : poor ? 'Yetersiz bakiye · ₺' + fmt(c - d.money) + ' eksik' : u.conf ? 'Onayla · ₺' + fmt(c) : u.btn_(c));
+            setT(u.mBuy, mx ? 'MAKSİMUM SEVİYE' : poor ? 'Yetersiz bakiye · $' + fmt(c - d.money) + ' eksik' : u.conf ? 'Onayla · $' + fmt(c) : u.btn_(c));
             setC(u.mBuy, 'dis', mx || poor); setC(u.mBuy, 'conf', u.conf);
         };
         this.openUp = function (k) { var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
@@ -1921,9 +1921,9 @@
             var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
             var hero = el('div', 'hero', sheet); var big = el('div', 'big', hero, ic('gear', 60)); var ht = el('div', '', hero); el('h3', '', ht, 'Menü'); M.sub = el('div', 'sub', ht);
             el('div', 'sec', sheet, 'Günlük ödül'); M.daily = mrow(sheet, 'Günlük ödül');
-            M.daily.bt.addEventListener('click', function () { var r = sim.claimDaily(); if (r) { AUD.play('claim'); toast('Günlük ödül +₺' + fmt(r), true); self.moneyBump(); self.refreshHud(); } });
+            M.daily.bt.addEventListener('click', function () { var r = sim.claimDaily(); if (r) { AUD.play('claim'); toast('Günlük ödül +$' + fmt(r), true); self.moneyBump(); self.refreshHud(); } });
             el('div', 'sec', sheet, 'Orman bölgesi'); M.reg = mrow(sheet, 'İkinci orman bölgesi');
-            M.reg.bt.addEventListener('click', function () { var c = REGION_COST; if (sim.D.region2) return; if (sim.D.axeLevel < 2) { toast('Önce Balta Sv 2 gerekli'); AUD.play('err'); return; } if (sim.D.money < c) { toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); AUD.play('err'); return; } if (sim.buyRegion()) { self.unlockRegion('forest2'); AUD.play('buy'); toast('Yeni orman bölgesi açıldı', true); self.refreshHud(); } });
+            M.reg.bt.addEventListener('click', function () { var c = REGION_COST; if (sim.D.region2) return; if (sim.D.axeLevel < 2) { toast('Önce Balta Sv 2 gerekli'); AUD.play('err'); return; } if (sim.D.money < c) { toast('Yetersiz bakiye · $' + fmt(c - sim.D.money) + ' daha gerekli'); AUD.play('err'); return; } if (sim.buyRegion()) { self.unlockRegion('forest2'); AUD.play('buy'); toast('Yeni orman bölgesi açıldı', true); self.refreshHud(); } });
             el('div', 'sec', sheet, 'Başarımlar');
             ACH.forEach(function (a) { var r = mrow(sheet, a.t); r.bt.addEventListener('click', function () { if (sim.claimAch(a.id)) { AUD.play('claim'); self.moneyBump(); self.refreshHud(); } }); r.bar = el('div', 'bar', r.tx); r.barI = el('i', '', r.bar); r.a = a; M.ach.push(r); });
             el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
@@ -1943,12 +1943,12 @@
             var d = sim.D, ready = false;
             ACH.forEach(function (a) { if (sim.achState(a) === 'ready') ready = true; }); setC(self.menuBtn, 'dot', ready || sim.dailyReady());
             if (!menuOn) return;
-            setT(M.sub, 'Prestij ×' + f2(sim.prestigeMul) + ' · Toplam kazanç ₺' + fmt(d.totalEarned));
-            var dr = sim.dailyReady(); setT(M.daily.dd, dr ? 'Seri ' + sim.dailyStreakNext() + '. gün · ödül ₺' + fmt(sim.dailyReward()) : 'Bugünkü ödül alındı · seri ' + d.dailyStreak + ' gün'); setT(M.daily.bt, dr ? 'Al' : 'Yarın gel'); setC(M.daily.bt, 'dis', !dr);
+            setT(M.sub, 'Prestij ×' + f2(sim.prestigeMul) + ' · Toplam kazanç $' + fmt(d.totalEarned));
+            var dr = sim.dailyReady(); setT(M.daily.dd, dr ? 'Seri ' + sim.dailyStreakNext() + '. gün · ödül $' + fmt(sim.dailyReward()) : 'Bugünkü ödül alındı · seri ' + d.dailyStreak + ' gün'); setT(M.daily.bt, dr ? 'Al' : 'Yarın gel'); setC(M.daily.bt, 'dis', !dr);
             setT(M.reg.dd, d.region2 ? 'Açık: +6 orman işçisi yeri, kesim alanı +20, yeni ağaçlar' : 'Yeni ağaçlar, +6 orman işçisi yeri, kesim alanı +20 · Balta Sv 2 gerekli');
-            setT(M.reg.bt, d.region2 ? 'Açık' : '₺' + fmt(REGION_COST)); setC(M.reg.bt, 'dis', !!d.region2 || d.axeLevel < 2 || d.money < REGION_COST);
-            M.ach.forEach(function (r) { var st = sim.achState(r.a), v = Math.min(r.a.val(d), r.a.target); setT(r.dd, r.a.d + ' · ' + fmt(v) + '/' + fmt(r.a.target)); setW(r.barI, v / r.a.target * 100); setT(r.bt, st === 'done' ? 'Alındı' : st === 'ready' ? 'Al +₺' + fmt(r.a.reward) : '+₺' + fmt(r.a.reward)); setC(r.bt, 'dis', st !== 'ready'); });
-            var pr = sim.prestigeReady(); setT(M.pre.dd, 'Her prestij satış gelirini kalıcı +%25 artırır. Para, geliştirmeler ve işçiler sıfırlanır; başarımlar kalır. Gereken toplam kazanç: ₺' + fmt(sim.prestigeNeed()));
+            setT(M.reg.bt, d.region2 ? 'Açık' : '$' + fmt(REGION_COST)); setC(M.reg.bt, 'dis', !!d.region2 || d.axeLevel < 2 || d.money < REGION_COST);
+            M.ach.forEach(function (r) { var st = sim.achState(r.a), v = Math.min(r.a.val(d), r.a.target); setT(r.dd, r.a.d + ' · ' + fmt(v) + '/' + fmt(r.a.target)); setW(r.barI, v / r.a.target * 100); setT(r.bt, st === 'done' ? 'Alındı' : st === 'ready' ? 'Al +$' + fmt(r.a.reward) : '+$' + fmt(r.a.reward)); setC(r.bt, 'dis', st !== 'ready'); });
+            var pr = sim.prestigeReady(); setT(M.pre.dd, 'Her prestij satış gelirini kalıcı +%25 artırır. Para, geliştirmeler ve işçiler sıfırlanır; başarımlar kalır. Gereken toplam kazanç: $' + fmt(sim.prestigeNeed()));
             setT(M.pre.bt, !pr ? 'Kilitli' : confK === 'pre' ? 'Emin misin? Tekrar dokun' : 'Yeniden başla'); setC(M.pre.bt, 'dis', !pr); setC(M.pre.bt, 'conf', confK === 'pre');
             setT(M.sfx.dd, 'Dokunma, satın alma ve makine sesleri'); setT(M.sfx.bt, AUD.set.sfx ? 'Açık' : 'Kapalı'); setT(M.mus.dd, 'Hafif müzik ve orman ortamı'); setT(M.mus.bt, AUD.set.music ? 'Açık' : 'Kapalı');
             setT(M.rst.dd, 'Tüm ilerleme silinir (geri alınamaz)'); setT(M.rst.bt, confK === 'rst' ? 'Emin misin? Tekrar dokun' : 'Sıfırla'); setC(M.rst.bt, 'conf', confK === 'rst');
@@ -1957,7 +1957,7 @@
         var rep = this.elRep = el('div', 'we', null); rep.id = 'we-rep'; var r = this.report;
         if (r.seconds > 0) {
             rep.style.display = 'block';
-            rep.innerHTML = '<h2>Tekrar hoş geldin!</h2>' + fmtTime(r.seconds) + (r.capped ? ' (üst sınır 8 sa)' : '') + ' çalıştın<br><span class="big">+₺' + fmt(r.money) + '</span><br>' +
+            rep.innerHTML = '<h2>Tekrar hoş geldin!</h2>' + fmtTime(r.seconds) + (r.capped ? ' (üst sınır 8 sa)' : '') + ' çalıştın<br><span class="big">+$' + fmt(r.money) + '</span><br>' +
                 Math.floor(r.planks) + ' tahta satıldı · ' + Math.floor(r.logs) + ' kütük kesildi<br>';
             var ok = el('button', '', rep, 'Tamam'); ok.addEventListener('click', function () { rep.style.display = 'none'; });
         }
@@ -1974,12 +1974,12 @@
         if (d.money - this.prevMoney >= Math.max(25, d.money * 0.08)) this.moneyBump();                  // büyük kazançta hareket
         this.prevMoney = d.money;
         var go = this.gOrder;
-        D.setH(go.l, '<span>Sipariş #' + (d.ordersDone + 1) + ' · ' + d.orderNeed + ' tahta</span><b>+₺' + fmt(d.orderReward) + '</b>');
-        D.setW(go.f, s.orderProgress / d.orderNeed * 100); D.setC(go.g, 'rdy', d.orderReady); D.setT(go.cb, 'Teslim al +₺' + fmt(d.orderReward));
-        var gq = this.gQuest; D.setC(gq.g, 'rdy', d.questReady && !!q); D.setT(gq.cb, q ? 'Ödülü al +₺' + fmt(q.reward) : '');
-        if (q) { var cur = Math.min(q.val(d), q.target); D.setH(gq.l, '<span>' + q.text + ' · ' + Math.floor(cur) + '/' + q.target + '</span><b>+₺' + fmt(q.reward) + '</b>'); D.setW(gq.f, cur / q.target * 100); }
+        D.setH(go.l, '<span>Sipariş #' + (d.ordersDone + 1) + ' · ' + d.orderNeed + ' tahta</span><b>+$' + fmt(d.orderReward) + '</b>');
+        D.setW(go.f, s.orderProgress / d.orderNeed * 100); D.setC(go.g, 'rdy', d.orderReady); D.setT(go.cb, 'Teslim al +$' + fmt(d.orderReward));
+        var gq = this.gQuest; D.setC(gq.g, 'rdy', d.questReady && !!q); D.setT(gq.cb, q ? 'Ödülü al +$' + fmt(q.reward) : '');
+        if (q) { var cur = Math.min(q.val(d), q.target); D.setH(gq.l, '<span>' + q.text + ' · ' + Math.floor(cur) + '/' + q.target + '</span><b>+$' + fmt(q.reward) + '</b>'); D.setW(gq.f, cur / q.target * 100); }
         else { D.setH(gq.l, '<span>Tüm görevler tamamlandı</span>'); D.setW(gq.f, 100); }
-        D.setT(this.hInfo, 'Piyasa x' + s.market(d.playTime).toFixed(2) + '  ·  Gider −₺' + (s.wage + (s.sawActive ? s.power : 0)).toFixed(1) + '/sn');
+        D.setT(this.hInfo, 'Piyasa x' + s.market(d.playTime).toFixed(2) + '  ·  Gider −$' + (s.wage + (s.sawActive ? s.power : 0)).toFixed(1) + '/sn');
         var msg = s.bottleneck || (d.totalLogs < 3 && d.workers < 1 ? 'Ağaçlara dokun: kütük kes' : ''), full = d.planks >= s.storageCap - 0.5;
         D.setH(this.hStatus, msg ? ic('warn', 18) + '<span>' + msg + '</span>' : ''); D.setC(this.hStatus, 'on', msg); D.setC(this.hStatus, 'crit', full);
         this.ups.forEach(function (u) {
