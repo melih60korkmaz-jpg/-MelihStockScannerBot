@@ -3028,7 +3028,7 @@
         }
         function updCo() {
             var d = sim.D, exp = (sim.wage + (sim.sawActive ? sim.power : 0)) * 3600, inc = incEma * 3600, net = inc - exp;
-            setT(H.co.lv, 'Şirket seviyesi ' + (d.prestige + 1) + ' · ' + fmt(d.totalEarned) + ' $ toplam kazanç'); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
+            setT(H.co.lv, 'Şirket seviyesi ' + (d.prestige + 1) + ' · ' + fmt(d.totalEarned) + ' $ toplam kazanç · Arayüz v2'); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
             setH(H.co.inc.querySelector('b'), '$' + fmt(inc)); setH(H.co.exp.querySelector('b'), '$' + fmt(exp)); var nb = H.co.net.querySelector('b'); setH(nb, (net < 0 ? '−$' : '$') + fmt(Math.abs(net))); nb.className = net < 0 ? 'neg' : 'pos';
             setT(H.co.pl, sim.prestigeReady() ? 'Hazır! +%25 kalıcı gelir (tesisler korunur)' : '$' + fmt(d.totalEarned) + ' / $' + fmt(sim.prestigeNeed()) + ' · her prestij +%25 gelir'); setC(H.co.pb, 'dis', !sim.prestigeReady());
             setT(H.co.rl, d.region2 ? 'Açık · ormanda +6 işçi görev alanı' : 'Daha fazla ağaç ve orman işçisi alanı'); setT(H.co.rb, d.region2 ? 'Açık' : '$' + fmt(REGION_COST)); setC(H.co.rb, 'dis', !!d.region2 || d.axeLevel < 2);
