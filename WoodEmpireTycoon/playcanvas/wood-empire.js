@@ -122,9 +122,18 @@
         { id: 'auto', t: 'Tam Otomasyon', d: 'Endüstriyel Kesici + paketleme + 2 testere', val: function (d) { return (d.toolHarv ? 1 : 0) + (d.packStation ? 1 : 0) + (d.sawCount >= 2 ? 1 : 0); }, target: 3, reward: 5000 },
         { id: 'reg', t: 'Yeni Ufuklar', d: 'İkinci orman bölgesini aç', val: function (d) { return d.region2; }, target: 1, reward: 2000 }
     ], REGION_COST = 2500;
+    // Lojistik araçları: sahada çalışan gerçek verim bonusu + yakıt/bakım gideri
+    var VEH = [
+        { id: 'fl1', n: 'Küçük Forklift', cost: 8000, max: 3, upkeep: 0.08, d: 'Yükleme hızı +%10 / adet', req: ['storageLevel', 1, 'Depo Sv 1'] },
+        { id: 'fl2', n: 'Büyük Forklift', cost: 30000, max: 2, upkeep: 0.20, d: 'Yükleme hızı +%25 / adet', req: ['fac_logi', 1, 'Lojistik merkezi'] },
+        { id: 'lt', n: 'Kütük Kamyonu', cost: 12000, max: 4, upkeep: 0.12, d: 'Ormandan fabrikaya taşıma +%30 / adet', req: ['region2', 1, 'İkinci orman bölgesi'] },
+        { id: 'ht', n: 'Ağır Kamyon', cost: 60000, max: 3, upkeep: 0.35, d: 'Sevkiyat hızı +%12 / adet', req: ['fac_logi', 1, 'Lojistik merkezi'] },
+        { id: 'cc', n: 'Konteyner Taşıyıcı', cost: 90000, max: 2, upkeep: 0.50, d: 'İhracat sevkiyatı +%15 / adet', req: ['fac_exp', 1, 'İhracat terminali'] }
+    ];
     function today(off) { var t = new Date(Date.now() - (off || 0) * 864e5); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
     function Sim(d) {
         this.D = d; this.sawActive = false; this.bottleneck = '';
+        if (!d.veh) d.veh = {}; VEH.forEach(function (v) { d.veh[v.id] = d.veh[v.id] | 0; });
         if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
@@ -148,17 +157,18 @@
         quality: { get: function () { return 1 + 0.05 * this.D.sawLevel; } },
         assigned: { get: function () { var d = this.D, n = 0; ROLES.forEach(function (r) { n += d.roles[r.id]; }); return n; } },
         idleWorkers: { get: function () { return Math.max(0, this.D.workers - this.assigned); } },
-        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.fleetUpkeep + this.facUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
+        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.vehUpkeep + this.fleetUpkeep + this.facUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
         toolMul: { get: function () { return this.D.toolAuto ? 3.6 : this.D.toolHarv ? 2.2 : this.D.toolSaw ? 1.5 : 1; } },
         toolUpkeep: { get: function () { return this.D.roles.forester * (this.D.toolAuto ? 0.40 : this.D.toolHarv ? 0.15 : this.D.toolSaw ? 0.06 : 0); } },
         sawCondFactor: { get: function () { return this.D.sawCond <= 0 ? 0 : 0.7 + 0.3 * this.D.sawCond / 100; } },
-        forkFactor: { get: function () { return this.D.roles.forklift >= 1 ? 1 + 0.25 * this.eff('forklift') : 1; } },
+        forkFactor: { get: function () { return (this.D.roles.forklift >= 1 ? 1 + 0.25 * this.eff('forklift') : 1) * (1 + 0.10 * this.D.veh.fl1 + 0.25 * this.D.veh.fl2); } },
+        vehUpkeep: { get: function () { var d = this.D, w = 0; VEH.forEach(function (v) { w += d.veh[v.id] * v.upkeep; }); return w; } },
         cutRate: { get: function () { return this.D.roles.forester * CUT_RATE * this.eff('forester') * this.toolMul; } },
-        haulRate: { get: function () { return HAUL_BASE + this.D.roles.hauler * HAUL_RATE * this.eff('hauler'); } },
+        haulRate: { get: function () { return (HAUL_BASE + this.D.roles.hauler * HAUL_RATE * this.eff('hauler')) * (1 + 0.30 * this.D.veh.lt); } },
         opFactor: { get: function () { return this.D.roles.operator >= 1 ? this.eff('operator') : NO_OPERATOR; } },
         shipFactor: { get: function () { return this.D.roles.shipper >= 1 ? this.eff('shipper') : NO_SHIPPER; } },
         effSawRate: { get: function () { return this.sawRate * this.opFactor * this.sawCondFactor; } },
-        effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor * this.logiMul * (1 + this.parcelFx('sell')) * (1 + 0.06 * Math.min(3, this.D.roles.driver | 0) * this.eff('driver')); } },
+        effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor * this.logiMul * (1 + this.parcelFx('sell')) * (1 + 0.06 * Math.min(3, this.D.roles.driver | 0) * this.eff('driver')) * (1 + 0.12 * this.D.veh.ht + 0.15 * this.D.veh.cc); } },
         logiMul: { get: function () { return this.svcOK('logi') ? 1 + 0.4 * this.facThru('logi') : 1; } },
         power: { get: function () { return 0.2 * (1 + 0.25 * this.D.sawLevel) * this.D.sawCount; } },
         packMul: { get: function () { return 1 + 0.10 * Math.min(2, this.D.roles.packer) * this.eff('packer') / 1.0; } },
@@ -343,6 +353,8 @@
     P.buySaw = function () { if (!this.spend(this.sawCost)) return false; this.D.sawLevel++; return true; };
     P.buyStorage = function () { if (!this.spend(this.storageCost)) return false; this.D.storageLevel++; return true; };
     P.toolState = function (t) { var d = this.D; if (d[t.id]) return 'owned'; if (d[t.req[0]] < t.req[1]) return 'lock:' + t.req[2] + ' gerekli'; if (t.pre && !d[t.pre]) return 'lock:Önce ' + (t.pre === 'toolSaw' ? 'Motorlu Testere' : 'Endüstriyel Kesici') + ' gerekli'; return ''; };
+    P.vehState = function (v) { var d = this.D; if (d.veh[v.id] >= v.max) return 'max'; var r = v.req, ok = r[0].indexOf('fac_') === 0 ? this.facOn(r[0].slice(4)) : d[r[0]] >= r[1]; return ok ? '' : 'lock:' + r[2] + ' gerekli'; };
+    P.buyVeh = function (id) { var v = VEH.filter(function (q) { return q.id === id; })[0]; if (!v || this.vehState(v) || !this.spend(v.cost)) return false; this.D.veh[id]++; return true; };
     P.buyTool = function (id) { var t = TOOLS.filter(function (q) { return q.id === id; })[0]; if (!t || this.toolState(t) || !this.spend(t.cost)) return false; this.D[id] = 1; return true; };
     P.repairSaw = function () { var c = this.repairCost; if (this.D.repairT > 0 || this.D.sawCond >= 99.5 || !this.spend(c)) return false; this.D.repairT = REPAIR_TIME; return true; };   // ücret ödenir, tamir süresince üretim durur
     P.buyYard = function () { if (this.D.yardLevel >= YARD_MAX || !this.spend(this.yardCost)) return false; this.D.yardLevel++; return true; };
@@ -3174,6 +3186,10 @@
                 var c = hubCard(L3, ''); el('div', 'h-th', c, ic('wrench', 30)).style.color = '#f5c24a'; var md2 = el('div', 'h-mid', c); el('div', 'h-nm', md2, t.n); var ln = el('div', 'h-ln', md2, t.d); ln.style.whiteSpace = 'normal'; var b = el('button', 'h-btn sm', c);
                 b.addEventListener('click', function () { var st = sim.toolState(t); if (st) return; if (sim.D.money < t.cost) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(t.cost - sim.D.money) + ' daha gerekli'); return; } if (sim.buyTool(t.id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); } }); return { t: t, b: b, c: c };
             });
+            el('div', 'h-sec', root, 'Lojistik araçları'); var LV = el('div', 'h-list', root); H.co.vh = VEH.map(function (v) {
+                var c = hubCard(LV, ''); el('div', 'h-th', c, ic('forklift', 30)).style.color = '#f5c24a'; var md2 = el('div', 'h-mid', c); el('div', 'h-nm', md2, v.n); var ln = el('div', 'h-ln', md2); ln.style.whiteSpace = 'normal'; var b = el('button', 'h-btn sm', c);
+                b.addEventListener('click', function () { var st = sim.vehState(v); if (st) return; if (sim.D.money < v.cost) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(v.cost - sim.D.money) + ' daha gerekli'); return; } if (sim.buyVeh(v.id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); } }); return { v: v, b: b, c: c, ln: ln };
+            });
             el('div', 'h-sec', root, 'Diğer'); var L4 = el('div', 'h-list', root);
             [['Finans özeti', 'coin', function () { self.openFin(); }], ['Menü, ödüller ve ayarlar', 'gear', function () { openMenu(); }]].forEach(function (a) { var c = hubCard(L4, '', 'button'); el('div', 'h-th', c, ic(a[1], 28)).style.color = '#f5c24a'; el('div', 'h-mid', c, '<div class="h-nm">' + a[0] + '</div>'); c.addEventListener('click', a[2]); });
         }
@@ -3194,6 +3210,7 @@
                 setT(x.ln, ln); setT(x.fx, (st === 4 ? '' : 'Bitince: ') + q.fxT); setT(x.tg, tag); if (x.tg._c !== tc) { x.tg._c = tc; x.tg.className = 'h-tag ' + tc; }
                 setT(x.b, bt); setC(x.b, 'dis', dis); setC(x.c, 'c-lk', !!rq); setC(x.c, 'c-gd', st === 4); x.br.style.display = pr >= 0 ? '' : 'none'; if (pr >= 0) setW(x.bi, pr * 100);
             });
+            H.co.vh.forEach(function (x) { var st = sim.vehState(x.v), n = d.veh[x.v.id]; setT(x.ln, st.indexOf('lock') === 0 ? st.slice(5) : n + '/' + x.v.max + ' · ' + x.v.d + ' · −$' + f2(x.v.upkeep) + '/sn'); setT(x.b, st === 'max' ? 'Dolu' : st ? 'Kilitli' : '$' + fmt(x.v.cost)); setC(x.b, 'dis', !!st || d.money < x.v.cost); setC(x.c, 'c-lk', st.indexOf('lock') === 0); });
             H.co.tl.forEach(function (x) { var st = sim.toolState(x.t), ow = st === 'owned'; setT(x.b, ow ? 'Sahip' : st ? 'Kilitli' : '$' + fmt(x.t.cost)); setC(x.b, 'dis', !!st || d.money < x.t.cost); setC(x.c, 'c-lk', st.indexOf('lock') === 0); });
         }
         this.updHub = function (force) {
@@ -3233,7 +3250,7 @@
             el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
             M.pre.bt.addEventListener('click', function () {
                 if (!sim.prestigeReady()) { toast('Henüz yeterli birikim yok'); AUD.play('err'); return; }
-                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, fac: d.fac, parcels: d.parcels, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
+                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, fac: d.fac, parcels: d.parcels, veh: d.veh, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
                 save(n); FROZEN = true; location.reload();
             });
             el('div', 'sec', sheet, 'Veri'); M.rst = mrow(sheet, 'Kaydı sıfırla');
