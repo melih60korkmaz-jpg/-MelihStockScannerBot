@@ -1381,8 +1381,10 @@
     G.syncParcels = function (init) {
         var d = this.sim.D, self = this; if (!this.parcels) return;
         this.parcels.forEach(function (o) {
-            var st = pst(d, o.p.id), prev = o.st; if (st === prev) return; o.st = st;
-            o.lock.enabled = st < 2; o.road.enabled = st >= 1; o.slab.enabled = st >= 2; o.built.enabled = st >= 3;
+            var st = pst(d, o.p.id), prev = o.st, pn = self.pan || { x: 0, z: 0 }, rx = Math.abs(pn.x - o.p.x), rz = Math.abs(pn.z - o.p.z), lim = (self.zoom || 20) * 1.05 + o.p.w / 2 + 4, vis = init || !self.pan || (rx < lim && rz < lim);
+            if (st === prev && vis === o.vis) return; o.vis = vis; o.st = st;
+            o.lock.enabled = vis && st < 2; o.road.enabled = vis && st >= 1; o.slab.enabled = vis && st >= 2; o.built.enabled = vis && st >= 3;
+            if (st === prev) return;
             if (st === 4 && o.p.use === 'for' && !o.trees) o.wantTrees = 1;
             if (st !== 1) o.lock.setLocalScale(1, 1, 1); if (st !== 3) o.built.setLocalScale(1, 1, 1);
             if (!init && prev >= 0) {
@@ -1398,7 +1400,7 @@
     G.stepParcels = function (dt) {
         var d = this.sim.D, self = this, ci = 0, tt = (this.time || 0); this.parcels.forEach(function (o) {
             if (o.wantTrees && self.trees.length) self.parcelTrees(o);
-            var v = d.parcels[o.p.id]; if (!v || (v.s !== 1 && v.s !== 3)) return;
+            var v = d.parcels[o.p.id]; if (!v || (v.s !== 1 && v.s !== 3) || o.vis === false) return;
             for (var k = 0; k < 3 && ci < self.crew.length; k++, ci++) {
                 var f = self.crew[ci], p = o.p, a = tt * 0.45 + k * 2.1; f.enabled = true;
                 if (v.s === 1) { f.setLocalPosition(p.x + Math.cos(a) * (p.w / 2 - 1.8), 0, p.z + Math.sin(a) * (p.d / 2 - 1.5)); f.setLocalEulerAngles(0, -a * 57.3 + 180, 0); }
@@ -3064,6 +3066,10 @@
             'body .gc,body.hub-on .we-sub,body.hub-on #we-alert{display:none!important}#we-modal.hubm #we-sheet{max-height:calc(100vh - 172px)!important}',
             '.we-pill .v{font-size:clamp(13px,3.9vw,17px)!important;text-overflow:clip}.we-pill.money .v{font-size:clamp(14px,4.2vw,19px)!important}.we-pill .v small{font-size:.62em!important}',
             '@keyframes hpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}.h-pop{animation:hpop .4s ease-out}',
+            '#we-sheet .row{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:6px;border-bottom:1px solid var(--bd)}#we-sheet .row .l{opacity:1;font-weight:700;font-size:13.5px}#we-sheet .row .nw{color:#f5c24a;font-weight:800}#we-sheet .row .a{color:#f5c24a;opacity:.6}#we-sheet .row .nx{font-weight:800}' +
+            '#we-sheet .srow{border:1px solid var(--bd);border-radius:14px;background:rgba(255,255,255,.06)}#we-sheet .bar{height:8px;border-radius:4px;background:rgba(0,0,0,.35)}#we-sheet .bar i{background:linear-gradient(90deg,#3f9a52,#f5c24a)}' +
+            '#we-sheet .hero .tag{background:rgba(245,194,74,.16);border:1px solid rgba(245,194,74,.45);color:#f5c24a;font-weight:700}#we-sheet .desc{background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px;font-weight:500}' +
+            '#we-sheet .stk,#we-sheet .sum div,#we-sheet .chip,#we-sheet .warn{border-radius:14px}' +
             '@keyframes hslide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}#we-modal.on #we-sheet{animation:hslide .22s ease-out}'
         ].join('\n'); document.head.appendChild(HCSS);
         var nav = el('div', '', null); nav.id = 'we-nav'; var nv = el('div', 'nv', nav);
