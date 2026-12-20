@@ -28,23 +28,23 @@
     // Sanayi tesisleri: gerçek hammadde zinciri (yaş tahta → kurutma → planya → satış). Yeni tesisler bu tabloya eklenir.
     var FAC_IDS = ['kiln', 'planer', 'ply', 'mdf', 'furn', 'door', 'pack', 'logi', 'exp'], NPROD = 6, KILN_CH = 30, KILN_T = 20, SHAV_CAP = 300, FAC_WEAR = 0.04;
     var FAC = {
-        kiln: { n: 'Kurutma Tesisi', cost: 3000, build: 40, req: ['sawLevel', 2, 'Testere Sv 2'], role: 'kilnop', raw: 'Yaş tahta', out: 'Kurutulmuş tahta', maint: 0.08, energy: 0.35, lvlC: 1200, mC: 1500, cC: 400, maxM: 4, unit: 'Fırın',
+        kiln: { n: 'Kurutma Tesisi', cost: 3000, build: 40, req: ['sawLevel', 2, 'Testere Sv 2'], role: 'kilnop', raw: 'Yaş tahta', out: 'Kurutulmuş tahta', maint: 0.08, energy: 0.35, lvlC: 1200, mC: 1500, cC: 400, maxM: 7, unit: 'Fırın',
             d: 'Testereden çıkan yaş tahtayı fırınlarda kurutur. Kurutulmuş tahta %30 daha değerli satılır ve planya tesisine hammadde olur.' },
-        planer: { n: 'Planya Tesisi', cost: 8000, build: 55, req: ['fac_kiln', 1, 'Kurutma tesisi'], role: 'planeop', raw: 'Kurutulmuş tahta', out: 'İşlenmiş tahta', maint: 0.12, energy: 0.5, lvlC: 2500, mC: 3000, cC: 700, maxM: 3, unit: 'Hat',
+        planer: { n: 'Planya Tesisi', cost: 8000, build: 55, req: ['fac_kiln', 1, 'Kurutma tesisi'], role: 'planeop', raw: 'Kurutulmuş tahta', out: 'İşlenmiş tahta', maint: 0.12, energy: 0.5, lvlC: 2500, mC: 3000, cC: 700, maxM: 6, unit: 'Hat',
             d: 'Kurutulmuş tahtayı yüzey düzeltip standart ölçüye getirir. İşlenmiş tahta %100 daha değerlidir; kalan talaş atık stokuna gider.' },
-        ply: { n: 'Kontrplak Tesisi', cost: 20000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'plyop', raw: 'İşlenmiş tahta', out: 'Kontrplak levha', rk: 'planed', ok: 'ply', ratio: 2, ru: 'tahta', ou: 'levha', rate: 0.5, mul: 6.4, rm: 'mulPlaned', waste: 0.05, maint: 0.2, energy: 0.9, lvlC: 5000, mC: 6000, cC: 900, maxM: 3, unit: 'Pres hattı',
+        ply: { n: 'Kontrplak Tesisi', cost: 20000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'plyop', raw: 'İşlenmiş tahta', out: 'Kontrplak levha', rk: 'planed', ok: 'ply', ratio: 2, ru: 'tahta', ou: 'levha', rate: 0.5, mul: 6.4, rm: 'mulPlaned', waste: 0.05, maint: 0.2, energy: 0.9, lvlC: 5000, mC: 6000, cC: 900, maxM: 6, unit: 'Pres hattı',
             d: 'İşlenmiş tahtayı katmanlayıp yapıştırır ve sıcak preste kontrplak levhaya çevirir. 2 tahtadan 1 levha çıkar; levha tahtadan çok daha değerlidir.' },
-        mdf: { n: 'MDF ve Yonga Tesisi', cost: 15000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'mdfop', raw: 'Talaş (atık)', out: 'MDF levha', rk: 'shav', ok: 'mdf', ratio: 3, ru: 'talaş', ou: 'levha', rate: 0.4, mul: 4.2, rm: '', waste: 0, maint: 0.25, energy: 1.1, lvlC: 4000, mC: 5000, cC: 800, maxM: 3, unit: 'Lif hattı',
+        mdf: { n: 'MDF ve Yonga Tesisi', cost: 15000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'mdfop', raw: 'Talaş (atık)', out: 'MDF levha', rk: 'shav', ok: 'mdf', ratio: 3, ru: 'talaş', ou: 'levha', rate: 0.4, mul: 4.2, rm: '', waste: 0, maint: 0.25, energy: 1.1, lvlC: 4000, mC: 5000, cC: 800, maxM: 6, unit: 'Lif hattı',
             d: 'Testere ve planyadan çıkan talaşı değerlendirir: 3 birim talaştan 1 MDF levha üretilir. Atığı paraya çevirir.' },
-        furn: { n: 'Mobilya Fabrikası', cost: 45000, build: 85, req: ['fac_ply', 1, 'Kontrplak tesisi'], role: 'furnop', raw: 'Kontrplak levha', out: 'Mobilya', rk: 'ply', ok: 'furn', ratio: 2, ru: 'levha', ou: 'mobilya', rate: 0.25, mul: 20, rm: 'mulPly', waste: 0.04, maint: 0.35, energy: 1.2, lvlC: 9000, mC: 11000, cC: 1500, maxM: 3, unit: 'Montaj hattı',
+        furn: { n: 'Mobilya Fabrikası', cost: 45000, build: 85, req: ['fac_ply', 1, 'Kontrplak tesisi'], role: 'furnop', raw: 'Kontrplak levha', out: 'Mobilya', rk: 'ply', ok: 'furn', ratio: 2, ru: 'levha', ou: 'mobilya', rate: 0.25, mul: 20, rm: 'mulPly', waste: 0.04, maint: 0.35, energy: 1.2, lvlC: 9000, mC: 11000, cC: 1500, maxM: 6, unit: 'Montaj hattı',
             d: 'Kontrplak levhaları keser, birleştirir ve boyar: 2 levhadan 1 mobilya çıkar. En yüksek katma değerli ürün.' },
-        door: { n: 'Kapı ve Panel Fabrikası', cost: 30000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'doorop', raw: 'İşlenmiş tahta', out: 'Kapı ve panel', rk: 'planed', ok: 'door', ratio: 3, ru: 'tahta', ou: 'kapı', rate: 0.3, mul: 9.5, rm: 'mulPlaned', waste: 0.06, maint: 0.3, energy: 1.0, lvlC: 7000, mC: 8000, cC: 1200, maxM: 3, unit: 'Kapı hattı',
+        door: { n: 'Kapı ve Panel Fabrikası', cost: 30000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'doorop', raw: 'İşlenmiş tahta', out: 'Kapı ve panel', rk: 'planed', ok: 'door', ratio: 3, ru: 'tahta', ou: 'kapı', rate: 0.3, mul: 9.5, rm: 'mulPlaned', waste: 0.06, maint: 0.3, energy: 1.0, lvlC: 7000, mC: 8000, cC: 1200, maxM: 6, unit: 'Kapı hattı',
             d: 'İşlenmiş tahtadan iç kapı ve duvar paneli üretir: 3 tahtadan 1 kapı çıkar. Yapı sektörüne satılır.' },
-        pack: { n: 'Paketleme Tesisi', svc: 1, cost: 25000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'packop', raw: 'Değerli ürünler', out: 'Paketli ürün', rate: 2.0, mul: 1.15, maint: 0.18, energy: 0.5, lvlC: 5000, mC: 6000, cC: 1200, maxM: 3, unit: 'Paketleme hattı', cpT: 'Paketleme kapasitesi', cpD: 'Saniyedeki paket +%20',
+        pack: { n: 'Paketleme Tesisi', svc: 1, cost: 25000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'packop', raw: 'Değerli ürünler', out: 'Paketli ürün', rate: 2.0, mul: 1.15, maint: 0.18, energy: 0.5, lvlC: 5000, mC: 6000, cC: 1200, maxM: 6, unit: 'Paketleme hattı', cpT: 'Paketleme kapasitesi', cpD: 'Saniyedeki paket +%20',
             d: 'Kontrplak, MDF, mobilya, kapı ve işlenmiş tahtayı paketler. Paketli ürünler %15 daha pahalı satılır. Kapasite aşılırsa fazlası paketsiz satılır.' },
-        logi: { n: 'Lojistik ve Dağıtım Merkezi', svc: 1, cost: 40000, build: 75, req: ['fac_pack', 1, 'Paketleme tesisi'], role: 'logiop', raw: 'Sevkiyat kuyruğu', out: 'Dağıtılan ürün', rate: 1.0, mul: 1.25, maint: 0.3, energy: 0.6, lvlC: 8000, mC: 9000, cC: 1800, maxM: 3, unit: 'Yükleme rampası', cpT: 'Dağıtım kapasitesi', cpD: 'Sevkiyat hızı artar',
+        logi: { n: 'Lojistik ve Dağıtım Merkezi', svc: 1, cost: 40000, build: 75, req: ['fac_pack', 1, 'Paketleme tesisi'], role: 'logiop', raw: 'Sevkiyat kuyruğu', out: 'Dağıtılan ürün', rate: 1.0, mul: 1.25, maint: 0.3, energy: 0.6, lvlC: 8000, mC: 9000, cC: 1800, maxM: 6, unit: 'Yükleme rampası', cpT: 'Dağıtım kapasitesi', cpD: 'Sevkiyat hızı artar',
             d: 'Depolardan sevkiyatı toplar ve dağıtır. Her rampa toplam satış ve sevkiyat hızını artırır; ürünler depoda birikmeden müşteriye gider.' },
-        exp: { n: 'İhracat Terminali', svc: 1, cost: 70000, build: 90, req: ['fac_logi', 1, 'Lojistik merkezi'], role: 'expop', raw: 'Paketli ürünler', out: 'İhraç edilen ürün', rate: 0.8, mul: 1.35, maint: 0.45, energy: 0.8, lvlC: 12000, mC: 15000, cC: 2500, maxM: 3, unit: 'Konteyner hattı', cpT: 'Gümrük kapasitesi', cpD: 'İhracat hızı +%20',
+        exp: { n: 'İhracat Terminali', svc: 1, cost: 70000, build: 90, req: ['fac_logi', 1, 'Lojistik merkezi'], role: 'expop', raw: 'Paketli ürünler', out: 'İhraç edilen ürün', rate: 0.8, mul: 1.35, maint: 0.45, energy: 0.8, lvlC: 12000, mC: 15000, cC: 2500, maxM: 6, unit: 'Konteyner hattı', cpT: 'Gümrük kapasitesi', cpD: 'İhracat hızı +%20',
             d: 'Paketli ürünleri konteynerle yurt dışına gönderir. İhraç edilen ürün %35 daha yüksek fiyata satılır; kapasite sınırlıdır.' }
     };
     function roleFac(r) { for (var i = 0; i < FAC_IDS.length; i++) if (FAC[FAC_IDS[i]].role === r) return FAC_IDS[i]; return ''; }
@@ -138,7 +138,7 @@
         shipFactor: { get: function () { return this.D.roles.shipper >= 1 ? this.eff('shipper') : NO_SHIPPER; } },
         effSawRate: { get: function () { return this.sawRate * this.opFactor * this.sawCondFactor; } },
         effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor * this.logiMul; } },
-        logiMul: { get: function () { return this.svcOK('logi') ? 1 + 0.25 * this.facThru('logi') : 1; } },
+        logiMul: { get: function () { return this.svcOK('logi') ? 1 + 0.4 * this.facThru('logi') : 1; } },
         power: { get: function () { return 0.2 * (1 + 0.25 * this.D.sawLevel) * this.D.sawCount; } },
         packMul: { get: function () { return 1 + 0.10 * Math.min(2, this.D.roles.packer) * this.eff('packer') / 1.0; } },
         fleetMul: { get: function () { var m = 1; for (var i = 0; i < this.D.fleet; i++) m += VEHICLES[i].add; return m; } },
@@ -199,7 +199,7 @@
     P.facRush = function (id) { var f = this.D.fac[id]; if (f.st !== 1 || !this.spend(this.facRushCost(id))) return false; this.facFinish(id); return true; };
     P.facStage = function (id) { var f = this.D.fac[id]; if (f.st === 0) return -1; if (f.st === 2) return 4; var p = 1 - f.t / f.tot; return p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.85 ? 2 : 3; };
     P.facCost = function (id, w) { var f = this.D.fac[id], F = FAC[id]; return Math.round(w === 'lvl' ? F.lvlC * Math.pow(1.8, f.lvl - 1) : w === 'm' ? F.mC * Math.pow(1.9, f.m - 1) : F.cC * Math.pow(1.6, f.cp)); };
-    P.facCan = function (id, w) { var f = this.D.fac[id]; return w === 'lvl' ? f.lvl < 5 : w === 'm' ? f.m < FAC[id].maxM : f.cp < 5; };
+    P.facCan = function (id, w) { var f = this.D.fac[id]; return w === 'lvl' ? f.lvl < 20 : w === 'm' ? f.m < FAC[id].maxM : f.cp < 15; };
     P.facUp = function (id, w) { var f = this.D.fac[id]; if (f.st !== 2 || !this.facCan(id, w) || !this.spend(this.facCost(id, w))) return false; if (w === 'lvl') f.lvl++; else if (w === 'm') f.m++; else f.cp++; return true; };
     P.facFixCost = function (id) { return Math.round((10 + FAC[id].cost * 0.012) * (1 - this.D.fac[id].cond / 100)); };
     P.facFix = function (id) { var f = this.D.fac[id]; if (f.st !== 2 || f.rt > 0 || f.cond >= 99.5 || !this.spend(this.facFixCost(id))) return false; f.rt = REPAIR_TIME; return true; };
@@ -2795,7 +2795,7 @@
             el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
             M.pre.bt.addEventListener('click', function () {
                 if (!sim.prestigeReady()) { toast('Henüz yeterli birikim yok'); AUD.play('err'); return; }
-                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
+                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, fac: d.fac, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
                 save(n); FROZEN = true; location.reload();
             });
             el('div', 'sec', sheet, 'Veri'); M.rst = mrow(sheet, 'Kaydı sıfırla');
@@ -2902,7 +2902,7 @@
             } else {
                 var st = sim.facStat(facId), w = facWhy(facId), isK = facId === 'kiln', FF = FAC[facId], cap = sim.facCap(facId), n = sim.facOpN(facId);
                 setT(FA.sub, w[0]); setT(FA.tag, 'Seviye ' + f.lvl); FA.tag.style.color = w[1] === 'ok' ? 'var(--ok)' : w[1] === 'warn' ? 'var(--wn)' : 'var(--ac)';
-                setT(R.cond.bt, '%' + Math.round(f.cond)); R.cond.bt.style.color = f.cond < 25 ? 'var(--wn)' : 'var(--ac)'; setT(R.state.bt, w[0]); R.state.bt.style.color = w[1] === 'ok' ? 'var(--ok)' : w[1] === 'warn' ? 'var(--wn)' : 'var(--ac)'; setT(R.lvl.bt, f.lvl + '/5'); setT(R.mach.bt, f.m + '/' + F.maxM);
+                setT(R.cond.bt, '%' + Math.round(f.cond)); R.cond.bt.style.color = f.cond < 25 ? 'var(--wn)' : 'var(--ac)'; setT(R.state.bt, w[0]); R.state.bt.style.color = w[1] === 'ok' ? 'var(--ok)' : w[1] === 'warn' ? 'var(--wn)' : 'var(--ac)'; setT(R.lvl.bt, f.lvl + '/20'); setT(R.mach.bt, f.m + '/' + F.maxM);
                 if (FF.svc) { setT(R.raw.bt, fmt(Math.floor(f.out)) + ' adet'); setT(R.out.bt, f1(sim.facThru(facId)) + ' adet/sn'); } else setT(R.raw.bt, Math.floor(d[FF.rk]) + '/' + sim.facRawCap(facId)); if (isK) setT(R.load.bt, Math.floor(f.load) + '/' + f.m * KILN_CH);
                 if (!FF.svc) setT(R.out.bt, Math.floor(d[FF.ok]) + '/' + cap); if (facId === 'planer') setT(R.shav.bt, Math.floor(d.shav) + '/' + SHAV_CAP);
                 setT(R.hour.bt, Math.round(st.hour) + (FF.svc ? ' ürün' : ' tahta')); setT(R.day.bt, Math.round(st.hour * 24) + (FF.svc ? ' ürün' : ' tahta'));
