@@ -857,14 +857,14 @@
         img.onload = function () {
             try {
                 var tx = mkTex(dev, img.width, img.height, function (cx) { cx.drawImage(img, 0, 0); }, 5, true);   // WebGPU: doğrudan <img> kaynağı desteklenmez, tuvalden yüklenir
-                var m = new pc.StandardMaterial(); m.diffuse = new pc.Color(0, 0, 0); m.useLighting = false; m.emissive = new pc.Color(1.0, 1.1, 0.92); m.emissiveMap = tx; m.opacityMap = tx; m.opacityMapChannel = 'a'; m.alphaTest = 0.5; m.cull = pc.CULLFACE_NONE; m.update();
-                var pos = [], uv = [], idx = [], n = 0, rx = Math.SQRT1_2, ar = img.width / img.height;
+                var m = new pc.StandardMaterial(); m.diffuse = new pc.Color(1.1, 1.2, 1.0); m.diffuseMap = tx; m.opacityMap = tx; m.opacityMapChannel = 'a'; m.alphaTest = 0.5; m.cull = pc.CULLFACE_NONE; m.gloss = 0.0; m.metalness = 0; m.useMetalness = true; m.update();
+                var pos = [], nor = [], uv = [], idx = [], n = 0, rx = Math.SQRT1_2, ar = img.width / img.height;
                 list.forEach(function (t) {
                     var h = 7.2 * t[2], w2 = h * ar * 0.5 * 1.15, fl = t[3] ? 1 : 0, x = t[0], z = t[1];
                     pos.push(x - rx * w2, 0, z + rx * w2, x + rx * w2, 0, z - rx * w2, x + rx * w2, h, z - rx * w2, x - rx * w2, h, z + rx * w2);
-                    uv.push(fl, 1, 1 - fl, 1, 1 - fl, 0, fl, 0); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+                    uv.push(fl, 1, 1 - fl, 1, 1 - fl, 0, fl, 0); for (var q = 0; q < 4; q++) nor.push(0.6, 0.5, 0.6); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
                 });
-                var mesh = new pc.Mesh(dev); mesh.setPositions(pos); mesh.setUvs(0, uv); mesh.setIndices(idx); mesh.update();
+                var mesh = new pc.Mesh(dev); mesh.setPositions(pos); mesh.setNormals(nor); mesh.setUvs(0, uv); mesh.setIndices(idx); mesh.update();
                 var mi = new pc.MeshInstance(mesh, m, new pc.GraphNode()); mi.castShadow = false; mi.receiveShadow = false;
                 var e = new pc.Entity('farForest'); e.addComponent('render', { meshInstances: [mi], castShadows: false, receiveShadows: false }); self.app.root.addChild(e); self.bbMat = m;
             } catch (er) { }
@@ -1146,7 +1146,7 @@
             var pr = 0.12 + 0.88 * Math.min(1, v); if (d0 < 9) pr *= 0.35; if (rnd() > pr) continue;
             if (near(x, z)) continue; var sc = (0.75 + rnd() * 0.95) * (d0 < 9 ? 0.7 : 1); if (occl(x, z, 5 + 5 * sc)) continue;
             var r2 = rnd(), main = cl ? cl[3] : 0, kind = r2 < 0.5 ? main : [0, 3, 1, 2, 4, 5, 6, 6][(rnd() * 8) | 0];
-            if ((x < -42 || z < -24 || z > 40) && kind !== 2 && rnd() < 0.75) { (this.bbList = this.bbList || []).push([x, z, sc * (0.9 + rnd() * 0.4), rnd() < 0.5]); placed++; (grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] = grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] || []).push([x, z]); continue; }
+            if (this.dev.deviceType !== 'webgpu' && (x < -42 || z < -24 || z > 40) && kind !== 2 && rnd() < 0.75) { (this.bbList = this.bbList || []).push([x, z, sc * (0.9 + rnd() * 0.4), rnd() < 0.5]); placed++; (grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] = grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] || []).push([x, z]); continue; }
             var cb = chunk(x, z); this.addTree(cb, x, z, sc, kind, rnd() * 360); placed++;
             (grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] = grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] || []).push([x, z]);
             if (rnd() < 0.18) { var bx = x + (rnd() - 0.5) * 3, bz = z + (rnd() - 0.5) * 3; if (!blocked(bx, bz, 2)) { cb.add('sph', rnd() < 0.5 ? M.leafD : M.leafE, [bx, 0.35, bz], [1.2 + rnd() * 0.6, 0.8, 1.1], [0, rnd() * 180, 0], [2, 1]); } }
@@ -1902,7 +1902,7 @@
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); this.syncParcels(false); if (this.sim.resDone) { var rr = RES.filter(function (q) { return q.id === this.sim.resDone; }, this)[0]; this.sim.resDone = ''; if (rr && this.toast) { this.toast('Araştırma tamamlandı: ' + rr.n + ' Sv ' + this.sim.D.res[rr.id]); AUD.play('claim'); } } }
         if (this.tweenMoney) this.tweenMoney(dt);
-        this.REGROW = d.toolPlant ? 5.5 : 9; this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22; var vf = this.zoom > this.zMin + (this.zMax - this.zMin) * 0.7; if (vf !== this.vfar) { this.vfar = vf; this.sun.light.castShadows = !vf; }
+        this.REGROW = d.toolPlant ? 5.5 : 9; this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22; var vf = this.dev.deviceType !== 'webgpu' && this.zoom > this.zMin + (this.zMax - this.zMin) * 0.7; if (vf !== this.vfar) { this.vfar = vf; this.sun.light.castShadows = !vf; }
         if (this.far !== this.farShadow) { this.farShadow = this.far; var fs = this.far; (this.workers || []).forEach(function (w) { w.root.find(function (e) { if (e.render && e.name !== 'wBody') e.render.castShadows = !fs; return false; }); }); }
         if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +$' + fmt(this.sim.lastClaim || this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.sim.lastClaim || this.lastReward); }
         this.lastReward = d.orderReward;
@@ -2948,7 +2948,6 @@
             if (M.lamp2 === undefined) M.lamp2 = M.lampOk || null; if (M.lampAm) { M.lampAm.emissiveIntensity = 2.2 + glow * 1.5; M.lampAm.update(); }
             if (M.signDepo) { M.signDepo.emissive = new pc.Color(0.9, 0.7, 0.3); M.signDepo.emissiveIntensity = glow * 0.35; M.signDepo.update(); }
             this.sun.light.shadowIntensity = 1 - glow * 0.5;
-            if (this.bbMat) { var bt = 1.0 - 0.72 * glow; this.bbMat.emissive = new pc.Color(bt * 1.0, bt * 1.1, bt * 0.95); this.bbMat.update(); }
         }
     };
 
