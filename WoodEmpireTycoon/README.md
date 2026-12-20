@@ -12,6 +12,7 @@ Idle / tycoon kereste fabrikası. Unity 6 (6000.0+), iOS/Android hedefli.
 - 5 geliştirme (işçi, balta, testere, depo, sevkiyat), basit personel (orman işçisi)
 - Çevrimdışı kazanç (8 saat üst sınır) + rapor, yerel kayıt, gündüz/gece, darboğaz göstergesi
 - Siparişler (N tahta teslim, satışın üstüne %50 bonus) ve 8 adımlı görev zinciri
+- PlayCanvas web sürümü (`playcanvas/wood-empire.js`): kodla üretilen detaylı 3D sahne, canlı üretim animasyonları, sürükle/sıkıştır kamera
 
 ## Mimari
 - `Core/Simulation.cs`: görselden bağımsız üretim/ekonomi modeli (çevrimdışı hesapta da aynı `Tick`)
