@@ -14,8 +14,20 @@
         { id: 'depot', n: 'Depo Çalışanı', ic: 'shelf', wage: 0.35, slots: 2, area: 'Tahta deposu', req: ['storageLevel', 1, 'Depo Sv 1'] },
         { id: 'packer', n: 'Paketleme İşçisi', ic: 'plank', wage: 0.35, slots: 2, area: 'Paketleme istasyonu', req: ['packStation', 1, 'Paketleme istasyonu'] },
         { id: 'shipper', n: 'Sevkiyat Personeli', ic: 'box', wage: 0.35, slots: 1, area: 'Yükleme rampası' },
-        { id: 'forklift', n: 'Forklift Operatörü', ic: 'forklift', wage: 0.50, slots: 1, area: 'Yükleme rampası', req: ['storageLevel', 2, 'Depo Sv 2'] }
+        { id: 'forklift', n: 'Forklift Operatörü', ic: 'forklift', wage: 0.50, slots: 1, area: 'Yükleme rampası', req: ['storageLevel', 2, 'Depo Sv 2'] },
+        { id: 'kilnop', n: 'Fırın Operatörü', ic: 'gear', wage: 0.50, slots: 2, area: 'Kurutma tesisi', req: ['fac_kiln', 1, 'Kurutma tesisi'] },
+        { id: 'planeop', n: 'Planya Operatörü', ic: 'gear', wage: 0.55, slots: 2, area: 'Planya tesisi', req: ['fac_planer', 1, 'Planya tesisi'] }
     ];
+    // Sanayi tesisleri: gerçek hammadde zinciri (yaş tahta → kurutma → planya → satış). Yeni tesisler bu tabloya eklenir.
+    var FAC_IDS = ['kiln', 'planer'], KILN_CH = 30, KILN_T = 20, SHAV_CAP = 200;
+    var FAC = {
+        kiln: { n: 'Kurutma Tesisi', cost: 3000, build: 40, req: ['sawLevel', 2, 'Testere Sv 2'], role: 'kilnop', raw: 'Yaş tahta', out: 'Kurutulmuş tahta', maint: 0.08, energy: 0.35, lvlC: 1200, mC: 1500, cC: 400, maxM: 4, unit: 'Fırın',
+            d: 'Testereden çıkan yaş tahtayı fırınlarda kurutur. Kurutulmuş tahta %30 daha değerli satılır ve planya tesisine hammadde olur.' },
+        planer: { n: 'Planya Tesisi', cost: 8000, build: 55, req: ['fac_kiln', 1, 'Kurutma tesisi'], role: 'planeop', raw: 'Kurutulmuş tahta', out: 'İşlenmiş tahta', maint: 0.12, energy: 0.5, lvlC: 2500, mC: 3000, cC: 700, maxM: 3, unit: 'Hat',
+            d: 'Kurutulmuş tahtayı yüzey düzeltip standart ölçüye getirir. İşlenmiş tahta %100 daha değerlidir; kalan talaş atık stokuna gider.' }
+    };
+    var FAC_STAGES = ['Alan hazırlığı', 'Temel ve altyapı', 'Bina inşaatı', 'Makine kurulumu'];
+    function facNew() { return { st: 0, t: 0, tot: 0, lvl: 1, m: 1, cp: 0, run: 1, load: 0, act: 0, why: '', rate: 0, vrate: 0, out: 0, rev: 0 }; }
     var TOOLS = [
         { id: 'toolSaw', n: 'Motorlu Testere', cost: 400, mul: 1.5, upkeep: 0.06, req: ['axeLevel', 3, 'Balta Sv 3'], d: 'Orman işçilerinin kesim hızı ×1.5; işçi başına yakıt gideri' },
         { id: 'toolHarv', n: 'Endüstriyel Kesici', cost: 3000, mul: 2.2, upkeep: 0.15, req: ['axeLevel', 6, 'Balta Sv 6'], pre: 'toolSaw', d: 'Orman işçilerinin kesim hızı ×2.2; yüksek bakım gideri' }
@@ -31,7 +43,7 @@
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
             roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
             toolSaw: 0, toolHarv: 0, sawCond: 100, repairT: 0, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, readyQ: [], questReady: false,
-            tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
+            fac: {}, dry: 0, planed: 0, shav: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
 
@@ -43,7 +55,9 @@
         { text: '5 işçi çalıştır', val: function (d) { return d.workers; }, target: 5, reward: 600 },
         { text: '3 sipariş tamamla', val: function (d) { return d.ordersDone; }, target: 3, reward: 900 },
         { text: '5000 tahta sat', val: function (d) { return d.totalPlanksSold; }, target: 5000, reward: 5000 },
-        { text: 'Testereyi seviye 8 yap', val: function (d) { return d.sawLevel; }, target: 8, reward: 8000 }
+        { text: 'Testereyi seviye 8 yap', val: function (d) { return d.sawLevel; }, target: 8, reward: 8000 },
+        { text: 'Kurutma tesisini kur', val: function (d) { return d.fac.kiln.st === 2 ? 1 : 0; }, target: 1, reward: 1500 },
+        { text: 'Planya tesisini kur', val: function (d) { return d.fac.planer.st === 2 ? 1 : 0; }, target: 1, reward: 4000 }
     ];
 
     var ACH = [
@@ -66,6 +80,7 @@
         if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
+        if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); ['rate', 'vrate', 'load'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0;
         this.normalizeStaff();
         if (d.orderNeed <= 0) this.newOrder();
         if (d.orderReady && !d.readyQ.length) { d.readyQ.push({ reward: d.orderReward }); this.newOrder(); }        // eski kayıt: hazır sipariş kuyruğa alınır
@@ -83,7 +98,7 @@
         quality: { get: function () { return 1 + 0.05 * this.D.sawLevel; } },
         assigned: { get: function () { var d = this.D, n = 0; ROLES.forEach(function (r) { n += d.roles[r.id]; }); return n; } },
         idleWorkers: { get: function () { return Math.max(0, this.D.workers - this.assigned); } },
-        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.fleetUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
+        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.fleetUpkeep + this.facUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
         toolMul: { get: function () { return this.D.toolHarv ? 2.2 : this.D.toolSaw ? 1.5 : 1; } },
         toolUpkeep: { get: function () { return this.D.roles.forester * (this.D.toolHarv ? 0.15 : this.D.toolSaw ? 0.06 : 0); } },
         sawCondFactor: { get: function () { return this.D.sawCond <= 0 ? 0 : 0.7 + 0.3 * this.D.sawCond / 100; } },
@@ -98,6 +113,11 @@
         packMul: { get: function () { return 1 + 0.10 * Math.min(2, this.D.roles.packer) * this.eff('packer') / 1.0; } },
         fleetMul: { get: function () { var m = 1; for (var i = 0; i < this.D.fleet; i++) m += VEHICLES[i].add; return m; } },
         fleetUpkeep: { get: function () { var w = 0; for (var i = 0; i < this.D.fleet; i++) w += VEHICLES[i].upkeep; return w; } },
+        facUpkeep: { get: function () { var d = this.D, w = 0; FAC_IDS.forEach(function (id) { var f = d.fac[id], F = FAC[id]; if (f.st === 2) w += F.maint * f.m * (1 + 0.1 * (f.lvl - 1)) + F.energy * f.m * f.act; }); return w; } },
+        mulDry: { get: function () { return this.facOn('kiln') ? 1.30 * this.facQ('kiln') : 1; } },
+        mulPlaned: { get: function () { return this.facOn('planer') ? 2.00 * this.facQ('planer') : 1; } },
+        totalPlanks: { get: function () { var d = this.D; return d.planks + d.dry + d.planed; } },
+        totalCap: { get: function () { return this.storageCap + (this.facOn('kiln') ? this.facCap('kiln') : 0) + (this.facOn('planer') ? this.facCap('planer') : 0); } },
         sawMachineCost: { get: function () { return 600 * Math.pow(3, this.D.sawCount - 1); } },
         workerCost: { get: function () { return 25 * Math.pow(1.35, this.D.workers); } },
         axeCost: { get: function () { return 30 * Math.pow(1.7, this.D.axeLevel); } },
@@ -121,7 +141,7 @@
         }
     };
     P.slots = function (id) { var b = roleDef(id).slots; return id === 'forester' && this.D.region2 ? b + 6 : b; };
-    P.roleOpen = function (id) { var r = roleDef(id); return !r.req || this.D[r.req[0]] >= r.req[1]; };
+    P.roleOpen = function (id) { var r = roleDef(id); if (!r.req) return true; if (r.req[0].indexOf('fac_') === 0) return this.facOn(r.req[0].slice(4)); return this.D[r.req[0]] >= r.req[1]; };
     P.place = function (id) {                                                        // işçiyi görev alanına yerleştir (yer yoksa ilk boş alana)
         var d = this.D, i;
         if (!this.roleOpen(id) || d.roles[id] >= this.slots(id)) { id = null; for (i = 0; i < ROLES.length; i++) if (this.roleOpen(ROLES[i].id) && d.roles[ROLES[i].id] < this.slots(ROLES[i].id)) { id = ROLES[i].id; break; } }
@@ -135,6 +155,59 @@
         if (to !== 'idle' && (!this.roleOpen(to) || d.roles[to] >= this.slots(to))) return false;
         if (from !== 'idle') d.roles[from]--; if (to !== 'idle') d.roles[to]++;
         return true;
+    };
+    P.facOn = function (id) { return this.D.fac[id].st === 2; };
+    P.facReq = function (id) { var r = FAC[id].req; if (r[0].indexOf('fac_') === 0) return this.facOn(r[0].slice(4)) ? '' : r[2] + ' gerekli'; return this.D[r[0]] >= r[1] ? '' : r[2] + ' gerekli'; };
+    P.facFinish = function (id) { var f = this.D.fac[id]; f.st = 2; f.t = 0; this.facDone = (this.facDone || 0) + 1; this.facLast = id; };
+    P.facBuy = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || this.facReq(id) || !this.spend(FAC[id].cost)) return false; f.st = 1; f.tot = f.t = FAC[id].build; return true; };
+    P.facRushCost = function (id) { return Math.ceil(this.D.fac[id].t * FAC[id].cost / 400); };
+    P.facRush = function (id) { var f = this.D.fac[id]; if (f.st !== 1 || !this.spend(this.facRushCost(id))) return false; this.facFinish(id); return true; };
+    P.facStage = function (id) { var f = this.D.fac[id]; if (f.st === 0) return -1; if (f.st === 2) return 4; var p = 1 - f.t / f.tot; return p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.85 ? 2 : 3; };
+    P.facCost = function (id, w) { var f = this.D.fac[id], F = FAC[id]; return Math.round(w === 'lvl' ? F.lvlC * Math.pow(1.8, f.lvl - 1) : w === 'm' ? F.mC * Math.pow(1.9, f.m - 1) : F.cC * Math.pow(1.6, f.cp)); };
+    P.facCan = function (id, w) { var f = this.D.fac[id]; return w === 'lvl' ? f.lvl < 5 : w === 'm' ? f.m < FAC[id].maxM : f.cp < 5; };
+    P.facUp = function (id, w) { var f = this.D.fac[id]; if (f.st !== 2 || !this.facCan(id, w) || !this.spend(this.facCost(id, w))) return false; if (w === 'lvl') f.lvl++; else if (w === 'm') f.m++; else f.cp++; return true; };
+    P.facToggle = function (id) { var f = this.D.fac[id]; if (f.st !== 2) return false; f.run = f.run ? 0 : 1; return true; };
+    P.facCap = function (id) { return 60 + 40 * this.D.fac[id].cp; };
+    P.facOpN = function (id) { return this.D.roles[FAC[id].role] | 0; };
+    P.facOpF = function (id) { return [0.5, 1, 1.4][Math.min(2, this.facOpN(id))] * this.eff(FAC[id].role); };
+    P.facSpd = function (id) { return 1 + 0.25 * (this.D.fac[id].lvl - 1); };
+    P.facThru = function (id) { var f = this.D.fac[id]; return (id === 'kiln' ? f.m * KILN_CH / KILN_T : f.m * 1.2) * this.facSpd(id) * this.facOpF(id); };
+    P.facQ = function (id) { return (1 + 0.04 * (this.D.fac[id].lvl - 1)) * (this.facOpN(id) >= 1 ? 1 : (id === 'kiln' ? 0.92 : 0.9)); };
+    P.facWaste = function () { return Math.max(0.02, 0.07 - 0.01 * (this.D.fac.planer.lvl - 1) - (this.facOpN('planer') ? 0.01 : 0)); };
+    P.moisture = function () { return Math.max(8, 16 - (this.D.fac.kiln.lvl - 1) - (this.facOpN('kiln') ? 3 : 0)); };
+    P.facStat = function (id) {                                               // yönetim paneli için saatlik değerler
+        var d = this.D, f = d.fac[id], F = FAC[id], n = this.facOpN(id), wages = n * roleDef(F.role).wage;
+        var maint = F.maint * f.m * (1 + 0.1 * (f.lvl - 1)), en = F.energy * f.m * f.act;
+        var cost = (maint + en + wages) * 3600, inc = f.vrate * 3600;
+        return { maint: maint, energy: en, wages: wages, cost: cost, inc: inc, net: inc - cost, hour: f.rate * 3600, back: inc - cost > 0 ? F.cost / (inc - cost) : 0 };
+    };
+    P.facTick = function (dt) {
+        if (!(dt > 0)) return;
+        var d = this.D, i, id, f, out = 0, va = 0, k = Math.min(1, 0.2 * dt), pr;
+        for (i = 0; i < FAC_IDS.length; i++) { id = FAC_IDS[i]; f = d.fac[id]; if (f.st === 1) { f.t -= dt; if (f.t <= 0) this.facFinish(id); } }
+        pr = this.price(d.playTime); f = d.fac.kiln; f.act = 0; f.why = '';
+        if (f.st === 2) {
+            if (!f.run) f.why = 'stop';
+            else {
+                var cap = f.m * KILN_CH, room = this.facCap('kiln') - d.dry, take = Math.min(d.planks, cap - f.load, this.facThru('kiln') * 2 * dt);
+                if (take > 0) { d.planks -= take; f.load += take; }
+                out = Math.min(f.load, f.load / (KILN_T / (this.facSpd('kiln') * this.facOpF('kiln'))) * dt, Math.max(0, room));
+                if (out > 0) { f.load -= out; d.dry += out; f.out += out; va = out * pr * (this.mulDry - 1); f.rev += va; }
+                if (f.load > 0.5) f.act = 1;
+                f.why = room <= 0.01 && f.load > 0.5 ? 'full' : (f.load < 0.5 && d.planks < 0.5 ? 'raw' : '');
+            }
+        }
+        f.rate += (out / dt - f.rate) * k; f.vrate += (va / dt - f.vrate) * k;
+        f = d.fac.planer; f.act = 0; f.why = ''; out = 0; va = 0;
+        if (f.st === 2) {
+            if (!f.run) f.why = 'stop';
+            else {
+                var w = this.facWaste(), room2 = (this.facCap('planer') - d.planed) / (1 - w), tk = Math.min(d.dry, this.facThru('planer') * dt, Math.max(0, room2));
+                if (tk > 0) { d.dry -= tk; out = tk * (1 - w); d.planed += out; d.shav = Math.min(SHAV_CAP, d.shav + tk * w); f.out += out; va = out * pr * (this.mulPlaned - this.mulDry); f.rev += va; f.act = 1; }
+                else f.why = room2 <= 0.01 ? 'full' : 'raw';
+            }
+        }
+        f.rate += (out / dt - f.rate) * k; f.vrate += (va / dt - f.vrate) * k;
     };
     P.chain = function () {                                                          // aşama kapasiteleri (kütük/sn eşdeğeri)
         var c = { cut: this.cutRate, haul: this.haulRate, saw: this.effSawRate, sell: this.effSellRate / PLANKS_PER_LOG }, k, best = 'cut';
@@ -191,8 +264,12 @@
         ROLES.forEach(function (r) { if (d.roles[r.id] > 0) d.xp[r.id] += dt; });                // deneyim kazanılır
         d.logs -= sawn; d.planks += sawn * PLANKS_PER_LOG; this.sawActive = sawn > 0;
         if (sawn > 0) d.sawCond = Math.max(d.roles.operator >= 1 ? Math.min(d.sawCond, SAW_FLOOR) : 0, d.sawCond - SAW_WEAR * dt);   // aşınma; operatör varsa arıza olmaz
-        var sold = Math.min(d.planks, this.effSellRate * dt), inc = sold * this.price(d.playTime);
-        d.planks -= sold; d.money += inc; d.totalPlanksSold += sold; d.totalEarned += inc;
+        this.facTick(dt);
+        var left = this.effSellRate * dt, sold = 0, inc = 0, pr0 = this.price(d.playTime), t1;      // önce işlenmiş, sonra kurutulmuş, sonra yaş tahta satılır
+        t1 = Math.min(d.planed, left); d.planed -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulPlaned;
+        t1 = Math.min(d.dry, left); d.dry -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulDry;
+        t1 = Math.min(d.planks, left); d.planks -= t1; sold += t1; inc += t1 * pr0;
+        d.money += inc; d.totalPlanksSold += sold; d.totalEarned += inc;
         d.money = Math.max(0, d.money - (this.wage + (this.sawActive ? this.power : 0)) * dt);
         // siparişler ve görevler
         if (d.readyQ.length < ORDER_Q_MAX && d.totalPlanksSold - d.orderStartSold >= d.orderNeed) { d.readyQ.push({ reward: d.orderReward }); d.orderReady = true; this.newOrder(); }   // biten sipariş kuyruğa girer, yenisi hemen başlar
@@ -437,6 +514,9 @@
             brick: mkTex(dev, 64, 64, PAINT.brick, 20), foliage: mkTex(dev, 128, 128, PAINT.foliage, 21), belt: mkTex(dev, 128, 64, PAINT.belt, 22),
             sign: mkTex(dev, 512, 128, PAINT.sign, 23, true), birch: mkTex(dev, 64, 128, PAINT.birch, 24), hazard: mkTex(dev, 64, 64, PAINT.hazard, 25),
             signNew: mkTex(dev, 512, 128, PAINT.signMaker('YENİ TESİS · YAKINDA', '#5a3a12', '#ffd36b'), 26, true),
+            signKiln: mkTex(dev, 512, 128, PAINT.signMaker('KURUTMA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
+            signPlaner: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
+            signPlane: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ', '#16324a', '#e8f1f8'), 27, true),
             signDepo: mkTex(dev, 512, 128, PAINT.signMaker('KERESTE DEPO', '#16324a', '#e8f1f8'), 27, true),
             signForest: mkTex(dev, 512, 128, PAINT.signMaker('YENİ ORMAN · YAKINDA', '#2d4a1c', '#d7f2b0'), 28, true),
             signCut: mkTex(dev, 512, 128, PAINT.signMaker('KESİM ALANI', '#6a2a14', '#ffe3b0'), 29, true)
@@ -472,7 +552,7 @@
             leafE: mat(T.foliage, '#6a9a68', { gloss: 0.04 }), leafF: mat(T.foliage, '#c9de8a', { gloss: 0.04 }),
             grassDark: mat(T.grass, '#b9d3a8', { gloss: 0.02 }), grassLight: mat(T.grass, '#ecffd8', { gloss: 0.02 }), gravel: mat(T.dirt, '#cfc8b8', { gloss: 0.04 }),
             water: mat(null, '#3f86ad', { gloss: 0.9, metal: 0.1 }), hazard: mat(T.hazard, '#ffffff', { gloss: 0.3 }), cone: mat(null, '#ff6a1a', { gloss: 0.3 }),
-            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
+            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signKiln: mat(T.signKiln, '#ffffff', { gloss: 0.3 }), signPlaner: mat(T.signPlaner, '#ffffff', { gloss: 0.3 }), signPlane: mat(T.signPlane, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
             beacon: mat(null, '#ffb000', { emissive: '#ff9a00' }), spark: mat(null, '#ffd27a', { emissive: '#ffb347' }), screen: mat(null, '#12303a', { emissive: '#38e8c0' }),
             redLamp: mat(null, '#ff3b30', { emissive: '#ff2a20' }), flowerP: mat(null, '#e86aa8'), tape: mat(null, '#e8412c', { gloss: 0.2 }), barrel: mat(null, '#2b6aa8', { gloss: 0.4 }), post: mat(T.timber, '#7a5a38', { gloss: 0.06 })
         };
@@ -704,6 +784,7 @@
         while (placed < 95 && tries++ < 1500) {
             x = -34 + rnd() * 62; z = -22 + rnd() * 44;
             if (x > -9 && x < 27 && z > -10 && z < 15) continue;
+            if (x > 17 && x < 40 && z > -19 && z < 5) continue;
             if (x > -21 && x < -5 && z > -9 && z < 9) continue;
             if (x > -21 && x < -8 && z > -17.5 && z < -9) continue;
             if (z > 4 && z < 8) continue;
@@ -866,15 +947,18 @@
         for (var fr = 0; fr < 3; fr++) for (var fc = 0; fc < 6; fc++) b.add('cyl', M.timber, [-9.45 + (fc % 2) * 0.35, 0.18 + fr * 0.3, -4.5 + fc * 0.18], [0.26, 0.5, 0.26], [0, 0, 90]);
 
         // ---- Genişleme alanları (ileride yeni fabrikalar)
-        function pad(px, pz, w, d, signZ) {
+        self.padE = {};
+        function pad(px, pz, w, d, signZ, sm, pid) {
             b.add('box', M.gravel, [px, 0.04, pz], [w, 0.08, d], [0, 0, 0], [w / 3, d / 3]);
+            var b0 = b; if (pid) b = self.B();
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { self.cone(b, px + c[0] * (w / 2 - 0.5), pz + c[1] * (d / 2 - 0.5)); b.add('box', M.post, [px + c[0] * (w / 2 - 0.3), 0.5, pz + c[1] * (d / 2 - 0.3)], [0.08, 1.0, 0.08]); });
             [[0, -1, w - 0.6, 0], [0, 1, w - 0.6, 0]].forEach(function (e) { b.add('box', M.tape, [px, 0.85, pz + e[1] * (d / 2 - 0.3)], [e[2], 0.05, 0.02]); });
             [[-1, 0], [1, 0]].forEach(function (e) { b.add('box', M.tape, [px + e[0] * (w / 2 - 0.3), 0.85, pz], [0.02, 0.05, d - 0.6]); });
             b.add('box', M.post, [px - 1.2, 0.8, signZ], [0.12, 1.6, 0.12]); b.add('box', M.post, [px + 1.2, 0.8, signZ], [0.12, 1.6, 0.12]);
-            b.add('box', M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
+            b.add('box', sm || M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
+            if (pid) { var pe = b.build('padMark' + pid, true); self.app.root.addChild(pe); self.padE[pid] = pe; b = b0; }
         }
-        pad(24.5, -0.7, 8, 7.4, 3.0); pad(2.5, -11, 11, 6, -8.0);
+        pad(24.5, -0.7, 8, 7.4, 3.0, M.signKiln, 'kiln'); pad(24.5, -9.6, 8, 7.4, -5.9, M.signPlaner, 'planer'); pad(2.5, -11, 11, 6, -8.0);
         // ---- Kesim alanı kapısı: orman ile fabrika alanını ayırır
         [-2.5, 1.3].forEach(function (zz) { b.add('box', M.steel, [-9.9, 1.35, zz], [0.2, 2.7, 0.2]); b.add('box', M.hazard, [-9.9, 0.5, zz], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
         b.add('box', M.steel, [-9.9, 2.75, -0.6], [0.2, 0.18, 4.0]);
@@ -969,7 +1053,7 @@
         // testere kesici
         b = this.B(); b.add('cyl', M.bladeTier, [0, 0, 0], [1.6, 0.05, 1.6], [90, 0, 0], [1, 1]); b.add('cyl', M.metalDark, [0, 0, 0], [0.3, 0.12, 0.3], [90, 0, 0]);
         for (i = 0; i < 16; i++) { var a = i / 16 * TAU; b.add('box', M.bladeTier, [Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0], [0.14, 0.1, 0.045], [0, 0, a * 57.3 + 25]); }
-        this.blade = b.build('blade', true); this.put(this.blade, this.SAWX, 1.3, 0); this.buildExtraSaws(); this.buildMachines();
+        this.blade = b.build('blade', true); this.put(this.blade, this.SAWX, 1.3, 0); this.buildExtraSaws(); this.buildMachines(); this.buildFacilities();
         this.sawLamps = []; for (i = 0; i < 6; i++) { var lbd = this.B(); lbd.add('box', M.lampG, [0, 0, 0], [0.11, 0.11, 0.11]); var le = lbd.build('sawLamp', false); le.enabled = false; this.put(le, this.SAWX - 0.5 + i * 0.2, 2.42, 0.8); this.sawLamps.push(le); }
 
         // kesilebilir ağaçlar
@@ -1092,7 +1176,7 @@
         this.zMax = Math.max(16, 21 / a);
         this.zoomT = clamp(this.zoomT, this.zMin, this.zMax);
         var f = clamp((this.zMax - this.zoom) / (this.zMax - this.zMin), 0, 1);
-        var hx = 12 * f + 2, hz = 7 * f + 1;
+        var hx = 25 * f + 2, hz = 13 * f + 1;
         this.pan.x = clamp(this.pan.x, -hx, hx); this.pan.z = clamp(this.pan.z, -hz, hz);
         this.cam.camera.orthoHeight = this.zoom;
         this.cam.setPosition(this.home.x + this.pan.x + this.back.x, this.back.y, this.home.z + this.pan.z + this.back.z);
@@ -1149,6 +1233,7 @@
             { id: 'obj-axe', k: 'axe', c: [-9.8, 1.6, -0.6], r: 1.5 }, { id: 'obj-staff', k: 'workers', c: [-11.0, 0.6, -2.4], r: 1.5 }, { id: 'obj-dock', k: 'truck', c: [12.4, 0.9, 5.6], r: 2.0 }], T = this.truck;
         L.push({ id: 'obj-planer', k: 'saw', c: [7.0, 1.2, 0], r: 1.3 }, { id: 'obj-kiln', k: 'saw', c: [7.6, 1.2, -3.2], r: 1.7 });
         if (this.sim.D.packStation) L.push({ id: 'obj-pack', k: 'storage', c: [8.0, 1.0, 2.6], r: 1.4 });
+        for (var fz in this.fac) L.push({ id: 'obj-fac-' + fz, k: 'fac:' + fz, c: [this.fac[fz].px, 1.6, this.fac[fz].pz], r: 3.6 });
         if (this.truckE && this.truckE.enabled) L.push({ id: 'obj-truck', k: 'truck', c: [T.x - 0.6, 1.4, 5.6], r: 2.7 });
         if (this.xs) this.xs.forEach(function (x, k) { if (x.root.enabled) L.push({ id: 'obj-saw' + (k + 2), k: 'saw', c: [x.px, 1.2, x.pz], r: 1.6 }); });
         this.workers.forEach(function (w, i) { if (w.root.enabled) L.push({ id: 'obj-worker' + i, k: 'workers', c: [w.x, 1.0, w.z], r: 1.0, bias: 0.6, w: w }); });
@@ -1182,7 +1267,7 @@
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
         this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
-        this.animBelts(dt); this.animMachines(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
+        this.animBelts(dt); this.animMachines(dt); this.animFacilities(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
         this.animTruck(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
     };
 
@@ -1214,28 +1299,6 @@
     G.buildMachines = function () {
         var M = this.M, i, b, R = {}; this.mach = R;
         M.lampOk = M.screen.clone(); M.lampOk.emissive = new pc.Color(0.2, 1, 0.45); M.lampOk.emissiveIntensity = 2; M.lampOk.update();
-        // PLANYA: 2. bant üzerinde portal; silindirler yalnızca tahta geçerken döner
-        b = this.B();
-        b.add('box', M.metalDark, [0, 1.55, 0], [1.9, 0.42, 1.7]); b.add('box', M.hazard, [0, 1.3, 0.86], [1.9, 0.1, 0.04], [0, 0, 0], [3, 1]);
-        b.add('box', M.steel, [-0.8, 0.8, 0.8], [0.14, 1.5, 0.14]); b.add('box', M.steel, [0.8, 0.8, 0.8], [0.14, 1.5, 0.14]);
-        b.add('box', M.steel, [-0.8, 0.8, -0.8], [0.14, 1.5, 0.14]); b.add('box', M.steel, [0.8, 0.8, -0.8], [0.14, 1.5, 0.14]);
-        b.add('box', M.screen, [0.55, 1.58, 0.87], [0.4, 0.2, 0.03]);
-        R.planer = this.put(b.build('planer', true), 7.0, 0, 0);
-        R.pr = [];
-        for (i = 0; i < 2; i++) { var rb = this.B(); rb.add('cyl', M.blade, [0, 0, 0], [0.26, 1.5, 0.26], [90, 0, 0], [2, 1]); rb.add('box', M.metalDark, [0, 0, 0], [0.05, 1.52, 0.05], [0, 0, 0]); var re = rb.build('proller' + i, true); this.put(re, 6.65 + i * 0.7, 1.05, 0); R.pr.push(re); }
-        R.pLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.16, 0.16, 0.16]).build('plamp', false), 7.5, 1.9, 0.9);
-        R.pLampR = this.put(this.B().add('sph', M.redLamp, [0, 0, 0], [0.16, 0.16, 0.16]).build('plampR', false), 7.5, 1.9, 0.9);
-        // KURUTMA FIRINI: bandın arkasında; çalışırken pencere parlar, buhar çıkar
-        b = this.B();
-        b.add('box', M.wallGrey, [0, 0.95, 0], [2.7, 1.9, 1.9]); b.add('box', M.roofMetal, [0, 2.0, 0], [2.9, 0.16, 2.1]);
-        b.add('cyl', M.metalDark, [-0.9, 3.0, 0.2], [0.34, 1.9, 0.34]); b.add('cyl', M.metalDark, [0.3, 2.8, 0.2], [0.28, 1.5, 0.28]); b.add('box', M.beacon, [0, 2.2, 1.05], [2.7, 0.08, 0.04]);
-        b.add('box', M.metalDark, [0.2, 0.8, 0.97], [1.3, 1.5, 0.06]); b.add('box', M.hazard, [0.2, 0.12, 1.0], [1.3, 0.16, 0.04], [0, 0, 0], [4, 1]);
-        b.add('box', M.steel, [-0.95, 0.9, 0.97], [0.3, 1.5, 0.05]);
-        R.kiln = this.put(b.build('kiln', true), 7.6, 0, -3.2);
-        R.kGlow = this.put(this.B().add('box', M.beacon, [0, 0, 0], [0.9, 0.5, 0.04]).build('kglow', false), 7.8, 1.2, -2.2);
-        R.kLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.15, 0.15, 0.15]).build('klamp', false), 6.65, 1.75, -2.2);
-        R.steam = []; var sg = this.GEO;
-        for (i = 0; i < 5; i++) { var se = this.B().add('sph', M.smoke, [0, 0, 0], [1, 1, 1]).build('steam' + i, false); this.put(se, 6.7, 3, -3); se.enabled = false; R.steam.push({ e: se, t: i * 0.7 }); }
         // PAKETLEME İSTASYONU (Paketleme tesisi alınınca görünür): masa + bağlama kolu + paket
         b = this.B();
         b.add('box', M.metalDark, [0, 0.4, 0], [1.9, 0.8, 1.1]); b.add('box', M.steel, [0, 0.84, 0], [2.0, 0.08, 1.2]);
@@ -1257,20 +1320,6 @@
         if (!R) return;
         R.flag.setLocalEulerAngles(0, Math.sin(tm * 2.2) * 14, 0); R.flag.setLocalScale(1 + Math.sin(tm * 3) * 0.05, 1, 1);
         if (!this.far) for (i = 0; i < R.birds.length; i++) { var bd2 = R.birds[i], a = tm * (0.18 + i * 0.03) + bd2.ph; bd2.e.setPosition(bd2.cx + Math.cos(a) * bd2.r, 9 + Math.sin(a * 2) * 0.6, bd2.cz + Math.sin(a) * bd2.r * 0.6); bd2.e.setLocalEulerAngles(Math.sin(tm * 9 + i) * 18, -a * 57.3 - 90, 0); }
-        for (i = 0; i < planks.length; i++) if (planks[i].x > 6.0 && planks[i].x < 8.0) inZ++;
-        var pOn = !this.halt && (inZ > 0 || run);
-        R.pv = (R.pv || 0) + ((this.halt ? 0 : inZ > 0 ? 900 : pOn ? 260 : 0) - (R.pv || 0)) * Math.min(1, dt * 5);
-        if (R.pv > 1) for (i = 0; i < 2; i++) R.pr[i].rotateLocal(0, 0, (i ? -1 : 1) * R.pv * dt);
-        if (inZ > 0 && !this.halt) { R.dt = (R.dt || 0) + dt; if (R.dt > 0.18) { R.dt = 0; this.burst(7.0, 0.85, 0.1, 1, false); } }
-        var pl = this.halt ? 0 : 1; if (R.pLampR.enabled !== !pl) R.pLampR.enabled = !pl; if (R.pLamp.enabled !== !!pl) R.pLamp.enabled = !!pl;
-        var kOn = run || (!this.halt && R.steamTail > 0); R.steamTail = run ? 6 : Math.max(0, (R.steamTail || 0) - dt);
-        var gl = kOn ? 0.6 + 0.4 * Math.sin(tm * 3) : 0; if (R.kGlow.enabled !== kOn) R.kGlow.enabled = kOn; if (R.kLamp.enabled !== !this.halt) R.kLamp.enabled = !this.halt;
-        if (kOn) R.kGlow.setLocalScale(1, 0.85 + 0.15 * gl, 1);
-        for (i = 0; i < R.steam.length; i++) {
-            var st = R.steam[i]; if (kOn || st.t > 0) { st.t += dt; if (st.t > 3.2) st.t = kOn ? 0 : -1; }
-            var on = st.t > 0 && st.t <= 3.2; st.e.enabled = on;
-            if (on) { var k = st.t / 3.2, sc = (0.25 + k * 0.8) * (1 - k * 0.55); st.e.setPosition(6.7 + k * 0.9 + (i % 2) * 0.1, 3.1 + k * 2.2, -3 - k * 0.3); st.e.setLocalScale(sc, sc, sc); }
-        }
         var pk = d.packStation > 0; if (R.pack.enabled !== pk) { R.pack.enabled = pk; R.bundle.enabled = pk; R.arm.enabled = pk; R.pkLamp.enabled = pk; }
         if (pk) {
             var packers = (d.roles.packer || 0), act = run && packers > 0; R.pk = act ? Math.min(1, R.pk + dt * 3) : Math.max(0, R.pk - dt * 3);
@@ -1280,6 +1329,177 @@
             R.bundle.setLocalPosition(8.0, 1.05, 2.6); R.bundle.enabled = act || R.pk > 0.05 || true;
             var lampOn = act && !this.halt; if (R.pkLamp.enabled !== lampOn) R.pkLamp.enabled = lampOn;
         }
+    };
+    // ===================== Sanayi tesisleri (3D): arsa → inşaat → çalışan tesis =====================
+    G.PADPOS = { kiln: [24.5, -0.7], planer: [24.5, -9.6] };
+    G.mkStack = function (name, mat, w, h, dd) {                                     // palet üstünde tahta istifi (yüksekliği stoğa göre ölçeklenir)
+        var M = this.M, root = new pc.Entity(name), b = this.B(); b.add('box', M.pallet, [0, 0.1, 0], [w + 0.1, 0.16, dd + 0.1]);
+        var pile = this.B(); for (var r = 0; r < 6; r++) pile.add('box', mat, [0, 0.0 + r * (h / 6), 0], [w, h / 6 - 0.02, dd], [0, 0, 0], [1, 0.4]);
+        var pe = pile.build(name + 'P', true); pe.setLocalPosition(0, 0.2 + h / 12, 0); root.addChild(b.build(name + 'B', true)); root.addChild(pe); root.pile = pe; root.pileH = h; return root;
+    };
+    G.mkFigure = function (vest, x, z) {                                              // inşaat işçisi (basit, çekiç sallar)
+        var M = this.M, root = new pc.Entity('crew'), b = this.B();
+        b.add('box', vest, [0, 1.07, 0], [0.42, 0.52, 0.26]); b.add('box', M.pants, [0, 0.62, 0], [0.38, 0.62, 0.24]); b.add('sph', M.skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]);
+        root.addChild(b.build('figB', true)); var ab = this.B(); ab.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab.add('box', M.post, [0, -0.5, 0.25], [0.06, 0.06, 0.45]); ab.add('box', M.steel, [0, -0.5, 0.5], [0.1, 0.2, 0.12]);
+        var arm = ab.build('figA', true); arm.setLocalPosition(0.28, 1.3, 0); root.addChild(arm); root.arm = arm; root.setLocalPosition(x, 0, z); return root;
+    };
+    G.buildFacilities = function () {
+        var M = this.M, self = this, F = this.fac = {};
+        M.lampAm = M.beacon.clone(); M.lampAm.emissive = new pc.Color(1, 0.62, 0.1); M.lampAm.emissiveIntensity = 2.2; M.lampAm.update();
+        M.kGlow = M.beacon.clone(); M.kGlow.emissive = new pc.Color(1, 0.5, 0.12); M.kGlow.emissiveIntensity = 1.3; M.kGlow.update();
+        FAC_IDS.forEach(function (id) {
+            var p = self.PADPOS[id], root = new pc.Entity('fac_' + id); self.put(root, p[0], 0, p[1]);
+            var o = { id: id, root: root, px: p[0], pz: p[1], cyc: [], steam: [], seen: -9 }; F[id] = o;
+            self.buildSite(o); if (id === 'kiln') self.buildKiln(o); else self.buildPlaner(o);
+            o.bld.enabled = o.mach.enabled = o.site.enabled = false;
+        });
+    };
+    G.buildSite = function (o) {                                                      // inşaat alanı: malzeme yığınları, iş makinesi, ekip, iskele
+        var M = this.M, b = this.B(), s = new pc.Entity('site'); o.root.addChild(s); o.site = s;
+        [-3.4, -1.7, 0, 1.7, 3.4].forEach(function (x) { b.add('box', M.post, [x, 0.5, 3.4], [0.1, 1.0, 0.1]); });
+        b.add('box', M.hazard, [0, 0.85, 3.4], [6.9, 0.14, 0.04], [0, 0, 0], [10, 1]); b.add('box', M.hazard, [0, 0.55, 3.4], [6.9, 0.14, 0.04], [0, 0, 0], [10, 1]);
+        b.add('box', M.pallet, [-3.0, 0.2, -2.7], [1.5, 0.3, 0.9]); b.add('box', M.timber, [-3.0, 0.5, -2.7], [1.4, 0.3, 0.8], [0, 0, 0], [1, 0.4]); b.add('box', M.timber, [-3.0, 0.78, -2.7], [1.3, 0.26, 0.7], [0, 0, 0], [1, 0.4]);
+        b.add('box', M.brick, [3.1, 0.3, -2.7], [1.1, 0.6, 0.8]); b.add('box', M.brick, [3.2, 0.78, -2.7], [0.9, 0.36, 0.7]);
+        [0, 1, 2].forEach(function (i) { b.add('cyl', M.steel, [3.1, 0.18 + i * 0.01, -1.4 + i * 0.28], [0.26, 2.2, 0.26], [0, 0, 90]); });
+        b.add('sph', M.gravel, [-3.2, 0.2, 2.1], [1.8, 0.8, 1.6]); b.add('box', M.barrel, [2.9, 0.45, 2.4], [0.7, 0.9, 0.7]); b.add('box', M.white, [2.9, 0.95, 2.4], [0.5, 0.1, 0.5]);
+        s.addChild(b.build('siteS', true));
+        var eb = this.B(); eb.add('box', M.tire, [-0.55, 0.2, 0], [0.4, 0.4, 2.0]); eb.add('box', M.tire, [0.55, 0.2, 0], [0.4, 0.4, 2.0]); eb.add('box', M.yellow, [0, 0.62, 0], [1.3, 0.42, 1.5]);
+        eb.add('box', M.yellow, [0.2, 1.15, -0.2], [0.8, 0.7, 0.8]); eb.add('box', M.glass, [0.2, 1.2, 0.22], [0.66, 0.5, 0.04]); eb.add('box', M.metalDark, [0, 0.95, -0.85], [1.2, 0.5, 0.4]);
+        var exc = eb.build('exc', true), ex = new pc.Entity('excR'); ex.addChild(exc); s.addChild(ex); ex.setLocalPosition(-1.4, 0, 0.8); ex.setLocalEulerAngles(0, 30, 0);
+        var boom = new pc.Entity('boom'), bb = this.B(); bb.add('box', M.yellow, [0, 0.0, 0.8], [0.2, 0.22, 1.7]); boom.addChild(bb.build('boomB', true)); ex.addChild(boom); boom.setLocalPosition(-0.1, 1.0, 0.5);
+        var stick = new pc.Entity('stick'), sb = this.B(); sb.add('box', M.yellow, [0, -0.3, 0.1], [0.16, 0.18, 1.1], [-20, 0, 0]); sb.add('box', M.steel, [0, -0.85, 0.5], [0.4, 0.3, 0.3]); stick.addChild(sb.build('stickB', true)); boom.addChild(stick); stick.setLocalPosition(0, 0, 1.6);
+        o.boom = boom; o.stick = stick;
+        o.crew = [this.mkFigure(M.vestA, -1.0, -1.0), this.mkFigure(M.vestB, 1.4, -1.6), this.mkFigure(M.vestC, 0.4, 2.2)]; o.crew.forEach(function (c) { s.addChild(c); });
+        var sl = this.B(); sl.add('box', M.concrete, [0, 0.0, -0.6], [7.2, 0.2, 5.6]); o.slab = sl.build('slab', true); o.slab.setLocalPosition(0, 0.1, 0); s.addChild(o.slab);
+        var sc = this.B(); [[-3.5, -3.0], [3.5, -3.0], [-3.5, 1.8], [3.5, 1.8], [0, 1.8], [0, -3.0]].forEach(function (c) { sc.add('cyl', M.steel, [c[0], 2.2, c[1]], [0.1, 4.4, 0.1]); });
+        [1.0, 2.2, 3.4].forEach(function (y) { sc.add('box', M.post, [0, y, 1.8], [7.1, 0.07, 0.07]); sc.add('box', M.post, [-3.5, y, -0.6], [0.07, 0.07, 4.9]); sc.add('box', M.post, [3.5, y, -0.6], [0.07, 0.07, 4.9]); });
+        [1.0, 2.2].forEach(function (y) { sc.add('box', M.timber, [-1.7, y + 0.05, 1.8], [1.8, 0.05, 0.5]); });
+        o.scaf = sc.build('scaf', true); s.addChild(o.scaf);
+    };
+    G.hall = function (b, w, d, h, cz) {                                              // ortak: tuğla kaide + oluklu duvar + çatı
+        var M = this.M;
+        b.add('box', M.concrete, [0, 0.05, cz], [w + 0.5, 0.1, d + 0.5]); b.add('box', M.brick, [0, 0.35, cz], [w + 0.1, 0.5, d + 0.1]); b.add('box', M.wallGrey, [0, 0.6 + h / 2, cz], [w, h, d], [0, 0, 0], [w / 1.4, 1]);
+        b.add('box', M.roofMetal, [0, 0.6 + h + 0.12, cz], [w + 0.5, 0.22, d + 0.5], [0, 0, 0], [w / 1.2, 1]); b.add('box', M.metalDark, [0, 0.6 + h + 0.28, cz + d / 2 + 0.2], [w + 0.5, 0.12, 0.08]);
+    };
+    G.buildKiln = function (o) {
+        var M = this.M, b = this.B(), i, DX = [-2.1, 0, 2.1];
+        o.bld = new pc.Entity('bld'); o.root.addChild(o.bld); o.mach = new pc.Entity('mach'); o.root.addChild(o.mach);
+        this.hall(b, 7.0, 4.6, 3.0, -0.6); this.winFrame(b, 3.52, 2.5, -0.6, 1.0, 0.8, true); this.winFrame(b, -3.52, 2.5, -0.6, 1.0, 0.8, true);
+        DX.forEach(function (x) { b.add('box', M.steel, [x - 0.92, 1.8, 1.72], [0.12, 2.5, 0.12]); b.add('box', M.steel, [x + 0.92, 1.8, 1.72], [0.12, 2.5, 0.12]); b.add('box', M.steel, [x, 3.1, 1.72], [2.0, 0.14, 0.12]); });
+        b.add('box', M.roofMetal, [0, 4.0, -2.6], [6.6, 0.3, 0.3]); b.add('cyl', M.metalDark, [0, 4.05, -2.55], [0.34, 6.4, 0.34], [0, 0, 90]);
+        b.add('box', M.steel, [3.25, 0.65, 2.0], [0.5, 1.3, 0.35]); b.add('box', M.screen, [3.25, 1.0, 2.19], [0.36, 0.28, 0.02]); b.add('box', M.tape, [3.25, 1.55, 2.19], [0.1, 0.1, 0.02]);
+        DX.forEach(function (x) { b.add('cyl', M.metalDark, [x, 4.05, -0.6], [0.6, 0.7, 0.6]); b.add('cyl', M.steel, [x, 4.45, -0.6], [0.7, 0.08, 0.7]); });
+        o.bld.addChild(b.build('kilnShell', true));
+        var l2 = this.B(); l2.add('box', M.barrel, [0, 3.15, -0.6], [7.06, 0.3, 4.66]); l2.add('box', M.barrel, [-3.2, 1.6, 2.0], [0.22, 2.4, 0.2]); o.lv2 = l2.build('kLv2', true); o.bld.addChild(o.lv2);
+        var l4 = this.B(); for (i = 0; i < 4; i++) l4.add('box', M.glass, [-2.3 + i * 1.5, 4.0, -1.5], [1.3, 0.06, 0.8], [-18, 0, 0]); o.lv4 = l4.build('kLv4', true); o.bld.addChild(o.lv4); o.lv4.setLocalPosition(0, 0.3, 0);
+        o.door = []; o.glow = []; o.blank = []; o.lamp = []; o.cart = []; o.turb = [];
+        for (i = 0; i < 3; i++) {
+            var x = DX[i], db = this.B(); db.add('box', M.metalDark, [0, 1.15, 0], [1.7, 2.3, 0.1]); db.add('box', M.hazard, [0, 0.2, 0.06], [1.7, 0.2, 0.04], [0, 0, 0], [4, 1]); db.add('box', M.steel, [0.6, 1.1, 0.09], [0.08, 0.5, 0.06]);
+            var de = db.build('kdoor' + i, true); o.mach.addChild(de); de.setLocalPosition(x, 0.6, 1.78); o.door.push(de);
+            var ge = this.B().add('box', M.kGlow, [0, 1.15, 0], [1.55, 2.2, 0.02]).build('kglow' + i, false); o.mach.addChild(ge); ge.setLocalPosition(x, 0.6, 1.69); o.glow.push(ge);
+            var be = this.B().add('box', M.wallGrey, [0, 1.15, 0], [1.7, 2.3, 0.08]).add('box', M.steel, [0, 1.15, 0.05], [1.5, 0.06, 0.02]).build('kblank' + i, true); o.mach.addChild(be); be.setLocalPosition(x, 0.6, 1.76); o.blank.push(be);
+            var ls = [M.lampOk, M.lampAm, M.redLamp].map(function (mt, j) { var le = this.B().add('sph', mt, [0, 0, 0], [0.2, 0.2, 0.2]).build('klamp' + i + j, false); o.mach.addChild(le); le.setLocalPosition(x, 3.55, 1.85); le.enabled = false; return le; }, this); o.lamp.push(ls);
+            var tb = this.B(); [0, 1, 2].forEach(function (r) { tb.add('box', M.timber, [0, 0.52 + r * 0.2, 0], [1.2, 0.18, 0.8], [0, 0, 0], [1, 0.4]); }); var tbd = this.B(); [0, 1, 2].forEach(function (r) { tbd.add('box', M.timberP, [0, 0.52 + r * 0.2, 0], [1.2, 0.18, 0.8], [0, 0, 0], [1, 0.4]); });
+            var cart = new pc.Entity('kcart' + i), cb = this.B(); cb.add('box', M.pallet, [0, 0.35, 0], [1.4, 0.14, 0.95]); cb.add('box', M.tire, [-0.5, 0.18, 0.35], [0.2, 0.2, 0.12]); cb.add('box', M.tire, [0.5, 0.18, 0.35], [0.2, 0.2, 0.12]); cb.add('box', M.tire, [-0.5, 0.18, -0.35], [0.2, 0.2, 0.12]); cb.add('box', M.tire, [0.5, 0.18, -0.35], [0.2, 0.2, 0.12]);
+            cart.addChild(cb.build('kcartB', true)); cart.wet = tb.build('kcartW', true); cart.dry = tbd.build('kcartD', true); cart.addChild(cart.wet); cart.addChild(cart.dry); o.mach.addChild(cart); cart.enabled = false; o.cart.push(cart);
+            var tu = this.B(); for (var k = 0; k < 4; k++) tu.add('box', M.steel, [0, 0, 0], [0.6, 0.04, 0.12], [0, k * 45, 0]); var te = tu.build('kturb' + i, true); o.mach.addChild(te); te.setLocalPosition(x, 4.55, -0.6); o.turb.push(te);
+        }
+        o.inS = this.mkStack('kin', this.M.timber, 1.5, 1.4, 1.0); o.outS = this.mkStack('kout', this.M.timberP, 1.5, 1.4, 1.0); o.mach.addChild(o.inS); o.mach.addChild(o.outS); o.inS.setLocalPosition(-3.3, 0, 2.9); o.outS.setLocalPosition(3.3, 0, 2.9);
+        for (i = 0; i < 6; i++) { var se = this.B().add('sph', M.smoke, [0, 0, 0], [1, 1, 1]).build('ksteam' + i, false); this.put(se, 0, 0, 0); se.enabled = false; o.steam.push({ e: se, t: i * 0.55, v: i % 3 }); }
+    };
+    G.buildPlaner = function (o) {
+        var M = this.M, b = this.B(), i;
+        o.bld = new pc.Entity('bld'); o.root.addChild(o.bld); o.mach = new pc.Entity('mach'); o.root.addChild(o.mach);
+        b.add('box', M.concrete, [0, 0.05, -0.2], [7.7, 0.1, 6.0]); b.add('box', M.brick, [0, 0.35, -2.8], [7.3, 0.5, 0.3]); b.add('box', M.wallGrey, [0, 2.1, -2.8], [7.2, 3.0, 0.25], [0, 0, 0], [5, 1]);
+        b.add('box', M.wallGrey, [-3.55, 2.1, -1.5], [0.25, 3.0, 2.6]); b.add('box', M.wallGrey, [3.55, 2.1, -1.5], [0.25, 3.0, 2.6]); this.winFrame(b, 3.45, 2.5, -1.5, 1.0, 0.8, true);
+        b.add('box', M.roofMetal, [0, 3.72, -0.1], [7.9, 0.22, 6.0], [0, 0, 0], [6, 1]); b.add('box', M.metalDark, [0, 3.9, 2.92], [7.9, 0.12, 0.08]);
+        [[-3.7, 2.7], [3.7, 2.7], [-3.7, 0.0], [3.7, 0.0]].forEach(function (p) { b.add('box', M.steel, [p[0], 1.9, p[1]], [0.2, 3.6, 0.2]); });
+        b.add('box', M.signPlane, [0, 3.4, 2.78], [3.0, 0.5, 0.06], [0, 0, 0], [1, 1]);
+        o.bld.addChild(b.build('planerShell', true));
+        var l2 = this.B(); l2.add('box', M.barrel, [0, 3.45, -0.1], [7.94, 0.22, 6.04]); o.lv2 = l2.build('pLv2', true); o.bld.addChild(o.lv2);
+        var l4 = this.B(); for (i = 0; i < 4; i++) l4.add('box', M.glass, [-2.4 + i * 1.6, 4.2, -1.2], [1.4, 0.06, 0.9], [-15, 0, 0]); o.lv4 = l4.build('pLv4', true); o.bld.addChild(o.lv4);
+        var mb = this.B(); mb.add('box', M.steel, [0, 0.4, 0.9], [1.9, 0.8, 1.5]); mb.add('box', M.barrel, [0, 1.3, 0.9], [1.9, 0.95, 1.5]); mb.add('box', M.metalDark, [0, 1.15, 1.66], [1.2, 0.5, 0.02]); mb.add('box', M.yellow, [0, 1.84, 0.9], [1.95, 0.1, 1.55]);
+        mb.add('box', M.steel, [1.35, 0.7, 1.85], [0.5, 1.4, 0.3]); mb.add('box', M.screen, [1.35, 1.0, 2.01], [0.34, 0.26, 0.02]);
+        [[-3.0, -1.1], [1.2, 3.0]].forEach(function (r) { var cx = (r[0] + r[1]) / 2, w = r[1] - r[0]; mb.add('box', M.steel, [cx, 0.85, 0.9], [w, 0.1, 1.0]); mb.add('box', M.metalDark, [cx - w / 2 + 0.15, 0.4, 0.5], [0.12, 0.8, 0.12]); mb.add('box', M.metalDark, [cx + w / 2 - 0.15, 0.4, 1.3], [0.12, 0.8, 0.12]); for (var k = 0; k < 6; k++) mb.add('cyl', M.blade, [r[0] + 0.2 + k * (w - 0.4) / 5, 0.95, 0.9], [0.1, 0.95, 0.1], [90, 0, 0]); });
+        o.mach.addChild(mb.build('planerM', true));
+        o.feed = [-1, 1].map(function (sx) { var fe = this.B().add('cyl', M.blade, [0, 0, 0], [0.3, 1.4, 0.3], [90, 0, 0]).add('box', M.metalDark, [0, 0, 0], [0.06, 1.42, 0.06]).build('feed', true); o.mach.addChild(fe); fe.setLocalPosition(sx * 0.95, 1.15, 0.9); return fe; }, this);
+        var si = this.B(); si.add('cyl', M.steel, [0, 1.7, -1.7], [1.3, 2.8, 1.3]); si.add('tcone', M.steel, [0, 0.45, -1.7], [1.3, 0.9, 1.3], [180, 0, 0]); si.add('cyl', M.metalDark, [0, 2.45, 0.9], [0.32, 1.2, 0.32]); si.add('cyl', M.metalDark, [0, 3.05, -0.4], [0.32, 2.6, 0.32], [90, 0, 0]); si.add('cyl', M.metalDark, [0, 3.0, -1.7], [0.32, 0.5, 0.32]); si.add('box', M.hazard, [0, 1.0, -1.04], [1.2, 0.2, 0.04], [0, 0, 0], [3, 1]);
+        o.mach.addChild(si.build('silo', true));
+        o.shav = this.B().add('cone', M.sawdust, [0, 0.5, 0], [2.0, 1.0, 1.6]).build('shav', true); o.mach.addChild(o.shav); o.shav.setLocalPosition(2.0, 0, -1.5);
+        o.lamp = [M.lampOk, M.lampAm, M.redLamp].map(function (mt, j) { var le = this.B().add('sph', mt, [0, 0, 0], [0.2, 0.2, 0.2]).build('plamp' + j, false); o.mach.addChild(le); le.setLocalPosition(1.35, 1.65, 2.0); le.enabled = false; return le; }, this);
+        o.inS = this.mkStack('pin', this.M.timberP, 1.5, 1.4, 1.0); o.outS = this.mkStack('pout', this.M.timberP, 1.5, 1.6, 1.0); o.mach.addChild(o.inS); o.mach.addChild(o.outS); o.inS.setLocalPosition(-3.5, 0, 0.9); o.outS.setLocalPosition(3.5, 0, 0.9);
+        o.pl = []; for (i = 0; i < 5; i++) { var pe = new pc.Entity('pl' + i), r1 = this.plankPT.clone(), r0 = this.plankT.clone(); r0.enabled = true; r1.enabled = true; r0.setLocalScale(1, 1, 1.0); pe.addChild(r0); pe.addChild(r1); pe.raw = r0; pe.pln = r1; pe.u = i / 5; o.mach.addChild(pe); o.pl.push(pe); }
+        o.fw = this.mkFigure(M.vestB, 0, 0); o.fw.enabled = false;
+    };
+    G.facWorkerSpot = function (id, slot) { var o = this.fac[id]; return id === 'kiln' ? [o.px - 1.2 + slot * 2.4, o.pz + 3.9] : [o.px - 0.5 + slot * 1.6, o.pz + 3.2]; };
+    G.animFacilities = function (dt) {
+        var s = this.sim, d = s.D, self = this, tm = this.time || 0, id;
+        if (this.facSeen === undefined) this.facSeen = s.facDone || 0;
+        if (s.facDone !== undefined && s.facDone !== this.facSeen) { this.facSeen = s.facDone; var lo = this.fac[s.facLast]; if (lo) { this.burst(lo.px, 2.5, lo.pz + 1, 10, 'spark'); this.burst(lo.px, 1.0, lo.pz + 2, 8, false); this.popup(FAC[s.facLast].n + ' hazır!', lo.px, 5.5, lo.pz + 1, '#7bdc98'); AUD.play('claim'); if (this.toast) this.toast(FAC[s.facLast].n + ' tamamlandı! Operatör ata.'); } }
+        for (id in this.fac) {
+            var o = this.fac[id], f = d.fac[id], st = f.st, pe = this.padE && this.padE[id], stg = s.facStage(id), p = st === 1 ? 1 - f.t / f.tot : 1;
+            if (pe && pe.enabled !== (st === 0)) pe.enabled = st === 0;
+            var siteOn = st === 1; if (o.site.enabled !== siteOn) o.site.enabled = siteOn;
+            var bOn = st === 2 || stg >= 2; if (o.bld.enabled !== bOn) o.bld.enabled = bOn;
+            var mOn = st === 2 || stg >= 3; if (o.mach.enabled !== mOn) o.mach.enabled = mOn;
+            if (st === 0) continue;
+            if (st === 1) {
+                o.slab.enabled = stg >= 1; if (stg === 1) o.slab.setLocalScale(1, smooth((p - 0.2) / 0.2), 1);
+                o.scaf.enabled = stg === 2 || (stg === 3 && p < 0.92); if (stg === 2) { var k = Math.max(0.03, smooth((p - 0.4) / 0.45)); o.bld.setLocalScale(1, k, 1); } else o.bld.setLocalScale(1, 1, 1);
+                if (stg === 3) { var ms = smooth((p - 0.85) / 0.15); o.mach.setLocalScale(1, Math.max(0.03, ms), 1); } else o.mach.setLocalScale(1, 1, 1);
+                o.boom.setLocalEulerAngles(-25 + Math.sin(tm * 1.6) * 22, 0, 0); o.stick.setLocalEulerAngles(30 + Math.sin(tm * 1.6 + 1.2) * 28, 0, 0);
+                o.crew.forEach(function (c, i) { c.arm.setLocalEulerAngles(-70 + Math.sin(tm * 6 + i * 2) * 40, 0, 0); c.setLocalEulerAngles(0, 90 + i * 70 + Math.sin(tm * 0.5 + i) * 10, 0); });
+                if (!this.far && stg >= 1 && Math.sin(tm * 6) > 0.97) this.burst(o.px + 0.5, 0.4, o.pz + 0.5, 1, false);
+                continue;
+            }
+            o.bld.setLocalScale(1, 1, 1); o.mach.setLocalScale(1, 1, 1);
+            o.lv2.enabled = f.lvl >= 2; o.lv4.enabled = f.lvl >= 4;
+            var act = f.act > 0, lampI = !f.run ? 2 : (f.why === 'full' || (f.run && s.facOpN(id) < 1)) ? 1 : 0;
+            if (id === 'kiln') this.animKiln(o, f, d, dt, tm, act, lampI); else this.animPlaner(o, f, d, dt, tm, act, lampI);
+        }
+    };
+    G.animKiln = function (o, f, d, dt, tm, act, lampI) {
+        var s = this.sim, i, DX = [-2.1, 0, 2.1], far = this.far;
+        var fillW = clamp(d.planks / s.storageCap, 0, 1), fillD = clamp(d.dry / s.facCap('kiln'), 0, 1);
+        o.inS.pile.setLocalScale(1, Math.max(0.03, fillW), 1); o.inS.pile.setLocalPosition(0, 0.2 + o.inS.pileH * Math.max(0.03, fillW) / 2, 0); o.outS.pile.setLocalScale(1, Math.max(0.03, fillD), 1); o.outS.pile.setLocalPosition(0, 0.2 + o.outS.pileH * Math.max(0.03, fillD) / 2, 0);
+        for (i = 0; i < 3; i++) {
+            var on = i < f.m; o.door[i].enabled = on; o.glow[i].enabled = on && act; o.blank[i].enabled = !on;
+            o.lamp[i].forEach(function (l, j) { l.enabled = on && j === lampI; });
+            var c = o.cart[i], ph = o.cyc[i] === undefined ? (o.cyc[i] = i * 0.31) : o.cyc[i];
+            if (on && act) { ph += dt / (11 / Math.max(0.6, s.facThru('kiln') / (f.m * KILN_CH / KILN_T))); if (ph >= 1) ph -= 1; o.cyc[i] = ph; }
+            var x = DX[i], open = 0, cx = -3.3, cz = 2.9, cs = 1, wet = true, show = on && act;
+            if (ph < 0.3) { var u = smooth(ph / 0.3); cx = lerp(-3.3, x, u); cz = lerp(2.9, 2.9, u); open = u; }
+            else if (ph < 0.45) { var u2 = smooth((ph - 0.3) / 0.15); cx = x; cz = lerp(2.9, 1.5, u2); open = 1 - smooth((ph - 0.38) / 0.07); cs = 1 - u2 * 0.9; }
+            else if (ph < 0.7) { show = false; open = 0; }
+            else if (ph < 0.85) { var u3 = smooth((ph - 0.7) / 0.15); cx = x; cz = lerp(1.5, 2.9, u3); open = u3; cs = 0.1 + 0.9 * u3; wet = false; }
+            else { var u4 = smooth((ph - 0.85) / 0.15); cx = lerp(x, 3.3, u4); cz = 2.9; open = 1 - u4; wet = false; }
+            if (!on || !act) { open = 0; show = false; }
+            c.enabled = show; c.setLocalPosition(cx, 0, cz); c.setLocalScale(cs, cs, cs); c.wet.enabled = wet; c.dry.enabled = !wet;
+            o.door[i].setLocalPosition(x, 0.6 + open * 2.0, 1.78);
+            if (on) o.turb[i].rotateLocal(0, (act ? 420 : 40) * dt, 0);
+            if (on && act && !far && open > 0.6 && Math.random() < dt * 2) this.puff(o.px + x, 1.4, o.pz + 2.0);
+        }
+        for (i = 0; i < o.steam.length; i++) {
+            var sp = o.steam[i], vi = i % 3; if (vi >= f.m) { sp.e.enabled = false; continue; }
+            if (act || sp.t > 0) { sp.t += dt; if (sp.t > 3) sp.t = act ? 0 : -1; }
+            var on2 = sp.t > 0 && sp.t <= 3; sp.e.enabled = on2 && !far;
+            if (on2) { var kk = sp.t / 3, sc = (0.25 + kk * 0.9) * (1 - kk * 0.5); sp.e.setPosition(o.px + DX[vi] + kk * 0.6, 4.8 + kk * 2.2, o.pz - 0.6); sp.e.setLocalScale(sc, sc, sc); }
+        }
+    };
+    G.animPlaner = function (o, f, d, dt, tm, act, lampI) {
+        var s = this.sim, i, far = this.far, LX = -3.4, RX = 3.4;
+        var fillD = clamp(d.dry / s.facCap('kiln'), 0, 1), fillP = clamp(d.planed / s.facCap('planer'), 0, 1), sh = clamp(d.shav / SHAV_CAP, 0, 1);
+        o.inS.pile.setLocalScale(1, Math.max(0.03, fillD), 1); o.inS.pile.setLocalPosition(0, 0.2 + o.inS.pileH * Math.max(0.03, fillD) / 2, 0); o.outS.pile.setLocalScale(1, Math.max(0.03, fillP), 1); o.outS.pile.setLocalPosition(0, 0.2 + o.outS.pileH * Math.max(0.03, fillP) / 2, 0);
+        o.shav.setLocalScale(0.3 + sh * 1.2, 0.2 + sh * 1.3, 0.3 + sh * 1.2); o.lamp.forEach(function (l, j) { l.enabled = j === lampI; });
+        var spd = act ? 1.35 * s.facSpd('planer') * Math.max(0.6, s.facOpF('planer')) : 0;
+        if (act) { o.feed.forEach(function (fe, k) { fe.rotateLocal(0, 0, (k ? -1 : 1) * 380 * dt); }); }
+        for (i = 0; i < o.pl.length; i++) {
+            var pe = o.pl[i]; if (act) pe.u = (pe.u + dt * spd / 5.5) % 1;
+            var x = lerp(LX + 0.2, RX - 0.2, pe.u), pln = x > 0; pe.enabled = act || d.dry > 1 || d.planed > 1;
+            pe.raw.enabled = !pln; pe.pln.enabled = pln; pe.setLocalPosition(x, 1.0, 0.9);
+            if (act && !far && Math.abs(x) < 0.15 && Math.random() < 0.6) { this.burst(o.px, 1.2, o.pz + 1.8, 2, false); this.burst(o.px + 0.2, 1.3, o.pz + 1.7, 1, true); }
+        }
+        if (act && !far && Math.random() < dt * 3) this.puff(o.px + 2.0, 0.9, o.pz - 1.2);
     };
     G.adapt = function (raw) {
         if (this.time < 5 || /noadapt/.test(location.search) || AUD.set.gfx !== 'auto') return;
@@ -1334,7 +1554,7 @@
         }
         this.soldSinceTruck += Math.max(0, d.totalPlanksSold - this.lastSold); this.lastSold = d.totalPlanksSold;
         var R = d.roles, vr = [], nh = Math.min(R.hauler, 3);
-        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot'); if (R.packer > 0) vr.push('packer');
+        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot'); if (R.packer > 0) vr.push('packer'); for (i = 0; i < R.kilnop; i++) vr.push('kilnop'); for (i = 0; i < R.planeop; i++) vr.push('planeop');
         for (i = 0; i < nh; i++) vr.push('hauler');
         for (i = 0; i < R.forester && vr.length < 12; i++) vr.push('forester');
         this.visRoles = vr;
@@ -1379,7 +1599,6 @@
             var pk = this.planksV[i];
             if (pk.y > 0.72 || pk.vy > 0) { pk.vy -= 9.5 * dt; pk.y += pk.vy * dt; if (pk.y <= 0.72) { pk.y = 0.72; pk.vy = pk.vy < -1.5 ? -pk.vy * 0.25 : 0; } }
             if (!halt || pk.y > 0.74) pk.x += (pk.y > 0.74 ? 1.2 : 2.2) * dt;
-            if (!pk.pl && pk.x > 7.7 && pk.y <= 0.74) { pk.pl = true; var ne = this.plankPT.clone(); ne.enabled = true; this.put(ne, pk.x, pk.y, pk.z); pk.e.destroy(); pk.e = ne; }
             pk.e.setLocalPosition(pk.x, pk.y, pk.z); pk.e.setLocalEulerAngles(0, 0, pk.y > 0.74 ? -12 : 0);
             if (pk.x >= this.BELT2 - 0.3) { this.arrived = Math.min(12, (this.arrived || 0) + 1); pk.e.destroy(); this.planksV.splice(i, 1); this.pop = 1; this.burst(this.BELT2 + 0.2, 0.9, pk.z, 1, false); }
         }
@@ -1467,6 +1686,10 @@
                 if (w.state === 'dL') { w.t += dt; lean = 8; axeA = -20; self.faceTo(w, 9.5, 0, dt); if (w.t > 0.5) { w.pcarry.enabled = true; w.state = 'dB'; } }
                 if (w.state === 'dB') { if (self.moveTo(w, bx, bz, 1.7, dt)) { w.pcarry.enabled = false; self.burst(bx, 0.9, bz, 1, false); w.state = 'dA'; if (pkr) self.mach.pt += 0.5; } }
                 if (w.state === 'dA' && !wk) mode = '';
+            } else if (role === 'kilnop' || role === 'planeop') {
+                var fid = role === 'kilnop' ? 'kiln' : 'planer', slot = 0, q2; for (q2 = 0; q2 < idx; q2++) if (self.visRoles[q2] === role) slot++;
+                var fo = self.fac[fid], sp = self.facWorkerSpot(fid, slot);
+                if (self.moveTo(w, sp[0], sp[1], 1.8, dt)) { self.faceTo(w, fo.px - 1.0 + slot * 1.6, fo.pz + 1.5, dt); mode = d.fac[fid].act ? 'work' : ''; lean = d.fac[fid].act ? -3 : 0; }
             } else if (role === 'forklift') {
                 if (self.moveTo(w, 10.9, 3.4, 1.8, dt)) { self.faceTo(w, self.truck.x, 5.6, dt); mode = self.truck.state === 'load' ? 'signal' : ''; }
             } else if (role === 'hauler') {
@@ -1982,6 +2205,7 @@
             machine: { pri: 1, c: '#e8742f', i: 'wrench', k: 'repair', b: 'Tamir' }, stop: { pri: 2, c: '#c23b3b', i: 'stop', k: '', b: '' },
             full: { pri: 3, c: '#e8452f', i: 'depot', k: 'storage', b: 'Depo' }, logs: { pri: 4, c: '#d98f14', i: 'log', k: 'workers', b: 'Personel' },
             staff: { pri: 5, c: '#4fa3e8', i: 'worker', k: 'workers', b: 'Ata' }, money: { pri: 6, c: '#f5b83d', i: 'coin', k: '', b: '' },
+            newfac: { pri: 5.5, c: '#4fa3e8', i: 'gear', k: 'fac:kiln', b: 'İncele' }, facstop: { pri: 5.2, c: '#e8742f', i: 'gear', k: 'fac:kiln', b: 'Aç' },
             order: { pri: 7, c: '#4cc072', i: 'check', k: 'claim', b: 'Teslim al' }
         };
         var alSince = {}, alDis = {}, alCur = '', apI = el('div', 'ap', hAlert); apI = el('i', '', apI);
@@ -1998,6 +2222,11 @@
             if (d.workers > 0 && sim.idleWorkers > 0) act.staff = ['Görevsiz işçi var', 2, 'Personel ekranından görev ata']; else if (d.workers > 0 && d.roles.operator < 1) act.staff = ['Operatör yok', 2, 'Testere yavaş çalışıyor'];
             if (!sim.sawActive && !broken && !rep && !full && d.totalLogs >= 3 && sim.bottleneck) act.stop = ['Üretim durdu', 12, sim.bottleneck];
             if (self.alertMoney && now < self.alertMoney.until) act.money = ['Yetersiz bakiye', 0, self.alertMoney.text.replace(/^Yetersiz bakiye · /, '')];
+            FAC_IDS.forEach(function (fid) {
+                var f = d.fac[fid], F2 = FAC[fid];
+                if (f.st === 2 && f.run && (f.why === 'full' || sim.facOpN(fid) < 1) && !act.facstop) { act.facstop = [F2.n + (f.why === 'full' ? ': çıkış stoku dolu' : ': operatör yok'), 6, f.why === 'full' ? 'Ürün satılmıyor veya sonraki tesis yavaş' : 'Verim ve kalite düşük'], AT.facstop.k = 'fac:' + fid; }
+                else if (f.st === 0 && !sim.facReq(fid) && d.totalPlanksSold >= 120 && d.money >= F2.cost * 0.7 && !act.newfac) { act.newfac = [F2.n + ' kurulabilir', 4, 'Daha değerli ürün · arsa hazır'], AT.newfac.k = 'fac:' + fid; }
+            });
             if (d.readyQ.length) act.order = ['Sipariş hazır', 0.3, d.readyQ.length > 1 ? d.readyQ.length + ' sipariş teslim bekliyor' : 'Ödülünü teslim al'];
             for (id in AT) {
                 if (!act[id]) { delete alSince[id]; continue; }
@@ -2127,7 +2356,7 @@
 
         // ---------- Detay / yönetim penceresi ----------
         var modal = el('div', '', null); modal.id = 'we-modal'; var sheet = el('div', '', modal); sheet.id = 'we-sheet'; var cur = null, confT = 0, hideT = 0;
-        function closeModal() { modal.classList.remove('on'); cur = null; menuOn = false; finOn = false; AUD.play('close');  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); }, 230); }
+        function closeModal() { modal.classList.remove('on'); cur = null; menuOn = false; finOn = false; facId = ''; AUD.play('close');  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); }, 230); }
         modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
         function sumTile(parent, label) { var d = el('div', '', parent, label); var b = el('b', '', d); return { d: d, b: b }; }
         function staffUI(u, sheet) {
@@ -2139,7 +2368,7 @@
             u.cNote = el('div', 'cnote', sheet); u.cIdle = el('div', 'cidle', sheet);
             el('div', 'sec', sheet, 'Görev dağılımı');
             u.cRows = [];
-            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift'];
+            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift', 'kilnop', 'planeop'];
             order.forEach(function (id) {
                 var r = ROLES.filter(function (q) { return q.id === id; })[0];
                 var rw = el('div', 'srow', sheet), tp = el('div', 'st', rw), nm = el('div', 'nm', tp, '<div class="ib">' + ic(r.ic, 28) + '</div><div><b>' + r.n + '</b><small>' + r.area + '</small></div>');
@@ -2169,6 +2398,7 @@
                 else if (id === 'depot') { spd = 'kapasite +%' + Math.round(12 * sim.eff('depot')) + '/kişi'; con = '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta kapasitesi'; }
                 else if (id === 'packer') { spd = 'fiyat +%' + Math.round(10 * sim.eff('packer')) + '/kişi'; con = 'satış fiyatı ×' + f2(sim.packMul); }
                 else if (id === 'forklift') { spd = 'yükleme ×' + f2(sim.forkFactor); con = f2(sim.effSellRate) + ' tahta/sn'; }
+                else if (id === 'kilnop' || id === 'planeop') { var fk = id === 'kilnop' ? 'kiln' : 'planer'; spd = 'tesis hızı ×' + f2(sim.facOpF(fk)); con = d.fac[fk].st === 2 ? f1(sim.facThru(fk)) + ' tahta/sn' : 'tesis kurulmadı'; }
                 else { spd = 'yükleme ×' + f2(sim.shipFactor); con = f2(sim.effSellRate) + ' tahta/sn' + (n < 1 ? ' (personelsiz %' + Math.round(NO_SHIPPER * 100) + ')' : ''); }
                 if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + sim.slots(x.r.id); } else x.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(x.r.id); x.n = n; }
                 var lk = !sim.roleOpen(id); setC(x.rw, 'lock', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= sim.slots(x.r.id));
@@ -2183,7 +2413,7 @@
             if (a.buy()) { AUD.play('buy'); self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast((typeof a.t === 'function' ? a.t() : a.t) + ' tamam'); }
         }
         function openModal(u) {
-            cur = u; sheet.innerHTML = ''; u.mKey = null; u.conf = false;
+            cur = u; facId = ''; sheet.innerHTML = ''; u.mKey = null; u.conf = false;
             var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
             u.mOk = el('div', 'ok', sheet, 'Geliştirildi!');
             var hero = el('div', 'hero', sheet); u.mArt = el('div', 'big', hero); var ht = el('div', '', hero); el('h3', '', ht, u.title); u.mSub = el('div', 'sub', ht); u.mTag = el('span', 'tag', ht);
@@ -2237,7 +2467,7 @@
             setT(u.mBuy, mx ? 'MAKSİMUM SEVİYE' : poor ? 'Yetersiz bakiye · $' + fmt(c - d.money) + ' eksik' : u.conf ? 'Onayla · $' + fmt(c) : u.btn_(c));
             setC(u.mBuy, 'dis', mx || poor); setC(u.mBuy, 'conf', u.conf);
         };
-        this.openUp = function (k) { var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
+        this.openUp = function (k) { if (k.indexOf('fac:') === 0) { openFacPanel(k.slice(4)); return; } var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
         // ---------- Menü: günlük ödül, başarımlar, orman bölgesi, prestij, ayarlar ----------
         var GFX_O = [['auto', 'Otomatik'], ['high', 'Yüksek'], ['med', 'Orta'], ['low', 'Düşük']], CAM_O = [[0.7, 'Düşük'], [1, 'Normal'], [1.4, 'Yüksek']], FXD_O = [[1, 'Yüksek'], [0.5, 'Orta'], [0.2, 'Düşük']];
         function optL(o, v) { var r = 'Normal'; o.forEach(function (x) { if (x[0] === v) r = x[1]; }); return r; }
@@ -2245,7 +2475,7 @@
         function mrow(parent, title) { var w = el('div', 'act', parent), tx = el('div', 'at', w), tt = el('b', '', tx, title), dd = el('small', '', tx), bt = el('button', '', w); return { w: w, tt: tt, dd: dd, bt: bt, tx: tx }; }
         function conf(k) { if (confK === k) { confK = ''; return true; } confK = k; clearTimeout(confT2); confT2 = setTimeout(function () { confK = ''; self.refreshHud(); }, 4000); self.refreshHud(); return false; }
         function openMenu() {
-            cur = null; menuOn = true; sheet.innerHTML = ''; M = { ach: [] };
+            cur = null; menuOn = true; facId = ''; sheet.innerHTML = ''; M = { ach: [] };
             var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
             var hero = el('div', 'hero', sheet); var big = el('div', 'big', hero, ic('gear', 60)); var ht = el('div', '', hero); el('h3', '', ht, 'Ayarlar'); M.sub = el('div', 'sub', ht);
             el('div', 'sec', sheet, 'Ayarlar');
@@ -2273,7 +2503,7 @@
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
         }
         this.openFin = function () {
-            cur = null; menuOn = false; finOn = true; sheet.innerHTML = ''; F = {};
+            cur = null; menuOn = false; finOn = true; facId = ''; sheet.innerHTML = ''; F = {};
             var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
             var hero = el('div', 'hero', sheet); el('div', 'big', hero, ic('coin', 60)); var ht = el('div', '', hero); el('h3', '', ht, 'Finans'); F.sub = el('div', 'sub', ht);
             function frow(k, title, desc) { var r = mrow(sheet, title); r.dd.textContent = desc; r.bt.style.cssText = 'background:none;box-shadow:none;color:var(--ac);pointer-events:none;min-width:0;padding:0;font-size:15px'; F[k] = r; }
@@ -2281,6 +2511,7 @@
             frow('inc', 'Satış geliri', 'Tahta satış hızı × güncel fiyat'); frow('price', 'Tahta fiyatı', 'Kalite, piyasa, paketleme ve prestij dahil'); frow('mk', 'Piyasa', 'Fiyat çarpanı ve yönü');
             el('div', 'sec', sheet, 'Giderler (saniyelik)');
             frow('wage', 'İşçi maaşları', 'Görev atanmış işçiler'); frow('idle', 'Görevsiz işçiler', 'Atanmayan işçi daha az ücret alır'); frow('tool', 'Ekipman bakımı', 'Testere ve biçerdöver'); frow('fleet', 'Filo bakımı', 'Ek araçlar'); frow('pow', 'Testere elektriği', 'Yalnızca çalışırken');
+            el('div', 'sec', sheet, 'Tesisler (saatlik net)'); frow('fk', 'Kurutma tesisi', 'Katma değer − işletme'); frow('fp', 'Planya tesisi', 'Katma değer − işletme'); frow('fu', 'Tesis işletme gideri', 'Bakım ve enerji');
             el('div', 'sec', sheet, 'Özet'); frow('tot', 'Toplam gider', 'Şu an ödenen'); frow('net', 'Net (potansiyel)', 'Satış geliri eksi toplam gider');
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
         };
@@ -2291,7 +2522,101 @@
             setT(F.sub, 'Piyasa x' + mk.toFixed(2) + ' · ' + d.workers + ' işçi');
             setT(F.inc.bt, '+' + m(inc)); setT(F.price.bt, '$' + sim.price(d.playTime).toFixed(2)); setT(F.mk.bt, 'x' + mk.toFixed(2));
             setT(F.wage.bt, '−' + m(w)); setT(F.idle.bt, '−' + m(sim.idleWorkers * IDLE_WAGE)); setT(F.tool.bt, '−' + m(sim.toolUpkeep)); setT(F.fleet.bt, '−' + m(sim.fleetUpkeep)); setT(F.pow.bt, '−' + m(pw));
+            setT(F.fu.bt, '−' + m(sim.facUpkeep)); ['kiln', 'planer'].forEach(function (id2) { var b2 = F[id2 === 'kiln' ? 'fk' : 'fp'].bt; if (!sim.facOn(id2)) setT(b2, '—'); else { var s2 = sim.facStat(id2); setT(b2, (s2.net >= 0 ? '+$' : '−$') + fmt(Math.abs(s2.net)) + '/sa'); } });
             setT(F.tot.bt, '−' + m(tot)); setT(F.net.bt, (inc - tot >= 0 ? '+' : '−') + m(Math.abs(inc - tot)));
+        };
+        // ---------- Sanayi tesisi yönetim paneli: arsa / inşaat / çalışan tesis ----------
+        var facId = '', FA = {};
+        function facWhy(id) {
+            var f = sim.D.fac[id], n = sim.facOpN(id);
+            if (!f.run) return ['Durduruldu', 'stop']; if (f.why === 'full') return ['Çıkış stoku dolu · üretim engelli', 'warn']; if (f.why === 'raw') return ['Hammadde bekliyor', 'idle'];
+            if (n < 1) return ['Çalışıyor · operatör yok (%50 hız)', 'warn']; return [f.act ? 'Çalışıyor' : 'Hazır', 'ok'];
+        }
+        function openFacPanel(id) {
+            var f = sim.D.fac[id], F = FAC[id]; facId = id; cur = null; menuOn = false; finOn = false; sheet.innerHTML = ''; FA = { id: id, key: f.st, r: {} };
+            var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
+            var hero = el('div', 'hero', sheet); el('div', 'big', hero, ic(id === 'kiln' ? 'gear' : 'saw', 60)); var ht = el('div', '', hero); el('h3', '', ht, F.n); FA.sub = el('div', 'sub', ht); FA.tag = el('span', 'tag', ht);
+            el('div', 'desc', sheet, F.d);
+            function frow(k, title, desc) { var r = mrow(sheet, title); r.dd.textContent = desc || ''; r.bt.style.cssText = 'background:none;box-shadow:none;color:var(--ac);pointer-events:none;min-width:0;padding:0;font-size:15px'; FA.r[k] = r; return r; }
+            if (f.st === 0) {
+                el('div', 'sec', sheet, 'Üretim zinciri'); frow('chain', F.raw + ' → ' + F.out, 'Gerçek stok akışı'); frow('mult', 'Satış değeri', id === 'kiln' ? 'Yaş tahtaya göre' : 'Kurutulmuş tahtaya göre');
+                el('div', 'sec', sheet, 'Gereksinim ve maliyet'); frow('req', 'Gereksinim', ''); frow('cost', 'Yatırım', ''); frow('time', 'İnşaat süresi', 'Alan hazırlığı, temel, bina, makine kurulumu');
+                FA.buy = el('button', 'buy', sheet); FA.buy.addEventListener('click', function () {
+                    var now = performance.now(); if (now - (FA.lc || 0) < 250) return; FA.lc = now;
+                    if (sim.D.money < F.cost) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(F.cost - sim.D.money) + ' daha gerekli'); return; }
+                    if (sim.facBuy(id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); toast(F.n + ' inşaatı başladı', true); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(14); } catch (e) { /* titreşim yok */ } }
+                });
+            } else if (f.st === 1) {
+                FA.bar = el('div', 'bar', sheet); FA.barI = el('i', '', FA.bar); FA.barT = el('div', '', sheet); FA.barT.style.cssText = 'font-size:12px;opacity:.8;font-weight:700;margin-bottom:6px';
+                el('div', 'sec', sheet, 'İnşaat aşamaları'); FA.st = [];
+                ['Satın alma', 'Alan hazırlığı', 'Temel ve altyapı', 'Bina inşaatı', 'Makine kurulumu', 'İşe alım', 'Üretime başlama'].forEach(function (t, i) { FA.st.push(frow('s' + i, (i + 1) + '. ' + t, '')); });
+                FA.rush = el('button', 'buy', sheet); FA.rush.addEventListener('click', function () {
+                    var c = sim.facRushCost(id); if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(c - sim.D.money) + ' daha gerekli'); return; }
+                    if (sim.facRush(id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); }
+                });
+                el('div', 'desc', sheet, 'Beklemek ücretsiz: inşaat arka planda sürer. Hızlandırma isteğe bağlıdır.');
+            } else {
+                el('div', 'sec', sheet, 'Durum');
+                frow('state', 'Çalışma durumu', ''); frow('lvl', 'Tesis seviyesi', 'Hız ve kaliteyi artırır'); frow('mach', F.unit + ' sayısı', 'Kapasiteyi artırır');
+                el('div', 'sec', sheet, 'Stok ve üretim');
+                frow('raw', F.raw + ' (hammadde)', ''); if (id === 'kiln') frow('load', 'Fırında kuruyan', ''); frow('out', F.out + ' (ürün)', '');
+                if (id === 'planer') frow('shav', 'Talaş atığı', 'MDF ve yonga tesisi için hammadde (sonraki faz)');
+                frow('hour', 'Saatlik üretim', ''); frow('day', 'Günlük üretim (24 sa)', '');
+                el('div', 'sec', sheet, 'Kalite');
+                if (id === 'kiln') { frow('t1', 'Kurutma süresi', ''); frow('t2', 'Nem oranı', 'Hedef %8'); } else { frow('t1', 'Fire oranı', 'Talaşa dönüşen pay'); }
+                frow('q', 'Ürün kalitesi', 'Satış fiyat çarpanı');
+                el('div', 'sec', sheet, 'Finans (saatlik)');
+                frow('en', 'Enerji', ''); frow('mt', 'Bakım', ''); frow('pe', 'Personel', ''); frow('inc', 'Katma değer geliri', 'Sattığın ürünün ek değeri'); frow('cost', 'Toplam maliyet', ''); frow('net', 'Net kâr / zarar', ''); frow('back', 'Geri dönüş', 'Yatırım / net kâr');
+                el('div', 'sec', sheet, 'Personel');
+                var r = roleDef(F.role), rw = el('div', 'srow', sheet), tp = el('div', 'st', rw), nm = el('div', 'nm', tp, '<div class="ib">' + ic(r.ic, 28) + '</div><div><b>' + r.n + '</b><small>' + r.area + '</small></div>');
+                FA.cnt = el('div', 'cnt', tp); var mi = el('button', 'pm', tp, ic('minus', 20)), pl = el('button', 'pm', tp, ic('plus', 20)); FA.mi = mi; FA.pl = pl; FA.stat = el('div', 'sstat', rw);
+                mi.addEventListener('click', function () { if (sim.moveWorker(r.id, 'idle')) self.refreshHud(); });
+                pl.addEventListener('click', function () { if (sim.moveWorker('idle', r.id)) self.refreshHud(); else toast(sim.D.roles[r.id] >= sim.slots(r.id) ? 'Bu görev alanı dolu' : 'Boşta işçi yok · Personel ekranından işçi al'); });
+                el('div', 'sec', sheet, 'Yönetim');
+                FA.act = {}; [['tg', 'Üretim', ''], ['lvl', 'Seviye yükselt', 'Hız ve kalite'], ['m', 'Yeni ' + F.unit.toLowerCase() + ' ekle', 'Kapasite ve görünüm'], ['cp', 'Depo kapasitesi', 'Çıkış stoku +40']].forEach(function (a) {
+                    var ar = mrow(sheet, a[1]); ar.dd.textContent = a[2]; FA.act[a[0]] = ar;
+                    ar.bt.addEventListener('click', function () {
+                        var now = performance.now(); if (now - (FA.lc || 0) < 220) return; FA.lc = now;
+                        if (a[0] === 'tg') { sim.facToggle(id); AUD.play('open'); return; }
+                        var c = sim.facCost(id, a[0]); if (!sim.facCan(id, a[0])) return;
+                        if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(c - sim.D.money) + ' daha gerekli'); return; }
+                        if (sim.facUp(id, a[0])) { AUD.play('buy'); self.spendFx(); self.refreshHud(); toast(a[1] + ' tamam', true); }
+                    });
+                });
+            }
+            clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
+        }
+        this.updFac = function () {
+            if (!facId) return; var d = sim.D, f = d.fac[facId], F = FAC[facId], R = FA.r, m = function (v) { return '$' + fmt(v); };
+            if (f.st !== FA.key) { openFacPanel(facId); return; }
+            if (f.st === 0) {
+                var rq = sim.facReq(facId); setT(FA.sub, 'Arsa hazır · inşaat bekliyor'); setT(FA.tag, 'Aşama: Arsa'); setT(R.chain.bt, 'Gerçek stok'); setT(R.mult.bt, '×' + (facId === 'kiln' ? '1.30' : '2.00'));
+                setT(R.req.bt, rq || 'Hazır'); R.req.bt.style.color = rq ? 'var(--wn)' : 'var(--ok)'; setT(R.cost.bt, m(F.cost)); setT(R.time.bt, F.build + ' sn');
+                var poor = d.money < F.cost; setT(FA.buy, rq ? 'Kilitli · ' + rq : poor ? 'Yetersiz bakiye · $' + fmt(F.cost - d.money) + ' eksik' : 'İnşaata başla · $' + fmt(F.cost)); setC(FA.buy, 'dis', !!rq || poor);
+            } else if (f.st === 1) {
+                var stg = sim.facStage(facId), p = 1 - f.t / f.tot; setT(FA.sub, 'İnşaat sürüyor · ' + Math.ceil(f.t) + ' sn kaldı'); setT(FA.tag, 'Aşama: ' + FAC_STAGES[Math.min(3, stg)]); setW(FA.barI, p * 100); setT(FA.barT, '%' + Math.round(p * 100) + ' · ' + FAC_STAGES[Math.min(3, stg)]);
+                FA.st.forEach(function (r, i) { var done = i === 0 || i - 1 < stg, now = i - 1 === stg; setT(r.bt, done ? 'Tamam' : now ? 'Sürüyor' : '—'); r.bt.style.color = done ? 'var(--ok)' : 'var(--ac)'; r.bt.style.opacity = done || now ? 1 : 0.45; });
+                var rc = sim.facRushCost(facId), poor2 = d.money < rc; setT(FA.rush, poor2 ? 'Hızlandır · $' + fmt(rc) + ' (bakiye yetersiz)' : 'İnşaatı hızlandır · $' + fmt(rc)); setC(FA.rush, 'dis', poor2);
+            } else {
+                var st = sim.facStat(facId), w = facWhy(facId), isK = facId === 'kiln', cap = sim.facCap(facId), n = sim.facOpN(facId);
+                setT(FA.sub, w[0]); setT(FA.tag, 'Seviye ' + f.lvl); FA.tag.style.color = w[1] === 'ok' ? 'var(--ok)' : w[1] === 'warn' ? 'var(--wn)' : 'var(--ac)';
+                setT(R.state.bt, w[0]); R.state.bt.style.color = w[1] === 'ok' ? 'var(--ok)' : w[1] === 'warn' ? 'var(--wn)' : 'var(--ac)'; setT(R.lvl.bt, f.lvl + '/5'); setT(R.mach.bt, f.m + '/' + F.maxM);
+                setT(R.raw.bt, isK ? Math.floor(d.planks) + '/' + sim.storageCap : Math.floor(d.dry) + '/' + sim.facCap('kiln')); if (isK) setT(R.load.bt, Math.floor(f.load) + '/' + f.m * KILN_CH);
+                setT(R.out.bt, Math.floor(isK ? d.dry : d.planed) + '/' + cap); if (!isK) setT(R.shav.bt, Math.floor(d.shav) + '/' + SHAV_CAP);
+                setT(R.hour.bt, Math.round(st.hour) + ' tahta'); setT(R.day.bt, Math.round(st.hour * 24) + ' tahta');
+                if (isK) { setT(R.t1.bt, (KILN_T / (sim.facSpd('kiln') * sim.facOpF('kiln'))).toFixed(0) + ' sn'); setT(R.t2.bt, '%' + sim.moisture()); } else setT(R.t1.bt, '%' + (sim.facWaste() * 100).toFixed(1));
+                setT(R.q.bt, '×' + (isK ? sim.mulDry : sim.mulPlaned).toFixed(2));
+                setT(R.en.bt, '−' + m(st.energy * 3600) + '/sa'); setT(R.mt.bt, '−' + m(st.maint * 3600) + '/sa'); setT(R.pe.bt, '−' + m(st.wages * 3600) + '/sa');
+                setT(R.inc.bt, '+' + m(st.inc) + '/sa'); setT(R.cost.bt, '−' + m(st.cost) + '/sa'); setT(R.net.bt, (st.net >= 0 ? '+' : '−') + m(Math.abs(st.net)) + '/sa'); R.net.bt.style.color = st.net >= 0 ? 'var(--ok)' : 'var(--wn)';
+                setT(R.back.bt, st.back > 0 ? fmtTime(st.back * 3600) : '—');
+                FA.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(FAC[facId].role); setC(FA.mi, 'dis', n <= 0); setC(FA.pl, 'dis', sim.idleWorkers <= 0 || n >= sim.slots(FAC[facId].role));
+                setT(FA.stat, 'Maaş $' + f2(roleDef(F.role).wage) + '/sn · Verim %' + Math.round(sim.eff(F.role) * 100) + (n < 1 ? ' · operatörsüz %50 hız, kalite düşük' : ''));
+                var tg = FA.act.tg; setT(tg.bt, f.run ? 'Durdur' : 'Başlat'); setT(tg.tt, 'Üretim'); setT(tg.dd, f.run ? 'Çalışıyor' : 'Durduruldu');
+                [['lvl', 'Yükselt'], ['m', 'Ekle'], ['cp', 'Genişlet']].forEach(function (a) {
+                    var ar = FA.act[a[0]], can = sim.facCan(facId, a[0]), c = sim.facCost(facId, a[0]), poor3 = d.money < c;
+                    setT(ar.bt, !can ? 'Maksimum' : poor3 ? 'Yetersiz · $' + fmt(c - d.money) : a[1] + ' · $' + fmt(c)); setC(ar.bt, 'dis', !can || poor3);
+                });
+            }
         };
         this.updMenu = function () {
             var d = sim.D, ready = false;
@@ -2322,9 +2647,9 @@
 
     G.refreshHud = function () {
         var self = this, s = this.sim, d = s.D, q = s.quest, D = this.dom;
-        var lfull = d.logs / s.yardCap, pfull = d.planks / s.storageCap, lF = d.logs >= s.yardCap - 0.5, full = d.planks >= s.storageCap - 0.5;
+        var lfull = d.logs / s.yardCap, pfull = s.totalPlanks / s.totalCap, lF = d.logs >= s.yardCap - 0.5, full = d.planks >= s.storageCap - 0.5;
         D.setH(this.hLogs.v, Math.floor(d.logs) + '<small>/' + s.yardCap + '</small>'); D.setW(this.hLogs.fill, lfull * 100); D.setC(this.hLogs.p, 'hi', lfull >= 0.85 && !lF); D.setC(this.hLogs.p, 'full', lF);
-        D.setH(this.hPlanks.v, Math.floor(d.planks) + '<small>/' + s.storageCap + '</small>'); D.setW(this.hPlanks.fill, pfull * 100); D.setC(this.hPlanks.p, 'hi', pfull >= 0.85 && !full); D.setC(this.hPlanks.p, 'full', full);
+        D.setH(this.hPlanks.v, Math.floor(s.totalPlanks) + '<small>/' + s.totalCap + '</small>'); D.setW(this.hPlanks.fill, pfull * 100); D.setC(this.hPlanks.p, 'hi', pfull >= 0.85 && !full); D.setC(this.hPlanks.p, 'full', full);
         if (lF && !this.wasLF) this.hLogs.p.classList.add('pulse'); this.wasLF = lF;
         if (full && !this.wasFull) this.hPlanks.p.classList.add('pulse');
         var nowS = performance.now();
@@ -2335,7 +2660,7 @@
         if (dm >= Math.max(25, d.money * 0.08)) { if (!this.fxActive) this.moneyBump(dm); } else if (dm <= -Math.max(5, d.money * 0.05)) this.spendFx();
         this.prevMoney = d.money;
         this.updGoals(); this.updChips(); this.updAlerts();
-        if (this.updFin) this.updFin();
+        if (this.updFin) this.updFin(); if (this.updFac) this.updFac();
         this.ups.forEach(function (u) {
             var c = u.cost(), t = u.tier(), key = u.lvl() + '|' + t, poor = d.money < c;
             if (u.cKey !== key) { u.cKey = key; u.eArt.innerHTML = self.artSvg(u.k, t, u.lvl()); if (u.cKey0) { u.eLv.classList.add('changed'); } u.cKey0 = true; }
