@@ -236,8 +236,9 @@
             }
         }
         f.rate += (out / dt - f.rate) * k; f.vrate += (va / dt - f.vrate) * k;
-        for (i = 2; i < FAC_IDS.length; i++) {                                    // kontrplak ve MDF: ortak işlem modeli
-            id = FAC_IDS[i]; f = d.fac[id]; var F = FAC[id]; f.act = 0; f.why = ''; out = 0; va = 0;
+        this.rr = ((this.rr | 0) + 1) % (FAC_IDS.length - 2);
+        for (var qi = 0; qi < FAC_IDS.length - 2; qi++) {                         // ortak işlem modeli; hammadde için sıra her adımda döner (adil paylaşım)
+            id = FAC_IDS[2 + (qi + this.rr) % (FAC_IDS.length - 2)]; f = d.fac[id]; var F = FAC[id]; f.act = 0; f.why = ''; out = 0; va = 0;
             if (f.st === 2 && f.rt > 0) { f.rt -= dt; if (f.rt <= 0) { f.rt = 0; f.cond = 100; this.facFixed = (this.facFixed || 0) + 1; } }
             if (f.st === 2) {
                 if (f.rt > 0) f.why = 'repair'; else if (f.cond <= 0) f.why = 'broken';
@@ -1407,7 +1408,7 @@
         M.lampAm = M.beacon.clone(); M.lampAm.emissive = new pc.Color(1, 0.62, 0.1); M.lampAm.emissiveIntensity = 2.2; M.lampAm.update();
         M.kGlow = M.beacon.clone(); M.kGlow.emissive = new pc.Color(1, 0.5, 0.12); M.kGlow.emissiveIntensity = 1.3; M.kGlow.update();
         this.carts = [];
-        [{ home: [21.2, 3.0], pts: [[21.2, 4.2], [15.9, 4.2], [15.9, 2.9]], from: 'depot', to: 'kiln' }, { home: [21.0, -7.9], pts: [[21.0, -5.15], [29.5, -5.15], [29.5, 3.3], [27.8, 3.3]], from: 'kiln', to: 'planer' }, { home: [30.5, 1.0], pts: [[30.5, -5.15], [32.0, -5.15], [32.0, -3.0]], from: 'planer', to: 'ply' }, { home: [30.8, -8.4], pts: [[30.8, -13.9], [31.5, -13.9], [31.5, -12.9]], from: 'shav', to: 'mdf' }].forEach(function (c, i) {
+        [{ home: [21.2, 3.0], pts: [[21.2, 4.2], [15.9, 4.2], [15.9, 2.9]], from: 'depot', to: 'kiln' }, { home: [21.0, -7.9], pts: [[21.0, -5.15], [29.5, -5.15], [29.5, 3.3], [27.8, 3.3]], from: 'kiln', to: 'planer' }, { home: [30.5, 1.0], pts: [[30.5, -5.15], [32.0, -5.15], [32.0, -3.0]], from: 'planer', to: 'ply' }, { home: [30.8, -8.4], pts: [[30.8, -13.9], [31.5, -13.9], [31.5, -12.9]], from: 'shav', to: 'mdf' }, { home: [41.0, -3.9], pts: [[41.0, -5.15], [43.0, -5.15], [43.0, -8.0]], from: 'ply', to: 'furn' }, { home: [41.6, -2.6], pts: [[41.6, -1.2], [43.0, -1.2], [43.0, -0.6]], from: 'planer', to: 'door' }].forEach(function (c, i) {
             var cb = self.B(); cb.add('box', M.tire, [0, 0.2, 0], [0.8, 0.2, 1.7]); cb.add('box', M.metalDark, [0, 0.4, -0.1], [0.95, 0.14, 1.7]); cb.add('box', M.yellow, [0, 0.75, 0.55], [0.9, 0.65, 0.55]); cb.add('box', M.glass, [0, 0.85, 0.83], [0.7, 0.3, 0.04]); cb.add('box', M.beacon, [0, 1.15, 0.55], [0.14, 0.1, 0.14]);
             var e = cb.build('tcart' + i, true), ld = new pc.Entity('load'), lb = self.B(); [0, 1, 2].forEach(function (r) { lb.add('box', i ? M.timberP : M.timber, [0, 0.62 + r * 0.17, -0.3], [0.8, 0.15, 0.85], [0, 0, 0], [1, 0.4]); });
             ld.addChild(lb.build('tload' + i, true)); e.addChild(ld); e.ld = ld; ld.enabled = false; self.put(e, c.home[0], 0, c.home[1]); e.cfg = c; e.x = c.home[0]; e.z = c.home[1]; e.yaw = 0; e.i = 0; e.dir = 1; e.w = 0; e.go = false; self.carts.push(e);
@@ -1620,7 +1621,7 @@
     G.animCarts = function (dt) {                                                        // depo → fırın → planya arası taşıma araçları
         var d = this.sim.D, i;
         for (i = 0; i < this.carts.length; i++) {
-            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
+            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
             c.enabled = dest.st === 2;
             if (!c.enabled) continue;
             var pts = cf.pts, n = pts.length, tx, tz;
