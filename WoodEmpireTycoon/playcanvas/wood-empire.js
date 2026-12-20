@@ -2349,6 +2349,11 @@
         else if (mode === 'work') { aL = -55 + Math.sin(tm * 3 + w.phase) * 6; aR = -60 + Math.sin(tm * 2.3) * 6; }
         else if (mode === 'signal') { aL = -20; aR = -150 + Math.sin(tm * 6) * 18; }
         else if (st === 'chop' || st === 'buck') { aR = -50 + axeA * 0.6; aL = aR * 0.85; }
+        else if (!w.walking) {                                                       // bekleme: nefes alma, ara sıra esneme / etrafa bakma
+            var ph2 = (tm * 0.09 + (w.seed || (w.seed = Math.random() * 10))) % 1, rest = ph2 < 0.09 ? Math.sin(ph2 / 0.09 * Math.PI) : 0;
+            aL = Math.sin(tm * 1.6 + w.seed) * 3 - rest * 150; aR = (w.role === 'forester' ? -22 : 0) + Math.sin(tm * 1.5 + w.seed + 1) * 3 - rest * 150;
+            w.root.setLocalEulerAngles(lean, w.yaw + Math.sin(tm * 0.5 + w.seed) * 6, 0);
+        }
         else { aL = -sw * 0.8; aR = w.role === 'forester' ? -22 + sw * 0.35 : sw * 0.8; }
         w.arms[0].setLocalEulerAngles(aL, 0, 0); w.arms[1].setLocalEulerAngles(aR, 0, 0);
         w.axe.setLocalEulerAngles(axeA, 0, 0);
