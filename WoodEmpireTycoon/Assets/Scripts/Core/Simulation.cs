@@ -48,13 +48,13 @@ namespace WoodEmpire
 
         public Simulation(GameData d) { D = d; if (D.orderNeed <= 0) NewOrder(); }
 
-        // --- Siparişler: N tahta teslim et, 1.5x ödül ---
+        // --- Siparişler: N tahta teslim et, satışın üstüne %50 bonus ---
         public double OrderProgress => Math.Min(D.orderNeed, D.totalPlanksSold - D.orderStartSold);
         void NewOrder()
         {
             D.orderNeed = 20 + 10 * D.ordersDone;
             D.orderStartSold = D.totalPlanksSold;
-            D.orderReward = Math.Round(D.orderNeed * 4 * Quality * 1.5);
+            D.orderReward = Math.Round(D.orderNeed * 4 * Quality * 0.5);
         }
 
         // --- Görevler: sırayla açılan hedefler ---

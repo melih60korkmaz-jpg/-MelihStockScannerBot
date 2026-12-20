@@ -50,7 +50,7 @@
     P.newOrder = function () {
         var d = this.D;
         d.orderNeed = 20 + 10 * d.ordersDone; d.orderStartSold = d.totalPlanksSold;
-        d.orderReward = Math.round(d.orderNeed * 4 * this.quality * 1.5);
+        d.orderReward = Math.round(d.orderNeed * 4 * this.quality * 0.5);
     };
     P.chop = function () {
         var add = Math.min(this.logsPerTap, YARD_CAP - this.D.logs);
@@ -159,8 +159,14 @@
         cam.addComponent('camera', { projection: pc.PROJECTION_ORTHOGRAPHIC, orthoHeight: 9.5, nearClip: 0.1, farClip: 120, clearColor: new pc.Color(0.55, 0.75, 0.9) });
         cam.setEulerAngles(-30, 45, 0);
         var back = cam.forward.clone().mulScalar(-40);
-        cam.setPosition(back.x, back.y, back.z);
+        cam.setPosition(back.x - 1, back.y, back.z + 1);
         app.root.addChild(cam);
+        // dikey ekranda daha geniş görüş: görünür genişlik en az ~26 birim
+        function fit() {
+            var a = Math.max(0.3, window.innerWidth / Math.max(1, window.innerHeight));
+            cam.camera.orthoHeight = Math.max(9.5, 13 / a);
+        }
+        fit(); window.addEventListener('resize', fit);
 
         var sun = this.sun = new pc.Entity('sun');
         sun.addComponent('light', { type: 'directional', castShadows: true, shadowResolution: 2048, shadowDistance: 80, intensity: 1.2, color: new pc.Color(1, 0.96, 0.85) });
