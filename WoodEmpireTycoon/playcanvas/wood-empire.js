@@ -50,7 +50,7 @@
     };
     function roleFac(r) { for (var i = 0; i < FAC_IDS.length; i++) if (FAC[FAC_IDS[i]].role === r) return FAC_IDS[i]; return ''; }
     var FAC_STAGES = ['Alan hazırlığı', 'Temel ve altyapı', 'Bina inşaatı', 'Makine kurulumu'];
-    function facNew() { return { st: 0, t: 0, tot: 0, lvl: 1, m: 1, cp: 0, run: 1, load: 0, act: 0, why: '', rate: 0, vrate: 0, out: 0, rev: 0, cond: 100, rt: 0, u: 0, vacc: 0 }; }
+    function facNew() { return { st: 0, t: 0, tot: 0, lvl: 1, m: 1, cp: 0, run: 1, load: 0, act: 0, why: '', rate: 0, vrate: 0, out: 0, rev: 0, cond: 100, rt: 0, u: 0, vacc: 0, land: 0 }; }
     var TOOLS = [
         { id: 'toolSaw', n: 'Motorlu Testere', cost: 400, mul: 1.5, upkeep: 0.06, req: ['axeLevel', 3, 'Balta Sv 3'], d: 'Orman işçilerinin kesim hızı ×1.5; işçi başına yakıt gideri' },
         { id: 'toolHarv', n: 'Endüstriyel Kesici', cost: 3000, mul: 2.2, upkeep: 0.15, req: ['axeLevel', 6, 'Balta Sv 6'], pre: 'toolSaw', d: 'Orman işçilerinin kesim hızı ×2.2; yüksek bakım gideri' }
@@ -110,7 +110,7 @@
         if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
-        if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0; d.furn = d.furn || 0; d.door = d.door || 0;
+        if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); if (d.fac[id].st > 0) d.fac[id].land = 1; ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0; d.furn = d.furn || 0; d.door = d.door || 0;
         this.normalizeStaff();
         if (d.orderNeed <= 0) this.newOrder();
         if (d.orderReady && !d.readyQ.length) { d.readyQ.push({ reward: d.orderReward }); this.newOrder(); }        // eski kayıt: hazır sipariş kuyruğa alınır
@@ -195,7 +195,9 @@
     P.facOn = function (id) { return this.D.fac[id].st === 2; };
     P.facReq = function (id) { var r = FAC[id].req; if (r[0].indexOf('fac_') === 0) return this.facOn(r[0].slice(4)) ? '' : r[2] + ' gerekli'; return this.D[r[0]] >= r[1] ? '' : r[2] + ' gerekli'; };
     P.facFinish = function (id) { var f = this.D.fac[id]; f.st = 2; f.t = 0; this.facDone = (this.facDone || 0) + 1; this.facLast = id; };
-    P.facBuy = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || this.facReq(id) || !this.spend(FAC[id].cost)) return false; f.st = 1; f.tot = f.t = FAC[id].build; return true; };
+    P.facLandCost = function (id) { return Math.round(FAC[id].cost * 0.75 / 100) * 100; };
+    P.facLand = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || f.land || this.facReq(id) || !this.spend(this.facLandCost(id))) return false; f.land = 1; this.landDone = (this.landDone || 0) + 1; return true; };
+    P.facBuy = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || !f.land || this.facReq(id) || !this.spend(FAC[id].cost)) return false; f.st = 1; f.tot = f.t = FAC[id].build; return true; };
     P.facRushCost = function (id) { return Math.ceil(this.D.fac[id].t * FAC[id].cost / 400); };
     P.facRush = function (id) { var f = this.D.fac[id]; if (f.st !== 1 || !this.spend(this.facRushCost(id))) return false; this.facFinish(id); return true; };
     P.facStage = function (id) { var f = this.D.fac[id]; if (f.st === 0) return -1; if (f.st === 2) return 4; var p = 1 - f.t / f.tot; return p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.85 ? 2 : 3; };
@@ -2539,7 +2541,7 @@
                 var f = d.fac[fid], F2 = FAC[fid];
                 if (f.st === 2 && (f.why === 'broken' || f.why === 'repair') && !act.facstop) { act.facstop = [F2.n + (f.why === 'broken' ? ' arızalı' : ' bakımda'), 0.5, f.why === 'broken' ? 'Üretim durdu · panelden tamir et' : 'Bakım sürüyor'], AT.facstop.k = 'fac:' + fid; }
                 else if (f.st === 2 && f.run && (f.why === 'full' || sim.facOpN(fid) < 1) && !act.facstop) { act.facstop = [F2.n + (f.why === 'full' ? ': çıkış stoku dolu' : ': operatör yok'), 6, f.why === 'full' ? 'Ürün satılmıyor veya sonraki tesis yavaş' : 'Verim ve kalite düşük'], AT.facstop.k = 'fac:' + fid; }
-                else if (f.st === 0 && !sim.facReq(fid) && d.totalPlanksSold >= 120 && d.money >= F2.cost * 0.7 && !act.newfac) { act.newfac = [F2.n + ' kurulabilir', 4, 'Daha değerli ürün · arsa hazır'], AT.newfac.k = 'fac:' + fid; }
+                else if (f.st === 0 && !sim.facReq(fid) && d.totalPlanksSold >= 120 && d.money >= (f.land ? F2.cost : sim.facLandCost(fid)) * 0.7 && !act.newfac) { act.newfac = [F2.n + (f.land ? ' kurulabilir' : ' için arsa satılık'), 4, f.land ? 'Daha değerli ürün · arsa senin' : 'Arsayı satın alıp inşa et'], AT.newfac.k = 'fac:' + fid; }
             });
             if (d.readyQ.length) act.order = ['Sipariş hazır', 0.3, d.readyQ.length > 1 ? d.readyQ.length + ' sipariş teslim bekliyor' : 'Ödülünü teslim al'];
             for (id in AT) {
@@ -2855,9 +2857,10 @@
             function frow(k, title, desc) { var r = mrow(sheet, title); r.dd.textContent = desc || ''; r.bt.style.cssText = 'background:none;box-shadow:none;color:var(--ac);pointer-events:none;min-width:0;padding:0;font-size:15px'; FA.r[k] = r; return r; }
             if (f.st === 0) {
                 el('div', 'sec', sheet, 'Üretim zinciri'); frow('chain', F.raw + ' → ' + F.out, 'Gerçek stok akışı'); frow('mult', 'Satış değeri', ({ kiln: 'Yaş tahtaya göre', planer: 'Kurutulmuş tahtaya göre', ply: 'İşlenmiş tahtaya göre (2 tahta = 1 levha)', mdf: 'Atık talaştan elde edilir (3 talaş = 1 levha)', furn: 'Kontrplak levhaya göre (2 levha = 1 mobilya)', door: 'İşlenmiş tahtaya göre (3 tahta = 1 kapı)' })[id]);
-                el('div', 'sec', sheet, 'Gereksinim ve maliyet'); frow('req', 'Gereksinim', ''); frow('cost', 'Yatırım', ''); frow('time', 'İnşaat süresi', 'Alan hazırlığı, temel, bina, makine kurulumu');
+                el('div', 'sec', sheet, 'Gereksinim ve maliyet'); frow('req', 'Gereksinim', ''); frow('land', 'Arsa bedeli', 'Önce arsa satın alınır'); frow('cost', 'İnşaat yatırımı', ''); frow('time', 'İnşaat süresi', 'Alan hazırlığı, temel, bina, makine kurulumu');
                 FA.buy = el('button', 'buy', sheet); FA.buy.addEventListener('click', function () {
                     var now = performance.now(); if (now - (FA.lc || 0) < 250) return; FA.lc = now;
+                    if (!sim.D.fac[id].land) { var lc = sim.facLandCost(id); if (sim.D.money < lc) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(lc - sim.D.money) + ' daha gerekli'); return; } if (sim.facLand(id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); toast('Arsa satın alındı', true); } return; }
                     if (sim.D.money < F.cost) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(F.cost - sim.D.money) + ' daha gerekli'); return; }
                     if (sim.facBuy(id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); toast(F.n + ' inşaatı başladı', true); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(14); } catch (e) { /* titreşim yok */ } }
                 });
@@ -2906,9 +2909,9 @@
             if (!facId) return; var d = sim.D, f = d.fac[facId], F = FAC[facId], R = FA.r, m = function (v) { return '$' + fmt(v); };
             if (f.st !== FA.key) { openFacPanel(facId); return; }
             if (f.st === 0) {
-                var rq = sim.facReq(facId); setT(FA.sub, 'Arsa hazır · inşaat bekliyor'); setT(FA.tag, 'Aşama: Arsa'); setT(R.chain.bt, 'Gerçek stok'); setT(R.mult.bt, '×' + (FAC[facId].mul ? FAC[facId].mul.toFixed(2) : facId === 'kiln' ? '1.30' : '2.00'));
+                var rq = sim.facReq(facId); setT(FA.sub, f.land ? 'Arsa senin · inşaat bekliyor' : 'Satılık arsa'); setT(R.land.bt, f.land ? 'Satın alındı' : m(sim.facLandCost(facId))); R.land.bt.style.color = f.land ? 'var(--ok)' : 'var(--ac)'; setT(FA.tag, 'Aşama: Arsa'); setT(R.chain.bt, 'Gerçek stok'); setT(R.mult.bt, '×' + (FAC[facId].mul ? FAC[facId].mul.toFixed(2) : facId === 'kiln' ? '1.30' : '2.00'));
                 setT(R.req.bt, rq || 'Hazır'); R.req.bt.style.color = rq ? 'var(--wn)' : 'var(--ok)'; setT(R.cost.bt, m(F.cost)); setT(R.time.bt, F.build + ' sn');
-                var poor = d.money < F.cost; setT(FA.buy, rq ? 'Kilitli · ' + rq : poor ? 'Yetersiz bakiye · $' + fmt(F.cost - d.money) + ' eksik' : 'İnşaata başla · $' + fmt(F.cost)); setC(FA.buy, 'dis', !!rq || poor);
+                var lcost = sim.facLandCost(facId), poor = d.money < (f.land ? F.cost : lcost); setT(FA.buy, rq ? 'Kilitli · ' + rq : !f.land ? (poor ? 'Yetersiz bakiye · $' + fmt(lcost - d.money) + ' eksik' : 'Arsayı satın al · $' + fmt(lcost)) : poor ? 'Yetersiz bakiye · $' + fmt(F.cost - d.money) + ' eksik' : 'İnşaata başla · $' + fmt(F.cost)); setC(FA.buy, 'dis', !!rq || poor);
             } else if (f.st === 1) {
                 var stg = sim.facStage(facId), p = 1 - f.t / f.tot; setT(FA.sub, 'İnşaat sürüyor · ' + Math.ceil(f.t) + ' sn kaldı'); setT(FA.tag, 'Aşama: ' + FAC_STAGES[Math.min(3, stg)]); setW(FA.barI, p * 100); setT(FA.barT, '%' + Math.round(p * 100) + ' · ' + FAC_STAGES[Math.min(3, stg)]);
                 FA.st.forEach(function (r, i) { var done = i === 0 || i - 1 < stg, now = i - 1 === stg; setT(r.bt, done ? 'Tamam' : now ? 'Sürüyor' : '—'); r.bt.style.color = done ? 'var(--ok)' : 'var(--ac)'; r.bt.style.opacity = done || now ? 1 : 0.45; });
