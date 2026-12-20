@@ -1576,6 +1576,11 @@
         });
         var ab = this.B(); ab.add('box', M.post, [0, 0, 0.32], [0.05, 0.05, 0.7]); ab.add('box', M.axeHead, [0, 0, 0.68], [0.04, 0.22, 0.18]);
         w.axe = ab.build('axe', true); w.axe.setLocalPosition(0.3, 1.1, 0.05); w.root.addChild(w.axe);
+        // motorlu araçlar: tier 1 motorlu testere, 2 endüstriyel kesici, 3 otomatik hasat kolu (aynı elde, aynı eksende döner)
+        var tb1 = this.B(); tb1.add('box', M.cone, [0, 0, 0.26], [0.13, 0.15, 0.3]); tb1.add('box', M.metalDark, [0, 0, 0.58], [0.04, 0.07, 0.42]); tb1.add('box', M.steel, [0, 0.045, 0.58], [0.015, 0.02, 0.4]); tb1.add('box', M.post, [0, 0.12, 0.2], [0.05, 0.1, 0.05]);
+        var tb2 = this.B(); tb2.add('box', M.yellow, [0, 0, 0.3], [0.18, 0.2, 0.4]); tb2.add('box', M.metalDark, [0, 0, 0.78], [0.05, 0.1, 0.62]); tb2.add('box', M.steel, [0, 0.06, 0.78], [0.02, 0.03, 0.6]); tb2.add('box', M.hazard, [0, 0.11, 0.3], [0.19, 0.03, 0.4], [0, 0, 0], [3, 1]); tb2.add('box', M.post, [0, 0.17, 0.22], [0.06, 0.14, 0.06]);
+        var tb3 = this.B(); tb3.add('box', M.yellow, [0, 0, 0.35], [0.2, 0.18, 0.55]); tb3.add('box', M.steel, [0, 0.12, 0.7], [0.08, 0.08, 0.5], [-18, 0, 0]); tb3.add('box', M.cone, [0, 0, 0.98], [0.34, 0.2, 0.26]); tb3.add('cyl', M.metalDark, [0, 0, 1.12], [0.55, 0.05, 0.55], [0, 0, 90]); tb3.add('box', M.hazard, [0, -0.1, 0.35], [0.21, 0.04, 0.55], [0, 0, 0], [4, 1]);
+        w.tools = [w.axe]; [tb1, tb2, tb3].forEach(function (tb, ti) { var te2 = tb.build('tool' + (ti + 1), true); te2.setLocalPosition(0.3, 1.1, 0.05); te2.enabled = false; w.root.addChild(te2); w.tools.push(te2); });
         w.carry = new pc.Entity('bundle');                                        // 3 kütüklük demet
         [[0, 0, 0], [0, 0.2, 0.17], [0, 0.2, -0.17]].forEach(function (o) { var l = self.logT.clone(); l.enabled = true; l.setLocalScale(0.5, 0.5, 0.5); l.setLocalPosition(o[0], o[1], o[2]); w.carry.addChild(l); });
         w.carry.enabled = false; w.carry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.carry);
@@ -2349,7 +2354,8 @@
 
     G.poseWorker = function (w, axeA, lean, mode) {
         var carrying = w.carry.enabled || w.pcarry.enabled;
-        w.axe.enabled = w.role === 'forester' && !carrying;
+        var tier = this.sim.D.toolAuto ? 3 : this.sim.D.toolHarv ? 2 : this.sim.D.toolSaw ? 1 : 0; w.tier = tier;
+        for (var ti = 0; ti < w.tools.length; ti++) { var ton = w.role === 'forester' && !carrying && ti === tier; if (w.tools[ti].enabled !== ton) w.tools[ti].enabled = ton; }
         w.root.setLocalPosition(w.x, w.walking ? Math.abs(Math.sin(w.phase)) * 0.06 : 0, w.z); w.root.setLocalEulerAngles(lean, w.yaw, 0);
         if (this.far) return;
         var sw = w.walking ? Math.sin(w.phase) * 34 : 0, aL, aR, st = w.state, tm = this.time || 0;
@@ -2365,7 +2371,7 @@
         }
         else { aL = -sw * 0.8; aR = w.role === 'forester' ? -22 + sw * 0.35 : sw * 0.8; }
         w.arms[0].setLocalEulerAngles(aL, 0, 0); w.arms[1].setLocalEulerAngles(aR, 0, 0);
-        w.axe.setLocalEulerAngles(axeA, 0, 0);
+        w.tools[tier].setLocalEulerAngles(axeA, 0, 0);
     };
     G.faceTo = function (w, tx, tz, dt) { var yaw = Math.atan2(tx - w.x, tz - w.z) * 57.2958; w.yaw += (((yaw - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 8); };
 
@@ -2438,21 +2444,28 @@
                 if (!tr || tr.regrow > 0) { if (tr) tr.claim = null; w.state = 'seek'; }
                 else {
                     w.t += dt; var dx = tr.x - w.x, dz = tr.z - w.z; var yaw = Math.atan2(dx, dz) * 57.2958; w.yaw += (((yaw - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 10);
-                    var ph = (w.t % 0.5) / 0.5;
-                    axeA = ph < 0.7 ? lerp(-35, -95, smooth(ph / 0.7)) : lerp(-95, 42, (ph - 0.7) / 0.3);
-                    lean = ph < 0.7 ? -8 * smooth(ph / 0.7) : lerp(-8, 20, (ph - 0.7) / 0.3); tr.chop = clamp(w.t / 1.6, 0, 1);
-                    if (ph < w.strike) { self.burst(tr.x + 0.4, 0.9, tr.z, 4, true); self.burst(tr.x + 0.4, 0.9, tr.z, 1, 'dust'); tr.shake = 1; }
+                    var ph = (w.t % 0.5) / 0.5, ct = [1.6, 1.1, 0.8, 0.55][w.tier || 0];
+                    if (w.tier) {                                                              // motorlu araç: sürekli kesim, titreşim ve talaş
+                        axeA = -62 + Math.sin(w.t * 70) * 3; lean = -7; tr.shake = 0.6; w.sawT = (w.sawT || 0) + dt;
+                        if (w.sawT > 0.07) { w.sawT = 0; self.burst(tr.x + 0.4, 0.95, tr.z, 1, true); self.burst(tr.x + 0.4, 0.9, tr.z, 1, 'dust'); }
+                    } else {
+                        axeA = ph < 0.7 ? lerp(-35, -95, smooth(ph / 0.7)) : lerp(-95, 42, (ph - 0.7) / 0.3);
+                        lean = ph < 0.7 ? -8 * smooth(ph / 0.7) : lerp(-8, 20, (ph - 0.7) / 0.3);
+                        if (ph < w.strike) { self.burst(tr.x + 0.4, 0.9, tr.z, 4, true); self.burst(tr.x + 0.4, 0.9, tr.z, 1, 'dust'); tr.shake = 1; }
+                    }
+                    tr.chop = clamp(w.t / ct, 0, 1);
                     w.strike = ph;
-                    if (w.t > 1.6) { self.felled(tr); tr.tclaim = w; w.mode = 2; w.state = 'fallwait'; w.t = 0; }
+                    if (w.t > ct) { self.felled(tr); tr.tclaim = w; w.mode = 2; w.state = 'fallwait'; w.t = 0; }
                 }
             }
             if (w.state === 'fallwait') { w.t += dt; axeA = -20; lean = -3; if (w.t > 0.95) w.state = 'walk'; }
             if (w.state === 'buck') {
                 var tb = w.tree, bx = tb.x - tb.dir * 1.9;
                 w.t += dt; var yb = Math.atan2(bx - w.x, tb.z - w.z) * 57.2958; w.yaw += (((yb - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 10);
-                var pb = (w.t % 0.55) / 0.55;
+                var cyc = [0.55, 0.38, 0.28, 0.2][w.tier || 0], pb = (w.t % cyc) / cyc;
+                if (w.tier) { axeA = -60 + Math.sin(w.t * 70) * 3; lean = -5; } else {
                 axeA = pb < 0.7 ? lerp(-35, -95, smooth(pb / 0.7)) : lerp(-95, 42, (pb - 0.7) / 0.3);
-                lean = pb < 0.7 ? -6 * smooth(pb / 0.7) : lerp(-6, 16, (pb - 0.7) / 0.3);
+                lean = pb < 0.7 ? -6 * smooth(pb / 0.7) : lerp(-6, 16, (pb - 0.7) / 0.3); }
                 if (pb < w.strike) { w.hits++; self.burst(bx + (w.hits - 2) * 0.5, 0.6, tb.z, 4, true); self.burst(bx + (w.hits - 2) * 0.5, 0.6, tb.z, 1, 'dust'); }
                 w.strike = pb; tb.tk = Math.max(1 - w.hits / 3, tb.tk - dt * 1.5);
                 if (w.hits >= 3) { tb.tk = 0; tb.tclaim = null; w.carry.enabled = true; w.state = 'haul'; }
