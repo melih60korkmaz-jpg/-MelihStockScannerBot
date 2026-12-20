@@ -61,12 +61,20 @@
     var FOREST_CAP = 30, CUT_RATE = 0.4, HAUL_BASE = 0.5, HAUL_RATE = 0.9, NO_OPERATOR = 0.6, NO_SHIPPER = 0.7, IDLE_WAGE = 0.3, XP_TAU = 1800;
     
 
+    // ===== Arazi parselleri (FAZ A): veri tabanlı, kayda bağlı, gerçek etkili =====
+    function builtN(d) { var n = 0; FAC_IDS.forEach(function (id) { if (d.fac[id] && d.fac[id].st === 2) n++; }); return n; }
+    var PARCELS = [
+        { id: 'dep1', n: 'Depolama parseli I', use: 'dep', cost: 6000, x: 30, z: 13, w: 10, d: 8, reqT: 'Kurutma tesisi çalışmalı', req: function (d) { return d.fac.kiln.st === 2; }, fx: { cap: 60, yard: 25 }, fxT: '+60 depo, +25 kütük alanı', big: 0 },
+        { id: 'dep2', n: 'Depolama parseli II', use: 'dep', cost: 22000, x: 42, z: 13, w: 10, d: 8, reqT: 'Depolama I ve Planya tesisi', req: function (d) { return !!d.parcels.dep1 && d.fac.planer.st === 2; }, fx: { cap: 120, yard: 50 }, fxT: '+120 depo, +50 kütük alanı', big: 1 },
+        { id: 'log1', n: 'Lojistik parseli', use: 'log', cost: 45000, x: 54, z: 13, w: 10, d: 8, reqT: 'Paketleme merkezi çalışmalı', req: function (d) { return d.fac.pack.st === 2; }, fx: { sell: 0.08 }, fxT: 'Sevkiyat hızı +%8', big: 0 },
+        { id: 'ind1', n: 'Büyük sanayi parseli', use: 'ind', cost: 120000, x: 67, z: 13, w: 12, d: 9, reqT: '$150K toplam kazanç ve 4 tesis', req: function (d) { return d.totalEarned >= 150000 && builtN(d) >= 4; }, fx: { spd: 0.1 }, fxT: 'Tüm tesis hızı +%10', big: 1 }
+    ];
     function newData() {
         return { money: 50, logs: 0, planks: 0, workers: 0, axeLevel: 0, sawLevel: 0, storageLevel: 0, truckLevel: 0,
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
             roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
             toolSaw: 0, toolHarv: 0, sawCond: 100, repairT: 0, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, readyQ: [], questReady: false,
-            fac: {}, dry: 0, planed: 0, shav: 0, ply: 0, mdf: 0, furn: 0, door: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
+            fac: {}, dry: 0, planed: 0, shav: 0, ply: 0, mdf: 0, furn: 0, door: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0, parcels: {}, ver: 2,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
 
@@ -111,6 +119,8 @@
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
         if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); if (d.fac[id].st > 0) d.fac[id].land = 1; ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0; d.furn = d.furn || 0; d.door = d.door || 0;
+        if (!d.parcels || typeof d.parcels !== 'object') d.parcels = {};
+        (function () { var nd = newData(); for (var k in nd) if (typeof nd[k] === 'number' && !isFinite(d[k])) d[k] = nd[k]; })();
         this.normalizeStaff();
         if (d.orderNeed <= 0) this.newOrder();
         if (d.orderReady && !d.readyQ.length) { d.readyQ.push({ reward: d.orderReward }); this.newOrder(); }        // eski kayıt: hazır sipariş kuyruğa alınır
@@ -121,8 +131,8 @@
         sawRate: { get: function () { return (0.5 + 0.35 * this.D.sawLevel) * (1 + 0.7 * (this.D.sawCount - 1)); } },
         forestCap: { get: function () { return FOREST_CAP + (this.D.region2 ? 20 : 0); } },
         prestigeMul: { get: function () { return 1 + 0.25 * this.D.prestige; } },
-        yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel; } },
-        storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot'))); } },
+        yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel + this.parcelFx('yard'); } },
+        storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot'))) + this.parcelFx('cap'); } },
         baseStorageCap: { get: function () { return 40 + 30 * this.D.storageLevel; } },
         sellRate: { get: function () { return (1.0 + 0.6 * this.D.truckLevel) * this.fleetMul; } },
         quality: { get: function () { return 1 + 0.05 * this.D.sawLevel; } },
@@ -138,7 +148,7 @@
         opFactor: { get: function () { return this.D.roles.operator >= 1 ? this.eff('operator') : NO_OPERATOR; } },
         shipFactor: { get: function () { return this.D.roles.shipper >= 1 ? this.eff('shipper') : NO_SHIPPER; } },
         effSawRate: { get: function () { return this.sawRate * this.opFactor * this.sawCondFactor; } },
-        effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor * this.logiMul; } },
+        effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor * this.logiMul * (1 + this.parcelFx('sell')); } },
         logiMul: { get: function () { return this.svcOK('logi') ? 1 + 0.4 * this.facThru('logi') : 1; } },
         power: { get: function () { return 0.2 * (1 + 0.25 * this.D.sawLevel) * this.D.sawCount; } },
         packMul: { get: function () { return 1 + 0.10 * Math.min(2, this.D.roles.packer) * this.eff('packer') / 1.0; } },
@@ -197,6 +207,9 @@
     P.facFinish = function (id) { var f = this.D.fac[id]; f.st = 2; f.t = 0; this.facDone = (this.facDone || 0) + 1; this.facLast = id; };
     P.facLandCost = function (id) { return Math.round(FAC[id].cost * 0.75 / 100) * 100; };
     P.facLand = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || f.land || this.facReq(id) || !this.spend(this.facLandCost(id))) return false; f.land = 1; this.landDone = (this.landDone || 0) + 1; return true; };
+    P.parcelFx = function (k) { var s = 0, P = this.D.parcels; PARCELS.forEach(function (q) { if (P[q.id]) s += q.fx[k] || 0; }); return s; };
+    P.parcelReq = function (id) { var q = PARCELS.filter(function (x) { return x.id === id; })[0]; return q && !q.req(this.D) ? q.reqT : ''; };
+    P.parcelBuy = function (id) { var q = PARCELS.filter(function (x) { return x.id === id; })[0]; if (!q || this.D.parcels[id] || !q.req(this.D) || !this.spend(q.cost)) return false; this.D.parcels[id] = 1; return true; };
     P.facBuy = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || !f.land || this.facReq(id) || !this.spend(FAC[id].cost)) return false; f.st = 1; f.tot = f.t = FAC[id].build; return true; };
     P.facRushCost = function (id) { return Math.ceil(this.D.fac[id].t * FAC[id].cost / 400); };
     P.facRush = function (id) { var f = this.D.fac[id]; if (f.st !== 1 || !this.spend(this.facRushCost(id))) return false; this.facFinish(id); return true; };
@@ -210,7 +223,7 @@
     P.facCap = function (id) { return 60 + 40 * this.D.fac[id].cp; };
     P.facOpN = function (id) { return this.D.roles[FAC[id].role] | 0; };
     P.facOpF = function (id) { return [0.5, 1, 1.4][Math.min(2, this.facOpN(id))] * this.eff(FAC[id].role); };
-    P.facSpd = function (id) { return 1 + 0.25 * (this.D.fac[id].lvl - 1); };
+    P.facSpd = function (id) { return (1 + 0.25 * (this.D.fac[id].lvl - 1)) * (1 + this.parcelFx('spd')); };
     P.facThru = function (id) { var f = this.D.fac[id]; return (id === 'kiln' ? f.m * KILN_CH / KILN_T : f.m * (FAC[id].rate || 1.2)) * this.facSpd(id) * this.facOpF(id) * (FAC[id].svc ? 1 + 0.2 * this.D.fac[id].cp : 1); };
     P.facQ = function (id) { return (1 + 0.04 * (this.D.fac[id].lvl - 1)) * (this.facOpN(id) >= 1 ? 1 : (id === 'kiln' ? 0.92 : 0.9)); };
     P.facWaste = function () { return Math.max(0.02, 0.07 - 0.01 * (this.D.fac.planer.lvl - 1) - (this.facOpN('planer') ? 0.01 : 0)); };
@@ -382,17 +395,23 @@
         return r;
     };
 
+    function parseSave(t) { if (!t) return null; var o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; }
+    var bakAt = 0;
     function load() {
-        try {
-            var s = window.localStorage.getItem(SAVE_KEY);
-            if (s) return Object.assign(newData(), JSON.parse(s));
-        } catch (e) { /* ilk açılış */ }
+        var keys = [SAVE_KEY, SAVE_KEY + '_bak'], i;
+        for (i = 0; i < keys.length; i++) {
+            try { var o = parseSave(window.localStorage.getItem(keys[i])); if (o) return Object.assign(newData(), o); } catch (e) { /* bozuk kayıt: yedeğe düş */ }
+        }
         return newData();
     }
     function save(d) {
         if (FROZEN) return;
-        d.lastSaveUnix = Math.floor(Date.now() / 1000);
-        try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* kayıt kapalı */ }
+        d.lastSaveUnix = Math.floor(Date.now() / 1000); d.ver = 2;
+        try {
+            var now = Date.now();
+            if (now - bakAt > 120000) { var prev = window.localStorage.getItem(SAVE_KEY); if (prev && parseSave(prev)) { window.localStorage.setItem(SAVE_KEY + '_bak', prev); bakAt = now; } }
+            window.localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+        } catch (e) { /* kayıt kapalı */ }
     }
 
     // ===================== Ses (WebAudio ile üretilir, dosya gerekmez) =====================
@@ -618,7 +637,8 @@
             signPlane: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ', '#16324a', '#e8f1f8'), 27, true),
             signDepo: mkTex(dev, 512, 128, PAINT.signMaker('KERESTE DEPO', '#16324a', '#e8f1f8'), 27, true),
             signForest: mkTex(dev, 512, 128, PAINT.signMaker('YENİ ORMAN · YAKINDA', '#2d4a1c', '#d7f2b0'), 28, true),
-            signCut: mkTex(dev, 512, 128, PAINT.signMaker('KESİM ALANI', '#6a2a14', '#ffe3b0'), 29, true)
+            signCut: mkTex(dev, 512, 128, PAINT.signMaker('KESİM ALANI', '#6a2a14', '#ffe3b0'), 29, true),
+            signSale: mkTex(dev, 512, 128, PAINT.signMaker('SATILIK ARSA', '#5a3a12', '#ffd36b'), 41, true)
         };
         function mat(tex, hex, o) {
             o = o || {};
@@ -651,7 +671,7 @@
             leafE: mat(T.foliage, '#6a9a68', { gloss: 0.04 }), leafF: mat(T.foliage, '#c9de8a', { gloss: 0.04 }),
             grassDark: mat(T.grass, '#b9d3a8', { gloss: 0.02 }), grassLight: mat(T.grass, '#ecffd8', { gloss: 0.02 }), gravel: mat(T.dirt, '#cfc8b8', { gloss: 0.04 }),
             water: mat(null, '#3f86ad', { gloss: 0.9, metal: 0.1 }), hazard: mat(T.hazard, '#ffffff', { gloss: 0.3 }), cone: mat(null, '#ff6a1a', { gloss: 0.3 }),
-            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signKiln: mat(T.signKiln, '#ffffff', { gloss: 0.3 }), signPlaner: mat(T.signPlaner, '#ffffff', { gloss: 0.3 }), signPlane: mat(T.signPlane, '#ffffff', { gloss: 0.3 }), signDoor: mat(T.signDoor, '#ffffff', { gloss: 0.3 }), signFurn: mat(T.signFurn, '#ffffff', { gloss: 0.3 }), signDoorB: mat(T.signDoorB, '#ffffff', { gloss: 0.3 }), signFurnB: mat(T.signFurnB, '#ffffff', { gloss: 0.3 }), signPack: mat(T.signPack, '#ffffff', { gloss: 0.3 }), signLogi: mat(T.signLogi, '#ffffff', { gloss: 0.3 }), signExp: mat(T.signExp, '#ffffff', { gloss: 0.3 }), signPackB: mat(T.signPackB, '#ffffff', { gloss: 0.3 }), signLogiB: mat(T.signLogiB, '#ffffff', { gloss: 0.3 }), signExpB: mat(T.signExpB, '#ffffff', { gloss: 0.3 }), signPly: mat(T.signPly, '#ffffff', { gloss: 0.3 }), signMdf: mat(T.signMdf, '#ffffff', { gloss: 0.3 }), signPlyB: mat(T.signPlyB, '#ffffff', { gloss: 0.3 }), signMdfB: mat(T.signMdfB, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
+            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signKiln: mat(T.signKiln, '#ffffff', { gloss: 0.3 }), signPlaner: mat(T.signPlaner, '#ffffff', { gloss: 0.3 }), signPlane: mat(T.signPlane, '#ffffff', { gloss: 0.3 }), signDoor: mat(T.signDoor, '#ffffff', { gloss: 0.3 }), signFurn: mat(T.signFurn, '#ffffff', { gloss: 0.3 }), signDoorB: mat(T.signDoorB, '#ffffff', { gloss: 0.3 }), signFurnB: mat(T.signFurnB, '#ffffff', { gloss: 0.3 }), signPack: mat(T.signPack, '#ffffff', { gloss: 0.3 }), signLogi: mat(T.signLogi, '#ffffff', { gloss: 0.3 }), signExp: mat(T.signExp, '#ffffff', { gloss: 0.3 }), signPackB: mat(T.signPackB, '#ffffff', { gloss: 0.3 }), signLogiB: mat(T.signLogiB, '#ffffff', { gloss: 0.3 }), signExpB: mat(T.signExpB, '#ffffff', { gloss: 0.3 }), signPly: mat(T.signPly, '#ffffff', { gloss: 0.3 }), signMdf: mat(T.signMdf, '#ffffff', { gloss: 0.3 }), signPlyB: mat(T.signPlyB, '#ffffff', { gloss: 0.3 }), signMdfB: mat(T.signMdfB, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }), signSale: mat(T.signSale, '#ffffff', { gloss: 0.3 }),
             beacon: mat(null, '#ffb000', { emissive: '#ff9a00' }), spark: mat(null, '#ffd27a', { emissive: '#ffb347' }), screen: mat(null, '#12303a', { emissive: '#38e8c0' }),
             redLamp: mat(null, '#ff3b30', { emissive: '#ff2a20' }), flowerP: mat(null, '#e86aa8'), tape: mat(null, '#e8412c', { gloss: 0.2 }), barrel: mat(null, '#2b6aa8', { gloss: 0.4 }), post: mat(T.timber, '#7a5a38', { gloss: 0.06 })
         };
@@ -1075,6 +1095,7 @@
         lb.add('box', M.post, [-15.5, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [-12.7, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]);
         lb.add('box', M.signForest, [-14.1, 1.45, r2.z1 + 0.18], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
         r2.lock = lb.build('forest2Lock', false); this.app.root.addChild(r2.lock);
+        this.buildParcels();
         b.add('box', M.asphalt, [24.5, 0.06, 4.0], [3.6, 0.1, 1.8], [0, 0, 0], [1, 1]);
         b.add('box', M.gravel, [8, 0.03, -8.1], [3, 0.06, 1.2]);
         // ---- Dekoratif taş, çalı, çiçek, çimen
@@ -1237,6 +1258,55 @@
         return true;
     };
 
+    // ---- Arazi parselleri: satılık hâl (çit, tabela, çalı) ve satın alınca beliren yapı
+    G.buildParcels = function () {
+        var self = this, M = this.M, rn = RNG(913); this.parcels = []; this.parcAnim = [];
+        PARCELS.forEach(function (p) {
+            var o = { p: p, own: false, lock: null, built: null }, x0 = p.x - p.w / 2, x1 = p.x + p.w / 2, z0 = p.z - p.d / 2, z1 = p.z + p.d / 2, k, lb = self.B(), bb = self.B(), i;
+            lb.add('box', M.dirt, [p.x, 0.03, p.z], [p.w, 0.06, p.d], [0, 0, 0], [p.w / 3, p.d / 3]);
+            for (k = x0; k <= x1 + 0.1; k += 2.5) [z0, z1].forEach(function (zz) { lb.add('box', M.post, [k, 0.5, zz], [0.08, 1.0, 0.08]); });
+            for (k = z0; k <= z1 + 0.1; k += 2.5) [x0, x1].forEach(function (xx) { lb.add('box', M.post, [xx, 0.5, k], [0.08, 1.0, 0.08]); });
+            [z0, z1].forEach(function (zz) { lb.add('box', M.tape, [p.x, 0.85, zz], [p.w, 0.05, 0.02]); }); [x0, x1].forEach(function (xx) { lb.add('box', M.tape, [xx, 0.85, p.z], [0.02, 0.05, p.d]); });
+            lb.add('box', M.post, [p.x - 1.6, 0.8, z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [p.x + 1.6, 0.8, z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.signSale, [p.x, 1.45, z1 + 0.18], [3.3, 0.82, 0.07], [0, 0, 0], [1, 1]);
+            self.cone(lb, x0 + 0.6, z1 - 0.4); self.cone(lb, x1 - 0.6, z1 - 0.4);
+            for (i = 0; i < 9; i++) { var bx = x0 + 1 + rn() * (p.w - 2), bz = z0 + 1 + rn() * (p.d - 2), rs = 0.35 + rn() * 0.5; if (rn() < 0.5) lb.add('sph', M.leafD, [bx, rs * 0.5, bz], [rs * 1.6, rs, rs * 1.4]); else lb.add('sph', M.rock, [bx, rs * 0.3, bz], [rs * 1.4, rs * 0.8, rs]); }
+            o.lock = lb.build('parcelLock_' + p.id, false); self.app.root.addChild(o.lock);
+            // ---- satın alınınca beliren yapı
+            bb.add('box', M.concrete, [p.x, 0.04, p.z], [p.w - 0.6, 0.08, p.d - 0.6], [0, 0, 0], [p.w / 3, p.d / 3]);
+            if (p.use === 'dep') {
+                var bw = p.big ? 8 : 6, bays = p.big ? 3 : 2; bb.add('box', M.wallGrey, [p.x, 1.7, p.z - 1.2], [bw, 3.4, 4.2]); bb.add('box', M.roofMetal, [p.x, 3.55, p.z - 1.2], [bw + 0.5, 0.3, 4.7]);
+                for (i = 0; i < bays; i++) { var dx = p.x - bw / 2 + (i + 0.5) * bw / bays; bb.add('box', M.metalDark, [dx, 1.1, p.z + 0.92], [1.6, 2.2, 0.1]); bb.add('box', M.win, [dx, 2.8, p.z + 0.93], [1.0, 0.4, 0.05]); }
+                for (i = 0; i < (p.big ? 4 : 3); i++) { bb.add('box', M.pallet, [x0 + 1.2 + i * 1.5, 0.2, z1 - 0.9], [1.2, 0.3, 1.0]); for (var j = 0; j < 3; j++) bb.add('box', M.timber, [x0 + 1.2 + i * 1.5, 0.5 + j * 0.28, z1 - 0.9], [1.1, 0.24, 0.9]); }
+            } else if (p.use === 'log') {
+                bb.add('box', M.asphalt, [p.x, 0.1, p.z], [p.w - 0.8, 0.04, p.d - 0.8], [0, 0, 0], [3, 2]);
+                for (i = 0; i < 4; i++) bb.add('box', M.lane, [x0 + 1.6 + i * 2.4, 0.13, p.z + 0.6], [0.12, 0.02, 4.6]);
+                bb.add('box', M.concrete, [p.x, 0.5, z0 + 0.9], [p.w - 1.2, 1.0, 1.6]); bb.add('box', M.hazard, [p.x, 1.03, z0 + 1.7], [p.w - 1.2, 0.06, 0.2], [0, 0, 0], [8, 1]);
+                [[-2.4, M.red], [0.9, M.white]].forEach(function (tr) { var tx = p.x + tr[0]; bb.add('box', M.yellow, [tx, 1.0, p.z - 0.4], [1.8, 1.6, 1.8]); bb.add('box', tr[1], [tx + 2.6, 1.3, p.z - 0.4], [3.4, 2.2, 1.9]); [-0.8, 0.9, 2.9].forEach(function (w) { bb.add('cyl', M.tire, [tx + w, 0.35, p.z + 0.6], [0.7, 0.3, 0.7], [90, 0, 0]); bb.add('cyl', M.tire, [tx + w, 0.35, p.z - 1.4], [0.7, 0.3, 0.7], [90, 0, 0]); }); });
+            } else {
+                bb.add('box', M.wallGrey, [p.x - 1.5, 2.4, p.z - 1.0], [8, 4.8, 5]); for (i = 0; i < 3; i++) bb.add('box', M.roofMetal, [p.x - 3.6 + i * 2.7, 5.2, p.z - 1.0], [2.5, 0.8, 5.2], [0, 0, 8]);
+                bb.add('box', M.metalDark, [p.x - 1.5, 1.4, p.z + 1.55], [3.2, 2.8, 0.1]); bb.add('cyl', M.brick, [p.x + 4, 3.5, p.z - 2.5], [1.1, 7, 1.1]); bb.add('cyl', M.metal, [p.x + 3.6, 1.6, p.z + 1.6], [2.0, 3.2, 2.0]); bb.add('cyl', M.metal, [p.x + 5.2, 1.6, p.z + 1.6], [2.0, 3.2, 2.0]);
+                bb.add('box', M.hazard, [p.x - 1.5, 0.1, p.z + 3.4], [8, 0.02, 0.4], [0, 0, 0], [8, 1]);
+            }
+            o.built = bb.build('parcelBuilt_' + p.id, true); self.app.root.addChild(o.built); self.parcels.push(o);
+        });
+        this.syncParcels(true);
+    };
+    G.syncParcels = function (init) {
+        var d = this.sim.D, self = this; if (!this.parcels) return;
+        this.parcels.forEach(function (o) {
+            var own = !!d.parcels[o.p.id]; if (own === o.own && !init) return;
+            if (own && !init && !o.own) { o.own = true; o.lock.enabled = true; o.built.enabled = true; o.built.setLocalScale(1, 0.02, 1); self.parcAnim.push({ o: o, t: 0 }); AUD.play('buy'); self.burst(o.p.x, 0.5, o.p.z, 14, 'dust'); return; }
+            o.own = own; o.lock.enabled = !own; o.built.enabled = own; o.built.setLocalScale(1, 1, 1); o.lock.setLocalPosition(0, 0, 0);
+        });
+    };
+    G.stepParcels = function (dt) {
+        var self = this; this.parcAnim = this.parcAnim.filter(function (a) {
+            a.t += dt; var k = Math.min(1, a.t / 1.3), e = k * k * (3 - 2 * k);
+            a.o.lock.setLocalPosition(0, -1.8 * e, 0); a.o.built.setLocalScale(1, Math.max(0.02, e), 1);
+            if (((a.t * 7) | 0) !== (((a.t - dt) * 7) | 0) && k < 1) self.puff(a.o.p.x + (Math.random() - 0.5) * a.o.p.w * 0.8, 0.3, a.o.p.z + (Math.random() - 0.5) * a.o.p.d * 0.8);
+            if (k >= 1) { a.o.lock.enabled = false; a.o.built.setLocalScale(1, 1, 1); return false; } return true;
+        });
+    };
     G.makeWorker = function (i) {
         var M = this.M, self = this, vest = [M.vestA, M.vestB, M.vestC][i % 3];
         var w = { root: new pc.Entity('worker'), state: 'seek', t: 0, tree: null, mode: 0, hits: 0, strike: 0, x: -9 + (i % 3) * 0.7, z: -1.6 + (i % 4) * 0.5, yaw: 0, phase: i * 0.7, carry: null };
@@ -1269,14 +1339,15 @@
         this.zMin = 5.5; this.zMax = Math.max(16, 21 / a); this.zoom = this.zoomT = clamp(Math.max(10, 14.5 / a), this.zMin, this.zMax);
         this.pan = new pc.Vec3(0, 0, 0); this.home = a > 1 ? new pc.Vec3(-5, 0, -5.5) : new pc.Vec3(-3, 0, -2.2);
         this.back = this.cam.forward.clone().mulScalar(-80);
+        if (this.parcAnim && this.parcAnim.length) this.stepParcels(dt);
         this.applyCamera();
     };
     G.applyCamera = function () {
         var a = Math.max(0.3, window.innerWidth / Math.max(1, window.innerHeight));
         this.zMax = Math.max(16, 21 / a);
         this.zoomT = clamp(this.zoomT, this.zMin, this.zMax);
-        var f = clamp((this.zMax - this.zoom) / (this.zMax - this.zMin), 0, 1);
-        var hx = 69 * Math.min(1, f * 2.2) + 2, hz = 13 * f + 1;
+        var f = clamp((this.zMax - Math.min(this.zoom, this.zoomT)) / (this.zMax - this.zMin), 0, 1);
+        var hx = 69 * Math.min(1, f * 2.2) + 2, hz = 20 * f + 1;
         this.pan.x = clamp(this.pan.x, -hx, hx); this.pan.z = clamp(this.pan.z, -hz, hz);
         this.cam.camera.orthoHeight = this.zoom;
         this.cam.setPosition(this.home.x + this.pan.x + this.back.x, this.back.y, this.home.z + this.pan.z + this.back.z);
@@ -1334,6 +1405,7 @@
         L.push({ id: 'obj-planer', k: 'saw', c: [7.0, 1.2, 0], r: 1.3 }, { id: 'obj-kiln', k: 'saw', c: [7.6, 1.2, -3.2], r: 1.7 });
         if (this.sim.D.packStation) L.push({ id: 'obj-pack', k: 'storage', c: [8.0, 1.0, 2.6], r: 1.4 });
         for (var fz in this.fac) if (!(this.sim.D.fac[fz].st === 0 && this.sim.facReq(fz))) L.push({ id: 'obj-fac-' + fz, k: 'fac:' + fz, c: [this.fac[fz].px, 1.6, this.fac[fz].pz], r: 3.6 });
+        if (this.parcels) this.parcels.forEach(function (o) { if (!o.own) L.push({ id: 'obj-parcel-' + o.p.id, k: 'parcel:' + o.p.id, c: [o.p.x, 1.4, o.p.z], r: Math.min(o.p.w, o.p.d) / 2.1 }); });
         if (this.truckE && this.truckE.enabled) L.push({ id: 'obj-truck', k: 'truck', c: [T.x - 0.6, 1.4, 5.6], r: 2.7 });
         if (this.xs) this.xs.forEach(function (x, k) { if (x.root.enabled) L.push({ id: 'obj-saw' + (k + 2), k: 'saw', c: [x.px, 1.2, x.pz], r: 1.6 }); });
         this.workers.forEach(function (w, i) { if (w.root.enabled) L.push({ id: 'obj-worker' + i, k: 'workers', c: [w.x, 1.0, w.z], r: 1.0, bias: 0.6, w: w }); });
@@ -1359,7 +1431,7 @@
         s.tick(Math.min(raw, 1));                       // üretim mantığı (değişmedi)
         this.saveTimer += dt; this.hudTimer += dt; this.time = (this.time || 0) + dt;
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
-        if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); }
+        if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); this.syncParcels(false); }
         if (this.tweenMoney) this.tweenMoney(dt);
         this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
         if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +$' + fmt(this.sim.lastClaim || this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.sim.lastClaim || this.lastReward); }
@@ -2815,7 +2887,7 @@
             '.h-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.h-chip{background:rgba(255,255,255,.06);border:1px solid rgba(245,184,61,.14);border-radius:13px;padding:7px 4px;text-align:center;font-size:10.5px;color:#b9b18f;font-weight:700}.h-chip b{display:block;font-size:15px;color:#f4ecd0;margin-top:1px}',
             '.h-grid4{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}.h-grid4 .h-btn{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 6px;min-height:50px;line-height:1.15}.h-grid4 .h-btn small{font-size:10.5px;font-weight:700;opacity:.8}',
             '#we-sheet details.hdet{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}#we-sheet details.hdet summary{font-weight:800;color:#f5c24a;font-size:13px;padding:8px 2px;list-style:none}#we-sheet details.hdet summary::after{content:" ▾"}',
-            '.h-th{width:72px!important;height:60px!important;background:linear-gradient(#5d9ec0,#a6d3c8 76%)!important;position:relative;border-radius:14px!important}.h-th .ic,.h-th>svg.ic{width:34px;height:34px}.h-lv{position:absolute;left:4px;top:4px;font-size:9.5px;font-weight:900;color:#2a1b00;background:#f5c24a;border-radius:7px;padding:1px 6px}',
+            '.h-th{width:72px!important;height:60px!important;position:relative;border-radius:14px!important}.h-th .ic,.h-th>svg.ic{width:34px;height:34px}.h-lv{position:absolute;left:4px;top:4px;font-size:9.5px;font-weight:900;color:#2a1b00;background:#f5c24a;border-radius:7px;padding:1px 6px}',
             '.h-tr{display:flex;align-items:center;gap:6px}.h-tr .h-nm{flex:1;min-width:0}',
             '.h-card{min-height:74px!important}.h-card .h-th{background:linear-gradient(#2c5a3a,#1c3d28)}.h-card .h-th:has(svg[width="72"]){background:linear-gradient(#5d9ec0,#a6d3c8 76%)}',
             '.h-oc{flex-direction:column;align-items:stretch!important;gap:8px!important;padding:11px 12px!important}.h-oc .r1{display:flex;align-items:center;gap:10px}.h-oc .h-rew{flex:none;font-weight:900;font-size:15px;color:#2a1b00;background:linear-gradient(#f5c24a,#d99a1a);border-radius:999px;padding:4px 11px;box-shadow:0 2px 0 #9b6b0c}.h-oc .h-bar{margin:0;height:8px}.h-oc .r3{display:flex;align-items:center;gap:8px}.h-oc .h-nm{white-space:normal;line-height:1.2}',
@@ -2871,6 +2943,10 @@
             return hubRoot;
         }
         var CMAP = { lock: 'c-lk', bad: 'c-bd', ok: 'c-gd' }, TMAP = { ok: 't-ok', warn: 't-wn', bad: 't-bd', build: 't-bl', lock: 't-lk' };
+        function parcThumb(use) {
+            var c = use === 'dep' ? '#8d9aa3' : use === 'log' ? '#555a62' : '#6e7a8a';
+            return '<svg width="72" height="60" viewBox="0 0 72 60"><rect y="40" width="72" height="20" fill="#3f7d4b"/><path d="M6 56l10-18h40l10 18z" fill="#b9b3a0" opacity=".85"/>' + (use === 'log' ? '<rect x="14" y="42" width="44" height="10" fill="#444"/><rect x="18" y="30" width="14" height="14" fill="#e08a1c"/><rect x="34" y="32" width="22" height="12" fill="#e9e9ec"/>' : use === 'ind' ? '<rect x="12" y="24" width="36" height="22" fill="' + c + '"/><rect x="52" y="8" width="6" height="30" fill="#8a4a38"/><path d="M12 24l9-8 9 8 9-8 9 8z" fill="#3c4650"/>' : '<rect x="14" y="26" width="38" height="20" fill="' + c + '"/><rect x="11" y="22" width="44" height="5" fill="#59656f"/><rect x="26" y="34" width="12" height="12" fill="#20272f"/>') + '</svg>';
+        }
         function hubCard(parent, cls, tag) { var c = el(tag || 'div', 'h-card ' + (CMAP[cls] || cls || ''), parent); return c; }
         function openHub(tab) {
             hubTab = tab; document.body.classList.add('hub-on'); var root, was = modal.classList.contains('vis');
@@ -3015,10 +3091,16 @@
             var sm = el('div', 'h-sum', root); H.co.inc = el('div', '', sm, 'Gelir / sa<b class="pos"></b>'); H.co.exp = el('div', '', sm, 'Gider / sa<b></b>'); H.co.net = el('div', '', sm, 'Net kâr / sa<b></b>');
             el('div', 'h-sec', root, 'Şirket gelişimi'); var L = el('div', 'h-list', root);
             var c1 = hubCard(L, ''); el('div', 'h-th', c1, ic('target', 30)).style.color = '#f5c24a'; var m1 = el('div', 'h-mid', c1); el('div', 'h-nm', m1, 'Prestij'); H.co.pl = el('div', 'h-ln', m1); var b1 = el('button', 'h-btn sm', c1, 'Aç'); b1.addEventListener('click', function () { openMenu(); }); H.co.pb = b1;
-            el('div', 'h-sec', root, 'Arazi ve genişleme'); var L2 = el('div', 'h-list', root);
+            H.co.land = el('div', 'h-sec', root, 'Arazi ve genişleme'); var L2 = el('div', 'h-list', root);
             var c2 = hubCard(L2, ''); el('div', 'h-th', c2, ic('log', 30)).style.color = '#8fe3a1'; var m2 = el('div', 'h-mid', c2); el('div', 'h-nm', m2, 'İkinci orman bölgesi'); H.co.rl = el('div', 'h-ln', m2); var b2 = el('button', 'h-btn sm', c2); H.co.rb = b2;
             b2.addEventListener('click', function () { var d = sim.D; if (d.region2) return; if (d.axeLevel < 2) { toast('Önce Balta Sv 2 gerekli'); AUD.play('err'); return; } if (d.money < REGION_COST) { toast('Yetersiz bakiye · $' + fmt(REGION_COST - d.money) + ' daha gerekli'); AUD.play('err'); return; } if (sim.buyRegion()) { AUD.play('buy'); self.spendFx(); self.refreshHud(); } });
             var c3 = hubCard(L2, ''); el('div', 'h-th', c3, ic('gear', 30)).style.color = '#f5c24a'; var m3 = el('div', 'h-mid', c3); el('div', 'h-nm', m3, 'Sanayi arsaları'); H.co.al = el('div', 'h-ln', m3); var b3 = el('button', 'h-btn sm', c3, 'Tesisler'); b3.addEventListener('click', function () { openHub('fac'); });
+            H.co.pc = PARCELS.map(function (q) {
+                var c = hubCard(L2, ''), th = el('div', 'h-th', c, parcThumb(q.use)), md3 = el('div', 'h-mid', c), tr = el('div', 'h-tr', md3); el('div', 'h-nm', tr, q.n); var tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md3), fx = el('div', 'h-ln', md3); fx.style.color = '#8fe3a1'; var bb2 = el('button', 'h-btn sm', md3); bb2.style.cssText = 'margin-top:6px;width:100%';
+                th.addEventListener('click', function () { closeModal(); self.zoomT = self.zMin + (self.zMax - self.zMin) * 0.4; self.pan.set(q.x, 0, q.z); });
+                bb2.addEventListener('click', function () { if (sim.D.parcels[q.id]) return; var rq = sim.parcelReq(q.id); if (rq) { toast('Kilitli: ' + rq); AUD.play('err'); return; } if (sim.D.money < q.cost) { toast('Yetersiz bakiye · $' + fmt(q.cost - sim.D.money) + ' daha gerekli'); AUD.play('err'); return; } if (sim.parcelBuy(q.id)) { self.spendFx(); self.refreshHud(); self.syncParcels(false); toast(q.n + ' satın alındı', true); } });
+                return { q: q, c: c, tg: tg, ln: ln, fx: fx, b: bb2 };
+            });
             el('div', 'h-sec', root, 'Araştırma ve geliştirme'); var L3 = el('div', 'h-list', root); H.co.tl = TOOLS.map(function (t) {
                 var c = hubCard(L3, ''); el('div', 'h-th', c, ic('wrench', 30)).style.color = '#f5c24a'; var md2 = el('div', 'h-mid', c); el('div', 'h-nm', md2, t.n); var ln = el('div', 'h-ln', md2, t.d); ln.style.whiteSpace = 'normal'; var b = el('button', 'h-btn sm', c);
                 b.addEventListener('click', function () { var st = sim.toolState(t); if (st) return; if (sim.D.money < t.cost) { AUD.play('err'); toast('Yetersiz bakiye · $' + fmt(t.cost - sim.D.money) + ' daha gerekli'); return; } if (sim.buyTool(t.id)) { AUD.play('buy'); self.spendFx(); self.refreshHud(); } }); return { t: t, b: b, c: c };
@@ -3033,6 +3115,11 @@
             setT(H.co.pl, sim.prestigeReady() ? 'Hazır! +%25 kalıcı gelir (tesisler korunur)' : '$' + fmt(d.totalEarned) + ' / $' + fmt(sim.prestigeNeed()) + ' · her prestij +%25 gelir'); setC(H.co.pb, 'dis', !sim.prestigeReady());
             setT(H.co.rl, d.region2 ? 'Açık · ormanda +6 işçi görev alanı' : 'Daha fazla ağaç ve orman işçisi alanı'); setT(H.co.rb, d.region2 ? 'Açık' : '$' + fmt(REGION_COST)); setC(H.co.rb, 'dis', !!d.region2 || d.axeLevel < 2);
             var own = 0, bld = 0; FAC_IDS.forEach(function (id) { if (d.fac[id].land) own++; if (d.fac[id].st === 2) bld++; }); setT(H.co.al, own + ' arsa · ' + bld + ' tesis çalışıyor');
+            H.co.pc.forEach(function (x) {
+                var q = x.q, ow = !!d.parcels[q.id], rq = sim.parcelReq(q.id); setT(x.ln, ow ? 'Satın alındı · ' + (q.use === 'dep' ? 'depolama' : q.use === 'log' ? 'lojistik' : 'sanayi') + ' parseli' : rq ? 'Kilitli · ' + rq : q.w + '×' + q.d + ' parsel · inşaata uygun'); setT(x.fx, q.fxT);
+                setT(x.tg, ow ? 'Sahip' : rq ? 'Kilitli' : 'Satılık'); var tc = ow ? 't-ok' : rq ? 't-lk' : 't-wn'; if (x.tg._c !== tc) { x.tg._c = tc; x.tg.className = 'h-tag ' + tc; }
+                setT(x.b, ow ? 'Parsel açık' : rq ? 'Kilitli' : 'Satın al · $' + fmt(q.cost)); setC(x.b, 'dis', ow || !!rq || d.money < q.cost); setC(x.c, 'c-lk', !ow && !!rq); setC(x.c, 'c-gd', ow);
+            });
             H.co.tl.forEach(function (x) { var st = sim.toolState(x.t), ow = st === 'owned'; setT(x.b, ow ? 'Sahip' : st ? 'Kilitli' : '$' + fmt(x.t.cost)); setC(x.b, 'dis', !!st || d.money < x.t.cost); setC(x.c, 'c-lk', st.indexOf('lock') === 0); });
         }
         this.updHub = function (force) {
@@ -3045,7 +3132,7 @@
             if (!hubTab) return; if (!force && now - hubT < 180) return; hubT = now;
             if (hubTab === 'fac') updFacHub(); else if (hubTab === 'ord') updOrd(force); else if (hubTab === 'sto') updSto(); else if (hubTab === 'stf') updStf(); else updCo();
         };
-        this.openUp = function (k) { if (k.indexOf('fac:') === 0) { openFacPanel(k.slice(4)); return; } var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
+        this.openUp = function (k) { if (k.indexOf('parcel:') === 0) { openHub('co'); if (H.co && H.co.land) sheet.scrollTop = H.co.land.offsetTop - 10; return; } if (k.indexOf('fac:') === 0) { openFacPanel(k.slice(4)); return; } var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
         // ---------- Menü: günlük ödül, başarımlar, orman bölgesi, prestij, ayarlar ----------
         var GFX_O = [['auto', 'Otomatik'], ['high', 'Yüksek'], ['med', 'Orta'], ['low', 'Düşük']], CAM_O = [[0.7, 'Düşük'], [1, 'Normal'], [1.4, 'Yüksek']], FXD_O = [[1, 'Yüksek'], [0.5, 'Orta'], [0.2, 'Düşük']];
         function optL(o, v) { var r = 'Normal'; o.forEach(function (x) { if (x[0] === v) r = x[1]; }); return r; }
@@ -3072,11 +3159,11 @@
             el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
             M.pre.bt.addEventListener('click', function () {
                 if (!sim.prestigeReady()) { toast('Henüz yeterli birikim yok'); AUD.play('err'); return; }
-                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, fac: d.fac, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
+                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, fac: d.fac, parcels: d.parcels, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
                 save(n); FROZEN = true; location.reload();
             });
             el('div', 'sec', sheet, 'Veri'); M.rst = mrow(sheet, 'Kaydı sıfırla');
-            M.rst.bt.addEventListener('click', function () { if (!conf('rst')) return; FROZEN = true; try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* kayıt kapalı */ } location.reload(); });
+            M.rst.bt.addEventListener('click', function () { if (!conf('rst')) return; FROZEN = true; try { window.localStorage.removeItem(SAVE_KEY); window.localStorage.removeItem(SAVE_KEY + '_bak'); } catch (e) { /* kayıt kapalı */ } location.reload(); });
             if (sim.D.tut === 4) sim.D.tut = 5;
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
         }
