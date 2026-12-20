@@ -71,7 +71,9 @@
     var TOOLS = [
         { id: 'toolSaw', n: 'Motorlu Testere', cost: 400, mul: 1.5, upkeep: 0.06, req: ['axeLevel', 3, 'Balta Sv 3'], d: 'Orman işçilerinin kesim hızı ×1.5; işçi başına yakıt gideri' },
         { id: 'toolHarv', n: 'Endüstriyel Kesici', cost: 3000, mul: 2.2, upkeep: 0.15, req: ['axeLevel', 6, 'Balta Sv 6'], pre: 'toolSaw', d: 'Orman işçilerinin kesim hızı ×2.2; yüksek bakım gideri' },
-        { id: 'toolAuto', n: 'Otomatik Hasat Hattı', cost: 40000, mul: 3.6, upkeep: 0.40, req: ['axeLevel', 9, 'Balta Sv 9'], pre: 'toolHarv', d: 'Orman işçilerinin kesim hızı ×3.6; çok yüksek bakım gideri' }
+        { id: 'toolAuto', n: 'Otomatik Hasat Hattı', cost: 40000, mul: 3.6, upkeep: 0.40, req: ['axeLevel', 9, 'Balta Sv 9'], pre: 'toolHarv', d: 'Orman işçilerinin kesim hızı ×3.6; çok yüksek bakım gideri' },
+        { id: 'toolPlant', n: 'Fidan Dikme Makinesi', cost: 6000, mul: 1, upkeep: 0.25, flat: true, req: ['axeLevel', 5, 'Balta Sv 5'], d: 'Kesilen alan hızla yeniden ağaçlanır: kesim alanı kapasitesi +%25, kesim hızı +%10, ağaçlar daha hızlı büyür' },
+        { id: 'toolTrail', n: 'Kütük Römorku', cost: 9000, mul: 1, upkeep: 0.20, flat: true, req: ['storageLevel', 2, 'Depo Sv 2'], d: 'Ormandan fabrikaya kütük taşıma hızı +%35; sabit yakıt ve bakım gideri' }
     ];
     var ORDER_Q_MAX = 4, REPAIR_TIME = 5, SAW_WEAR = 0.05, SAW_FLOOR = 25, YARD_MAX = 6, SAW_MAX = 3, PACK_COST = 1500;
     var VEHICLES = [{ n: 'Kamyonet', add: 0.3, upkeep: 0.15, cost: 400 }, { n: 'Kamyon', add: 0.5, upkeep: 0.25, cost: 1500 }, { n: 'Tır', add: 0.8, upkeep: 0.40, cost: 5000 }], FLEET_MAX = VEHICLES.length;
@@ -98,7 +100,7 @@
         return { money: 50, logs: 0, planks: 0, workers: 0, axeLevel: 0, sawLevel: 0, storageLevel: 0, truckLevel: 0,
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
             roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
-            toolSaw: 0, toolHarv: 0, toolAuto: 0, sawCond: 100, repairT: 0, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, readyQ: [], questReady: false,
+            toolSaw: 0, toolHarv: 0, toolAuto: 0, toolPlant: 0, toolTrail: 0, sawCond: 100, repairT: 0, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, readyQ: [], questReady: false,
             fac: {}, dry: 0, planed: 0, shav: 0, ply: 0, mdf: 0, furn: 0, door: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0, parcels: {}, ver: 2,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
@@ -194,7 +196,7 @@
     Object.defineProperties(P, {
         logsPerTap: { get: function () { return 1 + this.D.axeLevel; } },
         sawRate: { get: function () { return (0.5 + 0.35 * this.D.sawLevel) * (1 + 0.7 * (this.D.sawCount - 1)); } },
-        forestCap: { get: function () { return FOREST_CAP + (this.D.region2 ? 20 : 0) + this.parcelFx('forest'); } },
+        forestCap: { get: function () { return (FOREST_CAP + (this.D.region2 ? 20 : 0) + this.parcelFx('forest')) * (this.D.toolPlant ? 1.25 : 1); } },
         prestigeMul: { get: function () { return 1 + 0.25 * this.D.prestige; } },
         yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel + this.parcelFx('yard'); } },
         storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot') + 0.10 * d.res.stor)) + this.parcelFx('cap'); } },
@@ -205,13 +207,13 @@
         assigned: { get: function () { var d = this.D, n = 0; ROLES.forEach(function (r) { n += d.roles[r.id]; }); return n; } },
         idleWorkers: { get: function () { return Math.max(0, this.D.workers - this.assigned); } },
         wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.vehUpkeep + this.fleetUpkeep + this.facUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w + this.storageCap * ECON.storageUpkeep; } },
-        toolMul: { get: function () { return this.D.toolAuto ? 3.6 : this.D.toolHarv ? 2.2 : this.D.toolSaw ? 1.5 : 1; } },
-        toolUpkeep: { get: function () { return this.D.roles.forester * (this.D.toolAuto ? 0.40 : this.D.toolHarv ? 0.15 : this.D.toolSaw ? 0.06 : 0); } },
+        toolMul: { get: function () { return (this.D.toolAuto ? 3.6 : this.D.toolHarv ? 2.2 : this.D.toolSaw ? 1.5 : 1) * (this.D.toolPlant ? 1.1 : 1); } },
+        toolUpkeep: { get: function () { return (this.D.toolPlant ? 0.25 : 0) + (this.D.toolTrail ? 0.20 : 0) + this.D.roles.forester * (this.D.toolAuto ? 0.40 : this.D.toolHarv ? 0.15 : this.D.toolSaw ? 0.06 : 0); } },
         sawCondFactor: { get: function () { return this.D.sawCond <= 0 ? 0 : 0.7 + 0.3 * this.D.sawCond / 100; } },
         forkFactor: { get: function () { return (this.D.roles.forklift >= 1 ? 1 + 0.25 * this.eff('forklift') : 1) * (1 + 0.10 * this.D.veh.fl1 + 0.25 * this.D.veh.fl2); } },
         vehUpkeep: { get: function () { var d = this.D, w = 0; VEH.forEach(function (v) { w += d.veh[v.id] * v.upkeep; }); return w; } },
         cutRate: { get: function () { return this.D.roles.forester * CUT_RATE * this.eff('forester') * this.toolMul * (1 + 0.10 * this.D.res.cut); } },
-        haulRate: { get: function () { return (HAUL_BASE + this.D.roles.hauler * HAUL_RATE * this.eff('hauler')) * (1 + 0.30 * this.D.veh.lt); } },
+        haulRate: { get: function () { return (HAUL_BASE + this.D.roles.hauler * HAUL_RATE * this.eff('hauler')) * (1 + 0.30 * this.D.veh.lt) * (this.D.toolTrail ? 1.35 : 1); } },
         opFactor: { get: function () { return this.D.roles.operator >= 1 ? this.eff('operator') : NO_OPERATOR; } },
         shipFactor: { get: function () { return this.D.roles.shipper >= 1 ? this.eff('shipper') : NO_SHIPPER; } },
         effSawRate: { get: function () { return this.sawRate * this.opFactor * this.sawCondFactor; } },
@@ -1690,7 +1692,7 @@
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); this.syncParcels(false); if (this.sim.resDone) { var rr = RES.filter(function (q) { return q.id === this.sim.resDone; }, this)[0]; this.sim.resDone = ''; if (rr && this.toast) { this.toast('Araştırma tamamlandı: ' + rr.n + ' Sv ' + this.sim.D.res[rr.id]); AUD.play('claim'); } } }
         if (this.tweenMoney) this.tweenMoney(dt);
-        this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
+        this.REGROW = d.toolPlant ? 5.5 : 9; this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
         if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +$' + fmt(this.sim.lastClaim || this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.sim.lastClaim || this.lastReward); }
         this.lastReward = d.orderReward;
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
