@@ -1941,6 +1941,30 @@
             e.setLocalPosition(e.x, 0, z); e.setLocalEulerAngles(0, e.dir > 0 ? 90 : -90, 0);
         }
     };
+    // Seviye ve hat sayısına göre görsel kademe: altın şerit (Sv8), güneş paneli (Sv12), uyarı kulesi (Sv16), ek konveyör hatları (makine 3 / 5)
+    G.animTier = function (o, f, id, dt) {
+        var M = this.M, i;
+        if (!o.tier) {
+            var rf = id === 'kiln' ? 3.5 : id === 'planer' ? 3.7 : 4.2, t = o.tier = {};
+            t.trim = this.B().add('box', M.yellow, [0, rf, 3.05], [7.4, 0.12, 0.1]).add('box', M.yellow, [0, rf, -3.05], [7.4, 0.12, 0.1]).build(id + 'Trim', false);
+            var sb = this.B(); for (i = 0; i < 3; i++) sb.add('box', M.glass, [-2.2 + i * 2.2, rf + 0.35, 0.2], [1.9, 0.06, 1.3], [-12, 0, 0]);
+            t.solar = sb.build(id + 'Solar', true);
+            t.tower = this.B().add('cyl', M.metalDark, [3.6, rf + 1.1, -2.6], [0.18, 2.2, 0.18]).add('sph', M.beacon, [3.6, rf + 2.3, -2.6], [0.4, 0.4, 0.4]).build(id + 'Tower', true);
+            [t.trim, t.solar, t.tower].forEach(function (e) { o.bld.addChild(e); e.enabled = false; });
+            t.belts = [];
+            for (i = 0; i < 2; i++) {
+                var bb = this.B(); bb.add('box', M.steel, [0, 0.5, 0], [6.4, 0.12, 0.8]); [-2.8, 0, 2.8].forEach(function (x) { bb.add('box', M.metalDark, [x, 0.25, 0], [0.14, 0.5, 0.7]); });
+                var be = bb.build(id + 'Belt' + i, true); o.mach.addChild(be); be.setLocalPosition(0, 0, -2.0 - i * 1.2); be.enabled = false; be.cr = [];
+                for (var k = 0; k < 4; k++) { var cr = this.B().add('box', M.timber || M.barrel, [0, 0, 0], [0.7, 0.45, 0.55]).build(id + 'Cr' + i + k, false); be.addChild(cr); cr.u = k / 4; be.cr.push(cr); }
+                t.belts.push(be);
+            }
+        }
+        var t2 = o.tier; t2.trim.enabled = f.lvl >= 8; t2.solar.enabled = f.lvl >= 12; t2.tower.enabled = f.lvl >= 16;
+        for (i = 0; i < 2; i++) {
+            var be2 = t2.belts[i], on = f.m >= 3 + i * 2; if (be2.enabled !== on) be2.enabled = on; if (!on || this.far) continue;
+            be2.cr.forEach(function (c) { if (f.act > 0) c.u = (c.u + dt * 0.18) % 1; c.setLocalPosition(-3 + c.u * 6, 0.78, 0); });
+        }
+    };
     G.cartMove = function (c, tx, tz, dt) {
         var dx = tx - c.x, dz = tz - c.z, dist = Math.hypot(dx, dz);
         if (dist < 0.06) { c.setLocalPosition(c.x, 0, c.z); return true; }
@@ -1973,6 +1997,7 @@
             }
             o.bld.setLocalScale(1, 1, 1); o.mach.setLocalScale(1, 1, 1);
             o.lv2.enabled = f.lvl >= 2; o.lv4.enabled = f.lvl >= 4;
+            this.animTier(o, f, id, dt);
             var act = f.act > 0, lampI = (!f.run || f.why === 'broken' || f.why === 'repair') ? 2 : (f.why === 'full' || (f.run && s.facOpN(id) < 1)) ? 1 : 0;
             if (id === 'kiln') this.animKiln(o, f, d, dt, tm, act, lampI); else if (id === 'planer') this.animPlaner(o, f, d, dt, tm, act, lampI); else if (id === 'ply') this.animPly(o, f, d, dt, tm, act, lampI); else if (id === 'mdf') this.animMdf(o, f, d, dt, tm, act, lampI); else if (FAC[id].svc) this.animSvc(o, id, f, d, dt, tm, act, lampI); else this.animLine(o, id, f, d, dt, act, lampI);
         }
