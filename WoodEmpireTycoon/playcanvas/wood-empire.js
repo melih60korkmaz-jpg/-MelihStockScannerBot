@@ -1331,7 +1331,7 @@
             { id: 'obj-axe', k: 'axe', c: [-9.8, 1.6, -0.6], r: 1.5 }, { id: 'obj-staff', k: 'workers', c: [-11.0, 0.6, -2.4], r: 1.5 }, { id: 'obj-dock', k: 'truck', c: [12.4, 0.9, 5.6], r: 2.0 }], T = this.truck;
         L.push({ id: 'obj-planer', k: 'saw', c: [7.0, 1.2, 0], r: 1.3 }, { id: 'obj-kiln', k: 'saw', c: [7.6, 1.2, -3.2], r: 1.7 });
         if (this.sim.D.packStation) L.push({ id: 'obj-pack', k: 'storage', c: [8.0, 1.0, 2.6], r: 1.4 });
-        for (var fz in this.fac) L.push({ id: 'obj-fac-' + fz, k: 'fac:' + fz, c: [this.fac[fz].px, 1.6, this.fac[fz].pz], r: 3.6 });
+        for (var fz in this.fac) if (!(this.sim.D.fac[fz].st === 0 && this.sim.facReq(fz))) L.push({ id: 'obj-fac-' + fz, k: 'fac:' + fz, c: [this.fac[fz].px, 1.6, this.fac[fz].pz], r: 3.6 });
         if (this.truckE && this.truckE.enabled) L.push({ id: 'obj-truck', k: 'truck', c: [T.x - 0.6, 1.4, 5.6], r: 2.7 });
         if (this.xs) this.xs.forEach(function (x, k) { if (x.root.enabled) L.push({ id: 'obj-saw' + (k + 2), k: 'saw', c: [x.px, 1.2, x.pz], r: 1.6 }); });
         this.workers.forEach(function (w, i) { if (w.root.enabled) L.push({ id: 'obj-worker' + i, k: 'workers', c: [w.x, 1.0, w.z], r: 1.0, bias: 0.6, w: w }); });
@@ -1744,7 +1744,9 @@
         if (s.facDone !== undefined && s.facDone !== this.facSeen) { this.facSeen = s.facDone; var lo = this.fac[s.facLast]; if (lo) { this.burst(lo.px, 2.5, lo.pz + 1, 10, 'spark'); this.burst(lo.px, 1.0, lo.pz + 2, 8, false); this.popup(FAC[s.facLast].n + ' hazır!', lo.px, 5.5, lo.pz + 1, '#7bdc98'); AUD.play('claim'); if (this.toast) this.toast(FAC[s.facLast].n + ' tamamlandı! Operatör ata.'); } }
         for (id in this.fac) {
             var o = this.fac[id], f = d.fac[id], st = f.st, pe = this.padE && this.padE[id], stg = s.facStage(id), p = st === 1 ? 1 - f.t / f.tot : 1;
-            if (pe && pe.enabled !== (st === 0)) pe.enabled = st === 0;
+            var padOn = st === 0 && !s.facReq(id);
+            if (pe && pe.enabled !== padOn) { pe.enabled = padOn; if (padOn && o.padSeen !== undefined) { this.burst(o.px, 1.5, o.pz, 10, 'spark'); this.popup('Yeni arsa açıldı!', o.px, 4.5, o.pz, '#ffd36b'); AUD.play('claim'); if (this.toast) this.toast(FAC[id].n + ' için arsa açıldı'); } }
+            o.padSeen = padOn;
             var siteOn = st === 1; if (o.site.enabled !== siteOn) o.site.enabled = siteOn;
             var bOn = st === 2 || stg >= 2; if (o.bld.enabled !== bOn) o.bld.enabled = bOn;
             var mOn = st === 2 || stg >= 3; if (o.mach.enabled !== mOn) o.mach.enabled = mOn;
