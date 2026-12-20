@@ -65,6 +65,7 @@
     function builtN(d) { var n = 0; FAC_IDS.forEach(function (id) { if (d.fac[id] && d.fac[id].st === 2) n++; }); return n; }
     function pst(d, id) { var v = d.parcels[id]; return v ? (v.s || 0) : 0; }
     var PARCELS = [
+        { id: 'for3', n: 'Orman parseli III', use: 'for', cost: 25000, bcost: 8000, clr: 40, bt: 30, x: 8, z: 22, w: 14, d: 9, reqT: 'İkinci orman bölgesi açık', req: function (d) { return !!d.region2; }, fx: { forest: 20, fslots: 4 }, fxT: '+12 ağaç, kesim alanı +20, +4 orman işçisi yeri', big: 0 },
         { id: 'dep1', n: 'Depolama parseli I', use: 'dep', cost: 6000, bcost: 3000, clr: 20, bt: 30, x: 30, z: 13, w: 10, d: 8, reqT: 'Kurutma tesisi çalışmalı', req: function (d) { return d.fac.kiln.st === 2; }, fx: { cap: 60, yard: 25 }, fxT: '+60 depo, +25 kütük alanı', big: 0 },
         { id: 'dep2', n: 'Depolama parseli II', use: 'dep', cost: 22000, bcost: 10000, clr: 30, bt: 45, x: 42, z: 13, w: 10, d: 8, reqT: 'Depolama I ve Planya tesisi', req: function (d) { return pst(d, 'dep1') === 4 && d.fac.planer.st === 2; }, fx: { cap: 120, yard: 50 }, fxT: '+120 depo, +50 kütük alanı', big: 1 },
         { id: 'log1', n: 'Lojistik parseli', use: 'log', cost: 45000, bcost: 20000, clr: 30, bt: 45, x: 54, z: 13, w: 10, d: 8, reqT: 'Paketleme merkezi çalışmalı', req: function (d) { return d.fac.pack.st === 2; }, fx: { sell: 0.08 }, fxT: 'Sevkiyat hızı +%8', big: 0 },
@@ -134,7 +135,7 @@
     Object.defineProperties(P, {
         logsPerTap: { get: function () { return 1 + this.D.axeLevel; } },
         sawRate: { get: function () { return (0.5 + 0.35 * this.D.sawLevel) * (1 + 0.7 * (this.D.sawCount - 1)); } },
-        forestCap: { get: function () { return FOREST_CAP + (this.D.region2 ? 20 : 0); } },
+        forestCap: { get: function () { return FOREST_CAP + (this.D.region2 ? 20 : 0) + this.parcelFx('forest'); } },
         prestigeMul: { get: function () { return 1 + 0.25 * this.D.prestige; } },
         yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel + this.parcelFx('yard'); } },
         storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot'))) + this.parcelFx('cap'); } },
@@ -190,7 +191,7 @@
             this.place(id); sum++;
         }
     };
-    P.slots = function (id) { var b = roleDef(id).slots; return id === 'forester' && this.D.region2 ? b + 6 : b; };
+    P.slots = function (id) { var b = roleDef(id).slots; return id === 'forester' ? b + (this.D.region2 ? 6 : 0) + this.parcelFx('fslots') : b; };
     P.roleOpen = function (id) { var r = roleDef(id); if (!r.req) return true; if (r.req[0].indexOf('fac_') === 0) return this.facOn(r.req[0].slice(4)); return this.D[r.req[0]] >= r.req[1]; };
     P.place = function (id) {                                                        // işçiyi görev alanına yerleştir (yer yoksa ilk boş alana)
         var d = this.D, i;
@@ -741,7 +742,7 @@
         var self = this;
         app.on('update', function (dt) { self.update(Math.min(dt, 0.1), dt); });
         window.addEventListener('beforeunload', function () { save(self.sim.D); });
-        document.addEventListener('visibilitychange', function () { if (document.hidden) save(self.sim.D); });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) { save(self.sim.D); return; } var r = self.sim.catchUp(Math.floor(Date.now() / 1000)); if (r.seconds >= 30 && self.toast) { self.toast('Uzaktayken +$' + fmt(r.money) + ' kazandın (' + Math.round(r.seconds / 60) + ' dk)', true); self.refreshHud(); } });
     }
     var G = Game.prototype;
 
@@ -1298,6 +1299,12 @@
                 for (i = 0; i < 4; i++) bb.add('box', M.lane, [x0 + 1.6 + i * 2.4, 0.13, p.z + 0.6], [0.12, 0.02, 4.6]);
                 bb.add('box', M.concrete, [p.x, 0.5, z0 + 0.9], [p.w - 1.2, 1.0, 1.6]); bb.add('box', M.hazard, [p.x, 1.03, z0 + 1.7], [p.w - 1.2, 0.06, 0.2], [0, 0, 0], [8, 1]);
                 [[-2.4, M.red], [0.9, M.white]].forEach(function (tr) { var tx = p.x + tr[0]; bb.add('box', M.yellow, [tx, 1.0, p.z - 0.4], [1.8, 1.6, 1.8]); bb.add('box', tr[1], [tx + 2.6, 1.3, p.z - 0.4], [3.4, 2.2, 1.9]); [-0.8, 0.9, 2.9].forEach(function (w) { bb.add('cyl', M.tire, [tx + w, 0.35, p.z + 0.6], [0.7, 0.3, 0.7], [90, 0, 0]); bb.add('cyl', M.tire, [tx + w, 0.35, p.z - 1.4], [0.7, 0.3, 0.7], [90, 0, 0]); }); });
+            } else if (p.use === 'for') {
+                bb.add('box', M.gravel, [p.x, 0.09, p.z], [p.w - 1, 0.04, p.d - 1], [0, 0, 0], [4, 3]);
+                [-1.8, 1.8].forEach(function (dx) { bb.add('box', M.steel, [p.x + dx, 1.35, z1 - 0.6], [0.2, 2.7, 0.2]); bb.add('box', M.hazard, [p.x + dx, 0.5, z1 - 0.6], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
+                bb.add('box', M.steel, [p.x, 2.75, z1 - 0.6], [3.8, 0.18, 0.2]); bb.add('box', M.signCut, [p.x, 2.2, z1 - 0.5], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
+                for (i = 0; i < 3; i++) for (var lg = 0; lg < 3 - i; lg++) bb.add('cyl', M.bark, [x0 + 1.4 + lg * 0.55 + i * 0.27, 0.3 + i * 0.5, z0 + 1.0], [0.5, 2.2, 0.5], [0, 0, 90]);
+                self.fenceLine(bb, x0, z0, x1, z0);
             } else if (p.use === 'con') {
                 var cc = [M.red, M.signPackB ? M.wallGrey : M.wallGrey, M.yellow, M.wall];
                 for (i = 0; i < 4; i++) for (var r2 = 0; r2 < 2; r2++) bb.add('box', i % 2 ? M.wallGrey : M.wall, [x0 + 1.6 + i * 2.3, 0.6 + r2 * 1.2, p.z - 1.4], [2.1, 1.15, 2.4]);
@@ -1310,6 +1317,8 @@
             }
             o.built = bb.build('parcelBuilt_' + p.id, true); self.app.root.addChild(o.built); self.parcels.push(o);
         });
+        this.crew = []; var vs = [M.vestA, M.vestB, M.vestC];
+        for (var ci = 0; ci < 8; ci++) { var f = this.mkFigure(vs[ci % 3], 0, 0); f.enabled = false; this.app.root.addChild(f); this.crew.push(f); }
         this.syncParcels(true);
     };
     G.syncParcels = function (init) {
@@ -1317,6 +1326,7 @@
         this.parcels.forEach(function (o) {
             var st = pst(d, o.p.id), prev = o.st; if (st === prev) return; o.st = st;
             o.lock.enabled = st < 2; o.road.enabled = st >= 1; o.slab.enabled = st >= 2; o.built.enabled = st >= 3;
+            if (st === 4 && o.p.use === 'for' && !o.trees) o.wantTrees = 1;
             if (st !== 1) o.lock.setLocalScale(1, 1, 1); if (st !== 3) o.built.setLocalScale(1, 1, 1);
             if (!init && prev >= 0) {
                 AUD.play(st === 4 ? 'claim' : 'buy'); self.burst(o.p.x, 0.5, o.p.z, st === 4 ? 22 : 14, 'dust');
@@ -1324,8 +1334,22 @@
             }
         });
     };
+    G.parcelTrees = function (o) {
+        o.trees = 1; o.wantTrees = 0; var rn2 = RNG(551), nn = 0, gg = 0, pts = [], self = this;
+        while (nn < 12 && gg++ < 600) { var tx = o.p.x - o.p.w / 2 + 1.5 + rn2() * (o.p.w - 3), tz = o.p.z - o.p.d / 2 + 2.2 + rn2() * (o.p.d - 3.6), ok = true; for (var ti = 0; ti < pts.length && ok; ti++) if (Math.hypot(pts[ti][0] - tx, pts[ti][1] - tz) < 2.2) ok = false; if (ok) { pts.push([tx, tz]); self.makeTree(tx, tz, self.trees.length); nn++; } }
+    };
     G.stepParcels = function (dt) {
-        var d = this.sim.D, self = this; this.parAcc += dt; var puff = this.parAcc > 0.9; if (puff) this.parAcc = 0;
+        var d = this.sim.D, self = this, ci = 0, tt = (this.time || 0); this.parcels.forEach(function (o) {
+            if (o.wantTrees && self.trees.length) self.parcelTrees(o);
+            var v = d.parcels[o.p.id]; if (!v || (v.s !== 1 && v.s !== 3)) return;
+            for (var k = 0; k < 3 && ci < self.crew.length; k++, ci++) {
+                var f = self.crew[ci], p = o.p, a = tt * 0.45 + k * 2.1; f.enabled = true;
+                if (v.s === 1) { f.setLocalPosition(p.x + Math.cos(a) * (p.w / 2 - 1.8), 0, p.z + Math.sin(a) * (p.d / 2 - 1.5)); f.setLocalEulerAngles(0, -a * 57.3 + 180, 0); }
+                else { f.setLocalPosition(p.x - 2.4 + k * 2.4, 0, p.z + p.d / 2 - 1.1); f.setLocalEulerAngles(0, 0, 0); }
+                f.arm.setLocalEulerAngles(Math.sin(tt * 7 + k * 1.7) * 55 + 20, 0, 0);
+            }
+        }); for (; ci < this.crew.length; ci++) this.crew[ci].enabled = false;
+        this.parAcc += dt; var puff = this.parAcc > 0.9; if (puff) this.parAcc = 0;
         this.parcels.forEach(function (o) {
             var v = d.parcels[o.p.id]; if (!v || (v.s !== 1 && v.s !== 3)) return; var pr = 1 - v.t / Math.max(1, v.tot);
             if (v.s === 1) o.lock.setLocalScale(1, Math.max(0.15, 1 - 0.85 * pr), 1); else o.built.setLocalScale(1, Math.max(0.03, pr), 1);
@@ -1545,7 +1569,8 @@
         M.lampAm = M.beacon.clone(); M.lampAm.emissive = new pc.Color(1, 0.62, 0.1); M.lampAm.emissiveIntensity = 2.2; M.lampAm.update();
         M.kGlow = M.beacon.clone(); M.kGlow.emissive = new pc.Color(1, 0.5, 0.12); M.kGlow.emissiveIntensity = 1.3; M.kGlow.update();
         this.carts = [];
-        [{ home: [21.2, 3.0], pts: [[21.2, 4.2], [15.9, 4.2], [15.9, 2.9]], from: 'depot', to: 'kiln' }, { home: [21.0, -7.9], pts: [[21.0, -5.15], [29.5, -5.15], [29.5, 3.3], [27.8, 3.3]], from: 'kiln', to: 'planer' }, { home: [30.5, 1.0], pts: [[30.5, -5.15], [32.0, -5.15], [32.0, -3.0]], from: 'planer', to: 'ply' }, { home: [30.8, -8.4], pts: [[30.8, -13.9], [31.5, -13.9], [31.5, -12.9]], from: 'shav', to: 'mdf' }, { home: [41.0, -3.9], pts: [[41.0, -5.15], [43.0, -5.15], [43.0, -8.0]], from: 'ply', to: 'furn' }, { home: [41.6, -2.6], pts: [[41.6, -1.2], [43.0, -1.2], [43.0, -0.6]], from: 'planer', to: 'door' }].forEach(function (c, i) {
+        [{ home: [21.2, 3.0], pts: [[21.2, 4.2], [15.9, 4.2], [15.9, 2.9]], from: 'depot', to: 'kiln' }, { home: [21.0, -7.9], pts: [[21.0, -5.15], [29.5, -5.15], [29.5, 3.3], [27.8, 3.3]], from: 'kiln', to: 'planer' }, { home: [30.5, 1.0], pts: [[30.5, -5.15], [32.0, -5.15], [32.0, -3.0]], from: 'planer', to: 'ply' }, { home: [30.8, -8.4], pts: [[30.8, -13.9], [31.5, -13.9], [31.5, -12.9]], from: 'shav', to: 'mdf' },
+            { home: [52, -3.6], pts: [[52, -5.15], [56, -5.15], [56, -3.7]], from: 'door', to: 'pack' }, { home: [52, -7.2], pts: [[52, -5.15], [55.5, -5.15], [55.5, -3.7]], from: 'furn', to: 'pack' }, { home: [63, -3.2], pts: [[63, -5.15], [59.5, -5.15], [59.5, -7.4]], from: 'pack', to: 'logi' }, { home: [63.6, -7.6], pts: [[63.6, -5.15], [65.6, -5.15]], from: 'logi', to: 'exp' }, { home: [41.0, -3.9], pts: [[41.0, -5.15], [43.0, -5.15], [43.0, -8.0]], from: 'ply', to: 'furn' }, { home: [41.6, -2.6], pts: [[41.6, -1.2], [43.0, -1.2], [43.0, -0.6]], from: 'planer', to: 'door' }].forEach(function (c, i) {
             var cb = self.B(); cb.add('box', M.tire, [0, 0.2, 0], [0.8, 0.2, 1.7]); cb.add('box', M.metalDark, [0, 0.4, -0.1], [0.95, 0.14, 1.7]); cb.add('box', M.yellow, [0, 0.75, 0.55], [0.9, 0.65, 0.55]); cb.add('box', M.glass, [0, 0.85, 0.83], [0.7, 0.3, 0.04]); cb.add('box', M.beacon, [0, 1.15, 0.55], [0.14, 0.1, 0.14]);
             var e = cb.build('tcart' + i, true), ld = new pc.Entity('load'), lb = self.B(); [0, 1, 2].forEach(function (r) { lb.add('box', i ? M.timberP : M.timber, [0, 0.62 + r * 0.17, -0.3], [0.8, 0.15, 0.85], [0, 0, 0], [1, 0.4]); });
             ld.addChild(lb.build('tload' + i, true)); e.addChild(ld); e.ld = ld; ld.enabled = false; self.put(e, c.home[0], 0, c.home[1]); e.cfg = c; e.x = c.home[0]; e.z = c.home[1]; e.yaw = 0; e.i = 0; e.dir = 1; e.w = 0; e.go = false; self.carts.push(e);
@@ -1818,7 +1843,7 @@
     G.animCarts = function (dt) {                                                        // depo → fırın → planya arası taşıma araçları
         var d = this.sim.D, i;
         for (i = 0; i < this.carts.length; i++) {
-            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
+            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : cf.from === 'furn' ? d.furn > 3 : cf.from === 'door' ? d.door > 3 : cf.from === 'pack' || cf.from === 'logi' ? d.fac[cf.from].act > 0 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
             c.enabled = dest.st === 2;
             if (!c.enabled) continue;
             var pts = cf.pts, n = pts.length, tx, tz;
@@ -2970,7 +2995,7 @@
         var CMAP = { lock: 'c-lk', bad: 'c-bd', ok: 'c-gd' }, TMAP = { ok: 't-ok', warn: 't-wn', bad: 't-bd', build: 't-bl', lock: 't-lk' };
         function parcThumb(use) {
             var c = use === 'dep' ? '#8d9aa3' : use === 'log' ? '#555a62' : '#6e7a8a';
-            return '<svg width="72" height="60" viewBox="0 0 72 60"><rect y="40" width="72" height="20" fill="#3f7d4b"/><path d="M6 56l10-18h40l10 18z" fill="#b9b3a0" opacity=".85"/>' + (use === 'log' ? '<rect x="14" y="42" width="44" height="10" fill="#444"/><rect x="18" y="30" width="14" height="14" fill="#e08a1c"/><rect x="34" y="32" width="22" height="12" fill="#e9e9ec"/>' : use === 'ind' ? '<rect x="12" y="24" width="36" height="22" fill="' + c + '"/><rect x="52" y="8" width="6" height="30" fill="#8a4a38"/><path d="M12 24l9-8 9 8 9-8 9 8z" fill="#3c4650"/>' : '<rect x="14" y="26" width="38" height="20" fill="' + c + '"/><rect x="11" y="22" width="44" height="5" fill="#59656f"/><rect x="26" y="34" width="12" height="12" fill="#20272f"/>') + '</svg>';
+            return '<svg width="72" height="60" viewBox="0 0 72 60"><rect y="40" width="72" height="20" fill="#3f7d4b"/><path d="M6 56l10-18h40l10 18z" fill="#b9b3a0" opacity=".85"/>' + (use === 'for' ? '<path d="M18 46l8-24 8 24zM38 48l9-28 9 28z" fill="#2f7a3c"/><rect x="24" y="46" width="4" height="6" fill="#6b4220"/><rect x="45" y="48" width="4" height="6" fill="#6b4220"/>' : use === 'log' ? '<rect x="14" y="42" width="44" height="10" fill="#444"/><rect x="18" y="30" width="14" height="14" fill="#e08a1c"/><rect x="34" y="32" width="22" height="12" fill="#e9e9ec"/>' : use === 'ind' ? '<rect x="12" y="24" width="36" height="22" fill="' + c + '"/><rect x="52" y="8" width="6" height="30" fill="#8a4a38"/><path d="M12 24l9-8 9 8 9-8 9 8z" fill="#3c4650"/>' : '<rect x="14" y="26" width="38" height="20" fill="' + c + '"/><rect x="11" y="22" width="44" height="5" fill="#59656f"/><rect x="26" y="34" width="12" height="12" fill="#20272f"/>') + '</svg>';
         }
         function hubCard(parent, cls, tag) { var c = el(tag || 'div', 'h-card ' + (CMAP[cls] || cls || ''), parent); return c; }
         function openHub(tab) {
