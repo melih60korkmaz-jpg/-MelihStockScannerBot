@@ -86,14 +86,14 @@
     function pst(d, id) { var v = d.parcels[id]; return v ? (v.s || 0) : 0; }
     var PARCELS = [
         { id: 'for3', n: 'Orman parseli III', use: 'for', cost: 25000, bcost: 8000, clr: 40, bt: 30, x: 8, z: 22, w: 14, d: 9, reqT: 'İkinci orman bölgesi açık', req: function (d) { return !!d.region2; }, fx: { forest: 20, fslots: 4 }, fxT: '+12 ağaç, kesim alanı +20, +4 orman işçisi yeri', big: 0 },
-        { id: 'dep1', n: 'Depolama parseli I', use: 'dep', cost: 6000, bcost: 3000, clr: 20, bt: 30, x: 30, z: 13, w: 10, d: 8, reqT: 'Kurutma tesisi çalışmalı', req: function (d) { return d.fac.kiln.st === 2; }, fx: { cap: 60, yard: 25 }, fxT: '+60 depo, +25 kütük alanı', big: 0 },
-        { id: 'dep2', n: 'Depolama parseli II', use: 'dep', cost: 22000, bcost: 10000, clr: 30, bt: 45, x: 42, z: 13, w: 10, d: 8, reqT: 'Depolama I ve Planya tesisi', req: function (d) { return pst(d, 'dep1') === 4 && d.fac.planer.st === 2; }, fx: { cap: 120, yard: 50 }, fxT: '+120 depo, +50 kütük alanı', big: 1 },
+        { id: 'dep1', n: 'Kereste depolama sahası', use: 'dep', cost: 6000, bcost: 3000, clr: 20, bt: 30, x: 30, z: 13, w: 10, d: 8, reqT: 'Kurutma tesisi çalışmalı', req: function (d) { return d.fac.kiln.st === 2; }, fx: { cap: 60, yard: 25 }, fxT: '+60 depo, +25 kütük alanı', big: 0 },
+        { id: 'dep2', n: 'Kapalı depo kompleksi', use: 'dep', cost: 22000, bcost: 10000, clr: 30, bt: 45, x: 42, z: 13, w: 10, d: 8, reqT: 'Depolama I ve Planya tesisi', req: function (d) { return pst(d, 'dep1') === 4 && d.fac.planer.st === 2; }, fx: { cap: 120, yard: 50 }, fxT: '+120 depo, +50 kütük alanı', big: 1 },
         { id: 'log1', n: 'Lojistik parseli', use: 'log', cost: 45000, bcost: 20000, clr: 30, bt: 45, x: 54, z: 13, w: 10, d: 8, reqT: 'Paketleme merkezi çalışmalı', req: function (d) { return d.fac.pack.st === 2; }, fx: { sell: 0.08 }, fxT: 'Sevkiyat hızı +%8', big: 0 },
-        { id: 'ind1', n: 'Büyük sanayi parseli', use: 'ind', cost: 120000, bcost: 50000, clr: 45, bt: 60, x: 67, z: 13, w: 12, d: 9, reqT: '$150K toplam kazanç ve 4 tesis', req: function (d) { return d.totalEarned >= 150000 && builtN(d) >= 4; }, fx: { spd: 0.1 }, fxT: 'Tüm tesis hızı +%10', big: 1 },
-        { id: 'prod1', n: 'Üretim parseli I', use: 'pro', cost: 30000, bcost: 18000, clr: 40, bt: 60, x: 30, z: 25, w: 10, d: 8, reqT: 'Depolama I ve 3 tesis', req: function (d) { return pst(d, 'dep1') === 4 && builtN(d) >= 3; }, fx: { mcap: 1 }, fxT: 'Tüm üretim tesislerinde +1 makine kapasitesi', big: 0 },
-        { id: 'prod2', n: 'Üretim parseli II', use: 'pro', cost: 80000, bcost: 40000, clr: 50, bt: 80, x: 42, z: 25, w: 10, d: 8, reqT: 'Üretim I ve 5 tesis', req: function (d) { return pst(d, 'prod1') === 4 && builtN(d) >= 5; }, fx: { mcap: 1, spd: 0.05 }, fxT: '+1 makine kapasitesi, tesis hızı +%5', big: 1 },
+        { id: 'ind1', n: 'Enerji merkezi', use: 'ind', cost: 120000, bcost: 50000, clr: 45, bt: 60, x: 67, z: 13, w: 12, d: 9, reqT: '$150K toplam kazanç ve 4 tesis', req: function (d) { return d.totalEarned >= 150000 && builtN(d) >= 4; }, fx: { spd: 0.1 }, fxT: 'Tüm tesis hızı +%10', big: 1 },
+        { id: 'prod1', n: 'Bakım ve onarım atölyesi', use: 'pro', cost: 30000, bcost: 18000, clr: 40, bt: 60, x: 30, z: 25, w: 10, d: 8, reqT: 'Depolama I ve 3 tesis', req: function (d) { return pst(d, 'dep1') === 4 && builtN(d) >= 3; }, fx: { mcap: 1 }, fxT: 'Tüm üretim tesislerinde +1 makine kapasitesi', big: 0 },
+        { id: 'prod2', n: 'Talaş ve atık tesisi', use: 'pro', cost: 80000, bcost: 40000, clr: 50, bt: 80, x: 42, z: 25, w: 10, d: 8, reqT: 'Üretim I ve 5 tesis', req: function (d) { return pst(d, 'prod1') === 4 && builtN(d) >= 5; }, fx: { mcap: 1, spd: 0.05 }, fxT: '+1 makine kapasitesi, tesis hızı +%5', big: 1 },
         { id: 'log2', n: 'Konteyner sahası', use: 'con', cost: 150000, bcost: 70000, clr: 60, bt: 90, x: 54, z: 25, w: 10, d: 8, reqT: 'Lojistik parseli ve ihracat terminali', req: function (d) { return pst(d, 'log1') === 4 && d.fac.exp.st === 2; }, fx: { sell: 0.1 }, fxT: 'Sevkiyat hızı +%10', big: 1 },
-        { id: 'ind2', n: 'Mega sanayi alanı', use: 'ind', cost: 300000, bcost: 150000, clr: 75, bt: 120, x: 67, z: 25, w: 12, d: 9, reqT: 'Sanayi I ve $600K toplam kazanç', req: function (d) { return pst(d, 'ind1') === 4 && d.totalEarned >= 600000; }, fx: { spd: 0.15, sell: 0.05 }, fxT: 'Tesis hızı +%15, sevkiyat +%5', big: 1 }
+        { id: 'ind2', n: 'Şirket yönetim kampüsü', use: 'ind', cost: 300000, bcost: 150000, clr: 75, bt: 120, x: 67, z: 25, w: 12, d: 9, reqT: 'Sanayi I ve $600K toplam kazanç', req: function (d) { return pst(d, 'ind1') === 4 && d.totalEarned >= 600000; }, fx: { spd: 0.15, sell: 0.05 }, fxT: 'Tesis hızı +%15, sevkiyat +%5', big: 1 }
     ];
     PARCELS.forEach(function (q) { q.cost = Math.round(q.cost * ECON.parcelCostK / 500) * 500; q.bcost = Math.round(q.bcost * ECON.parcelCostK / 500) * 500; });
     function newData() {
@@ -1492,7 +1492,8 @@
             sb.add('box', M.concrete, [p.x, 0.04, p.z], [p.w - 0.6, 0.08, p.d - 0.6], [0, 0, 0], [p.w / 3, p.d / 3]);
             sb.add('box', M.hazard, [p.x, 0.1, z1 - 0.5], [p.w - 1.2, 0.02, 0.3], [0, 0, 0], [8, 1]); self.cone(sb, x0 + 0.7, z1 - 0.5); self.cone(sb, x1 - 0.7, z1 - 0.5); self.cone(sb, x0 + 0.7, z0 + 0.5); self.cone(sb, x1 - 0.7, z0 + 0.5);
             o.slab = sb.build('parcelSlab_' + p.id, false); self.app.root.addChild(o.slab);
-            if (p.use === 'dep' || p.use === 'pro') {
+            if (self.parcelBuilding(bb, p)) { }
+            else if (p.use === 'dep' || p.use === 'pro') {
                 var bw = p.big ? 8 : 6, bays = p.big ? 3 : 2; bb.add('box', p.use === 'pro' ? M.wall : M.wallGrey, [p.x, 1.7, p.z - 1.2], [bw, 3.4, 4.2]); bb.add('box', M.roofMetal, [p.x, 3.55, p.z - 1.2], [bw + 0.5, 0.3, 4.7]);
                 for (i = 0; i < bays; i++) { var dx = p.x - bw / 2 + (i + 0.5) * bw / bays; bb.add('box', M.metalDark, [dx, 1.1, p.z + 0.92], [1.6, 2.2, 0.1]); bb.add('box', M.win, [dx, 2.8, p.z + 0.93], [1.0, 0.4, 0.05]); }
                 if (p.use === 'pro') { bb.add('cyl', M.brick, [x1 - 1.0, 3.0, p.z - 2.6], [0.8, 6, 0.8]); for (i = 0; i < 3; i++) bb.add('box', M.timber, [x0 + 1.2 + i * 1.4, 0.35, z1 - 0.9], [1.2, 0.6, 0.9]); }
@@ -1523,6 +1524,104 @@
         this.crew = []; var vs = [M.vestA, M.vestB, M.vestC];
         for (var ci = 0; ci < 8; ci++) { var f = this.mkFigure(vs[ci % 3], 0, 0); f.enabled = false; this.app.root.addChild(f); this.crew.push(f); }
         this.syncParcels(true);
+    };
+    // ---- Parsel binaları: her parsel kendi mimarisine sahip (bakım atölyesi, talaş tesisi, enerji merkezi, yönetim kampüsü, depolar)
+    G.signMat = function (text, bg, fg) {
+        this.sgCache = this.sgCache || {}; var k = text + bg; if (this.sgCache[k]) return this.sgCache[k];
+        var m = this.M.signDepo.clone(); m.diffuseMap = mkTex(this.dev, 512, 128, PAINT.signMaker(text, bg, fg), 70 + Object.keys(this.sgCache).length, true); m.update(); return (this.sgCache[k] = m);
+    };
+    G.parcelBuilding = function (bb, p) {
+        var M = this.M, self = this, X = p.x, Z = p.z, i, j;
+        if (!M.pbMat) {
+            var cl = function (src, hex, o) { var m = src.clone(); m.diffuse = new pc.Color().fromString(hex); if (o && o.metal !== undefined) m.metalness = o.metal; m.update(); return m; };
+            M.pbMat = { offW: cl(M.concrete, '#e4dfd2'), offD: cl(M.concrete, '#6b7073'), copper: cl(M.steel, '#b9743a', { metal: 0.5 }), tankG: cl(M.steel, '#8fa5ad'), boil: cl(M.steel, '#9a3c2c'), silo: cl(M.steel, '#c9d2d6'), blue: cl(M.white, '#2f5f9e'), green: cl(M.white, '#2f7a4a'), orange: cl(M.white, '#d9792b'), carR: cl(M.white, '#b8382a'), carW: cl(M.white, '#ecece6'), carB: cl(M.white, '#35557f'), glassB: cl(M.glass, '#7fb7d4'), grassM: cl(M.grass, '#6f9f4a') };
+        }
+        var Q = M.pbMat;
+        function A(kind, m, dx, y, dz, sx, sy, sz, rot, uv) { bb.add(kind, m, [X + dx, y, Z + dz], [sx, sy, sz], rot || [0, 0, 0], uv || [1, 1]); }
+        function sign(txt, bg, fg, dx, y, dz, w, ry) { bb.add('box', self.signMat(txt, bg, fg), [X + dx, y, Z + dz], [w, w * 0.25, 0.08], [0, ry || 0, 0], [1, 1]); }
+        function car(dx, dz, body, yaw) {
+            A('box', body, dx, 0.5, dz, 1.0, 0.45, 2.2, [0, yaw, 0]); A('box', body, dx, 0.88, dz - 0.15 * Math.cos(yaw * 0.01745), 0.9, 0.38, 1.1, [0, yaw, 0]); A('box', M.glass, dx, 0.88, dz - 0.15, 0.92, 0.3, 1.0, [0, yaw, 0]);
+            [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { A('cyl', M.tire, dx + q[0] * 0.5, 0.26, dz + q[1] * 0.7, 0.46, 0.2, 0.46, [0, 0, 90]); });
+        }
+        if (p.id === 'prod1') {                                                      // BAKIM VE ONARIM ATÖLYESİ
+            A('box', M.brick, -1.4, 0.35, -1.3, 7.1, 0.5, 4.7); A('box', M.wallGrey, -1.4, 2.5, -1.3, 7.0, 4.6, 4.6, 0, [3, 2]);
+            A('box', M.roofMetal, -1.4, 5.1, -2.3, 7.6, 0.25, 2.6, [12, 0, 0], [4, 1]); A('box', M.roofMetal, -1.4, 5.1, -0.3, 7.6, 0.25, 2.6, [-12, 0, 0], [4, 1]); A('box', M.metalDark, -1.4, 5.55, -1.3, 7.7, 0.18, 0.3);
+            for (i = 0; i < 2; i++) { var dx = -3.2 + i * 2.7; A('box', M.hazard, dx, 3.5, 1.04, 2.5, 0.25, 0.12, 0, [4, 1]); A('box', M.metalDark, dx, 1.65, 1.04, 2.4, 3.1, 0.1); for (j = 0; j < 5; j++) A('box', M.steel, dx, 0.55 + j * 0.62, 1.1, 2.3, 0.05, 0.04); A('box', M.yellow, dx - 1.35, 1.7, 1.08, 0.12, 3.2, 0.12); A('box', M.yellow, dx + 1.35, 1.7, 1.08, 0.12, 3.2, 0.12); }
+            for (i = 0; i < 4; i++) A('box', M.glass, -4.1 + i * 1.7, 4.15, 1.03, 1.2, 0.55, 0.05);
+            A('cyl', M.metalDark, -3.0, 5.7, -1.3, 0.9, 0.3, 0.9); A('cyl', M.metalDark, 0.2, 5.7, -1.3, 0.9, 0.3, 0.9); A('box', M.steel, -3.0, 5.9, -1.3, 0.8, 0.05, 0.1); A('box', M.steel, 0.2, 5.9, -1.3, 0.8, 0.05, 0.1);
+            A('box', Q.offW, 3.5, 1.4, -1.3, 2.9, 2.8, 4.6); A('box', M.roofMetal, 3.5, 2.95, -1.3, 3.3, 0.2, 5.0); A('box', M.glass, 3.5, 1.7, 1.02, 1.6, 1.1, 0.05); A('box', M.metalDark, 4.55, 1.1, 1.03, 0.7, 2.1, 0.06);
+            sign('BAKIM VE ONARIM', '#1f3b2a', '#f1e6b8', -1.95, 4.95, 1.12, 4.6);
+            A('box', M.metalDark, -4.95, 1.6, 0.4, 0.1, 3.2, 3.2); for (i = 0; i < 4; i++) { A('box', M.steel, -4.7, 0.5 + i * 0.75, 0.4, 0.5, 0.05, 3.0); for (j = 0; j < 3; j++) A('box', j % 2 ? Q.carR : M.timber, -4.7, 0.68 + i * 0.75, -0.6 + j * 1.0, 0.4, 0.3, 0.5); }
+            A('box', M.yellow, 0.6, 1.1, 2.7, 0.14, 2.2, 0.14); A('box', M.yellow, 2.1, 1.1, 2.7, 0.14, 2.2, 0.14); A('box', M.steel, 1.35, 1.55, 2.7, 1.7, 0.12, 0.3);
+            car(-2.6, 3.1, Q.carW, 90); A('box', M.beacon, -2.6, 1.25, 3.0, 0.2, 0.12, 0.2); A('box', M.hazard, -2.6, 0.95, 3.8, 0.9, 0.1, 0.05);
+            A('box', Q.carR, 3.8, 0.45, 3.0, 1.1, 0.9, 0.6); A('box', M.steel, 3.8, 0.95, 3.0, 1.15, 0.06, 0.65);
+            for (i = 0; i < 3; i++) A('cyl', M.tire, 4.7, 0.18 + i * 0.3, 2.0, 0.9, 0.28, 0.9); A('cyl', M.barrel, 4.4, 0.5, 3.6, 0.6, 1.0, 0.6); A('cyl', M.barrel, 4.95, 0.5, 3.4, 0.6, 1.0, 0.6);
+            A('cyl', Q.tankG, 4.9, 0.55, 0.9, 0.7, 1.4, 0.7, [0, 0, 90]);
+            return true;
+        }
+        if (p.id === 'prod2') {                                                      // TALAŞ VE AHŞAP ATIK TESİSİ
+            A('cyl', Q.silo, -3.2, 3.6, -1.8, 2.3, 7.2, 2.3); A('cone', Q.silo, -3.2, 7.5, -1.8, 2.4, 1.0, 2.4); A('cyl', Q.silo, -0.4, 3.6, -1.8, 2.3, 7.2, 2.3); A('cone', Q.silo, -0.4, 7.5, -1.8, 2.4, 1.0, 2.4);
+            for (i = 0; i < 4; i++) { A('cyl', M.hazard, -3.2, 1.2 + i * 1.7, -1.8, 2.36, 0.25, 2.36, 0, [4, 1]); A('cyl', M.hazard, -0.4, 1.2 + i * 1.7, -1.8, 2.36, 0.25, 2.36, 0, [4, 1]); }
+            A('cyl', M.metalDark, -3.2, 3.2, -0.6, 0.1, 6.4, 0.1); A('cyl', M.metalDark, -0.4, 3.2, -0.6, 0.1, 6.4, 0.1); A('cyl', M.steel, -1.8, 4.4, -1.8, 0.28, 2.4, 0.28, [0, 0, 90]);
+            A('cyl', Q.silo, 2.6, 2.6, -2.2, 1.7, 5.2, 1.7); A('cone', Q.silo, 2.6, 5.5, -2.2, 1.8, 0.8, 1.8);
+            A('box', M.wallGrey, -1.8, 0.9, 1.3, 3.6, 1.8, 2.0); A('box', M.roofMetal, -1.8, 1.95, 1.3, 3.8, 0.15, 2.2); A('box', M.metalDark, -1.8, 1.0, 2.33, 2.4, 1.4, 0.06); A('box', M.hazard, -1.8, 0.1, 2.5, 3.4, 0.02, 0.3, 0, [6, 1]);
+            A('box', M.steel, 2.9, 2.9, 1.6, 0.3, 0.3, 6.0, [0, 0, 0]); A('box', M.beltA || M.steel, 2.5, 2.35, 0.2, 0.9, 0.12, 6.4, [38, 0, 0]); [-1.6, 0.4, 2.3].forEach(function (zz, k) { A('box', M.metalDark, 2.5, 0.8 + k * 0.5, zz + 0.4, 0.12, 1.6 + k * 1.0, 0.12); });
+            A('box', M.steel, 2.6, 0.45, 3.2, 1.6, 0.9, 1.4); A('cone', M.sawdust, 2.6, 1.3, 3.2, 1.7, 0.9, 1.5);
+            A('cyl', Q.silo, 4.6, 1.6, 2.2, 1.2, 3.2, 1.2); A('tcone', Q.silo, 4.6, 3.8, 2.2, 1.2, 1.3, 1.2); A('cyl', M.steel, 4.6, 5.0, 2.2, 0.25, 1.2, 0.25);
+            A('box', Q.offW, -4.0, 1.2, 2.6, 1.8, 2.4, 1.6); A('box', M.glass, -4.0, 1.5, 3.42, 1.1, 0.8, 0.05); A('box', M.roofMetal, -4.0, 2.5, 2.6, 2.0, 0.15, 1.8);
+            for (i = 0; i < 3; i++) A('sph', M.sawdust, -4.2 + i * 0.7, 0.2, -3.6 + (i % 2) * 0.5, 1.3, 0.7, 1.0);
+            sign('TALAŞ VE ATIK TESİSİ', '#5a3a12', '#ffd36b', -1.8, 2.6, 2.42, 3.2);
+            return true;
+        }
+        if (p.id === 'ind1') {                                                       // ENERJİ MERKEZİ
+            A('box', M.brick, -1.8, 0.35, -1.6, 7.1, 0.5, 5.1); A('box', Q.offD, -1.8, 3.0, -1.6, 7.0, 5.0, 5.0, 0, [3, 2]); A('box', M.roofMetal, -1.8, 5.65, -1.6, 7.4, 0.3, 5.4); A('box', M.metalDark, -1.8, 5.9, -1.6, 7.4, 0.25, 0.3);
+            for (i = 0; i < 3; i++) { A('cyl', M.metalDark, -4.0 + i * 2.2, 6.0, -1.6, 1.1, 0.35, 1.1); A('box', M.steel, -4.0 + i * 2.2, 6.2, -1.6, 0.95, 0.05, 0.1); }
+            for (i = 0; i < 3; i++) A('box', M.glass, -4.3 + i * 2.5, 3.9, 0.92, 1.6, 0.9, 0.05);
+            A('box', M.metalDark, -3.0, 1.4, 0.93, 2.2, 2.6, 0.08); A('box', M.hazard, -3.0, 2.85, 0.96, 2.3, 0.2, 0.06, 0, [4, 1]);
+            for (i = 0; i < 2; i++) { var bx = -4.2 + i * 3.2; A('cyl', Q.boil, bx, 1.35, 3.1, 1.9, 4.2, 1.9, [0, 0, 90]); for (j = 0; j < 3; j++) A('cyl', M.hazard, bx - 1.2 + j * 1.2, 1.35, 3.1, 1.94, 0.22, 1.94, [0, 0, 90], [3, 1]); A('cyl', M.metalDark, bx + 2.2, 1.35, 3.1, 1.4, 0.3, 1.4, [0, 0, 90]); A('cyl', M.steel, bx - 0.8, 2.5, 3.1, 0.45, 0.5, 0.45); A('box', M.metalDark, bx, 0.28, 3.1, 3.6, 0.2, 0.6); }
+            for (i = 0; i < 2; i++) { var tx = 4.3; A('cyl', Q.tankG, tx, 2.5, -3.1 + i * 3.1, 2.8, 4.6, 2.8); A('cone', Q.tankG, tx, 5.0, -3.1 + i * 3.1, 2.9, 0.7, 2.9); for (j = 0; j < 2; j++) A('cyl', M.metalDark, tx - 1.2 + j * 2.4, 0.15, -3.1 + i * 3.1 + 1.2, 0.2, 0.3, 0.2); A('cyl', M.hazard, tx, 0.9, -3.1 + i * 3.1, 2.84, 0.22, 2.84, 0, [4, 1]); }
+            A('cyl', M.brick, -5.2, 5.0, -3.0, 1.3, 10.0, 1.3); for (i = 0; i < 3; i++) A('cyl', i % 2 ? M.white : M.red, -5.2, 8.4 + i * 0.5, -3.0, 1.24 - i * 0.04, 0.5, 1.24 - i * 0.04); A('cyl', M.metalDark, -5.2, 10.1, -3.0, 1.5, 0.2, 1.5);
+            A('cyl', Q.copper, 1.9, 4.6, 0.9, 0.3, 0.3, 4.8, [90, 0, 0]); A('cyl', Q.copper, 1.9, 3.4, 0.9, 0.3, 0.3, 4.8, [90, 0, 0]); A('cyl', Q.copper, 1.6, 2.4, 2.4, 0.3, 4.6, 0.3); A('cyl', Q.copper, 3.0, 2.4, 2.2, 0.3, 4.6, 0.3); A('cyl', Q.copper, 2.3, 4.5, 2.3, 1.5, 0.3, 0.3, [0, 0, 90]);
+            A('box', M.yellow, 1.0, 0.9, 3.4, 1.9, 1.8, 1.2); A('box', M.metalDark, 1.0, 1.9, 3.4, 2.0, 0.12, 1.3); for (i = 0; i < 4; i++) A('cyl', M.white, 0.35 + i * 0.43, 2.15, 3.4, 0.2, 0.4, 0.2);
+            A('box', M.steel, 5.2, 0.7, 3.2, 0.9, 1.4, 0.6); A('box', M.hazard, 5.2, 1.45, 3.2, 0.9, 0.08, 0.62, 0, [3, 1]);
+            sign('ENERJİ MERKEZİ', '#7a1f12', '#ffe9b0', -1.8, 4.7, 1.0, 3.6);
+            return true;
+        }
+        if (p.id === 'ind2') {                                                       // ŞİRKET YÖNETİM KAMPÜSÜ
+            A('box', Q.offW, -1.0, 3.3, -1.8, 8.8, 6.6, 5.0, 0, [4, 3]); A('box', Q.offD, -1.0, 6.75, -1.8, 9.4, 0.3, 5.6); A('box', M.metalDark, -1.0, 0.25, -1.8, 9.0, 0.5, 5.2);
+            for (j = 0; j < 2; j++) for (i = 0; i < 4; i++) { A('box', Q.glassB, -4.1 + i * 2.2, 1.9 + j * 2.5, 0.72, 1.9, 2.0, 0.08); A('box', M.white, -4.1 + i * 2.2, 1.9 + j * 2.5, 0.78, 0.07, 2.0, 0.06); }
+            for (i = 0; i < 3; i++) A('box', M.white, -3.0 + i * 2.2, 3.15, 0.8, 0.06, 4.7, 0.06); A('box', M.white, -1.0, 3.15, 0.78, 8.6, 0.09, 0.06); A('box', M.white, -1.0, 4.4, 0.78, 8.6, 0.09, 0.06);
+            A('box', Q.offD, -1.0, 2.85, 1.8, 3.6, 0.2, 2.2); [-2.5, 0.5].forEach(function (cx) { A('box', M.steel, cx, 1.4, 2.75, 0.2, 2.8, 0.2); }); A('box', M.glass, -1.0, 1.15, 0.75, 1.8, 2.1, 0.06); A('box', M.metalDark, -1.0, 1.15, 0.8, 0.07, 2.1, 0.06);
+            A('box', Q.offW, 4.4, 1.4, -3.2, 2.4, 2.8, 1.5); A('cyl', M.metalDark, -3.6, 7.1, -1.8, 0.9, 0.5, 0.9); A('box', M.steel, -5.4, 7.0, -1.8, 0.4, 0.5, 2.4);
+            sign('WOOD EMPIRE', '#1f3b2a', '#e8c36a', -1.0, 5.45, 0.78, 4.4);
+            A('cyl', M.steel, 5.5, 3.5, 0.6, 0.12, 7.0, 0.12); A('box', M.red, 5.95, 6.7, 0.6, 0.9, 0.55, 0.04);
+            A('box', M.asphalt, 2.4, 0.06, 3.2, 6.8, 0.05, 2.4); for (i = 0; i < 5; i++) A('box', M.white, -0.5 + i * 1.35, 0.1, 3.2, 0.07, 0.01, 2.0); car(-0.2, 3.2, Q.carR, 0); car(1.9, 3.2, Q.carB, 0); car(4.3, 3.2, Q.carW, 0);
+            for (i = 0; i < 4; i++) { A('box', M.concrete, -4.4 + i * 2.2, 0.2, 2.6, 1.4, 0.4, 0.6); A('sph', Q.grassM, -4.4 + i * 2.2, 0.55, 2.6, 1.2, 0.6, 0.5); }
+            [[-5.3, 3.4], [5.8, -1.0], [5.8, 2.6]].forEach(function (l) { A('cyl', M.metalDark, l[0], 1.5, l[1], 0.1, 3.0, 0.1); A('sph', M.lamp, l[0], 3.05, l[1], 0.28, 0.2, 0.28); });
+            self.addTree(bb, X - 5.4, Z - 3.0, 0.75, 1, 0.4); self.addTree(bb, X + 5.4, Z - 2.4, 0.7, 0, 1.1);
+            return true;
+        }
+        if (p.id === 'dep1') {                                                       // KERESTE DEPOLAMA SAHASI (açık istifler + raf + sundurma)
+            A('box', M.gravel, 0, 0.09, 0, 9.0, 0.04, 7.0, 0, [4, 3]); A('box', M.lane, 0, 0.12, 0.8, 8.4, 0.01, 0.1); A('box', M.hazard, 0, 0.12, 3.4, 8.4, 0.02, 0.3, 0, [8, 1]);
+            [-3.6, 3.6].forEach(function (rx) { A('box', M.steel, rx, 2.2, -3.2, 0.16, 4.4, 0.16); A('box', M.steel, rx, 2.2, -0.6, 0.16, 4.4, 0.16); });
+            A('box', M.roofMetal, 0, 4.5, -1.9, 8.4, 0.2, 3.4, [6, 0, 0], [4, 1]); A('box', M.steel, 0, 3.0, -3.2, 7.2, 0.1, 0.1); A('box', M.steel, 0, 1.6, -3.2, 7.2, 0.1, 0.1);
+            for (j = 0; j < 2; j++) for (i = 0; i < 6; i++) { var h2 = 0.5 + ((i * 7 + j * 3) % 3) * 0.12; A('box', M.timber, -3.3 + i * 1.3, 1.9 + j * 1.35 + h2 / 2 - 0.3, -3.2 + 0.4, 1.1, h2, 0.9, 0, [1.2, 1]); }
+            for (i = 0; i < 3; i++) { var sx = -3.4 + i * 3.4, sh = 1.3 + (i % 2) * 0.6; A('box', M.pallet, sx, 0.2, 1.8, 2.6, 0.18, 1.4); A('box', M.timber, sx, 0.3 + sh / 2, 1.8, 2.5, sh, 1.3, 0, [2, 1]); A('box', M.steel, sx - 0.6, 0.3 + sh / 2, 1.8, 0.04, sh + 0.02, 1.34); A('box', M.steel, sx + 0.6, 0.3 + sh / 2, 1.8, 0.04, sh + 0.02, 1.34); }
+            for (i = 0; i < 3; i++) { A('box', M.pallet, 4.2, 0.18 + i * 0.2, 0.3 + i * 0.0, 1.1, 0.14, 1.1); } A('box', M.timber, 4.2, 0.55, 0.3, 1.0, 0.45, 1.0);
+            self.woodPile(bb, X - 3.4, Z - 0.3, 0, 4, 3, 2.0);
+            sign('KERESTE DEPOLAMA', '#4a3a1c', '#f1e0a8', 0, 3.55, 0.95 - 4.0 + 0.9, 3.6);
+            return true;
+        }
+        if (p.id === 'dep2') {                                                       // KAPALI DEPO KOMPLEKSİ (yükleme rampalı)
+            A('box', Q.offD, 0, 0.3, -1.4, 9.4, 0.6, 5.6); A('box', M.wallGrey, 0, 3.2, -1.4, 9.0, 5.2, 5.2, 0, [4, 2]); A('box', M.roofMetal, 0, 6.0, -2.6, 9.6, 0.25, 3.0, [10, 0, 0], [5, 1]); A('box', M.roofMetal, 0, 6.0, -0.2, 9.6, 0.25, 3.0, [-10, 0, 0], [5, 1]);
+            for (i = 0; i < 4; i++) A('box', M.glass, -3.3 + i * 2.2, 5.9, -2.9, 1.2, 0.05, 1.0, [10, 0, 0]);
+            for (i = 0; i < 3; i++) { var dx2 = -2.9 + i * 2.9; A('box', M.concrete, dx2, 0.65, 2.0, 2.6, 1.1, 1.5); A('box', M.metalDark, dx2, 2.1, 1.22, 2.2, 2.7, 0.1); for (j = 0; j < 4; j++) A('box', M.steel, dx2, 0.9 + j * 0.65, 1.28, 2.1, 0.05, 0.04); A('box', M.yellow, dx2 - 1.0, 0.6, 2.8, 0.2, 0.8, 0.3); A('box', M.yellow, dx2 + 1.0, 0.6, 2.8, 0.2, 0.8, 0.3); A('box', M.hazard, dx2, 1.24, 2.7, 2.2, 0.06, 0.3, 0, [4, 1]); A('sph', M.beacon, dx2, 3.7, 1.22, 0.2, 0.2, 0.2); }
+            A('box', Q.offW, -4.9, 1.6, -1.4, 0.6, 3.0, 4.6); A('box', Q.blue, 4.6, 1.5, 3.2, 1.0, 1.4, 1.6); for (i = 0; i < 3; i++) A('box', M.pallet, 4.6, 0.2 + i * 0.2, -3.6 + 0, 1.1, 0.15, 1.1);
+            for (i = 0; i < 2; i++) A('box', M.timber, -4.4 + i * 1.1, 0.55, 3.4, 1.0, 0.8, 1.0);
+            sign('KAPALI DEPO', '#233c52', '#dbe9f2', 0, 4.8, 1.25, 3.4);
+            return true;
+        }
+        return false;
     };
     G.syncParcels = function (init) {
         var d = this.sim.D, self = this; if (!this.parcels) return;
