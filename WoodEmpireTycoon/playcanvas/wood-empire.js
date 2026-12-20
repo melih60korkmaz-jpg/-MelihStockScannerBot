@@ -2873,8 +2873,15 @@
             var cv = this.convoy[ci - 1], want = d.fleet >= ci;
             if (want && !cv) { cv = te.clone(); cv.cargo = [cv.children[1], cv.children[2], cv.children[3]]; this.convoy[ci - 1] = cv; this.put(cv, 80, 0, 4.75); }
             if (!cv) continue;
-            var cx2 = T.x + 7 * ci; cv.enabled = want && cx2 < 73.5; if (!cv.enabled) continue;
-            cv.setLocalPosition(cx2, moving ? Math.abs(Math.sin(tm * 22 + ci)) * 0.025 : 0, tz); cv.setLocalEulerAngles(0, tyaw, 0);
+            // her araç kendi gecikmesiyle gelir/gider: konvoy halinde değil, sırayla ve tek tek
+            if (cv.px === undefined) { cv.px = 80; cv.dl = 0; cv.dl2 = 0; cv.px0 = null; }
+            if (T.state === 'idle') { cv.px = 80; cv.dl = 0; cv.dl2 = 0; cv.px0 = null; }
+            else if (T.state === 'in') { cv.dl += dt; if (cv.dl > 1.7 * ci) cv.px = Math.max(DOCK + 7 * ci, cv.px - 12 * dt); }
+            else if (T.state === 'load') { cv.px = Math.max(DOCK + 7 * ci, cv.px - 12 * dt); cv.dl2 = 0; cv.px0 = null; }
+            else if (T.state === 'out') { cv.dl2 += dt; if (cv.dl2 > 1.5 * ci) { if (cv.px0 === null) cv.px0 = cv.px; cv.px += 12 * dt; } }
+            var cx2 = cv.px, ctu = cv.px0 !== null ? smooth(clamp((cv.px - cv.px0) / 6, 0, 1)) : 0, ctz = 4.75 + 1.7 * ctu, cyaw = 180 * ctu, cmv = cx2 < 73.5 && !(T.state === 'load' && cx2 <= DOCK + 7 * ci + 0.01);
+            cv.enabled = want && cx2 < 73.5; if (!cv.enabled) continue;
+            cv.setLocalPosition(cx2, cmv ? Math.abs(Math.sin(tm * 22 + ci)) * 0.025 : 0, ctz); cv.setLocalEulerAngles(0, cyaw, 0);
             for (var cc = 0; cc < 3; cc++) if (cv.cargo[cc].enabled !== te.cargo[cc].enabled) cv.cargo[cc].enabled = te.cargo[cc].enabled;
         }
         if (moving || T.state === 'load') { this.puffT += dt; if (this.puffT > (moving ? 0.16 : 0.45)) { this.puffT = 0; this.puff(T.x - 1.5, 2.25, tz - 0.25); } }
