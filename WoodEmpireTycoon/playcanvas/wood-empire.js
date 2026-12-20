@@ -1037,6 +1037,79 @@
 
 
     // ===================== Ayrıntılar: endüstriyel donanım ve çevre =====================
+    // ---- Çevre: yoğun orman, arazi tonları, yol bağlantıları, fener/çit/odun yığını gibi ölçülü ayrıntılar ----
+    G.buildEnv = function () {
+        var M = this.M, self = this, rnd = RNG(20241), i, k, x, z, chunks = {};
+        // yerleşke alanları [x0, x1, z0, z1]: ağaç/yama bu alanlara girmez; kameraya doğru (+x,+z) gölgeleyen ağaçlar da yasak
+        var OCC = [[-22, 34, -21, 9.5], [19, 76, -15, 9.5], [22.5, 75, 8, 30], [-1, 17, 15, 28], [75.2, 80, -8, 21], [-74, -17, 3.2, 8], [-3, 20, 8, 15]];
+        function inR(r, px, pz, m) { return px > r[0] - m && px < r[1] + m && pz > r[2] - m && pz < r[3] + m; }
+        function blocked(px, pz, m) { for (var q = 0; q < OCC.length; q++) if (inR(OCC[q], px, pz, m)) return true; return false; }
+        function occl(px, pz, h) { for (var t = 1.5; t <= h; t += 1.5) if (blocked(px - t, pz - t, 0.5)) return true; return false; }
+        function dist2occ(px, pz) { var dmin = 99; OCC.forEach(function (r) { var dx = Math.max(r[0] - px, 0, px - r[1]), dz = Math.max(r[2] - pz, 0, pz - r[3]); dmin = Math.min(dmin, Math.hypot(dx, dz)); }); return dmin; }
+        function chunk(px, pz) {
+            var key = Math.floor((px + 80) / 50) + '_' + Math.floor((pz + 60) / 50), c = chunks[key];
+            if (!c) c = chunks[key] = { b: self.B(), cx: Math.floor((px + 80) / 50) * 50 - 55, cz: Math.floor((pz + 60) / 50) * 50 - 35 };
+            return c.b;
+        }
+        // --- arazi tonları (aynı tonlar birbirine değmez, böylece z-çakışması olmaz)
+        var tints = [['#e4f3c4', 0.012], ['#c4e0a6', 0.016], ['#f0f6cc', 0.02], ['#b3d09a', 0.024], ['#efe6c2', 0.028]], tm = tints.map(function (t) { var m = M.grass.clone(); m.diffuse = new pc.Color().fromString(t[0]); m.update(); return m; });
+        var gb = this.B(), placedP = tints.map(function () { return []; }), np = 0, tries = 0;
+        while (np < 150 && tries++ < 2500) {
+            x = -70 + rnd() * 185; z = -52 + rnd() * 115; var ti = (rnd() * tints.length) | 0, w = 5 + rnd() * 13, dd = 4 + rnd() * 9, ok = true;
+            if (blocked(x, z, Math.max(w, dd) * 0.6 + 1.5)) continue;
+            for (k = 0; k < placedP[ti].length && ok; k++) if (Math.hypot(placedP[ti][k][0] - x, placedP[ti][k][1] - z) < (w + placedP[ti][k][2]) * 0.75) ok = false;
+            if (!ok) continue;
+            placedP[ti].push([x, z, w]); gb.add('cyl', tm[ti], [x, tints[ti][1], z], [w, 0.012, dd], [0, rnd() * 180, 0], [w / 4, dd / 4]); np++;
+        }
+        // --- orman (kümeler, karışık tür; yerleşkeye yakın bantlar seyrek)
+        var centers = []; for (i = 0; i < 20; i++) { var cx2 = -70 + rnd() * 178, cz2 = -52 + rnd() * 118; if (!blocked(cx2, cz2, 6)) centers.push([cx2, cz2, 9 + rnd() * 10, [0, 3, 1, 2][(rnd() * 4) | 0], rnd()]); }
+        var grid = {}, placed = 0, tt = 0, shade = this.B();
+        function near(px, pz) { var gx = Math.floor(px / 2.4), gz = Math.floor(pz / 2.4); for (var a = -1; a <= 1; a++) for (var c = -1; c <= 1; c++) { var l = grid[(gx + a) + '_' + (gz + c)]; if (l) for (var j = 0; j < l.length; j++) if (Math.hypot(l[j][0] - px, l[j][1] - pz) < 2.3) return true; } return false; }
+        while (placed < 520 && tt++ < 9000) {
+            x = -74 + rnd() * 186; z = -56 + rnd() * 126;
+            var d0 = dist2occ(x, z); if (d0 < 3.2) continue;
+            var v = 0, cl = null, bd = 1e9; centers.forEach(function (c) { var dd2 = Math.hypot(c[0] - x, c[1] - z); v += Math.exp(-dd2 * dd2 / (2 * c[2] * c[2])); if (dd2 < bd) { bd = dd2; cl = c; } });
+            var pr = 0.12 + 0.88 * Math.min(1, v); if (d0 < 9) pr *= 0.35; if (rnd() > pr) continue;
+            if (near(x, z)) continue; var sc = (0.75 + rnd() * 0.95) * (d0 < 9 ? 0.7 : 1); if (occl(x, z, 5 + 5 * sc)) continue;
+            var r2 = rnd(), main = cl ? cl[3] : 0, kind = r2 < 0.55 ? main : [0, 3, 1, 2, 4][(rnd() * 5) | 0];
+            var cb = chunk(x, z); this.addTree(cb, x, z, sc, kind, rnd() * 360); placed++;
+            (grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] = grid[Math.floor(x / 2.4) + '_' + Math.floor(z / 2.4)] || []).push([x, z]);
+            if (rnd() < 0.18) { var bx = x + (rnd() - 0.5) * 3, bz = z + (rnd() - 0.5) * 3; if (!blocked(bx, bz, 2)) { cb.add('sph', rnd() < 0.5 ? M.leafD : M.leafE, [bx, 0.35, bz], [1.2 + rnd() * 0.6, 0.8, 1.1], [0, rnd() * 180, 0], [2, 1]); } }
+            if (rnd() < 0.12) cb.add('sph', M.rock, [x + (rnd() - 0.5) * 3, 0.2, z + (rnd() - 0.5) * 3], [0.8, 0.55, 0.7], [0, rnd() * 180, 0]);
+        }
+        // ağaç altı koyu yosun lekeleri
+        var mm = M.grass.clone(); mm.diffuse = new pc.Color().fromString('#a8c896'); mm.update(); var mp = [];
+        centers.forEach(function (c) { var q; for (q = 0; q < 3; q++) { var mx = c[0] + (rnd() - 0.5) * c[2], mz = c[1] + (rnd() - 0.5) * c[2], ok2 = !blocked(mx, mz, 9); for (var j = 0; j < mp.length && ok2; j++) if (Math.hypot(mp[j][0] - mx, mp[j][1] - mz) < 12) ok2 = false; if (ok2) { mp.push([mx, mz]); gb.add('cyl', mm, [mx, 0.034, mz], [9 + rnd() * 5, 0.01, 7 + rnd() * 4], [0, rnd() * 180, 0], [3, 2.5]); } } });
+        // --- yollar: batı çıkış yolu, doğu çevre yolu, bağlantılar, kenar şeritleri
+        var rb = this.B();
+        rb.add('box', M.asphalt, [-40.5, 0.05, 5.6], [43, 0.1, 3.0], [0, 0, 0], [11, 1]); for (x = -61; x < -18; x += 3) rb.add('box', M.lane, [x, 0.11, 5.6], [1.4, 0.01, 0.12]);
+        rb.add('box', M.asphalt, [77.4, 0.05, 7.2], [2.4, 0.08, 27.6], [0, 0, 0], [1, 8]); for (z = -5.5; z < 20; z += 2.6) rb.add('box', M.lane, [77.4, 0.1, z], [0.1, 0.02, 1.2]);
+        [[-5.15, 72.4, 76.2], [7.1, 74.1, 76.2], [19.1, 74.1, 76.2]].forEach(function (r) { rb.add('box', M.asphalt, [(r[1] + r[2]) / 2, 0.055, r[0]], [r[2] - r[1], 0.08, 1.8], [0, 0, 0], [1, 1]); });
+        function edge(xa, xb, zz) { rb.add('box', M.concrete, [(xa + xb) / 2, 0.09, zz], [xb - xa, 0.05, 0.14], [0, 0, 0], [(xb - xa) / 2, 0.1]); }
+        [[-60, -7.9], [-5.1, 10.1], [14.7, 22.7], [26.3, 29.4], [31, 32]].forEach(function (g) { edge(g[0], g[1], 4.05); });
+        [[-60, 22.6], [-19, -18]].forEach(function (g) { if (g[1] > g[0]) edge(g[0], Math.min(g[1], 22.6), 7.15); });
+        // yol kenarı lambaları
+        function lamp(lx, lz) { rb.add('cyl', M.metalDark, [lx, 1.4, lz], [0.12, 2.8, 0.12]); rb.add('box', M.metalDark, [lx + 0.3, 2.8, lz], [0.7, 0.08, 0.1]); rb.add('sph', M.beacon, [lx + 0.6, 2.72, lz], [0.22, 0.14, 0.22]); }
+        for (x = -58; x <= 28; x += 10) if (!(x > 8 && x < 16)) lamp(x, 3.5); for (z = -4; z <= 19; z += 8) lamp(76.1, z); for (x = 28; x <= 70; x += 14) lamp(x, -6.4);
+        // --- ölçülü çevre ayrıntıları
+        var pb = this.B();
+        // batı yolu boyunca çit parçaları ve dış depolama sahası
+        this.fenceLine(pb, -58, 8.4, -40, 8.4); this.fenceLine(pb, -34, 8.4, -22, 8.4); this.fenceLine(pb, -56, 2.8, -44, 2.8);
+        pb.add('box', M.gravel, [-31, 0.04, 14], [12, 0.06, 8], [0, 0, 0], [4, 2.5]); this.woodPile(pb, -34, 15, 0, 5, 3, 2.2); this.woodPile(pb, -30, 15.5, 90, 4, 3, 2.0); this.woodPile(pb, -27, 12.5, 0, 4, 2, 2.2);
+        [[-33, 11.5], [-32.2, 11.9]].forEach(function (p) { pb.add('cyl', M.barrel, [p[0], 0.45, p[1]], [0.55, 0.9, 0.55]); });
+        pb.add('box', M.gravel, [88, 0.04, 6], [10, 0.06, 7], [0, 0, 0], [3, 2]); this.woodPile(pb, 86, 6.5, 90, 5, 3, 2.2); this.woodPile(pb, 90, 5, 0, 4, 3, 2.2);
+        [[83.2, 6.2], [83.8, 6.7], [84.4, 6.1]].forEach(function (p) { pb.add('box', M.timber, [p[0], 0.5, p[1]], [0.9, 0.9, 0.9], [0, 12, 0], [1, 1]); });
+        pb.add('box', M.asphalt, [81.5, 0.055, 6], [8, 0.08, 1.6], [0, 0, 0], [3, 1]);
+        // yol kenarı çalı, kaya ve çiçek kümeleri
+        for (i = 0; i < 70; i++) {
+            x = -60 + rnd() * 140; z = (rnd() < 0.5 ? 2.6 : 9.4) + (rnd() - 0.5) * 1.2; if (blocked(x, z, 0.2) && !(x < -17)) continue; if (x > -17 && (z < 4.4 || z > 6.8) && blocked(x, z, 0)) continue;
+            var kk = rnd(); if (kk < 0.5) pb.add('sph', rnd() < 0.5 ? M.leafD : M.leafC, [x, 0.3, z], [0.9 + rnd() * 0.6, 0.6, 0.9], [0, rnd() * 180, 0], [2, 1]); else if (kk < 0.7) pb.add('sph', M.rock, [x, 0.18, z], [0.6 + rnd() * 0.5, 0.4, 0.5], [0, rnd() * 180, 0]); else for (var f = 0; f < 5; f++) pb.add('box', f % 3 === 0 ? M.lane : f % 3 === 1 ? M.white : M.flowerP, [x + rnd() * 1.2, 0.14, z + rnd() * 1.2], [0.07, 0.07, 0.07]);
+        }
+        [gb, rb, pb].forEach(function (bd, ix) { var e = bd.build('envA' + ix, ix !== 0); self.app.root.addChild(e); });
+        for (var key in chunks) { var c = chunks[key], e2 = chunks[key].b.build('forest_' + key, Math.hypot(c.cx + 25 - 30, c.cz + 25) < 75); self.app.root.addChild(e2); }
+        this.envTrees = placed;
+    };
+
     G.fenceLine = function (b, x1, z1, x2, z2) {
         var M = this.M, len = Math.hypot(x2 - x1, z2 - z1), yaw = Math.atan2(x2 - x1, z2 - z1) * 57.2958, n = Math.max(1, Math.round(len / 1.7)), i;
         for (i = 0; i <= n; i++) b.add('box', M.post, [lerp(x1, x2, i / n), 0.65, lerp(z1, z2, i / n)], [0.14, 1.3, 0.14], [0, yaw, 0], [1, 2]);
@@ -1189,7 +1262,7 @@
         lb.add('box', M.post, [-15.5, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [-12.7, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]);
         lb.add('box', M.signForest, [-14.1, 1.45, r2.z1 + 0.18], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
         r2.lock = lb.build('forest2Lock', false); this.app.root.addChild(r2.lock);
-        this.buildParcels(); this.buildVeh();
+        this.buildParcels(); this.buildVeh(); this.buildEnv();
         b.add('box', M.asphalt, [24.5, 0.06, 4.0], [3.6, 0.1, 1.8], [0, 0, 0], [1, 1]);
         b.add('box', M.gravel, [8, 0.03, -8.1], [3, 0.06, 1.2]);
         // ---- Dekoratif taş, çalı, çiçek, çimen
@@ -3098,6 +3171,7 @@
             '#we-sheet .srow{border:1px solid var(--bd);border-radius:14px;background:rgba(255,255,255,.06)}#we-sheet .bar{height:8px;border-radius:4px;background:rgba(0,0,0,.35)}#we-sheet .bar i{background:linear-gradient(90deg,#3f9a52,#f5c24a)}' +
             '#we-sheet .hero .tag{background:rgba(245,194,74,.16);border:1px solid rgba(245,194,74,.45);color:#f5c24a;font-weight:700}#we-sheet .desc{background:rgba(0,0,0,.2);border-radius:12px;padding:10px 12px;font-weight:500}' +
             '#we-sheet .stk,#we-sheet .sum div,#we-sheet .chip,#we-sheet .warn{border-radius:14px}' +
+            '#we-sheet .pcd{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;margin-bottom:6px}#we-sheet .pcd.dim{opacity:.55}#we-sheet .pcd .pch{display:flex;align-items:center;gap:10px}#we-sheet .pcd .pci{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;color:#f5c24a;flex:none}#we-sheet .pcd .pcm{flex:1;min-width:0}#we-sheet .pcd b{font-size:15px}#we-sheet .pcd .pcl{font-size:13px;font-weight:700;color:#f5c24a;opacity:.95}#we-sheet .pcd .pcx{display:none;white-space:pre-line;font-size:12.5px;line-height:1.55;opacity:.9;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}#we-sheet .pcd.open .pcx{display:block}' +
             '@keyframes hslide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}#we-modal.on #we-sheet{animation:hslide .22s ease-out}'
         ].join('\n'); document.head.appendChild(HCSS);
         var nav = el('div', '', null); nav.id = 'we-nav'; var nv = el('div', 'nv', nav);
@@ -3169,14 +3243,15 @@
                 var why = f.why, th = sim.facThru(id), eff = th > 0 ? Math.min(1, f.rate / th) : 0;
                 if (why === 'broken') { r.tag = 'Arızalı'; r.tcls = 'bad'; r.cls = 'bad'; } else if (why === 'repair') { r.tag = 'Bakımda'; r.tcls = 'warn'; } else if (why === 'stop' || !f.run) { r.tag = 'Durduruldu'; r.tcls = 'lock'; }
                 else if (why === 'full') { r.tag = 'Stok dolu'; r.tcls = 'warn'; } else if (why === 'raw') { r.tag = 'Hammadde yok'; r.tcls = 'warn'; } else if (f.act) { r.tag = 'Çalışıyor'; r.tcls = 'ok'; r.cls = 'ok'; } else { r.tag = 'Hazır'; r.tcls = 'ok'; }
-                var hr = Math.round(f.rate * 3600); r.ln = 'Sv ' + f.lvl + ' · ' + (F.svc ? hr + ' ürün/sa' : hr + ' ' + (id === 'kiln' || id === 'planer' ? 'tahta' : F.ou) + '/sa'); r.bar = eff; r.bcls = r.tcls === 'bad' ? 'r' : 'g';
+                if ((r.tag === 'Çalışıyor' || r.tag === 'Hazır') && !F.svc && sim.facOpN(id) < 1) { r.tag = 'Operatör yok'; r.tcls = 'warn'; r.cls = ''; }
+                var hr = Math.round(f.rate * 3600); var nt = sim.facStat(id).net; r.ln = (nt >= 0 ? '+$' : '−$') + fmt(Math.abs(nt)) + '/sa · ' + fmt(hr) + ' ' + (F.svc ? 'ürün' : id === 'kiln' || id === 'planer' ? 'tahta' : F.ou) + '/sa'; r.bar = eff; r.bcls = r.tcls === 'bad' ? 'r' : 'g';
             }
             return r;
         }
         function buildFac() {
             var root = hubFrame('Tesisler'), L = el('div', 'h-list', root); H.fac = {};
             var built = 0; FAC_IDS.forEach(function (id) { if (sim.D.fac[id].st === 2) built++; });
-            el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor · dokununca yönetim açılır');
+            el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor');
             FAC_IDS.forEach(function (id) {
                 var c = hubCard(L, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, FAC[id].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar), lv = el('span', 'h-lv', c);
                 c.addEventListener('click', function () { openFacPanel(id); }); H.fac[id] = { c: c, th: th, ln: ln, bar: bar, bi: bi, tg: tg, lv: lv, k: '' };
@@ -3325,9 +3400,9 @@
         }
         function updCo() {
             var d = sim.D, exp = (sim.wage + (sim.sawActive ? sim.power : 0)) * 3600, inc = incEma * 3600, net = inc - exp;
-            setT(H.co.lv, 'Şirket seviyesi ' + sim.companyLevel + ' · Prestij ' + d.prestige + ' · $' + fmt(d.totalEarned)); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
+            setT(H.co.lv, 'Şirket seviyesi ' + sim.companyLevel + ' · Prestij ' + d.prestige + ' · Kasa $' + fmt(d.money)); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
             setH(H.co.inc.querySelector('b'), '$' + fmt(inc)); setH(H.co.exp.querySelector('b'), '$' + fmt(exp)); var nb = H.co.net.querySelector('b'); setH(nb, (net < 0 ? '−$' : '$') + fmt(Math.abs(net))); nb.className = net < 0 ? 'neg' : 'pos';
-            setT(H.co.pl, sim.prestigeReady() ? 'Hazır! +%25 kalıcı gelir (tesisler korunur)' : '$' + fmt(d.totalEarned) + ' / $' + fmt(sim.prestigeNeed()) + ' · her prestij +%25 gelir'); setC(H.co.pb, 'dis', !sim.prestigeReady());
+            setT(H.co.pl, sim.prestigeReady() ? 'Hazır! +%25 kalıcı gelir' : '$' + fmt(d.totalEarned) + ' / $' + fmt(sim.prestigeNeed()) + ' · her prestij +%25 gelir'); setC(H.co.pb, 'dis', !sim.prestigeReady());
             setT(H.co.rl, d.region2 ? 'Açık · ormanda +6 işçi görev alanı' : 'Daha fazla ağaç ve orman işçisi alanı'); setT(H.co.rb, d.region2 ? 'Açık' : '$' + fmt(REGION_COST)); setC(H.co.rb, 'dis', !!d.region2 || d.axeLevel < 2);
             var own = 0, bld = 0; FAC_IDS.forEach(function (id) { if (d.fac[id].land) own++; if (d.fac[id].st === 2) bld++; }); setT(H.co.al, own + ' arsa · ' + bld + ' tesis çalışıyor');
             H.co.pc.forEach(function (x) {
@@ -3399,7 +3474,10 @@
             el('div', 'sec', sheet, 'Giderler (saniyelik)');
             frow('wage', 'İşçi maaşları', 'Görev atanmış işçiler'); frow('idle', 'Görevsiz işçiler', 'Atanmayan işçi daha az ücret alır'); frow('tool', 'Ekipman bakımı', 'Testere ve biçerdöver'); frow('fleet', 'Filo bakımı', 'Ek araçlar'); frow('pow', 'Testere elektriği', 'Yalnızca çalışırken');
             frow('stor', 'Depolama ve lojistik', 'Depo kapasitesi gideri'); frow('veh', 'Araç ve alet yakıtı', 'Araçlar, aletler ve filo'); frow('fen', 'Tesis elektriği', 'Çalışan makineler'); frow('fmt', 'Makine bakımı', 'Tesis bakım giderleri');
-            el('div', 'sec', sheet, 'Ürün ekonomisi (birim)'); ['wet', 'dry', 'planed', 'ply', 'mdf', 'furn', 'door'].forEach(function (k) { frow('p_' + k, { wet: 'Yaş tahta', dry: 'Kurutulmuş tahta', planed: 'İşlenmiş tahta', ply: 'Kontrplak', mdf: 'MDF levha', furn: 'Mobilya', door: 'Kapı ve panel' }[k], ''); });
+            el('div', 'sec', sheet, 'Ürünler (dokun: ayrıntı)'); F.pc = {}; [['wet', 'Yaş tahta', 'log'], ['dry', 'Kurutulmuş tahta', 'plank'], ['planed', 'İşlenmiş tahta', 'plank'], ['ply', 'Kontrplak', 'shelf'], ['mdf', 'MDF levha', 'shelf'], ['furn', 'Mobilya', 'depot'], ['door', 'Kapı ve panel', 'box']].forEach(function (a) {
+                var c = el('div', 'pcd', sheet), hd = el('div', 'pch', c), th = el('div', 'pci', hd, ic(a[2], 24)), mid = el('div', 'pcm', hd), nm = el('b', '', mid, a[1]), l1 = el('div', 'pcl', mid), l2 = el('div', 'pcl', mid), dt = el('div', 'pcx', c);
+                c.addEventListener('click', function () { c.classList.toggle('open'); AUD.play('open'); }); F.pc[a[0]] = { c: c, l1: l1, l2: l2, dt: dt, nm: nm };
+            });
             el('div', 'sec', sheet, 'Tesisler (saatlik net)'); frow('fk', 'Kurutma tesisi', 'Katma değer − işletme'); frow('fp', 'Planya tesisi', 'Katma değer − işletme'); frow('fy', 'Kontrplak tesisi', 'Katma değer − işletme'); frow('fm', 'MDF ve yonga tesisi', 'Katma değer − işletme'); frow('fd', 'Kapı ve panel fabrikası', 'Katma değer − işletme'); frow('ff', 'Mobilya fabrikası', 'Katma değer − işletme'); frow('fa', 'Paketleme tesisi', 'Katma değer − işletme'); frow('fl', 'Lojistik merkezi', 'Katma değer − işletme'); frow('fe', 'İhracat terminali', 'Katma değer − işletme'); frow('fu', 'Tesis işletme gideri', 'Bakım ve enerji');
             el('div', 'sec', sheet, 'Özet'); frow('tot', 'Toplam gider', 'Şu an ödenen'); frow('net', 'Net (potansiyel)', 'Satış geliri eksi toplam gider');
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
@@ -3412,7 +3490,12 @@
             setT(F.inc.bt, '+' + m(inc)); setT(F.price.bt, '$' + sim.price(d.playTime).toFixed(2)); setT(F.mk.bt, 'x' + mk.toFixed(2));
             setT(F.wage.bt, '−' + m(w)); setT(F.idle.bt, '−' + m(sim.idleWorkers * IDLE_WAGE)); setT(F.tool.bt, '−' + m(sim.toolUpkeep)); setT(F.fleet.bt, '−' + m(sim.fleetUpkeep)); setT(F.pow.bt, '−' + m(pw));
             setT(F.fu.bt, '−' + m(sim.facUpkeep)); setT(F.stor.bt, '−' + m(sim.storageCap * ECON.storageUpkeep)); setT(F.veh.bt, '−' + m(sim.toolUpkeep + sim.vehUpkeep + sim.fleetUpkeep)); setT(F.fen.bt, '−' + m(sim.facEnergy)); setT(F.fmt.bt, '−' + m(sim.facMaint));
-            ['wet', 'dry', 'planed', 'ply', 'mdf', 'furn', 'door'].forEach(function (k) { var pe = sim.prodEcon(k), r2 = F['p_' + k], fk2 = { dry: 'kiln', planed: 'planer', ply: 'ply', mdf: 'mdf', furn: 'furn', door: 'door' }[k]; if (fk2 && !sim.facOn(fk2)) { r2.dd.textContent = 'Tesis kurulunca açılır'; r2.bt.textContent = '—'; return; } r2.dd.textContent = 'Maliyet $' + pe.cost.toFixed(2) + ' · kalite ×' + pe.q.toFixed(2) + ' · sipariş primi +$' + pe.order.toFixed(2); r2.bt.textContent = '$' + pe.price.toFixed(2) + ' (' + (pe.net >= 0 ? '+' : '−') + '$' + Math.abs(pe.net).toFixed(2) + ')'; }); ['kiln', 'planer', 'ply', 'mdf', 'door', 'furn', 'pack', 'logi', 'exp'].forEach(function (id2) { var b2 = F[{ kiln: 'fk', planer: 'fp', ply: 'fy', mdf: 'fm', door: 'fd', furn: 'ff', pack: 'fa', logi: 'fl', exp: 'fe' }[id2]].bt; if (!sim.facOn(id2)) setT(b2, '—'); else { var s2 = sim.facStat(id2); setT(b2, (s2.net >= 0 ? '+$' : '−$') + fmt(Math.abs(s2.net)) + '/sa'); } });
+            ['wet', 'dry', 'planed', 'ply', 'mdf', 'furn', 'door'].forEach(function (k) {
+                var pe = sim.prodEcon(k), r2 = F.pc[k], fk2 = { dry: 'kiln', planed: 'planer', ply: 'ply', mdf: 'mdf', furn: 'furn', door: 'door' }[k];
+                if (fk2 && !sim.facOn(fk2)) { setT(r2.l1, 'Tesis kurulunca açılır'); setT(r2.l2, ''); setT(r2.dt, ''); setC(r2.c, 'dim', true); return; } setC(r2.c, 'dim', false);
+                setT(r2.l1, 'Satış: $' + pe.price.toFixed(2)); setT(r2.l2, 'Net kâr: ' + (pe.net >= 0 ? '+' : '−') + '$' + Math.abs(pe.net).toFixed(2)); r2.l2.style.color = pe.net >= 0 ? '#8fe3a1' : '#ff8a7a';
+                var nq = pe.q.toFixed(2), tx = 'Üretim maliyeti: $' + pe.cost.toFixed(2) + '\nÜrün kalitesi: ' + Math.round((pe.q - 1) * 100 + 100) + '%\nKalite çarpanı: ×' + nq + '\nSipariş primi: +$' + pe.order.toFixed(2) + '\nNormal satış fiyatı: $' + pe.price.toFixed(2); if (r2.dt.textContent !== tx) r2.dt.textContent = tx;
+            });
             setT(F.tot.bt, '−' + m(tot)); setT(F.net.bt, (inc - tot >= 0 ? '+' : '−') + m(Math.abs(inc - tot)));
         };
         // ---------- Sanayi tesisi yönetim paneli: arsa / inşaat / çalışan tesis ----------
