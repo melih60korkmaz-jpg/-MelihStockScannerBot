@@ -1052,9 +1052,9 @@
             return c.b;
         }
         // --- arazi tonları (aynı tonlar birbirine değmez, böylece z-çakışması olmaz)
-        var tints = [['#ffffff', 0.012, '#26400c'], ['#a9cf92', 0.016, '#000000'], ['#fff6c0', 0.02, '#3a3208'], ['#86b574', 0.024, '#000000'], ['#ffe9a8', 0.028, '#4a3a0a']], tm = tints.map(function (t) { var m = M.grass.clone(); m.diffuse = new pc.Color().fromString(t[0]); m.emissive = new pc.Color().fromString(t[2]); m.update(); return m; });
+        var tints = [['#f4fbe6', 0.012, '#10200a'], ['#d3e8c0', 0.016, '#000000'], ['#fbf5d4', 0.02, '#1c1804'], ['#c2dcae', 0.024, '#000000'], ['#f6ebc0', 0.028, '#241c04']], tm = tints.map(function (t) { var m = M.grass.clone(); m.diffuse = new pc.Color().fromString(t[0]); m.emissive = new pc.Color().fromString(t[2]); m.update(); return m; });
         var gb = this.B(), placedP = tints.map(function () { return []; }), np = 0, tries = 0;
-        while (np < 230 && tries++ < 4500) {
+        while (np < 0 && tries++ < 2000) {
             x = -70 + rnd() * 185; z = -52 + rnd() * 115; var ti = (rnd() * tints.length) | 0, w = 4 + rnd() * 11, dd = 3.5 + rnd() * 8, ok = true;
             if (blocked(x, z, Math.max(w, dd) * 0.6 + 1.5)) continue;
             for (k = 0; k < placedP[ti].length && ok; k++) if (Math.hypot(placedP[ti][k][0] - x, placedP[ti][k][1] - z) < (w + placedP[ti][k][2]) * 0.75) ok = false;
@@ -1157,7 +1157,7 @@
         var M = this.M, b = this.B(), nb = this.B(), i, x, z, self = this, cx = 3.6, wx = 12.4, rnd = RNG(55);
 
         // ---- Zemin gerçekçiliği: çim lekeleri, çakıl, yol uzatma, kenar çizgileri
-        for (i = 0; i < 46; i++) {
+        for (i = 0; i < 0; i++) {
             x = -30 + rnd() * 66; z = -20 + rnd() * 40;
             if (x > -9 && x < 27 && z > -9 && z < 8) continue;
             b.add('box', rnd() < 0.5 ? M.grassDark : M.grassLight, [x, 0.012 + rnd() * 0.004, z], [4 + rnd() * 9, 0.01, 3 + rnd() * 7], [0, rnd() * 90, 0], [2, 2]);
@@ -1257,7 +1257,7 @@
             b.add('box', sm || M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
             if (pid) { var pe = b.build('padMark' + pid, true); self.app.root.addChild(pe); self.padE[pid] = pe; b = b0; }
         }
-        b.add('box', M.asphalt, [46.5, 0.05, -5.15], [52, 0.06, 1.8], [0, 0, 0], [26, 1]); b.add('box', M.asphalt, [30.2, 0.05, -0.5], [1.6, 0.06, 9.6], [0, 0, 0], [1, 5]);
+        b.add('box', M.asphalt, [46.5, 0.05, -5.15], [52, 0.06, 1.8], [0, 0, 0], [26, 1]); for (x = 21.5; x < 71.5; x += 2.4) b.add('box', M.lane, [x, 0.09, -5.15], [1.0, 0.01, 0.1]); b.add('box', M.concrete, [46.5, 0.07, -6.1], [52, 0.05, 0.14], [0, 0, 0], [26, 0.1]); b.add('box', M.concrete, [46.5, 0.07, -4.2], [52, 0.05, 0.14], [0, 0, 0], [26, 0.1]); b.add('box', M.asphalt, [30.2, 0.05, -0.5], [1.6, 0.06, 9.6], [0, 0, 0], [1, 5]);
         pad(24.5, -0.7, 8, 7.4, 3.0, M.signKiln, 'kiln'); pad(24.5, -9.6, 8, 7.4, -5.9, M.signPlaner, 'planer'); pad(35.5, -0.7, 8, 7.4, 3.0, M.signPly, 'ply'); pad(35.5, -9.6, 8, 7.4, -5.9, M.signMdf, 'mdf'); pad(46.5, -0.7, 8, 7.4, 3.0, M.signDoor, 'door'); pad(46.5, -9.6, 8, 7.4, -5.9, M.signFurn, 'furn'); pad(57.5, -0.7, 8, 7.4, 3.0, M.signPack, 'pack'); pad(57.5, -9.6, 8, 7.4, -5.9, M.signLogi, 'logi'); pad(68.5, -5.2, 8, 7.4, -1.5, M.signExp, 'exp'); pad(2.5, -11, 11, 6, -8.0);
         // ---- Kesim alanı kapısı: orman ile fabrika alanını ayırır
         [-2.5, 1.3].forEach(function (zz) { b.add('box', M.steel, [-9.9, 1.35, zz], [0.2, 2.7, 0.2]); b.add('box', M.hazard, [-9.9, 0.5, zz], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
@@ -2095,8 +2095,9 @@
         if (s.facDone !== undefined && s.facDone !== this.facSeen) { this.facSeen = s.facDone; var lo = this.fac[s.facLast]; if (lo) { this.burst(lo.px, 2.5, lo.pz + 1, 10, 'spark'); this.burst(lo.px, 1.0, lo.pz + 2, 8, false); this.popup(FAC[s.facLast].n + ' hazır!', lo.px, 5.5, lo.pz + 1, '#7bdc98'); AUD.play('claim'); if (this.toast) this.toast(FAC[s.facLast].n + ' tamamlandı! Operatör ata.'); } }
         for (id in this.fac) {
             var o = this.fac[id], f = d.fac[id], st = f.st, pe = this.padE && this.padE[id], stg = s.facStage(id), p = st === 1 ? 1 - f.t / f.tot : 1;
-            var padOn = st === 0 && !s.facReq(id);
-            if (pe && pe.enabled !== padOn) { pe.enabled = padOn; if (padOn && o.padSeen !== undefined) { this.burst(o.px, 1.5, o.pz, 10, 'spark'); this.popup('Yeni arsa açıldı!', o.px, 4.5, o.pz, '#ffd36b'); AUD.play('claim'); if (this.toast) this.toast(FAC[id].n + ' için arsa açıldı'); } }
+            var padOn = st === 0 && !s.facReq(id), padVis = st === 0;
+            if (pe && pe.enabled !== padVis) pe.enabled = padVis;
+            if (pe && o.padSeen !== padOn) { if (padOn && o.padSeen !== undefined) { this.burst(o.px, 1.5, o.pz, 10, 'spark'); this.popup('Yeni arsa açıldı!', o.px, 4.5, o.pz, '#ffd36b'); AUD.play('claim'); if (this.toast) this.toast(FAC[id].n + ' için arsa açıldı'); } }
             o.padSeen = padOn;
             var siteOn = st === 1; if (o.site.enabled !== siteOn) o.site.enabled = siteOn;
             var bOn = st === 2 || stg >= 2; if (o.bld.enabled !== bOn) o.bld.enabled = bOn;
