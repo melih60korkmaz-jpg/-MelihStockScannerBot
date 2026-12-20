@@ -18,19 +18,25 @@
         { id: 'kilnop', n: 'Fırın Operatörü', ic: 'gear', wage: 0.50, slots: 2, area: 'Kurutma tesisi', req: ['fac_kiln', 1, 'Kurutma tesisi'] },
         { id: 'planeop', n: 'Planya Operatörü', ic: 'gear', wage: 0.55, slots: 2, area: 'Planya tesisi', req: ['fac_planer', 1, 'Planya tesisi'] },
         { id: 'plyop', n: 'Pres Operatörü', ic: 'gear', wage: 0.60, slots: 2, area: 'Kontrplak tesisi', req: ['fac_ply', 1, 'Kontrplak tesisi'] },
-        { id: 'mdfop', n: 'Lif Hattı Operatörü', ic: 'gear', wage: 0.60, slots: 2, area: 'MDF tesisi', req: ['fac_mdf', 1, 'MDF tesisi'] }
+        { id: 'mdfop', n: 'Lif Hattı Operatörü', ic: 'gear', wage: 0.60, slots: 2, area: 'MDF tesisi', req: ['fac_mdf', 1, 'MDF tesisi'] },
+        { id: 'furnop', n: 'Mobilya Ustası', ic: 'gear', wage: 0.70, slots: 2, area: 'Mobilya fabrikası', req: ['fac_furn', 1, 'Mobilya fabrikası'] },
+        { id: 'doorop', n: 'Kapı Hattı Operatörü', ic: 'gear', wage: 0.65, slots: 2, area: 'Kapı ve panel fabrikası', req: ['fac_door', 1, 'Kapı ve panel fabrikası'] }
     ];
     // Sanayi tesisleri: gerçek hammadde zinciri (yaş tahta → kurutma → planya → satış). Yeni tesisler bu tabloya eklenir.
-    var FAC_IDS = ['kiln', 'planer', 'ply', 'mdf'], KILN_CH = 30, KILN_T = 20, SHAV_CAP = 300, FAC_WEAR = 0.04;
+    var FAC_IDS = ['kiln', 'planer', 'ply', 'mdf', 'furn', 'door'], KILN_CH = 30, KILN_T = 20, SHAV_CAP = 300, FAC_WEAR = 0.04;
     var FAC = {
         kiln: { n: 'Kurutma Tesisi', cost: 3000, build: 40, req: ['sawLevel', 2, 'Testere Sv 2'], role: 'kilnop', raw: 'Yaş tahta', out: 'Kurutulmuş tahta', maint: 0.08, energy: 0.35, lvlC: 1200, mC: 1500, cC: 400, maxM: 4, unit: 'Fırın',
             d: 'Testereden çıkan yaş tahtayı fırınlarda kurutur. Kurutulmuş tahta %30 daha değerli satılır ve planya tesisine hammadde olur.' },
         planer: { n: 'Planya Tesisi', cost: 8000, build: 55, req: ['fac_kiln', 1, 'Kurutma tesisi'], role: 'planeop', raw: 'Kurutulmuş tahta', out: 'İşlenmiş tahta', maint: 0.12, energy: 0.5, lvlC: 2500, mC: 3000, cC: 700, maxM: 3, unit: 'Hat',
             d: 'Kurutulmuş tahtayı yüzey düzeltip standart ölçüye getirir. İşlenmiş tahta %100 daha değerlidir; kalan talaş atık stokuna gider.' },
-        ply: { n: 'Kontrplak Tesisi', cost: 20000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'plyop', raw: 'İşlenmiş tahta', out: 'Kontrplak levha', rk: 'planed', ok: 'ply', ratio: 2, rate: 0.5, mul: 6.4, rm: 'mulPlaned', waste: 0.05, maint: 0.2, energy: 0.9, lvlC: 5000, mC: 6000, cC: 900, maxM: 3, unit: 'Pres hattı',
+        ply: { n: 'Kontrplak Tesisi', cost: 20000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'plyop', raw: 'İşlenmiş tahta', out: 'Kontrplak levha', rk: 'planed', ok: 'ply', ratio: 2, ru: 'tahta', ou: 'levha', rate: 0.5, mul: 6.4, rm: 'mulPlaned', waste: 0.05, maint: 0.2, energy: 0.9, lvlC: 5000, mC: 6000, cC: 900, maxM: 3, unit: 'Pres hattı',
             d: 'İşlenmiş tahtayı katmanlayıp yapıştırır ve sıcak preste kontrplak levhaya çevirir. 2 tahtadan 1 levha çıkar; levha tahtadan çok daha değerlidir.' },
-        mdf: { n: 'MDF ve Yonga Tesisi', cost: 15000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'mdfop', raw: 'Talaş (atık)', out: 'MDF levha', rk: 'shav', ok: 'mdf', ratio: 3, rate: 0.4, mul: 4.2, rm: '', waste: 0, maint: 0.25, energy: 1.1, lvlC: 4000, mC: 5000, cC: 800, maxM: 3, unit: 'Lif hattı',
-            d: 'Testere ve planyadan çıkan talaşı değerlendirir: 3 birim talaştan 1 MDF levha üretilir. Atığı paraya çevirir.' }
+        mdf: { n: 'MDF ve Yonga Tesisi', cost: 15000, build: 60, req: ['fac_planer', 1, 'Planya tesisi'], role: 'mdfop', raw: 'Talaş (atık)', out: 'MDF levha', rk: 'shav', ok: 'mdf', ratio: 3, ru: 'talaş', ou: 'levha', rate: 0.4, mul: 4.2, rm: '', waste: 0, maint: 0.25, energy: 1.1, lvlC: 4000, mC: 5000, cC: 800, maxM: 3, unit: 'Lif hattı',
+            d: 'Testere ve planyadan çıkan talaşı değerlendirir: 3 birim talaştan 1 MDF levha üretilir. Atığı paraya çevirir.' },
+        furn: { n: 'Mobilya Fabrikası', cost: 45000, build: 85, req: ['fac_ply', 1, 'Kontrplak tesisi'], role: 'furnop', raw: 'Kontrplak levha', out: 'Mobilya', rk: 'ply', ok: 'furn', ratio: 2, ru: 'levha', ou: 'mobilya', rate: 0.25, mul: 20, rm: 'mulPly', waste: 0.04, maint: 0.35, energy: 1.2, lvlC: 9000, mC: 11000, cC: 1500, maxM: 3, unit: 'Montaj hattı',
+            d: 'Kontrplak levhaları keser, birleştirir ve boyar: 2 levhadan 1 mobilya çıkar. En yüksek katma değerli ürün.' },
+        door: { n: 'Kapı ve Panel Fabrikası', cost: 30000, build: 70, req: ['fac_planer', 1, 'Planya tesisi'], role: 'doorop', raw: 'İşlenmiş tahta', out: 'Kapı ve panel', rk: 'planed', ok: 'door', ratio: 3, ru: 'tahta', ou: 'kapı', rate: 0.3, mul: 9.5, rm: 'mulPlaned', waste: 0.06, maint: 0.3, energy: 1.0, lvlC: 7000, mC: 8000, cC: 1200, maxM: 3, unit: 'Kapı hattı',
+            d: 'İşlenmiş tahtadan iç kapı ve duvar paneli üretir: 3 tahtadan 1 kapı çıkar. Yapı sektörüne satılır.' }
     };
     function roleFac(r) { for (var i = 0; i < FAC_IDS.length; i++) if (FAC[FAC_IDS[i]].role === r) return FAC_IDS[i]; return ''; }
     var FAC_STAGES = ['Alan hazırlığı', 'Temel ve altyapı', 'Bina inşaatı', 'Makine kurulumu'];
@@ -50,7 +56,7 @@
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
             roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
             toolSaw: 0, toolHarv: 0, sawCond: 100, repairT: 0, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, readyQ: [], questReady: false,
-            fac: {}, dry: 0, planed: 0, shav: 0, ply: 0, mdf: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
+            fac: {}, dry: 0, planed: 0, shav: 0, ply: 0, mdf: 0, furn: 0, door: 0, tut: 0, guide: -1, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
 
@@ -66,7 +72,9 @@
         { text: 'Kurutma tesisini kur', val: function (d) { return d.fac.kiln.st === 2 ? 1 : 0; }, target: 1, reward: 1500 },
         { text: 'Planya tesisini kur', val: function (d) { return d.fac.planer.st === 2 ? 1 : 0; }, target: 1, reward: 4000 },
         { text: 'Kontrplak tesisini kur', val: function (d) { return d.fac.ply.st === 2 ? 1 : 0; }, target: 1, reward: 12000 },
-        { text: 'MDF tesisini kur', val: function (d) { return d.fac.mdf.st === 2 ? 1 : 0; }, target: 1, reward: 9000 }
+        { text: 'MDF tesisini kur', val: function (d) { return d.fac.mdf.st === 2 ? 1 : 0; }, target: 1, reward: 9000 },
+        { text: 'Kapı ve panel fabrikasını kur', val: function (d) { return d.fac.door.st === 2 ? 1 : 0; }, target: 1, reward: 15000 },
+        { text: 'Mobilya fabrikasını kur', val: function (d) { return d.fac.furn.st === 2 ? 1 : 0; }, target: 1, reward: 30000 }
     ];
 
     var ACH = [
@@ -89,7 +97,7 @@
         if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
-        if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0;
+        if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0; d.furn = d.furn || 0; d.door = d.door || 0;
         this.normalizeStaff();
         if (d.orderNeed <= 0) this.newOrder();
         if (d.orderReady && !d.readyQ.length) { d.readyQ.push({ reward: d.orderReward }); this.newOrder(); }        // eski kayıt: hazır sipariş kuyruğa alınır
@@ -126,8 +134,10 @@
         mulDry: { get: function () { return this.facOn('kiln') ? 1.30 * this.facQ('kiln') : 1; } },
         mulPlaned: { get: function () { return this.facOn('planer') ? 2.00 * this.facQ('planer') : 1; } },
         mulPly: { get: function () { return this.facOn('ply') ? FAC.ply.mul * this.facQ('ply') : 1; } },
+        mulFurn: { get: function () { return this.facOn('furn') ? FAC.furn.mul * this.facQ('furn') : 1; } },
+        mulDoor: { get: function () { return this.facOn('door') ? FAC.door.mul * this.facQ('door') : 1; } },
         mulMdf: { get: function () { return this.facOn('mdf') ? FAC.mdf.mul * this.facQ('mdf') : 1; } },
-        totalPlanks: { get: function () { var d = this.D; return d.planks + d.dry + d.planed + d.ply + d.mdf; } },
+        totalPlanks: { get: function () { var d = this.D; return d.planks + d.dry + d.planed + d.ply + d.mdf + d.furn + d.door; } },
         totalCap: { get: function () { var s = this, c = this.storageCap; FAC_IDS.forEach(function (id) { if (s.facOn(id)) c += s.facCap(id); }); return c; } },
         sawMachineCost: { get: function () { return 600 * Math.pow(3, this.D.sawCount - 1); } },
         workerCost: { get: function () { return 25 * Math.pow(1.35, this.D.workers); } },
@@ -244,8 +254,8 @@
             f.rate += (out / dt - f.rate) * k; f.vrate += (va / dt - f.vrate) * k;
         }
     };
-    P.facMulOf = function (id) { return id === 'ply' ? this.mulPly : id === 'mdf' ? this.mulMdf : id === 'kiln' ? this.mulDry : this.mulPlaned; };
-    P.facRawCap = function (id) { var r = FAC[id].rk; return r === 'shav' ? SHAV_CAP : r === 'planks' ? this.storageCap : this.facCap(r === 'dry' ? 'kiln' : 'planer'); };
+    P.facMulOf = function (id) { return id === 'furn' ? this.mulFurn : id === 'door' ? this.mulDoor : id === 'ply' ? this.mulPly : id === 'mdf' ? this.mulMdf : id === 'kiln' ? this.mulDry : this.mulPlaned; };
+    P.facRawCap = function (id) { var r = FAC[id].rk; return r === 'shav' ? SHAV_CAP : r === 'planks' ? this.storageCap : this.facCap({ dry: 'kiln', planed: 'planer', ply: 'ply', mdf: 'mdf' }[r]); };
     P.chain = function () {                                                          // aşama kapasiteleri (kütük/sn eşdeğeri)
         var c = { cut: this.cutRate, haul: this.haulRate, saw: this.effSawRate, sell: this.effSellRate / PLANKS_PER_LOG }, k, best = 'cut';
         for (k in c) if (c[k] < c[best]) best = k;
@@ -303,6 +313,8 @@
         if (sawn > 0) d.sawCond = Math.max(d.roles.operator >= 1 ? Math.min(d.sawCond, SAW_FLOOR) : 0, d.sawCond - SAW_WEAR * dt);   // aşınma; operatör varsa arıza olmaz
         this.facTick(dt);
         var left = this.effSellRate * dt, sold = 0, inc = 0, pr0 = this.price(d.playTime), t1;      // önce işlenmiş, sonra kurutulmuş, sonra yaş tahta satılır
+        t1 = Math.min(d.furn, left); d.furn -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulFurn;
+        t1 = Math.min(d.door, left); d.door -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulDoor;
         t1 = Math.min(d.ply, left); d.ply -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulPly;
         t1 = Math.min(d.mdf, left); d.mdf -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulMdf;
         t1 = Math.min(d.planed, left); d.planed -= t1; left -= t1; sold += t1; inc += t1 * pr0 * this.mulPlaned;
@@ -555,6 +567,10 @@
             signNew: mkTex(dev, 512, 128, PAINT.signMaker('YENİ TESİS · YAKINDA', '#5a3a12', '#ffd36b'), 26, true),
             signKiln: mkTex(dev, 512, 128, PAINT.signMaker('KURUTMA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
             signPlaner: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
+            signDoor: mkTex(dev, 512, 128, PAINT.signMaker('KAPI-PANEL FABRİKASI · ARSA', '#5a3a12', '#ffd36b'), 25, true),
+            signFurn: mkTex(dev, 512, 128, PAINT.signMaker('MOBİLYA FABRİKASI · ARSA', '#5a3a12', '#ffd36b'), 25, true),
+            signDoorB: mkTex(dev, 512, 128, PAINT.signMaker('KAPI VE PANEL FABRİKASI', '#1f3a2a', '#e3f3e6'), 27, true),
+            signFurnB: mkTex(dev, 512, 128, PAINT.signMaker('MOBİLYA FABRİKASI', '#3a2050', '#efe3f8'), 27, true),
             signPly: mkTex(dev, 512, 128, PAINT.signMaker('KONTRPLAK TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
             signMdf: mkTex(dev, 512, 128, PAINT.signMaker('MDF TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
             signPlyB: mkTex(dev, 512, 128, PAINT.signMaker('KONTRPLAK TESİSİ', '#5a2416', '#f8e6dc'), 27, true),
@@ -595,7 +611,7 @@
             leafE: mat(T.foliage, '#6a9a68', { gloss: 0.04 }), leafF: mat(T.foliage, '#c9de8a', { gloss: 0.04 }),
             grassDark: mat(T.grass, '#b9d3a8', { gloss: 0.02 }), grassLight: mat(T.grass, '#ecffd8', { gloss: 0.02 }), gravel: mat(T.dirt, '#cfc8b8', { gloss: 0.04 }),
             water: mat(null, '#3f86ad', { gloss: 0.9, metal: 0.1 }), hazard: mat(T.hazard, '#ffffff', { gloss: 0.3 }), cone: mat(null, '#ff6a1a', { gloss: 0.3 }),
-            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signKiln: mat(T.signKiln, '#ffffff', { gloss: 0.3 }), signPlaner: mat(T.signPlaner, '#ffffff', { gloss: 0.3 }), signPlane: mat(T.signPlane, '#ffffff', { gloss: 0.3 }), signPly: mat(T.signPly, '#ffffff', { gloss: 0.3 }), signMdf: mat(T.signMdf, '#ffffff', { gloss: 0.3 }), signPlyB: mat(T.signPlyB, '#ffffff', { gloss: 0.3 }), signMdfB: mat(T.signMdfB, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
+            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signKiln: mat(T.signKiln, '#ffffff', { gloss: 0.3 }), signPlaner: mat(T.signPlaner, '#ffffff', { gloss: 0.3 }), signPlane: mat(T.signPlane, '#ffffff', { gloss: 0.3 }), signDoor: mat(T.signDoor, '#ffffff', { gloss: 0.3 }), signFurn: mat(T.signFurn, '#ffffff', { gloss: 0.3 }), signDoorB: mat(T.signDoorB, '#ffffff', { gloss: 0.3 }), signFurnB: mat(T.signFurnB, '#ffffff', { gloss: 0.3 }), signPly: mat(T.signPly, '#ffffff', { gloss: 0.3 }), signMdf: mat(T.signMdf, '#ffffff', { gloss: 0.3 }), signPlyB: mat(T.signPlyB, '#ffffff', { gloss: 0.3 }), signMdfB: mat(T.signMdfB, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
             beacon: mat(null, '#ffb000', { emissive: '#ff9a00' }), spark: mat(null, '#ffd27a', { emissive: '#ffb347' }), screen: mat(null, '#12303a', { emissive: '#38e8c0' }),
             redLamp: mat(null, '#ff3b30', { emissive: '#ff2a20' }), flowerP: mat(null, '#e86aa8'), tape: mat(null, '#e8412c', { gloss: 0.2 }), barrel: mat(null, '#2b6aa8', { gloss: 0.4 }), post: mat(T.timber, '#7a5a38', { gloss: 0.06 })
         };
@@ -827,7 +843,7 @@
         while (placed < 95 && tries++ < 1500) {
             x = -34 + rnd() * 62; z = -22 + rnd() * 44;
             if (x > -9 && x < 27 && z > -10 && z < 15) continue;
-            if (x > 17 && x < 47 && z > -19 && z < 5) continue;
+            if (x > 17 && x < 58 && z > -19 && z < 5) continue;
             if (x > -21 && x < -5 && z > -9 && z < 9) continue;
             if (x > -21 && x < -8 && z > -17.5 && z < -9) continue;
             if (z > 4 && z < 8) continue;
@@ -1001,7 +1017,7 @@
             b.add('box', sm || M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
             if (pid) { var pe = b.build('padMark' + pid, true); self.app.root.addChild(pe); self.padE[pid] = pe; b = b0; }
         }
-        pad(24.5, -0.7, 8, 7.4, 3.0, M.signKiln, 'kiln'); pad(24.5, -9.6, 8, 7.4, -5.9, M.signPlaner, 'planer'); pad(35.5, -0.7, 8, 7.4, 3.0, M.signPly, 'ply'); pad(35.5, -9.6, 8, 7.4, -5.9, M.signMdf, 'mdf'); pad(2.5, -11, 11, 6, -8.0);
+        pad(24.5, -0.7, 8, 7.4, 3.0, M.signKiln, 'kiln'); pad(24.5, -9.6, 8, 7.4, -5.9, M.signPlaner, 'planer'); pad(35.5, -0.7, 8, 7.4, 3.0, M.signPly, 'ply'); pad(35.5, -9.6, 8, 7.4, -5.9, M.signMdf, 'mdf'); pad(46.5, -0.7, 8, 7.4, 3.0, M.signDoor, 'door'); pad(46.5, -9.6, 8, 7.4, -5.9, M.signFurn, 'furn'); pad(2.5, -11, 11, 6, -8.0);
         // ---- Kesim alanı kapısı: orman ile fabrika alanını ayırır
         [-2.5, 1.3].forEach(function (zz) { b.add('box', M.steel, [-9.9, 1.35, zz], [0.2, 2.7, 0.2]); b.add('box', M.hazard, [-9.9, 0.5, zz], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
         b.add('box', M.steel, [-9.9, 2.75, -0.6], [0.2, 0.18, 4.0]);
@@ -1219,7 +1235,7 @@
         this.zMax = Math.max(16, 21 / a);
         this.zoomT = clamp(this.zoomT, this.zMin, this.zMax);
         var f = clamp((this.zMax - this.zoom) / (this.zMax - this.zMin), 0, 1);
-        var hx = 36 * f + 2, hz = 13 * f + 1;
+        var hx = 47 * f + 2, hz = 13 * f + 1;
         this.pan.x = clamp(this.pan.x, -hx, hx); this.pan.z = clamp(this.pan.z, -hz, hz);
         this.cam.camera.orthoHeight = this.zoom;
         this.cam.setPosition(this.home.x + this.pan.x + this.back.x, this.back.y, this.home.z + this.pan.z + this.back.z);
@@ -1374,7 +1390,7 @@
         }
     };
     // ===================== Sanayi tesisleri (3D): arsa → inşaat → çalışan tesis =====================
-    G.PADPOS = { kiln: [24.5, -0.7], planer: [24.5, -9.6], ply: [35.5, -0.7], mdf: [35.5, -9.6] };
+    G.PADPOS = { kiln: [24.5, -0.7], planer: [24.5, -9.6], ply: [35.5, -0.7], mdf: [35.5, -9.6], door: [46.5, -0.7], furn: [46.5, -9.6] };
     G.mkStack = function (name, mat, w, h, dd) {                                     // palet üstünde tahta istifi (yüksekliği stoğa göre ölçeklenir)
         var M = this.M, root = new pc.Entity(name), b = this.B(); b.add('box', M.pallet, [0, 0.1, 0], [w + 0.1, 0.16, dd + 0.1]);
         var pile = this.B(); for (var r = 0; r < 6; r++) pile.add('box', mat, [0, 0.0 + r * (h / 6), 0], [w, h / 6 - 0.02, dd], [0, 0, 0], [1, 0.4]);
@@ -1399,7 +1415,7 @@
         FAC_IDS.forEach(function (id) {
             var p = self.PADPOS[id], root = new pc.Entity('fac_' + id); self.put(root, p[0], 0, p[1]);
             var o = { id: id, root: root, px: p[0], pz: p[1], cyc: [], steam: [], seen: -9 }; F[id] = o;
-            self.buildSite(o); if (id === 'kiln') self.buildKiln(o); else if (id === 'planer') self.buildPlaner(o); else if (id === 'ply') self.buildPly(o); else self.buildMdf(o);
+            self.buildSite(o); if (id === 'kiln') self.buildKiln(o); else if (id === 'planer') self.buildPlaner(o); else if (id === 'ply') self.buildPly(o); else if (id === 'mdf') self.buildMdf(o); else self.buildLine(o, id);
             o.bld.enabled = o.mach.enabled = o.site.enabled = false;
         });
     };
@@ -1570,6 +1586,37 @@
         if (act && !far) { var q = o.steam; for (i = 0; i < q.length; i++) { var st = q[i]; st.t += dt; if (st.t > 3.0) st.t = 0; st.e.enabled = true; var u = st.t / 3.0; st.e.setPosition(o.px - 2.4 + u * 0.6, 6.7 + u * 3.0, o.pz - 2.3); st.e.setLocalScale(0.7 + u * 1.6, 0.7 + u * 1.6, 0.7 + u * 1.6); } }
         else o.steam.forEach(function (st) { st.e.enabled = false; });
     };
+
+    G.buildLine = function (o, id) {                                                    // mobilya / kapı-panel: kapalı hangar + montaj hattı
+        this.mkFacMats();
+        var M = this.M, b = this.B(), i, fu = id === 'furn', pre = fu ? 'f' : 'd';
+        if (!M.furnM) { M.furnW = M.wallGrey.clone(); M.furnW.diffuse = new pc.Color(0.62, 0.45, 0.8); M.furnW.update(); M.doorW = M.wallGrey.clone(); M.doorW.diffuse = new pc.Color(0.5, 0.8, 0.58); M.doorW.update(); M.furnM = M.timber.clone(); M.furnM.diffuse = new pc.Color(0.8, 0.55, 0.36); M.furnM.update(); M.doorM = M.timber.clone(); M.doorM.diffuse = new pc.Color(1.1, 0.95, 0.78); M.doorM.update(); M.fabric = M.beacon.clone(); M.fabric.emissive = new pc.Color(0.2, 0.1, 0.35); M.fabric.emissiveIntensity = 0.3; M.fabric.update(); }
+        o.bld = new pc.Entity('bld'); o.root.addChild(o.bld); o.mach = new pc.Entity('mach'); o.root.addChild(o.mach);
+        this.shed(b, 7.2, 6.0, 3.0, fu ? M.furnW : M.doorW, fu ? M.signFurnB : M.signDoorB, 3.4); this.winFrame(b, 3.62, 2.5, -1.5, 1.0, 0.8, true);
+        b.add('box', M.steel, [-1.8, 0.6 + 3.0 + 0.7, -2.0], [0.5, 1.4, 0.5]); b.add('cyl', M.metalDark, [-1.8, 0.6 + 3.0 + 1.6, -2.0], [0.4, 0.8, 0.4]);
+        o.bld.addChild(b.build(pre + 'Shell', true));
+        var l2 = this.B(); l2.add('box', M.barrel, [0, 3.85, -0.2], [7.84, 0.22, 6.44]); o.lv2 = l2.build(pre + 'Lv2', true); o.bld.addChild(o.lv2);
+        var l4 = this.B(); for (i = 0; i < 4; i++) l4.add('box', M.glass, [-2.3 + i * 1.5, 4.7, -1.0], [1.3, 0.06, 0.8], [-18, 0, 0]); o.lv4 = l4.build(pre + 'Lv4', true); o.bld.addChild(o.lv4);
+        var mb = this.B();
+        mb.add('box', M.steel, [0, 0.55, 1.2], [6.4, 0.14, 1.0]); [-2.8, -0.9, 0.9, 2.8].forEach(function (x) { mb.add('box', M.metalDark, [x, 0.25, 1.2], [0.14, 0.5, 0.9]); });
+        mb.add('box', M.steel, [0, 0.2, -1.4], [5.6, 0.4, 1.2]); mb.add('box', M.yellow, [0, 0.55, -1.4], [5.7, 0.1, 1.25]); mb.add('box', M.metalDark, [0, 1.2, -1.9], [5.0, 1.3, 0.3]);
+        mb.add('box', M.steel, [3.2, 0.65, 2.3], [0.5, 1.3, 0.35]); mb.add('box', M.screen, [3.2, 1.0, 2.49], [0.36, 0.28, 0.02]);
+        o.mach.addChild(mb.build(pre + 'M', true));
+        o.rot = this.B().add('cyl', fu ? M.blade : M.steel, [0, 0, 0], [1.0, 0.08, 1.0], [90, 0, 0]).add('box', M.hazard, [0, 0, 0], [0.12, 0.9, 0.1], [0, 0, 0], [1, 2]).build(pre + 'Rot', true); o.mach.addChild(o.rot); o.rot.setLocalPosition(0, 1.0, 1.2);
+        o.lamp = [M.lampOk, M.lampAm, M.redLamp].map(function (mt, j) { var le = this.B().add('sph', mt, [0, 0, 0], [0.2, 0.2, 0.2]).build(pre + 'lamp' + j, false); o.mach.addChild(le); le.setLocalPosition(3.2, 1.65, 2.5); le.enabled = false; return le; }, this);
+        o.inS = this.mkStack(pre + 'in', fu ? M.plyS : M.timberP, 1.5, 1.4, 1.0); o.outS = this.mkStack(pre + 'out', fu ? M.furnM : M.doorM, 1.5, 1.4, 1.1); o.mach.addChild(o.inS); o.mach.addChild(o.outS); o.inS.setLocalPosition(-3.9, 0, 2.8); o.outS.setLocalPosition(3.9, 0, 2.8);
+        o.it = []; for (i = 0; i < 4; i++) { var ib = this.B(); if (fu) { ib.add('box', M.furnM, [0, 0.35, 0], [0.9, 0.7, 0.5]); ib.add('box', M.fabric, [0, 0.75, 0.1], [0.9, 0.15, 0.3]); } else { ib.add('box', M.doorM, [0, 0.55, 0], [0.8, 1.1, 0.1]); ib.add('box', M.metalDark, [0.3, 0.55, 0.07], [0.08, 0.08, 0.05]); } var ie = ib.build(pre + 'item' + i, true); o.mach.addChild(ie); ie.u = i / 4; o.it.push(ie); }
+        o.shav = this.B().add('cone', M.sawdust, [0, 0.5, 0], [1.6, 0.8, 1.3]).build(pre + 'shav', true); o.mach.addChild(o.shav); o.shav.setLocalPosition(-3.9, 0, -0.8);
+    };
+    G.animLine = function (o, id, f, d, dt, act, lampI) {
+        var s = this.sim, F = FAC[id], i, fi = clamp(d[F.rk] / s.facRawCap(id), 0, 1), fo = clamp(d[F.ok] / s.facCap(id), 0, 1), sh = clamp(d.shav / SHAV_CAP, 0, 1);
+        o.inS.pile.setLocalScale(1, Math.max(0.03, fi), 1); o.inS.pile.setLocalPosition(0, 0.2 + o.inS.pileH * Math.max(0.03, fi) / 2, 0); o.outS.pile.setLocalScale(1, Math.max(0.03, fo), 1); o.outS.pile.setLocalPosition(0, 0.2 + o.outS.pileH * Math.max(0.03, fo) / 2, 0);
+        o.shav.setLocalScale(0.3 + sh * 0.9, 0.2 + sh * 1.0, 0.3 + sh * 0.9); o.lamp.forEach(function (l, j) { l.enabled = j === lampI; });
+        var spd = act ? s.facSpd(id) * Math.max(0.6, s.facOpF(id)) : 0;
+        if (act) o.rot.rotateLocal(0, 0, 400 * dt * spd);
+        for (i = 0; i < o.it.length; i++) { var e = o.it[i]; if (act) e.u = (e.u + dt * spd / 5.5) % 1; e.enabled = act || d[F.ok] > 1; e.setLocalPosition(lerp(-3.0, 3.0, e.u), 0.62, 1.2); e.setLocalScale(1, e.u < 0.45 ? 0.6 : 1, 1); }
+        if (act && !this.far && Math.random() < dt * 2) this.puff(o.px + 0.0, 1.3, o.pz + 1.2);
+    };
     G.animCarts = function (dt) {                                                        // depo → fırın → planya arası taşıma araçları
         var d = this.sim.D, i;
         for (i = 0; i < this.carts.length; i++) {
@@ -1591,7 +1638,7 @@
         var yaw = Math.atan2(dx, dz) * 57.2958; c.yaw += (((yaw - c.yaw + 540) % 360) - 180) * Math.min(1, dt * 8);
         c.setLocalPosition(c.x, 0, c.z); c.setLocalEulerAngles(0, c.yaw, 0); return false;
     };
-    G.facWorkerSpot = function (id, slot) { var o = this.fac[id]; return id === 'ply' || id === 'mdf' ? [o.px - 0.8 + slot * 1.8, o.pz + 3.2] : id === 'kiln' ? [o.px - 1.2 + slot * 2.4, o.pz + 3.9] : [o.px - 0.5 + slot * 1.6, o.pz + 3.2]; };
+    G.facWorkerSpot = function (id, slot) { var o = this.fac[id]; return id !== 'kiln' && id !== 'planer' ? [o.px - 0.8 + slot * 1.8, o.pz + 3.2] : id === 'kiln' ? [o.px - 1.2 + slot * 2.4, o.pz + 3.9] : [o.px - 0.5 + slot * 1.6, o.pz + 3.2]; };
     G.animFacilities = function (dt) {
         var s = this.sim, d = s.D, self = this, tm = this.time || 0, id;
         if (this.facSeen === undefined) this.facSeen = s.facDone || 0;
@@ -1615,7 +1662,7 @@
             o.bld.setLocalScale(1, 1, 1); o.mach.setLocalScale(1, 1, 1);
             o.lv2.enabled = f.lvl >= 2; o.lv4.enabled = f.lvl >= 4;
             var act = f.act > 0, lampI = (!f.run || f.why === 'broken' || f.why === 'repair') ? 2 : (f.why === 'full' || (f.run && s.facOpN(id) < 1)) ? 1 : 0;
-            if (id === 'kiln') this.animKiln(o, f, d, dt, tm, act, lampI); else if (id === 'planer') this.animPlaner(o, f, d, dt, tm, act, lampI); else if (id === 'ply') this.animPly(o, f, d, dt, tm, act, lampI); else this.animMdf(o, f, d, dt, tm, act, lampI);
+            if (id === 'kiln') this.animKiln(o, f, d, dt, tm, act, lampI); else if (id === 'planer') this.animPlaner(o, f, d, dt, tm, act, lampI); else if (id === 'ply') this.animPly(o, f, d, dt, tm, act, lampI); else if (id === 'mdf') this.animMdf(o, f, d, dt, tm, act, lampI); else this.animLine(o, id, f, d, dt, act, lampI);
         }
     };
     G.animKiln = function (o, f, d, dt, tm, act, lampI) {
@@ -2529,7 +2576,7 @@
             u.cNote = el('div', 'cnote', sheet); u.cIdle = el('div', 'cidle', sheet);
             el('div', 'sec', sheet, 'Görev dağılımı');
             u.cRows = [];
-            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift', 'kilnop', 'planeop', 'plyop', 'mdfop'];
+            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift', 'kilnop', 'planeop', 'plyop', 'mdfop', 'furnop', 'doorop'];
             order.forEach(function (id) {
                 var r = ROLES.filter(function (q) { return q.id === id; })[0];
                 var rw = el('div', 'srow', sheet), tp = el('div', 'st', rw), nm = el('div', 'nm', tp, '<div class="ib">' + ic(r.ic, 28) + '</div><div><b>' + r.n + '</b><small>' + r.area + '</small></div>');
@@ -2559,7 +2606,7 @@
                 else if (id === 'depot') { spd = 'kapasite +%' + Math.round(12 * sim.eff('depot')) + '/kişi'; con = '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta kapasitesi'; }
                 else if (id === 'packer') { spd = 'fiyat +%' + Math.round(10 * sim.eff('packer')) + '/kişi'; con = 'satış fiyatı ×' + f2(sim.packMul); }
                 else if (id === 'forklift') { spd = 'yükleme ×' + f2(sim.forkFactor); con = f2(sim.effSellRate) + ' tahta/sn'; }
-                else if (roleFac(id)) { var fk = roleFac(id); spd = 'tesis hızı ×' + f2(sim.facOpF(fk)); con = d.fac[fk].st === 2 ? f1(sim.facThru(fk)) + (fk === 'ply' || fk === 'mdf' ? ' levha/sn' : ' tahta/sn') : 'tesis kurulmadı'; }
+                else if (roleFac(id)) { var fk = roleFac(id); spd = 'tesis hızı ×' + f2(sim.facOpF(fk)); con = d.fac[fk].st === 2 ? f1(sim.facThru(fk)) + (fk === 'kiln' || fk === 'planer' ? ' tahta/sn' : ' ' + FAC[fk].ou + '/sn') : 'tesis kurulmadı'; }
                 else { spd = 'yükleme ×' + f2(sim.shipFactor); con = f2(sim.effSellRate) + ' tahta/sn' + (n < 1 ? ' (personelsiz %' + Math.round(NO_SHIPPER * 100) + ')' : ''); }
                 if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + sim.slots(x.r.id); } else x.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(x.r.id); x.n = n; }
                 var lk = !sim.roleOpen(id); setC(x.rw, 'lock', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= sim.slots(x.r.id));
@@ -2672,7 +2719,7 @@
             frow('inc', 'Satış geliri', 'Tahta satış hızı × güncel fiyat'); frow('price', 'Tahta fiyatı', 'Kalite, piyasa, paketleme ve prestij dahil'); frow('mk', 'Piyasa', 'Fiyat çarpanı ve yönü');
             el('div', 'sec', sheet, 'Giderler (saniyelik)');
             frow('wage', 'İşçi maaşları', 'Görev atanmış işçiler'); frow('idle', 'Görevsiz işçiler', 'Atanmayan işçi daha az ücret alır'); frow('tool', 'Ekipman bakımı', 'Testere ve biçerdöver'); frow('fleet', 'Filo bakımı', 'Ek araçlar'); frow('pow', 'Testere elektriği', 'Yalnızca çalışırken');
-            el('div', 'sec', sheet, 'Tesisler (saatlik net)'); frow('fk', 'Kurutma tesisi', 'Katma değer − işletme'); frow('fp', 'Planya tesisi', 'Katma değer − işletme'); frow('fy', 'Kontrplak tesisi', 'Katma değer − işletme'); frow('fm', 'MDF ve yonga tesisi', 'Katma değer − işletme'); frow('fu', 'Tesis işletme gideri', 'Bakım ve enerji');
+            el('div', 'sec', sheet, 'Tesisler (saatlik net)'); frow('fk', 'Kurutma tesisi', 'Katma değer − işletme'); frow('fp', 'Planya tesisi', 'Katma değer − işletme'); frow('fy', 'Kontrplak tesisi', 'Katma değer − işletme'); frow('fm', 'MDF ve yonga tesisi', 'Katma değer − işletme'); frow('fd', 'Kapı ve panel fabrikası', 'Katma değer − işletme'); frow('ff', 'Mobilya fabrikası', 'Katma değer − işletme'); frow('fu', 'Tesis işletme gideri', 'Bakım ve enerji');
             el('div', 'sec', sheet, 'Özet'); frow('tot', 'Toplam gider', 'Şu an ödenen'); frow('net', 'Net (potansiyel)', 'Satış geliri eksi toplam gider');
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
         };
@@ -2683,7 +2730,7 @@
             setT(F.sub, 'Piyasa x' + mk.toFixed(2) + ' · ' + d.workers + ' işçi');
             setT(F.inc.bt, '+' + m(inc)); setT(F.price.bt, '$' + sim.price(d.playTime).toFixed(2)); setT(F.mk.bt, 'x' + mk.toFixed(2));
             setT(F.wage.bt, '−' + m(w)); setT(F.idle.bt, '−' + m(sim.idleWorkers * IDLE_WAGE)); setT(F.tool.bt, '−' + m(sim.toolUpkeep)); setT(F.fleet.bt, '−' + m(sim.fleetUpkeep)); setT(F.pow.bt, '−' + m(pw));
-            setT(F.fu.bt, '−' + m(sim.facUpkeep)); ['kiln', 'planer', 'ply', 'mdf'].forEach(function (id2) { var b2 = F[{ kiln: 'fk', planer: 'fp', ply: 'fy', mdf: 'fm' }[id2]].bt; if (!sim.facOn(id2)) setT(b2, '—'); else { var s2 = sim.facStat(id2); setT(b2, (s2.net >= 0 ? '+$' : '−$') + fmt(Math.abs(s2.net)) + '/sa'); } });
+            setT(F.fu.bt, '−' + m(sim.facUpkeep)); ['kiln', 'planer', 'ply', 'mdf', 'door', 'furn'].forEach(function (id2) { var b2 = F[{ kiln: 'fk', planer: 'fp', ply: 'fy', mdf: 'fm', door: 'fd', furn: 'ff' }[id2]].bt; if (!sim.facOn(id2)) setT(b2, '—'); else { var s2 = sim.facStat(id2); setT(b2, (s2.net >= 0 ? '+$' : '−$') + fmt(Math.abs(s2.net)) + '/sa'); } });
             setT(F.tot.bt, '−' + m(tot)); setT(F.net.bt, (inc - tot >= 0 ? '+' : '−') + m(Math.abs(inc - tot)));
         };
         // ---------- Sanayi tesisi yönetim paneli: arsa / inşaat / çalışan tesis ----------
@@ -2700,7 +2747,7 @@
             el('div', 'desc', sheet, F.d);
             function frow(k, title, desc) { var r = mrow(sheet, title); r.dd.textContent = desc || ''; r.bt.style.cssText = 'background:none;box-shadow:none;color:var(--ac);pointer-events:none;min-width:0;padding:0;font-size:15px'; FA.r[k] = r; return r; }
             if (f.st === 0) {
-                el('div', 'sec', sheet, 'Üretim zinciri'); frow('chain', F.raw + ' → ' + F.out, 'Gerçek stok akışı'); frow('mult', 'Satış değeri', ({ kiln: 'Yaş tahtaya göre', planer: 'Kurutulmuş tahtaya göre', ply: 'İşlenmiş tahtaya göre (2 tahta = 1 levha)', mdf: 'Atık talaştan elde edilir (3 talaş = 1 levha)' })[id]);
+                el('div', 'sec', sheet, 'Üretim zinciri'); frow('chain', F.raw + ' → ' + F.out, 'Gerçek stok akışı'); frow('mult', 'Satış değeri', ({ kiln: 'Yaş tahtaya göre', planer: 'Kurutulmuş tahtaya göre', ply: 'İşlenmiş tahtaya göre (2 tahta = 1 levha)', mdf: 'Atık talaştan elde edilir (3 talaş = 1 levha)', furn: 'Kontrplak levhaya göre (2 levha = 1 mobilya)', door: 'İşlenmiş tahtaya göre (3 tahta = 1 kapı)' })[id]);
                 el('div', 'sec', sheet, 'Gereksinim ve maliyet'); frow('req', 'Gereksinim', ''); frow('cost', 'Yatırım', ''); frow('time', 'İnşaat süresi', 'Alan hazırlığı, temel, bina, makine kurulumu');
                 FA.buy = el('button', 'buy', sheet); FA.buy.addEventListener('click', function () {
                     var now = performance.now(); if (now - (FA.lc || 0) < 250) return; FA.lc = now;
@@ -2724,7 +2771,7 @@
                 if (id === 'planer') frow('shav', 'Talaş atığı', 'MDF ve yonga tesisi için hammadde');
                 frow('hour', 'Saatlik üretim', ''); frow('day', 'Günlük üretim (24 sa)', '');
                 el('div', 'sec', sheet, 'Kalite');
-                if (id === 'kiln') { frow('t1', 'Kurutma süresi', ''); frow('t2', 'Nem oranı', 'Hedef %8'); } else if (id === 'planer') { frow('t1', 'Fire oranı', 'Talaşa dönüşen pay'); } else { frow('t1', 'Dönüşüm oranı', FAC[id].ratio + ' ' + (id === 'mdf' ? 'talaş' : 'tahta') + ' = 1 levha'); }
+                if (id === 'kiln') { frow('t1', 'Kurutma süresi', ''); frow('t2', 'Nem oranı', 'Hedef %8'); } else if (id === 'planer') { frow('t1', 'Fire oranı', 'Talaşa dönüşen pay'); } else { frow('t1', 'Dönüşüm oranı', FAC[id].ratio + ' ' + FAC[id].ru + ' = 1 ' + FAC[id].ou); }
                 frow('q', 'Ürün kalitesi', 'Satış fiyat çarpanı');
                 el('div', 'sec', sheet, 'Finans (saatlik)');
                 frow('en', 'Enerji', ''); frow('mt', 'Bakım', ''); frow('pe', 'Personel', ''); frow('inc', 'Katma değer geliri', 'Sattığın ürünün ek değeri'); frow('cost', 'Toplam maliyet', ''); frow('net', 'Net kâr / zarar', ''); frow('back', 'Geri dönüş', 'Yatırım / net kâr');
