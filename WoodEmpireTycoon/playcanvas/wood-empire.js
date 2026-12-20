@@ -1052,10 +1052,10 @@
             return c.b;
         }
         // --- arazi tonları (aynı tonlar birbirine değmez, böylece z-çakışması olmaz)
-        var tints = [['#e4f3c4', 0.012], ['#c4e0a6', 0.016], ['#f0f6cc', 0.02], ['#b3d09a', 0.024], ['#efe6c2', 0.028]], tm = tints.map(function (t) { var m = M.grass.clone(); m.diffuse = new pc.Color().fromString(t[0]); m.update(); return m; });
+        var tints = [['#ffffff', 0.012, '#26400c'], ['#a9cf92', 0.016, '#000000'], ['#fff6c0', 0.02, '#3a3208'], ['#86b574', 0.024, '#000000'], ['#ffe9a8', 0.028, '#4a3a0a']], tm = tints.map(function (t) { var m = M.grass.clone(); m.diffuse = new pc.Color().fromString(t[0]); m.emissive = new pc.Color().fromString(t[2]); m.update(); return m; });
         var gb = this.B(), placedP = tints.map(function () { return []; }), np = 0, tries = 0;
-        while (np < 150 && tries++ < 2500) {
-            x = -70 + rnd() * 185; z = -52 + rnd() * 115; var ti = (rnd() * tints.length) | 0, w = 5 + rnd() * 13, dd = 4 + rnd() * 9, ok = true;
+        while (np < 230 && tries++ < 4500) {
+            x = -70 + rnd() * 185; z = -52 + rnd() * 115; var ti = (rnd() * tints.length) | 0, w = 4 + rnd() * 11, dd = 3.5 + rnd() * 8, ok = true;
             if (blocked(x, z, Math.max(w, dd) * 0.6 + 1.5)) continue;
             for (k = 0; k < placedP[ti].length && ok; k++) if (Math.hypot(placedP[ti][k][0] - x, placedP[ti][k][1] - z) < (w + placedP[ti][k][2]) * 0.75) ok = false;
             if (!ok) continue;
@@ -1078,7 +1078,7 @@
             if (rnd() < 0.12) cb.add('sph', M.rock, [x + (rnd() - 0.5) * 3, 0.2, z + (rnd() - 0.5) * 3], [0.8, 0.55, 0.7], [0, rnd() * 180, 0]);
         }
         // ağaç altı koyu yosun lekeleri
-        var mm = M.grass.clone(); mm.diffuse = new pc.Color().fromString('#a8c896'); mm.update(); var mp = [];
+        var mm = M.grass.clone(); mm.diffuse = new pc.Color().fromString('#8fb67c'); mm.update(); var mp = [];
         centers.forEach(function (c) { var q; for (q = 0; q < 3; q++) { var mx = c[0] + (rnd() - 0.5) * c[2], mz = c[1] + (rnd() - 0.5) * c[2], ok2 = !blocked(mx, mz, 9); for (var j = 0; j < mp.length && ok2; j++) if (Math.hypot(mp[j][0] - mx, mp[j][1] - mz) < 12) ok2 = false; if (ok2) { mp.push([mx, mz]); gb.add('cyl', mm, [mx, 0.034, mz], [9 + rnd() * 5, 0.01, 7 + rnd() * 4], [0, rnd() * 180, 0], [3, 2.5]); } } });
         // --- yollar: batı çıkış yolu, doğu çevre yolu, bağlantılar, kenar şeritleri
         var rb = this.B();
@@ -1105,6 +1105,37 @@
             x = -60 + rnd() * 140; z = (rnd() < 0.5 ? 2.6 : 9.4) + (rnd() - 0.5) * 1.2; if (blocked(x, z, 0.2) && !(x < -17)) continue; if (x > -17 && (z < 4.4 || z > 6.8) && blocked(x, z, 0)) continue;
             var kk = rnd(); if (kk < 0.5) pb.add('sph', rnd() < 0.5 ? M.leafD : M.leafC, [x, 0.3, z], [0.9 + rnd() * 0.6, 0.6, 0.9], [0, rnd() * 180, 0], [2, 1]); else if (kk < 0.7) pb.add('sph', M.rock, [x, 0.18, z], [0.6 + rnd() * 0.5, 0.4, 0.5], [0, rnd() * 180, 0]); else for (var f = 0; f < 5; f++) pb.add('box', f % 3 === 0 ? M.lane : f % 3 === 1 ? M.white : M.flowerP, [x + rnd() * 1.2, 0.14, z + rnd() * 1.2], [0.07, 0.07, 0.07]);
         }
+        // --- kaldırım, yaya geçidi, dur çizgisi, çevre yolu kenar çizgileri, tabelalar
+        [[-60, -7.9], [-5.1, 10.1], [14.7, 22.7], [26.3, 29.4]].forEach(function (g) { rb.add('box', M.concrete, [(g[0] + g[1]) / 2, 0.075, 3.45], [g[1] - g[0], 0.05, 0.9], [0, 0, 0], [(g[1] - g[0]) / 2, 0.4]); });
+        rb.add('box', M.concrete, [-19, 0.075, 7.8], [82, 0.05, 0.9], [0, 0, 0], [40, 0.4]);
+        [-26, 18].forEach(function (cxw) {
+            for (var zi = 0; zi < 6; zi++) rb.add('box', M.white, [cxw, 0.115, 4.45 + zi * 0.5], [1.5, 0.01, 0.3]);
+            rb.add('box', M.white, [cxw - 1.4, 0.115, 6.4], [0.12, 0.01, 1.4]);
+            rb.add('cyl', M.metalDark, [cxw + 1.5, 0.9, 3.4], [0.08, 1.8, 0.08]); rb.add('box', M.blueSign || M.steel, [cxw + 1.5, 1.85, 3.4], [0.5, 0.5, 0.05], [0, 45, 0]);
+        });
+        [[23.6, 7.9, 1.6], [30.2, 4.4, 1.5], [77.4, -4.4, 2.2]].forEach(function (j) { rb.add('box', M.white, [j[0], 0.115, j[1]], [j[2], 0.01, 0.14]); });
+        rb.add('box', M.white, [76.45, 0.115, 7.2], [0.1, 0.01, 27], [0, 0, 0]); rb.add('box', M.white, [78.35, 0.115, 7.2], [0.1, 0.01, 27], [0, 0, 0]);
+        rb.add('box', M.concrete, [79.6, 0.075, 7.2], [0.9, 0.05, 27.4], [0, 0, 0], [0.4, 12]);
+        // parsel sıralarının güneyi: çalı çiti ve depolama sahası (kameraya yakın taraf alçak tutulur)
+        for (x = 24; x < 74; x += 3.2) pb.add('sph', rnd() < 0.5 ? M.leafD : M.leafE, [x, 0.4, 31.8], [3.0, 0.9, 1.1], [0, rnd() * 6, 0], [3, 1]);
+        pb.add('box', M.gravel, [48, 0.04, 36], [26, 0.06, 7], [0, 0, 0], [8, 2]);
+        [[40, 35.5, 'cRed'], [43, 35.5, 'cBlue'], [43, 37.4, 'cGreen'], [52, 36, 'cBlue'], [55.2, 36, 'cRed']].forEach(function (cc) { var cm = M[cc[2]] || M.steel; pb.add('box', cm, [cc[0], 1.3, cc[1]], [2.9, 2.5, 1.2], [0, 0, 0], [1, 1]); pb.add('box', M.metalDark, [cc[0], 2.58, cc[1]], [3.0, 0.08, 1.3]); });
+        for (i = 0; i < 6; i++) pb.add('cyl', M.barrel, [58.8 + (i % 3) * 0.7, 0.45, 35 + Math.floor(i / 3) * 0.7], [0.55, 0.9, 0.55]);
+        this.fenceLine(pb, 33, 39.6, 63, 39.6);
+        // çimen tutamları ve yabani çiçek kümeleri (yerleşke dışındaki boşluklarda, kenarlara yakın yoğun)
+        var tuft = 0, tg = 0;
+        while (tuft < 260 && tg++ < 3000) {
+            x = -40 + rnd() * 130; z = -32 + rnd() * 78; if (blocked(x, z, 0.8) || dist2occ(x, z) > 16) continue;
+            var tk = rnd(), tm2 = tk < 0.5 ? M.leafB : tk < 0.8 ? M.leafC : M.leafF;
+            for (k = 0; k < 3; k++) pb.add('cone', tm2, [x + (rnd() - 0.5) * 0.7, 0.28, z + (rnd() - 0.5) * 0.7], [0.3, 0.6 + rnd() * 0.35, 0.3], [0, rnd() * 90, 0]);
+            if (tk > 0.88) for (k = 0; k < 6; k++) pb.add('box', k % 3 === 0 ? M.lane : k % 3 === 1 ? M.white : M.flowerP, [x + (rnd() - 0.5) * 1.6, 0.18, z + (rnd() - 0.5) * 1.6], [0.08, 0.08, 0.08]);
+            tuft++;
+        }
+        // fabrika çevresi: çit boyunca çalı hattı, kaya grupları, küçük odun ve palet yığınları
+        [[-21, 10.8, -10, 10.8], [-9, 10.8, 20, 10.8]].forEach(function (h) { for (x = h[0]; x < h[2]; x += 2.6) pb.add('sph', M.leafD, [x, 0.35, h[1]], [1.9, 0.7, 0.9], [0, rnd() * 8, 0], [2, 1]); });
+        [[-12, 12.5], [4, 11.8], [18, 12.2], [-20, 18], [12, 33], [28, 36], [70, 34]].forEach(function (r) { for (k = 0; k < 4; k++) pb.add('sph', M.rock, [r[0] + (rnd() - 0.5) * 2.2, 0.2 + rnd() * 0.15, r[1] + (rnd() - 0.5) * 1.6], [0.6 + rnd() * 0.7, 0.45, 0.55 + rnd() * 0.4], [0, rnd() * 180, 0]); });
+        this.woodPile(pb, -16, 13.4, 0, 4, 3, 2.0); this.woodPile(pb, 2, 12.8, 90, 3, 2, 1.8);
+        for (i = 0; i < 4; i++) pb.add('box', M.timber, [8.5 + i * 1.1, 0.12 + (i % 2) * 0.24, 12.5], [1.0, 0.1, 1.0], [0, i * 7, 0], [1, 1]);
         [gb, rb, pb].forEach(function (bd, ix) { var e = bd.build('envA' + ix, ix !== 0); self.app.root.addChild(e); });
         for (var key in chunks) { var c = chunks[key], e2 = chunks[key].b.build('forest_' + key, Math.hypot(c.cx + 25 - 30, c.cz + 25) < 75); self.app.root.addChild(e2); }
         this.envTrees = placed;
