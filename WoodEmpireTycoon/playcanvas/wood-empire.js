@@ -122,6 +122,23 @@
         { id: 'auto', t: 'Tam Otomasyon', d: 'Endüstriyel Kesici + paketleme + 2 testere', val: function (d) { return (d.toolHarv ? 1 : 0) + (d.packStation ? 1 : 0) + (d.sawCount >= 2 ? 1 : 0); }, target: 3, reward: 5000 },
         { id: 'reg', t: 'Yeni Ufuklar', d: 'İkinci orman bölgesini aç', val: function (d) { return d.region2; }, target: 1, reward: 2000 }
     ], REGION_COST = 2500;
+    function nFac(d) { var n = 0; FAC_IDS.forEach(function (id) { if (d.fac[id].st === 2) n++; }); return n; }
+    function nPar(d) { var n = 0; for (var k in d.parcels) if (d.parcels[k].s === 4) n++; return n; }
+    function nRes(d) { var n = 0; for (var k in d.res) n += d.res[k]; return n; }
+    function nVeh(d) { var n = 0; for (var k in d.veh) n += d.veh[k]; return n; }
+    ACH.push(
+        { id: 'm_f3', t: 'Sanayici', d: '3 tesis çalıştır', val: nFac, target: 3, reward: 15000 },
+        { id: 'm_f6', t: 'Sanayi Lideri', d: '6 tesis çalıştır', val: nFac, target: 6, reward: 90000 },
+        { id: 'm_f9', t: 'Sanayi İmparatoru', d: 'Tüm 9 tesisi çalıştır', val: nFac, target: 9, reward: 400000 },
+        { id: 'm_p3', t: 'Toprak Sahibi', d: '3 parseli geliştir', val: nPar, target: 3, reward: 40000 },
+        { id: 'm_p9', t: 'Arazi Kralı', d: 'Tüm 9 parseli geliştir', val: nPar, target: 9, reward: 600000 },
+        { id: 'm_r5', t: 'Araştırmacı', d: 'Toplam 5 araştırma seviyesi', val: nRes, target: 5, reward: 30000 },
+        { id: 'm_r20', t: 'Teknoloji Lideri', d: 'Toplam 20 araştırma seviyesi', val: nRes, target: 20, reward: 700000 },
+        { id: 'm_v5', t: 'Filo Müdürü', d: '5 lojistik aracı al', val: nVeh, target: 5, reward: 50000 },
+        { id: 'm_e1', t: 'Milyoner', d: 'Toplam $1.000.000 kazan', val: function (d) { return d.totalEarned; }, target: 1e6, reward: 80000 },
+        { id: 'm_e2', t: 'Çok Milyoner', d: 'Toplam $25.000.000 kazan', val: function (d) { return d.totalEarned; }, target: 2.5e7, reward: 2e6 },
+        { id: 'm_o', t: 'Büyük Tedarikçi', d: '100 sipariş teslim et', val: function (d) { return d.ordersDone; }, target: 100, reward: 150000 }
+    );
     // Lojistik araçları: sahada çalışan gerçek verim bonusu + yakıt/bakım gideri
     // Araştırma: 8 alan, her biri 5 seviye; para + süre ister, bir seferde tek araştırma yapılır
     var RES = [
@@ -169,6 +186,7 @@
         baseStorageCap: { get: function () { return 40 + 30 * this.D.storageLevel; } },
         sellRate: { get: function () { return (1.0 + 0.6 * this.D.truckLevel) * this.fleetMul; } },
         quality: { get: function () { return (1 + 0.05 * this.D.sawLevel) * (1 + 0.04 * this.D.res.qual); } },
+        companyLevel: { get: function () { var d = this.D, sc = Math.log(1 + d.totalEarned / 1000) * 1.2 + nFac(d) * 1.5 + nPar(d) + nRes(d) * 0.5 + nVeh(d) * 0.3 + d.prestige * 4; return 1 + Math.floor(sc / 3); } },
         assigned: { get: function () { var d = this.D, n = 0; ROLES.forEach(function (r) { n += d.roles[r.id]; }); return n; } },
         idleWorkers: { get: function () { return Math.max(0, this.D.workers - this.assigned); } },
         wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.vehUpkeep + this.fleetUpkeep + this.facUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
@@ -3248,7 +3266,7 @@
         }
         function updCo() {
             var d = sim.D, exp = (sim.wage + (sim.sawActive ? sim.power : 0)) * 3600, inc = incEma * 3600, net = inc - exp;
-            setT(H.co.lv, 'Şirket seviyesi ' + (d.prestige + 1) + ' · ' + fmt(d.totalEarned) + ' $ toplam kazanç · Arayüz v2'); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
+            setT(H.co.lv, 'Şirket seviyesi ' + sim.companyLevel + ' · Prestij ' + d.prestige + ' · $' + fmt(d.totalEarned)); setW(H.co.pi, d.totalEarned / sim.prestigeNeed() * 100);
             setH(H.co.inc.querySelector('b'), '$' + fmt(inc)); setH(H.co.exp.querySelector('b'), '$' + fmt(exp)); var nb = H.co.net.querySelector('b'); setH(nb, (net < 0 ? '−$' : '$') + fmt(Math.abs(net))); nb.className = net < 0 ? 'neg' : 'pos';
             setT(H.co.pl, sim.prestigeReady() ? 'Hazır! +%25 kalıcı gelir (tesisler korunur)' : '$' + fmt(d.totalEarned) + ' / $' + fmt(sim.prestigeNeed()) + ' · her prestij +%25 gelir'); setC(H.co.pb, 'dis', !sim.prestigeReady());
             setT(H.co.rl, d.region2 ? 'Açık · ormanda +6 işçi görev alanı' : 'Daha fazla ağaç ve orman işçisi alanı'); setT(H.co.rb, d.region2 ? 'Açık' : '$' + fmt(REGION_COST)); setC(H.co.rb, 'dis', !!d.region2 || d.axeLevel < 2);
