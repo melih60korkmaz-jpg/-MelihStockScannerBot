@@ -31,11 +31,11 @@
     ];
     // MERKEZİ EKONOMİ YAPILANDIRMASI: fiyat, çarpan, sipariş ve gider sabitleri tek yerden okunur
     var ECON = {
-        basePrice: 4, marketAmp: 0.2, marketPeriod: 120,                                   // tahta taban fiyatı ($) ve piyasa dalgalanması
+        basePrice: 3.2, marketAmp: 0.2, marketPeriod: 120,                                   // tahta taban fiyatı ($) ve piyasa dalgalanması
         orderK: 0.5, orderBig: [[100, 0.25], [200, 0.5]],                                  // sipariş ödülü: taban katsayı, büyük sipariş primi (adet eşiği, ek katsayı)
         mulDry: 1.30, mulPlaned: 2.00,                                                     // kurutulmuş / işlenmiş tahta değer çarpanı
-        fm: { ply: 6.4, mdf: 4.2, furn: 20, door: 9.5, pack: 1.15, logi: 1.25, exp: 1.35 },   // tesis ürün değer çarpanları
-        pm: { furn: [20, 10.5, 16, 33, 50, 48], door: [9.5, 14, 6.5, 8.5, 22] },         // ürün programı çarpanları
+        fm: { ply: 6.4, mdf: 4.2, furn: 20, door: 15, pack: 1.15, logi: 1.25, exp: 1.35 },   // tesis ürün değer çarpanları
+        pm: { furn: [20, 10.5, 16, 33, 50, 48], door: [15, 22, 10, 13, 34] },         // ürün programı çarpanları
         opWageScale: 1.0,                                                                 // tesis operatörü maaş ölçeği
         g: { saw: 1.8, axe: 1.85, truck: 1.7, storage: 1.6, yard: 1.7, worker: 1.4 },          // kademeli maliyet artış katsayıları
         facCostK: 3.5, parcelCostK: 2,                                                       // tesis ve parsel yatırım maliyeti ölçekleri
