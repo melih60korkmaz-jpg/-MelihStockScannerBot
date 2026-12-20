@@ -15,6 +15,7 @@
         { id: 'packer', n: 'Paketleme İşçisi', ic: 'plank', wage: 0.35, slots: 2, area: 'Paketleme istasyonu', req: ['packStation', 1, 'Paketleme istasyonu'] },
         { id: 'shipper', n: 'Sevkiyat Personeli', ic: 'box', wage: 0.35, slots: 1, area: 'Yükleme rampası' },
         { id: 'forklift', n: 'Forklift Operatörü', ic: 'forklift', wage: 0.50, slots: 1, area: 'Yükleme rampası', req: ['storageLevel', 2, 'Depo Sv 2'] },
+        { id: 'techop', n: 'Bakım Teknisyeni', ic: 'gear', wage: 0.60, slots: 2, area: 'Tüm tesisler', req: ['fac_kiln', 1, 'Kurutma tesisi'] },
         { id: 'kilnop', n: 'Fırın Operatörü', ic: 'gear', wage: 0.50, slots: 2, area: 'Kurutma tesisi', req: ['fac_kiln', 1, 'Kurutma tesisi'] },
         { id: 'planeop', n: 'Planya Operatörü', ic: 'gear', wage: 0.55, slots: 2, area: 'Planya tesisi', req: ['fac_planer', 1, 'Planya tesisi'] },
         { id: 'plyop', n: 'Pres Operatörü', ic: 'gear', wage: 0.60, slots: 2, area: 'Kontrplak tesisi', req: ['fac_ply', 1, 'Kontrplak tesisi'] },
@@ -269,6 +270,10 @@
             f.rate += (out / dt - f.rate) * k; f.vrate += (va / dt - f.vrate) * k;
         }
     };
+    P.techTick = function (dt) {                                                // bakım teknisyeni: arızalı tesisi kendisi onarır
+        var n = this.D.roles.techop | 0, i, f; if (n < 1) return;
+        for (i = 0; i < FAC_IDS.length; i++) { f = this.D.fac[FAC_IDS[i]]; if (f.st === 2 && f.rt <= 0 && f.cond < 30) f.rt = REPAIR_TIME / Math.min(2, n); }
+    };
     P.svcTick = function (dt) {                                                // hizmet tesisleri: paketleme, lojistik, ihracat (satış döngüsünde çalışır)
         var d = this.D, k = Math.min(1, 0.2 * dt), i, id, f;
         for (i = NPROD; i < FAC_IDS.length; i++) {
@@ -338,7 +343,7 @@
         ROLES.forEach(function (r) { if (d.roles[r.id] > 0) d.xp[r.id] += dt; });                // deneyim kazanılır
         d.logs -= sawn; d.planks += sawn * PLANKS_PER_LOG; this.sawActive = sawn > 0; if (sawn > 0) d.shav = Math.min(SHAV_CAP, d.shav + sawn * 0.25);
         if (sawn > 0) d.sawCond = Math.max(d.roles.operator >= 1 ? Math.min(d.sawCond, SAW_FLOOR) : 0, d.sawCond - SAW_WEAR * dt);   // aşınma; operatör varsa arıza olmaz
-        this.facTick(dt); this.svcTick(dt);
+        this.techTick(dt); this.facTick(dt); this.svcTick(dt);
         var left = this.effSellRate * dt, sold = 0, inc = 0, pr0 = this.price(d.playTime), t1;      // önce işlenmiş, sonra kurutulmuş, sonra yaş tahta satılır
         var pkL = this.svcOK('pack') ? this.facThru('pack') * dt : 0, exL = this.svcOK('exp') ? this.facThru('exp') * dt : 0, vaP = 0, vaE = 0, pkU = 0, exU = 0, self = this;
         function sell(key, mul, prem) {
@@ -1050,6 +1055,7 @@
             b.add('box', sm || M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
             if (pid) { var pe = b.build('padMark' + pid, true); self.app.root.addChild(pe); self.padE[pid] = pe; b = b0; }
         }
+        b.add('box', M.asphalt, [46.5, 0.05, -5.15], [52, 0.06, 1.8], [0, 0, 0], [26, 1]); b.add('box', M.asphalt, [30.2, 0.05, -0.5], [1.6, 0.06, 9.6], [0, 0, 0], [1, 5]);
         pad(24.5, -0.7, 8, 7.4, 3.0, M.signKiln, 'kiln'); pad(24.5, -9.6, 8, 7.4, -5.9, M.signPlaner, 'planer'); pad(35.5, -0.7, 8, 7.4, 3.0, M.signPly, 'ply'); pad(35.5, -9.6, 8, 7.4, -5.9, M.signMdf, 'mdf'); pad(46.5, -0.7, 8, 7.4, 3.0, M.signDoor, 'door'); pad(46.5, -9.6, 8, 7.4, -5.9, M.signFurn, 'furn'); pad(57.5, -0.7, 8, 7.4, 3.0, M.signPack, 'pack'); pad(57.5, -9.6, 8, 7.4, -5.9, M.signLogi, 'logi'); pad(68.5, -5.2, 8, 7.4, -1.5, M.signExp, 'exp'); pad(2.5, -11, 11, 6, -8.0);
         // ---- Kesim alanı kapısı: orman ile fabrika alanını ayırır
         [-2.5, 1.3].forEach(function (zz) { b.add('box', M.steel, [-9.9, 1.35, zz], [0.2, 2.7, 0.2]); b.add('box', M.hazard, [-9.9, 0.5, zz], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
@@ -1854,7 +1860,7 @@
         }
         this.soldSinceTruck += Math.max(0, d.totalPlanksSold - this.lastSold); this.lastSold = d.totalPlanksSold;
         var R = d.roles, vr = [], nh = Math.min(R.hauler, 3);
-        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot'); if (R.packer > 0) vr.push('packer'); for (i = 0; i < R.kilnop; i++) vr.push('kilnop'); for (i = 0; i < R.planeop; i++) vr.push('planeop');
+        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot'); if (R.packer > 0) vr.push('packer'); FAC_IDS.forEach(function (fid2) { var rl = FAC[fid2].role, k2; for (k2 = 0; k2 < R[rl]; k2++) vr.push(rl); }); for (i = 0; i < R.techop; i++) vr.push('techop');
         for (i = 0; i < nh; i++) vr.push('hauler');
         for (i = 0; i < R.forester && vr.length < 12; i++) vr.push('forester');
         this.visRoles = vr;
@@ -1986,10 +1992,15 @@
                 if (w.state === 'dL') { w.t += dt; lean = 8; axeA = -20; self.faceTo(w, 9.5, 0, dt); if (w.t > 0.5) { w.pcarry.enabled = true; w.state = 'dB'; } }
                 if (w.state === 'dB') { if (self.moveTo(w, bx, bz, 1.7, dt)) { w.pcarry.enabled = false; self.burst(bx, 0.9, bz, 1, false); w.state = 'dA'; if (pkr) self.mach.pt += 0.5; } }
                 if (w.state === 'dA' && !wk) mode = '';
+            } else if (role === 'techop') {
+                var tg = null, tj, tid; for (tj = 0; tj < FAC_IDS.length; tj++) { tid = FAC_IDS[tj]; var tf = d.fac[tid]; if (tf.st === 2 && (tf.rt > 0 || tf.cond < 45)) { tg = tid; break; } }
+                var tsl = 0, tq; for (tq = 0; tq < idx; tq++) if (self.visRoles[tq] === role) tsl++;
+                if (tg) { var tfo = self.fac[tg], tsp = self.facWorkerSpot(tg, 2 + tsl); if (self.moveTo(w, tsp[0] + 1.0, tsp[1] + 0.6, Math.max(2.2, Math.min(9, Math.hypot(w.x - tsp[0], w.z - tsp[1]) / 3.5)), dt)) { self.faceTo(w, tfo.px, tfo.pz, dt); mode = 'work'; lean = -3; if (!self.far && Math.random() < dt * 3) self.burst(tfo.px + 0.5, 1.2, tfo.pz + 2, 1, 'spark'); } }
+                else if (self.moveTo(w, 22.5 + tsl * 1.2, 4.6, Math.max(1.6, Math.min(9, Math.hypot(w.x - 22.5, w.z - 4.6) / 3.5)), dt)) { self.faceTo(w, 24.5, -0.7, dt); }
             } else if (roleFac(role)) {
                 var fid = roleFac(role), slot = 0, q2; for (q2 = 0; q2 < idx; q2++) if (self.visRoles[q2] === role) slot++;
                 var fo = self.fac[fid], sp = self.facWorkerSpot(fid, slot);
-                if (self.moveTo(w, sp[0], sp[1], 1.8, dt)) { self.faceTo(w, fo.px - 1.0 + slot * 1.6, fo.pz + 1.5, dt); mode = d.fac[fid].act ? 'work' : ''; lean = d.fac[fid].act ? -3 : 0; }
+                if (self.moveTo(w, sp[0], sp[1], Math.max(1.8, Math.min(9, Math.hypot(w.x - sp[0], w.z - sp[1]) / 3.5)), dt)) { self.faceTo(w, fo.px - 1.0 + slot * 1.6, fo.pz + 1.5, dt); mode = d.fac[fid].act ? 'work' : ''; lean = d.fac[fid].act ? -3 : 0; }
             } else if (role === 'forklift') {
                 if (self.moveTo(w, 10.9, 3.4, 1.8, dt)) { self.faceTo(w, self.truck.x, 5.6, dt); mode = self.truck.state === 'load' ? 'signal' : ''; }
             } else if (role === 'hauler') {
@@ -2669,7 +2680,7 @@
             u.cNote = el('div', 'cnote', sheet); u.cIdle = el('div', 'cidle', sheet);
             el('div', 'sec', sheet, 'Görev dağılımı');
             u.cRows = [];
-            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift', 'kilnop', 'planeop', 'plyop', 'mdfop', 'furnop', 'doorop', 'packop', 'logiop', 'expop'];
+            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift', 'kilnop', 'planeop', 'plyop', 'mdfop', 'furnop', 'doorop', 'packop', 'logiop', 'expop', 'techop'];
             order.forEach(function (id) {
                 var r = ROLES.filter(function (q) { return q.id === id; })[0];
                 var rw = el('div', 'srow', sheet), tp = el('div', 'st', rw), nm = el('div', 'nm', tp, '<div class="ib">' + ic(r.ic, 28) + '</div><div><b>' + r.n + '</b><small>' + r.area + '</small></div>');
@@ -2699,6 +2710,7 @@
                 else if (id === 'depot') { spd = 'kapasite +%' + Math.round(12 * sim.eff('depot')) + '/kişi'; con = '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta kapasitesi'; }
                 else if (id === 'packer') { spd = 'fiyat +%' + Math.round(10 * sim.eff('packer')) + '/kişi'; con = 'satış fiyatı ×' + f2(sim.packMul); }
                 else if (id === 'forklift') { spd = 'yükleme ×' + f2(sim.forkFactor); con = f2(sim.effSellRate) + ' tahta/sn'; }
+                else if (id === 'techop') { spd = 'otomatik tamir ×' + f2(Math.min(2, n)); con = 'arızayı kendisi onarır'; }
                 else if (roleFac(id)) { var fk = roleFac(id); spd = 'tesis hızı ×' + f2(sim.facOpF(fk)); con = d.fac[fk].st === 2 ? f1(sim.facThru(fk)) + (FAC[fk].svc ? ' ürün/sn' : fk === 'kiln' || fk === 'planer' ? ' tahta/sn' : ' ' + FAC[fk].ou + '/sn') : 'tesis kurulmadı'; }
                 else { spd = 'yükleme ×' + f2(sim.shipFactor); con = f2(sim.effSellRate) + ' tahta/sn' + (n < 1 ? ' (personelsiz %' + Math.round(NO_SHIPPER * 100) + ')' : ''); }
                 if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + sim.slots(x.r.id); } else x.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(x.r.id); x.n = n; }
