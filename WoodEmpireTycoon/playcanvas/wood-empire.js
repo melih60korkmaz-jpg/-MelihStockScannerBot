@@ -1713,18 +1713,34 @@
         });
     };
     G.makeWorker = function (i) {
-        var M = this.M, self = this, vest = [M.vestA, M.vestB, M.vestC][i % 3];
+        var M = this.M, self = this;
+        // karakter çeşitliliği: ten, yelek, pantolon, saç/sakal, boy ve yapı kişiye göre değişir
+        if (!M.wv) {
+            var mk = function (base, hex) { var m = base.clone(); m.diffuse = new pc.Color().fromString(hex); m.update(); return m; };
+            M.wv = { skin: [M.skin, mk(M.skin, '#c98f66'), mk(M.skin, '#8d5a3a'), mk(M.skin, '#f0cba8'), mk(M.skin, '#6b4128')],
+                vest: [M.vestA, M.vestB, M.vestC, mk(M.white, '#d9792b'), mk(M.white, '#2f7a4a'), mk(M.white, '#b8382a'), mk(M.white, '#3b6aa8')],
+                pants: [M.pants, mk(M.white, '#3a4a63'), mk(M.white, '#5a4a3a'), mk(M.white, '#2e3338')],
+                hair: [mk(M.white, '#2b1d14'), mk(M.white, '#5a3a22'), mk(M.white, '#c9a45a'), mk(M.white, '#8a8a8a'), mk(M.white, '#a8431f')] };
+        }
+        var hs = function (n) { return Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1; };
+        var V = M.wv, vest = V.vest[Math.floor(hs(1) * V.vest.length)], skin = V.skin[Math.floor(hs(2) * V.skin.length)], pants = V.pants[Math.floor(hs(3) * V.pants.length)], hair = V.hair[Math.floor(hs(4) * V.hair.length)];
+        var fem = hs(5) < 0.3, beard = !fem && hs(6) < 0.4, stout = !fem && hs(7) < 0.3, hgt = 0.93 + hs(8) * 0.15;
         var w = { root: new pc.Entity('worker'), state: 'seek', t: 0, tree: null, mode: 0, hits: 0, strike: 0, x: -9 + (i % 3) * 0.7, z: -1.6 + (i % 4) * 0.5, yaw: 0, phase: i * 0.7, carry: null };
         var b = this.B();
-        b.add('box', vest, [0, 1.07, 0], [0.42, 0.52, 0.26]); b.add('box', M.pants, [0, 0.76, 0], [0.4, 0.14, 0.25]);
-        b.add('sph', M.skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]); b.add('cyl', M.hat, [0, 1.55, 0.02], [0.46, 0.03, 0.46]);
-        w.root.addChild(b.build('wBody', true));
+        var bw = fem ? 0.37 : stout ? 0.5 : 0.42;
+        b.add('box', vest, [0, 1.07, 0], [bw, 0.52, stout ? 0.31 : 0.26]); b.add('box', pants, [0, 0.76, 0], [bw - 0.02, 0.14, 0.25]);
+        b.add('sph', skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]); b.add('cyl', M.hat, [0, 1.55, 0.02], [0.46, 0.03, 0.46]);
+        b.add('box', hair, [0, 1.47, -0.13], [0.3, 0.2, 0.08]); b.add('box', hair, [-0.145, 1.5, -0.02], [0.04, 0.14, 0.2]); b.add('box', hair, [0.145, 1.5, -0.02], [0.04, 0.14, 0.2]);
+        if (fem) { b.add('box', hair, [0, 1.32, -0.2], [0.1, 0.3, 0.1]); b.add('sph', hair, [0, 1.5, -0.21], [0.13, 0.13, 0.13]); }
+        if (beard) { b.add('box', hair, [0, 1.4, 0.12], [0.2, 0.12, 0.07]); b.add('box', hair, [0, 1.46, 0.145], [0.18, 0.03, 0.03]); }
+        else { b.add('box', M.tire, [-0.07, 1.52, 0.145], [0.04, 0.04, 0.02]); b.add('box', M.tire, [0.07, 1.52, 0.145], [0.04, 0.04, 0.02]); }
+        w.root.addChild(b.build('wBody', true)); w.hgt = hgt; w.root.setLocalScale(hgt, hgt, hgt);
         w.legs = [-0.1, 0.1].map(function (lx) {
-            var lb = self.B(); lb.add('box', M.pants, [0, -0.3, 0], [0.15, 0.62, 0.17]); lb.add('box', M.tire, [0, -0.6, 0.04], [0.16, 0.1, 0.24]);
+            var lb = self.B(); lb.add('box', pants, [0, -0.3, 0], [0.15, 0.62, 0.17]); lb.add('box', M.tire, [0, -0.6, 0.04], [0.16, 0.1, 0.24]);
             var e = lb.build('leg', true); e.setLocalPosition(lx, 0.72, 0); w.root.addChild(e); return e;
         });
-        w.arms = [-0.28, 0.28].map(function (ax) {                                 // omuzdan eklemli kollar
-            var ab2 = self.B(); ab2.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab2.add('sph', M.skin, [0, -0.43, 0], [0.12, 0.12, 0.12]);
+        w.arms = [fem ? -0.26 : stout ? -0.31 : -0.28, fem ? 0.26 : stout ? 0.31 : 0.28].map(function (ax) {                                 // omuzdan eklemli kollar
+            var ab2 = self.B(); ab2.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab2.add('sph', skin, [0, -0.43, 0], [0.12, 0.12, 0.12]);
             var e = ab2.build('arm', true); e.setLocalPosition(ax, 1.3, 0); w.root.addChild(e); return e;
         });
         var ab = this.B(); ab.add('box', M.post, [0, 0, 0.32], [0.05, 0.05, 0.7]); ab.add('box', M.axeHead, [0, 0, 0.68], [0.04, 0.22, 0.18]);
@@ -2129,6 +2145,8 @@
         if (act) { cyc = (cyc + dt * spd / 4.0) % 1; o.cyc[0] = cyc; }
         var press = act ? (cyc < 0.5 ? 1 - cyc * 2 : (cyc - 0.5) * 2) : 1, py = 1.0 + 0.5 * smooth(press);
         o.platen.setLocalPosition(0, py, 0.2); o.hot.enabled = act && press < 0.4;
+        if (act && !far && press < 0.04 && !o.pressed) { o.pressed = true; this.burst(o.px, 1.4, o.pz + 1.6, 4, false); this.puff(o.px - 1.6, 1.2, o.pz + 1.4); this.puff(o.px + 1.6, 1.2, o.pz + 1.4); } else if (press > 0.2) o.pressed = false;
+        o.platen.setLocalEulerAngles(0, 0, act && press < 0.15 ? Math.sin(tm * 60) * 0.12 : 0);
         for (i = 0; i < o.sh.length; i++) {
             var se = o.sh[i]; if (act) se.u = (se.u + dt * spd / 5.0) % 1; var x = lerp(-3.4, 3.4, se.u), insidePress = Math.abs(x) < 1.0;
             se.enabled = act || d.ply > 1; se.setLocalPosition(x, insidePress ? 0.95 : 0.9, 0.2); se.setLocalScale(1, insidePress ? 1.6 : 1, 1);
@@ -2433,6 +2451,8 @@
             pe.raw.enabled = !pln; pe.pln.enabled = pln; pe.setLocalPosition(x, 1.0, 0.9);
             if (act && !far && Math.abs(x) < 0.15 && Math.random() < 0.6) { this.burst(o.px, 1.2, o.pz + 1.8, 2, false); this.burst(o.px + 0.2, 1.3, o.pz + 1.7, 1, true); }
         }
+        o.mach.setLocalPosition(0, act ? Math.sin(tm * 55) * 0.006 : 0, act ? Math.cos(tm * 47) * 0.006 : 0);       // çalışırken hafif titreşim
+        if (act && !far && Math.random() < dt * 5) this.burst(o.px + (Math.random() - 0.5) * 2, 1.1, o.pz + 1.8, 1, true);   // talaş savrulması
         if (act && !far && Math.random() < dt * 3) this.puff(o.px + 2.0, 0.9, o.pz - 1.2);
     };
     G.adapt = function (raw) {
@@ -3479,7 +3499,7 @@
             '#we-sheet .stk,#we-sheet .sum div,#we-sheet .chip,#we-sheet .warn{border-radius:14px}' +
             '#we-sheet .pcd{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;margin-bottom:6px}#we-sheet .pcd.dim{opacity:.55}#we-sheet .pcd .pch{display:flex;align-items:center;gap:10px}#we-sheet .pcd .pci{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;color:#f5c24a;flex:none}#we-sheet .pcd .pcm{flex:1;min-width:0}#we-sheet .pcd b{font-size:15px}#we-sheet .pcd .pcl{font-size:13px;font-weight:700;color:#f5c24a;opacity:.95}#we-sheet .pcd .pcx{display:none;white-space:pre-line;font-size:12.5px;line-height:1.55;opacity:.9;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}#we-sheet .pcd.open .pcx{display:block}' +
             '#we-alert{background:linear-gradient(180deg,rgba(26,48,36,.96),rgba(14,28,20,.96))!important;border-color:rgba(245,194,74,.7)!important;box-shadow:0 3px 10px rgba(0,0,0,.35)}#we-alert .ai{border-color:#f5c24a!important}#we-alert button.go{background:linear-gradient(#f5c24a,#d9a02a)!important;color:#241a05!important;font-weight:800}' +
-            '@keyframes hslide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}#we-modal.on #we-sheet{animation:hslide .22s ease-out}'
+            '@keyframes hslide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}#we-modal.on #we-sheet{animation:hslide .22s ease-out}'+'@keyframes hfade{from{opacity:0}to{opacity:1}}#we-modal.on{animation:hfade .18s ease-out}@keyframes hcard{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.h-card{animation:hcard .28s ease-out both}.h-card:nth-child(2){animation-delay:.04s}.h-card:nth-child(3){animation-delay:.08s}.h-card:nth-child(4){animation-delay:.12s}.h-card:nth-child(n+5){animation-delay:.16s}.h-btn,#we-nav button,.we-card{transition:transform .12s ease,filter .12s}.h-btn:active,#we-nav button:active{transform:scale(.94);filter:brightness(1.1)}@media (prefers-reduced-motion:reduce){.h-card,#we-modal.on,#we-modal.on #we-sheet{animation:none}}'
         ].join('\n'); document.head.appendChild(HCSS);
         var nav = el('div', '', null); nav.id = 'we-nav'; var nv = el('div', 'nv', nav);
         var TABS = [['fac', 'Tesisler', 'saw'], ['ord', 'Siparişler', 'contract'], ['sto', 'Depo', 'shelf'], ['stf', 'Personel', 'worker'], ['co', 'Şirket', 'depot']], navB = {};
