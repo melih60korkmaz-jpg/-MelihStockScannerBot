@@ -12,6 +12,7 @@
         { id: 'hauler', n: 'Kütük Taşıyıcı', ic: 'cart', wage: 0.30, slots: 6, area: 'Orman → fabrika' },
         { id: 'operator', n: 'Makine Operatörü', ic: 'gear', wage: 0.45, slots: 1, area: 'Testere' },
         { id: 'depot', n: 'Depo Çalışanı', ic: 'shelf', wage: 0.35, slots: 2, area: 'Tahta deposu', req: ['storageLevel', 1, 'Depo Sv 1'] },
+        { id: 'packer', n: 'Paketleme İşçisi', ic: 'plank', wage: 0.35, slots: 2, area: 'Paketleme istasyonu', req: ['packStation', 1, 'Paketleme istasyonu'] },
         { id: 'shipper', n: 'Sevkiyat Personeli', ic: 'box', wage: 0.35, slots: 1, area: 'Yükleme rampası' },
         { id: 'forklift', n: 'Forklift Operatörü', ic: 'forklift', wage: 0.50, slots: 1, area: 'Yükleme rampası', req: ['storageLevel', 2, 'Depo Sv 2'] }
     ];
@@ -19,7 +20,8 @@
         { id: 'toolSaw', n: 'Motorlu Testere', cost: 400, mul: 1.5, upkeep: 0.06, req: ['axeLevel', 3, 'Balta Sv 3'], d: 'Orman işçilerinin kesim hızı ×1.5; işçi başına yakıt gideri' },
         { id: 'toolHarv', n: 'Endüstriyel Kesici', cost: 3000, mul: 2.2, upkeep: 0.15, req: ['axeLevel', 6, 'Balta Sv 6'], pre: 'toolSaw', d: 'Orman işçilerinin kesim hızı ×2.2; yüksek bakım gideri' }
     ];
-    var SAW_WEAR = 0.05, SAW_FLOOR = 25, FLEET_MAX = 3, YARD_MAX = 6;
+    var SAW_WEAR = 0.05, SAW_FLOOR = 25, YARD_MAX = 6, SAW_MAX = 3, PACK_COST = 1500;
+    var VEHICLES = [{ n: 'Kamyonet', add: 0.3, upkeep: 0.15, cost: 400 }, { n: 'Kamyon', add: 0.5, upkeep: 0.25, cost: 1500 }, { n: 'Tır', add: 0.8, upkeep: 0.40, cost: 5000 }], FLEET_MAX = VEHICLES.length;
     function roleDef(id) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].id === id) return ROLES[i]; return null; }
     var FOREST_CAP = 30, CUT_RATE = 0.4, HAUL_BASE = 0.5, HAUL_RATE = 0.9, NO_OPERATOR = 0.6, NO_SHIPPER = 0.7, IDLE_WAGE = 0.3, XP_TAU = 1800;
     function roleSlots(id) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].id === id) return ROLES[i].slots; return 0; }
@@ -27,8 +29,8 @@
     function newData() {
         return { money: 50, logs: 0, planks: 0, workers: 0, axeLevel: 0, sawLevel: 0, storageLevel: 0, truckLevel: 0,
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
-            roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0 }, forestLogs: 0, hireRole: 'forester',
-            toolSaw: 0, toolHarv: 0, sawCond: 100, yardLevel: 0, fleet: 0,
+            roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
+            toolSaw: 0, toolHarv: 0, sawCond: 100, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, questReady: false,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
 
@@ -54,15 +56,15 @@
     var P = Sim.prototype;
     Object.defineProperties(P, {
         logsPerTap: { get: function () { return 1 + this.D.axeLevel; } },
-        sawRate: { get: function () { return 0.5 + 0.35 * this.D.sawLevel; } },
+        sawRate: { get: function () { return (0.5 + 0.35 * this.D.sawLevel) * (1 + 0.7 * (this.D.sawCount - 1)); } },
         yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel; } },
         storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot'))); } },
         baseStorageCap: { get: function () { return 40 + 30 * this.D.storageLevel; } },
-        sellRate: { get: function () { return (1.0 + 0.6 * this.D.truckLevel) * (1 + 0.5 * this.D.fleet); } },
+        sellRate: { get: function () { return (1.0 + 0.6 * this.D.truckLevel) * this.fleetMul; } },
         quality: { get: function () { return 1 + 0.05 * this.D.sawLevel; } },
         assigned: { get: function () { var d = this.D, n = 0; ROLES.forEach(function (r) { n += d.roles[r.id]; }); return n; } },
         idleWorkers: { get: function () { return Math.max(0, this.D.workers - this.assigned); } },
-        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + 0.25 * d.fleet; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
+        wage: { get: function () { var d = this.D, w = this.idleWorkers * IDLE_WAGE + this.toolUpkeep + this.fleetUpkeep; ROLES.forEach(function (r) { w += d.roles[r.id] * r.wage; }); return w; } },
         toolMul: { get: function () { return this.D.toolHarv ? 2.2 : this.D.toolSaw ? 1.5 : 1; } },
         toolUpkeep: { get: function () { return this.D.roles.forester * (this.D.toolHarv ? 0.15 : this.D.toolSaw ? 0.06 : 0); } },
         sawCondFactor: { get: function () { return this.D.sawCond <= 0 ? 0 : 0.7 + 0.3 * this.D.sawCond / 100; } },
@@ -73,14 +75,18 @@
         shipFactor: { get: function () { return this.D.roles.shipper >= 1 ? this.eff('shipper') : NO_SHIPPER; } },
         effSawRate: { get: function () { return this.sawRate * this.opFactor * this.sawCondFactor; } },
         effSellRate: { get: function () { return this.sellRate * this.shipFactor * this.forkFactor; } },
-        power: { get: function () { return 0.2 * (1 + 0.25 * this.D.sawLevel); } },
+        power: { get: function () { return 0.2 * (1 + 0.25 * this.D.sawLevel) * this.D.sawCount; } },
+        packMul: { get: function () { return 1 + 0.10 * Math.min(2, this.D.roles.packer) * this.eff('packer') / 1.0; } },
+        fleetMul: { get: function () { var m = 1; for (var i = 0; i < this.D.fleet; i++) m += VEHICLES[i].add; return m; } },
+        fleetUpkeep: { get: function () { var w = 0; for (var i = 0; i < this.D.fleet; i++) w += VEHICLES[i].upkeep; return w; } },
+        sawMachineCost: { get: function () { return 600 * Math.pow(3, this.D.sawCount - 1); } },
         workerCost: { get: function () { return 25 * Math.pow(1.35, this.D.workers); } },
         axeCost: { get: function () { return 30 * Math.pow(1.7, this.D.axeLevel); } },
         sawCost: { get: function () { return 80 * Math.pow(1.6, this.D.sawLevel); } },
         storageCost: { get: function () { return 50 * Math.pow(1.5, this.D.storageLevel); } },
         truckCost: { get: function () { return 70 * Math.pow(1.55, this.D.truckLevel); } },
         yardCost: { get: function () { return 60 * Math.pow(1.6, this.D.yardLevel); } },
-        fleetCost: { get: function () { return 400 * Math.pow(2.6, this.D.fleet); } },
+        fleetCost: { get: function () { return VEHICLES[Math.min(this.D.fleet, FLEET_MAX - 1)].cost; } },
         repairCost: { get: function () { return (5 + 12 * Math.pow(1.25, this.D.sawLevel)) * (1 - this.D.sawCond / 100); } },
         orderProgress: { get: function () { return Math.min(this.D.orderNeed, this.D.totalPlanksSold - this.D.orderStartSold); } },
         quest: { get: function () { return QUESTS[this.D.questIndex] || null; } }
@@ -116,7 +122,7 @@
         c.flow = c[best]; c.limiting = best; return c;
     };
     P.market = function (t) { return 1 + 0.2 * Math.sin(t / 120); };
-    P.price = function (t) { return 4 * this.quality * this.market(t); };
+    P.price = function (t) { return 4 * this.quality * this.market(t) * this.packMul; };
     P.newOrder = function () {
         var d = this.D;
         d.orderNeed = 20 + 10 * d.ordersDone; d.orderStartSold = d.totalPlanksSold;
@@ -137,6 +143,10 @@
     P.repairSaw = function () { var c = this.repairCost; if (this.D.sawCond >= 99.5 || !this.spend(c)) return false; this.D.sawCond = 100; return true; };
     P.buyYard = function () { if (this.D.yardLevel >= YARD_MAX || !this.spend(this.yardCost)) return false; this.D.yardLevel++; return true; };
     P.buyVehicle = function () { if (this.D.fleet >= FLEET_MAX || !this.spend(this.fleetCost)) return false; this.D.fleet++; return true; };
+    P.buySawMachine = function () { if (this.D.sawCount >= SAW_MAX || !this.spend(this.sawMachineCost)) return false; this.D.sawCount++; return true; };
+    P.buyPack = function () { if (this.D.packStation || this.D.sawLevel < 2 || !this.spend(PACK_COST)) return false; this.D.packStation = 1; return true; };
+    P.claimOrder = function () { var d = this.D; if (!d.orderReady) return false; d.money += d.orderReward; d.totalEarned += d.orderReward; d.ordersDone++; d.orderReady = false; this.newOrder(); return true; };
+    P.claimQuest = function () { var d = this.D, q = this.quest; if (!d.questReady || !q) return false; d.money += q.reward; d.totalEarned += q.reward; d.questIndex++; d.questReady = false; return true; };
     P.buyTruck = function () { if (!this.spend(this.truckCost)) return false; this.D.truckLevel++; return true; };
 
     P.tick = function (dt) {
@@ -155,11 +165,10 @@
         d.planks -= sold; d.money += inc; d.totalPlanksSold += sold; d.totalEarned += inc;
         d.money = Math.max(0, d.money - (this.wage + (this.sawActive ? this.power : 0)) * dt);
         // siparişler ve görevler
-        if (d.totalPlanksSold - d.orderStartSold >= d.orderNeed) {
-            d.money += d.orderReward; d.totalEarned += d.orderReward; d.ordersDone++; this.newOrder();
-        }
+        if (!d.orderReady && d.totalPlanksSold - d.orderStartSold >= d.orderNeed) d.orderReady = true;
         var q = this.quest;
-        if (q && q.val(d) >= q.target) { d.money += q.reward; d.totalEarned += q.reward; d.questIndex++; }
+        if (q && !d.questReady && q.val(d) >= q.target) d.questReady = true;
+        if (this.autoClaim) { this.claimOrder(); this.claimQuest(); }                        // çevrimdışıyken ödüller otomatik alınır
         if (d.sawCond <= 0) this.bottleneck = 'Testere arızalı: Testere ekranından bakım yap';
         else if (d.planks >= this.storageCap - 0.5) this.bottleneck = 'Depo dolu: sevkiyatı veya depoyu geliştir';
         else if (d.logs < 0.5 && !this.sawActive) this.bottleneck = d.workers > 0 && d.roles.forester < 1 ? 'Orman işçisi ata: Personel ekranı' : d.forestLogs >= 1 ? 'Kütükler ormanda bekliyor: kütük taşıyıcı ata' : 'Kütük yok: işçi al veya ağaca dokun';
@@ -176,7 +185,7 @@
         if (away < 30) return r;
         r.capped = away > CAP_OFFLINE; r.seconds = Math.min(away, CAP_OFFLINE);
         var m0 = d.money, s0 = d.totalPlanksSold, l0 = d.totalLogs;
-        for (var t = 0; t < r.seconds; t += 1) this.tick(Math.min(1, r.seconds - t));
+        this.autoClaim = true; for (var t = 0; t < r.seconds; t += 1) this.tick(Math.min(1, r.seconds - t)); this.autoClaim = false;
         r.money = d.money - m0; r.planks = d.totalPlanksSold - s0; r.logs = d.totalLogs - l0;
         return r;
     };
@@ -1116,7 +1125,7 @@
         }
         this.soldSinceTruck += Math.max(0, d.totalPlanksSold - this.lastSold); this.lastSold = d.totalPlanksSold;
         var R = d.roles, vr = [], nh = Math.min(R.hauler, 3);
-        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot');
+        if (R.operator > 0) vr.push('operator'); if (R.shipper > 0) vr.push('shipper'); if (R.forklift > 0) vr.push('forklift'); if (R.depot > 0) vr.push('depot'); if (R.packer > 0) vr.push('packer');
         for (i = 0; i < nh; i++) vr.push('hauler');
         for (i = 0; i < R.forester && vr.length < 12; i++) vr.push('forester');
         this.visRoles = vr;
@@ -1240,7 +1249,7 @@
                 var loading = self.truck.state === 'load';
                 var tx = loading ? self.truck.x + 1.0 : 16.9, tz = loading ? 7.5 : 3.6;
                 if (self.moveTo(w, tx, tz, 2.2, dt)) { self.faceTo(w, loading ? self.truck.x + 1.0 : 15.6, loading ? 5.6 : 2.4, dt); mode = loading ? 'signal' : ''; }
-            } else if (role === 'depot') {
+            } else if (role === 'depot' || role === 'packer') {
                 if (self.moveTo(w, 13.2 + (idx % 2) * 1.1, 1.3, 1.6, dt)) { self.faceTo(w, 14.6, -0.6, dt); mode = s.sawActive ? 'signal' : ''; }
             } else if (role === 'forklift') {
                 if (self.moveTo(w, 10.9, 3.4, 1.8, dt)) { self.faceTo(w, self.truck.x, 5.6, dt); mode = self.truck.state === 'load' ? 'signal' : ''; }
@@ -1374,6 +1383,16 @@
         var moving = T.state === 'in' || T.state === 'out';
         te.setLocalPosition(T.x, moving ? Math.abs(Math.sin(tm * 22)) * 0.025 : 0, 5.6);
         te.enabled = T.x < 30.5;
+        // filo: ek araçlar konvoy halinde ana kamyonu izler (sevkiyat hızı filo etkisiyle hesaplanır)
+        if (!this.convoy) this.convoy = [];
+        for (var ci = 1; ci <= 3; ci++) {
+            var cv = this.convoy[ci - 1], want = d.fleet >= ci;
+            if (want && !cv) { cv = te.clone(); cv.cargo = [cv.children[1], cv.children[2], cv.children[3]]; this.convoy[ci - 1] = cv; this.put(cv, 40, 0, 5.6); }
+            if (!cv) continue;
+            var cx2 = T.x + 7 * ci; cv.enabled = want && cx2 < 30.5; if (!cv.enabled) continue;
+            cv.setLocalPosition(cx2, moving ? Math.abs(Math.sin(tm * 22 + ci)) * 0.025 : 0, 5.6);
+            for (var cc = 0; cc < 3; cc++) if (cv.cargo[cc].enabled !== te.cargo[cc].enabled) cv.cargo[cc].enabled = te.cargo[cc].enabled;
+        }
         if (moving || T.state === 'load') { this.puffT += dt; if (this.puffT > (moving ? 0.16 : 0.45)) { this.puffT = 0; this.puff(T.x - 1.5, 2.25, 5.35); } }
         // forklift: depodan palet alır, kamyona yükler (sipariş tamamlanınca)
         var fx = HX, fz = HZ, fyaw = 0, fy = 0.35, pallet = false, ZT = 3.4, ZP = 2.3;
@@ -1484,6 +1503,7 @@
             '.gc{position:relative;margin-top:5px;height:44px;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:6px 10px 6px 8px;display:flex;align-items:center;gap:8px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow:hidden}' +
             '.gc.order{border-left:4px solid var(--wd)}.gc.quest{border-left:4px solid var(--ok)}.gc .m{flex:1;min-width:0}.gc .l{display:flex;justify-content:space-between;gap:6px;font-size:clamp(11px,3.1vw,13px);white-space:nowrap}.gc .l span:first-child{overflow:hidden;text-overflow:ellipsis}.gc .l b{color:var(--ac);flex:none}' +
             '.gc .we-bar{margin-top:5px}.gc.order .we-bar i{background:var(--wdl)}.gc.quest .we-bar i{background:var(--ok)}' +
+            '.gc .cl{pointer-events:auto;display:none;position:relative;flex:none;border:0;border-radius:10px;height:34px;padding:0 12px;font-size:13px;background:linear-gradient(var(--ac),var(--acd));color:var(--act);box-shadow:0 2px 0 #8a5a0c;animation:weRdy 1s infinite}.gc .cl::before{content:"";position:absolute;inset:-8px -4px}.gc.rdy .cl{display:block}.gc.rdy .l b{display:none}@keyframes weRdy{50%{transform:scale(1.06)}}' +
             '.gc .done{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#1d5a33,#2a7a45);font-size:14px}.gc.fin .done{display:flex;animation:weIn .3s}@keyframes weIn{from{transform:translateY(100%)}}' +
             '.we-info{margin-top:6px;display:inline-block;background:rgba(0,0,0,.4);border-radius:10px;padding:3px 9px;font-size:11px;opacity:.9}' +
             '#we-status{display:none;margin:6px 0 0 6px;background:rgba(150,52,30,.92);border:1px solid var(--wn);border-radius:10px;padding:4px 10px 4px 6px;font-size:12px;align-items:center;gap:6px;vertical-align:top}#we-status.on{display:inline-flex}#we-status.crit{background:var(--wn);animation:weAlert .6s 4}' +
@@ -1547,8 +1567,10 @@
         function pill(cls, icon, label) { var p = el('div', 'we-pill ' + cls, row); p.setAttribute('aria-label', label); var t = el('div', 't', p, ic(icon, 22)); var v = el('div', 'v', t); var bar = el('div', 'we-bar', p); var f = el('i', '', bar); return { p: p, v: v, bar: bar, fill: f }; }
         this.hMoney = pill('money', 'coin', 'Para'); this.hLogs = pill('', 'log', 'Kütük'); this.hPlanks = pill('', 'plank', 'Tahta');
         this.hMoney.bar.style.visibility = 'hidden';
-        function goal(cls, icon) { var g = el('div', 'gc ' + cls, top); el('div', '', g, ic(icon, 28)); var m = el('div', 'm', g); var l = el('div', 'l', m); var bar = el('div', 'we-bar', m); var f = el('i', '', bar); var dn = el('div', 'done', g); return { g: g, l: l, f: f, dn: dn }; }
+        function goal(cls, icon) { var g = el('div', 'gc ' + cls, top); el('div', '', g, ic(icon, 28)); var m = el('div', 'm', g); var l = el('div', 'l', m); var bar = el('div', 'we-bar', m); var f = el('i', '', bar); var cb = el('button', 'cl', g); var dn = el('div', 'done', g); return { g: g, l: l, f: f, dn: dn, cb: cb }; }
         this.gOrder = goal('order', 'clip'); this.gQuest = goal('quest', 'target');
+        this.gOrder.cb.addEventListener('click', function () { if (sim.claimOrder()) { self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
+        this.gQuest.cb.addEventListener('click', function () { if (sim.claimQuest()) { self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
         this.hInfo = el('div', 'we-info', top);
         this.hStatus = el('div', '', top); this.hStatus.id = 'we-status';
         // para animasyonu ve ödül bildirimleri
@@ -1592,9 +1614,10 @@
               cost: function () { return sim.sawCost; }, max: function () { return false; }, buy: function () { return sim.buySaw(); }, btn_: function (c) { return 'Geliştir · ₺' + fmt(c); },
               desc: 'Kütükleri tahtaya çeviren ana makine. Seviye arttıkça bıçak, ışıklar ve tahta kalitesi gelişir.', next: 'sawLevel',
               rows: [['Kesim kapasitesi', function (s) { return f2(s.effSawRate) + ' kütük/sn'; }], ['Üretim hızı', function (s) { return f2(s.effSawRate * PLANKS_PER_LOG) + ' tahta/sn'; }], ['Tahta kalitesi', function (s) { return 'x' + f2(s.quality); }], ['Enerji tüketimi', function (s) { return '−₺' + f2(s.power) + '/sn'; }]],
-              xrows: [['Operatör etkisi', function () { return sim.D.roles.operator >= 1 ? '×' + f2(sim.opFactor) + ' (atanmış)' : '×' + f2(NO_OPERATOR) + ' (operatör yok)'; }], ['Makine durumu', function () { var c = sim.D.sawCond; return '%' + Math.round(c) + (c <= 0 ? ' · ARIZALI' : c < 30 ? ' · aşınmış' : ' · iyi'); }], ['Durum', function () { return sim.D.sawCond <= 0 ? 'Arızalı (bakım gerekli)' : sim.sawActive ? 'Çalışıyor' : 'Beklemede'; }]],
-              acts: [{ t: 'Bakım ve onarım', d: function () { return sim.D.roles.operator >= 1 ? 'Operatör var: makine arızalanmaz ama %' + SAW_FLOOR + ' altına aşınır, hız düşer' : 'Operatör yok: makine %0 olunca arızalanır ve durur'; }, cost: function () { return sim.repairCost; }, st: function () { return sim.D.sawCond >= 99.5 ? 'owned:Makine sağlam' : ''; }, buy: function () { return sim.repairSaw(); }, btn: 'Bakım yap' }],
-              locks: [lock('Birden fazla testere makinesi', 'Henüz oyunda yok; tek makine seviye atlar')] },
+              xrows: [['Operatör etkisi', function () { return sim.D.roles.operator >= 1 ? '×' + f2(sim.opFactor) + ' (atanmış)' : '×' + f2(NO_OPERATOR) + ' (operatör yok)'; }], ['Makine sayısı', function () { return sim.D.sawCount; }], ['Makine durumu', function () { var c = sim.D.sawCond; return '%' + Math.round(c) + (c <= 0 ? ' · ARIZALI' : c < 30 ? ' · aşınmış' : ' · iyi'); }], ['Durum', function () { return sim.D.sawCond <= 0 ? 'Arızalı (bakım gerekli)' : sim.sawActive ? 'Çalışıyor' : 'Beklemede'; }]],
+              acts: [{ t: 'Bakım ve onarım', d: function () { return sim.D.roles.operator >= 1 ? 'Operatör var: makine arızalanmaz ama %' + SAW_FLOOR + ' altına aşınır, hız düşer' : 'Operatör yok: makine %0 olunca arızalanır ve durur'; }, cost: function () { return sim.repairCost; }, st: function () { return sim.D.sawCond >= 99.5 ? 'owned:Makine sağlam' : ''; }, buy: function () { return sim.repairSaw(); }, btn: 'Bakım yap' },
+                { t: 'Ek testere makinesi', d: function () { return 'Makine ' + sim.D.sawCount + '/' + SAW_MAX + ' · kapasite +%70 · enerji gideri artar · sahnede tek makine görünür'; }, cost: function () { return sim.sawMachineCost; }, st: function () { return sim.D.sawCount >= SAW_MAX ? 'owned:Makine sayısı dolu' : ''; }, buy: function () { return sim.buySawMachine(); }, btn: 'Satın al' }],
+              locks: [] },
             { k: 'storage', icn: 'depot', fx: 'Depo', n: 'DEPO', title: 'Depo ve Stok', lvl: function () { return sim.D.storageLevel; }, tier: function () { return tierOf(sim.D.storageLevel); },
               lv: function () { return '<b>Sv ' + sim.D.storageLevel + '</b>'; }, bar: function () { return sim.D.planks / sim.storageCap; }, info: function () { return Math.floor(sim.D.planks) + '/' + sim.storageCap + ' tahta'; },
               adv: function (n) { return 'Sonraki: +' + (n.storageCap - sim.storageCap) + ' kapasite'; },
@@ -1602,18 +1625,19 @@
               desc: 'Üretilen tahtalar satılana kadar depoda bekler. Depo dolarsa testere durur.', next: 'storageLevel',
               rows: [['Tahta kapasitesi', function (s) { return s.storageCap; }]],
               xbars: [['Tahta stoku', function () { return [sim.D.planks, sim.storageCap, Math.floor(sim.D.planks) + ' / ' + sim.storageCap]; }], ['Kütük stoku (fabrika yığını)', function () { return [sim.D.logs, sim.yardCap, Math.floor(sim.D.logs) + ' / ' + sim.yardCap]; }], ['Kesim alanı (taşınmayı bekleyen)', function () { return [sim.D.forestLogs, FOREST_CAP, Math.floor(sim.D.forestLogs) + ' / ' + FOREST_CAP]; }]],
-              xrows: [['Depo çalışanı etkisi', function () { return '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta (' + sim.D.roles.depot + ' çalışan)'; }], ['Kütük yığını kapasitesi', function () { return sim.yardCap; }]],
-              acts: [{ t: 'Kütük yığınını genişlet', d: function () { return 'Kapasite ' + sim.yardCap + ' → ' + (sim.yardCap + 25) + ' kütük'; }, cost: function () { return sim.yardCost; }, st: function () { return sim.D.yardLevel >= YARD_MAX ? 'owned:Maksimum' : ''; }, buy: function () { return sim.buyYard(); }, btn: 'Genişlet' }],
-              locks: [lock('Ayrı paket deposu', 'Henüz oyunda yok; paketleme aşaması yok')] },
+              xrows: [['Paketleme fiyat etkisi', function () { return '×' + f2(sim.packMul); }], ['Depo çalışanı etkisi', function () { return '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta (' + sim.D.roles.depot + ' çalışan)'; }], ['Kütük yığını kapasitesi', function () { return sim.yardCap; }]],
+              acts: [{ t: 'Kütük yığınını genişlet', d: function () { return 'Kapasite ' + sim.yardCap + ' → ' + (sim.yardCap + 25) + ' kütük'; }, cost: function () { return sim.yardCost; }, st: function () { return sim.D.yardLevel >= YARD_MAX ? 'owned:Maksimum' : ''; }, buy: function () { return sim.buyYard(); }, btn: 'Genişlet' },
+                { t: 'Paketleme istasyonu', d: function () { return sim.D.sawLevel < 2 && !sim.D.packStation ? 'Testere Sv 2 gerekli' : 'Paketleme işçisi tahtaları paketler: satış fiyatı +%10/işçi (en çok 2)'; }, cost: function () { return PACK_COST; }, st: function () { return sim.D.packStation ? 'owned:Kurulu' : sim.D.sawLevel < 2 ? 'lock:Testere Sv 2' : ''; }, buy: function () { return sim.buyPack(); }, btn: 'Kur' }],
+              locks: [lock('Ayrı paket stoku', 'Henüz oyunda yok; paketler ayrı depolanmaz, satış fiyatına yansır')] },
             { k: 'truck', icn: 'truck', fx: 'Sevkiyat', n: 'SEVKİYAT', title: 'Sevkiyat', lvl: function () { return sim.D.truckLevel; }, tier: function () { return tierOf(sim.D.truckLevel); },
               lv: function () { return '<b>Sv ' + sim.D.truckLevel + '</b>'; }, bar: function () { return (sim.D.truckLevel % 3) / 3; }, info: function () { return f1(sim.effSellRate) + ' tahta/sn'; },
               adv: function (n) { return 'Sonraki: +' + f1(n.effSellRate - sim.effSellRate) + ' tahta/sn'; },
               cost: function () { return sim.truckCost; }, max: function () { return false; }, buy: function () { return sim.buyTruck(); }, btn_: function (c) { return 'Geliştir · ₺' + fmt(c); },
               desc: 'Tahtaları depodan alıp satar, siparişleri teslim eder. Kamyon her 3 seviyede yenilenir.', next: 'truckLevel',
               rows: [['Yükleme hızı', function (s) { return f1(s.effSellRate) + ' tahta/sn'; }], ['Sipariş teslim süresi', function (s) { var left = Math.max(0, s.D.orderNeed - s.orderProgress); return Math.ceil(left / s.effSellRate) + ' sn'; }]],
-              xrows: [['Aktif araç', function () { return TRUCKS[tierOf(sim.D.truckLevel)]; }], ['Teslimat durumu', function () { return TSTATE[self.truck.state] || ''; }], ['Teslim edilen sipariş', function () { return sim.D.ordersDone; }], ['Filo', function () { return (1 + sim.D.fleet) + ' araç'; }]],
-              acts: [{ t: 'Ek araç satın al', d: function () { return 'Filo ' + (1 + sim.D.fleet) + '/' + (1 + FLEET_MAX) + ' · sevkiyat +%50 · araç başı −₺0.25/sn'; }, cost: function () { return sim.fleetCost; }, st: function () { return sim.D.fleet >= FLEET_MAX ? 'owned:Filo dolu' : ''; }, buy: function () { return sim.buyVehicle(); }, btn: 'Satın al' }],
-              locks: [lock('Araç türleri ve ayrı 3D modeller', 'Filo etkisi hesaplanır; sahnede tek kamyon görünür')] }
+              xrows: [['Aktif araç', function () { return TRUCKS[tierOf(sim.D.truckLevel)]; }], ['Teslimat durumu', function () { return TSTATE[self.truck.state] || ''; }], ['Teslim edilen sipariş', function () { return sim.D.ordersDone; }], ['Filo', function () { var n = ['Kamyon']; for (var i = 0; i < sim.D.fleet; i++) n.push(VEHICLES[i].n); return n.join(' + '); }]],
+              acts: [{ t: function () { return sim.D.fleet >= FLEET_MAX ? 'Araç filosu' : VEHICLES[sim.D.fleet].n + ' satın al'; }, d: function () { var v = VEHICLES[Math.min(sim.D.fleet, FLEET_MAX - 1)]; return 'Sevkiyat +%' + Math.round(v.add * 100) + ' · −₺' + f2(v.upkeep) + '/sn gider · sahnede konvoy olarak görünür'; }, cost: function () { return sim.fleetCost; }, st: function () { return sim.D.fleet >= FLEET_MAX ? 'owned:Filo dolu' : ''; }, buy: function () { return sim.buyVehicle(); }, btn: 'Satın al' }],
+              locks: [lock('Farklı araç modelleri', 'Henüz yok; ek araçlar ana kamyonun kopyası olarak görünür')] }
         ];
         function doBuy(u, card, quiet) {
             var c = u.cost();
@@ -1670,7 +1694,7 @@
             u.cNote = el('div', 'cnote', sheet); u.cIdle = el('div', 'cidle', sheet);
             el('div', 'sec', sheet, 'Görev dağılımı');
             u.cRows = [];
-            var order = ['forester', 'hauler', 'operator', 'depot', 'shipper', 'forklift'];
+            var order = ['forester', 'hauler', 'operator', 'depot', 'packer', 'shipper', 'forklift'];
             order.forEach(function (id) {
                 var r = ROLES.filter(function (q) { return q.id === id; })[0];
                 var rw = el('div', 'srow', sheet), tp = el('div', 'st', rw), nm = el('div', 'nm', tp, '<div class="ib">' + ic(r.ic, 28) + '</div><div><b>' + r.n + '</b><small>' + r.area + '</small></div>');
@@ -1698,6 +1722,7 @@
                 else if (id === 'hauler') { spd = f1(HAUL_RATE) + ' kütük/sn'; con = f1(sim.haulRate) + ' kütük/sn (taban ' + f1(HAUL_BASE) + ')'; }
                 else if (id === 'operator') { spd = 'testere ×' + f2(sim.opFactor); con = f2(sim.effSawRate) + ' kütük/sn' + (n < 1 ? ' (operatörsüz %' + Math.round(NO_OPERATOR * 100) + ')' : ''); }
                 else if (id === 'depot') { spd = 'kapasite +%' + Math.round(12 * sim.eff('depot')) + '/kişi'; con = '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta kapasitesi'; }
+                else if (id === 'packer') { spd = 'fiyat +%' + Math.round(10 * sim.eff('packer')) + '/kişi'; con = 'satış fiyatı ×' + f2(sim.packMul); }
                 else if (id === 'forklift') { spd = 'yükleme ×' + f2(sim.forkFactor); con = f2(sim.effSellRate) + ' tahta/sn'; }
                 else { spd = 'yükleme ×' + f2(sim.shipFactor); con = f2(sim.effSellRate) + ' tahta/sn' + (n < 1 ? ' (personelsiz %' + Math.round(NO_SHIPPER * 100) + ')' : ''); }
                 if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + x.r.slots; } else x.cnt.innerHTML = '<b>' + n + '</b>/' + x.r.slots; x.n = n; }
@@ -1710,7 +1735,7 @@
         function actBuy(u, a, box) {
             var c = a.cost(); if (a.st()) return;
             if (sim.D.money < c) { toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
-            if (a.buy()) { self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast(a.t + ' tamam'); }
+            if (a.buy()) { self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast((typeof a.t === 'function' ? a.t() : a.t) + ' tamam'); }
         }
         function openModal(u) {
             cur = u; sheet.innerHTML = ''; u.mKey = null; u.conf = false;
@@ -1756,7 +1781,7 @@
             }
             u.mA.forEach(function (x) {
                 var a = x.a, st = a.st(), ac = a.cost(), lk = st.indexOf('lock:') === 0, ow = st.indexOf('owned') === 0, pr = d.money < ac;
-                setT(x.tt, a.t); setT(x.dd, a.d());
+                setT(x.tt, typeof a.t === 'function' ? a.t() : a.t); setT(x.dd, a.d());
                 setT(x.bt, ow ? (st.slice(6) || 'Sahip') : lk ? 'Kilitli' : pr ? 'Yetersiz bakiye · ₺' + fmt(ac - d.money) : a.btn + ' · ₺' + fmt(ac)); setC(x.bt, 'dis', !!st || pr);
             });
             var w = '';
@@ -1789,8 +1814,8 @@
         this.prevMoney = d.money;
         var go = this.gOrder;
         D.setH(go.l, '<span>Sipariş #' + (d.ordersDone + 1) + ' · ' + d.orderNeed + ' tahta</span><b>+₺' + fmt(d.orderReward) + '</b>');
-        D.setW(go.f, s.orderProgress / d.orderNeed * 100);
-        var gq = this.gQuest;
+        D.setW(go.f, s.orderProgress / d.orderNeed * 100); D.setC(go.g, 'rdy', d.orderReady); D.setT(go.cb, 'Teslim al +₺' + fmt(d.orderReward));
+        var gq = this.gQuest; D.setC(gq.g, 'rdy', d.questReady && !!q); D.setT(gq.cb, q ? 'Ödülü al +₺' + fmt(q.reward) : '');
         if (q) { var cur = Math.min(q.val(d), q.target); D.setH(gq.l, '<span>' + q.text + ' · ' + Math.floor(cur) + '/' + q.target + '</span><b>+₺' + fmt(q.reward) + '</b>'); D.setW(gq.f, cur / q.target * 100); }
         else { D.setH(gq.l, '<span>Tüm görevler tamamlandı</span>'); D.setW(gq.f, 100); }
         D.setT(this.hInfo, 'Piyasa x' + s.market(d.playTime).toFixed(2) + '  ·  Gider −₺' + (s.wage + (s.sawActive ? s.power : 0)).toFixed(1) + '/sn');
