@@ -824,7 +824,7 @@
         this.truck = { state: 'idle', t: 0, x: 74, load: 0 };
         this.pops = []; this.puffs = []; this.motes = []; this.pop = 0; this.fpsAcc = 0; this.fpsN = 0; this.qLevel = 0; this.orderTruck = false;
         this.lastOrders = d.ordersDone; this.lastReward = d.orderReward; this.lastQuest = d.questIndex; this.lastEarned = d.totalEarned; this.puffT = 0; this.fpuffT = 0; this.sparkT2 = 0; this.fprev = [15.6, 2.4, 0];
-        this.buildScene(); this.buildWorld(); this.buildDetails(); this.buildActors(); this.initCamera(); this.bindInput(); this.buildHud();
+        this.buildScene(); this.buildWorld(); this.buildDetails(); this.buildActors(); this.initCamera(); this.bindInput(); this.buildHud(); this.trimShadows();
         if (this.sim.D.region2) this.unlockRegion('forest2');
         var self = this;
         app.on('update', function (dt) { self.update(Math.min(dt, 0.1), dt); });
@@ -837,6 +837,18 @@
     G.put = function (e, x, y, z, parent) { e.setLocalPosition(x, y, z); (parent || this.app.root).addChild(e); return e; };
 
     // ---- Sahne, kamera, ışıklar ----
+    // Performans: küçük, hareketsiz parçaların gölge çizimi atlanır (gölge geçişi ~%25 azalır); işçiler ve araçlar korunur
+    G.trimShadows = function () {
+        var keep = []; (this.workers || []).forEach(function (w) { keep.push(w.root || w); }); (this.veh || []).forEach(function (v) { keep.push(v); });
+        function kept(e) { while (e) { if (keep.indexOf(e) >= 0) return true; e = e.parent; } return false; }
+        var n = 0;
+        this.app.root.find(function (e) {
+            if (!e.render || !e.render.castShadows || kept(e)) return false;
+            e.render.meshInstances.forEach(function (m) { var h = m.aabb.halfExtents; if (Math.max(h.x, h.y, h.z) < 0.7) { m.castShadow = false; n++; } });
+            return false;
+        });
+        this.shadowTrim = n;
+    };
     G.buildScene = function () {
         var app = this.app;
         app.root.children.slice().forEach(function (c) { c.destroy(); });
@@ -1842,7 +1854,8 @@
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); this.syncParcels(false); if (this.sim.resDone) { var rr = RES.filter(function (q) { return q.id === this.sim.resDone; }, this)[0]; this.sim.resDone = ''; if (rr && this.toast) { this.toast('Araştırma tamamlandı: ' + rr.n + ' Sv ' + this.sim.D.res[rr.id]); AUD.play('claim'); } } }
         if (this.tweenMoney) this.tweenMoney(dt);
-        this.REGROW = d.toolPlant ? 5.5 : 9; this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
+        this.REGROW = d.toolPlant ? 5.5 : 9; this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22; var vf = this.zoom > this.zMin + (this.zMax - this.zMin) * 0.7; if (vf !== this.vfar) { this.vfar = vf; this.sun.light.castShadows = !vf; }
+        if (this.far !== this.farShadow) { this.farShadow = this.far; var fs = this.far; (this.workers || []).forEach(function (w) { w.root.find(function (e) { if (e.render && e.name !== 'wBody') e.render.castShadows = !fs; return false; }); }); }
         if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +$' + fmt(this.sim.lastClaim || this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.sim.lastClaim || this.lastReward); }
         this.lastReward = d.orderReward;
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
@@ -1892,6 +1905,27 @@
         R.arm = this.put(this.B().add('box', M.hazard, [0, 0, 0], [0.5, 0.1, 0.1], [0, 0, 0], [2, 1]).build('packarm', false), 8.0, 1.75, 2.6); R.arm.enabled = false;
         R.pkLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.14, 0.14, 0.14]).build('pklamp', false), 8.8, 2.0, 2.6); R.pkLamp.enabled = false;
         R.pt = 0; R.pk = 0;
+        // testere seviye kitleri: Sv3 toz emiş + boru, Sv6 kontrol dolabı + ikaz lambası, Sv9 koruyucu çatı + altın şerit
+        var SX = this.SAWX; R.sk = [];
+        b = this.B(); b.add('cyl', M.steel, [0, 2.2, 0], [0.9, 1.6, 0.9]); b.add('cone', M.steel, [0, 0.9, 0], [0.9, 1.0, 0.9]); b.add('cyl', M.metalDark, [0, 3.2, 0], [0.3, 0.5, 0.3]); b.add('box', M.metalDark, [-1.0, 0.5, 0], [1.4, 0.3, 0.3]);
+        R.sk.push(this.put(b.build('sawKit1', true), SX + 4.8, 0, 2.6));
+        b = this.B(); b.add('box', M.metalDark, [0, 0.9, 0], [0.7, 1.8, 0.45]); b.add('box', M.screen, [0, 1.25, 0.24], [0.5, 0.36, 0.02]); b.add('box', M.yellow, [0, 1.75, 0.24], [0.6, 0.06, 0.02]); b.add('cyl', M.steel, [0, 1.95, 0], [0.08, 0.2, 0.08]); b.add('sph', M.beacon, [0, 2.15, 0], [0.22, 0.22, 0.22]);
+        R.sk.push(this.put(b.build('sawKit2', true), SX - 2.4, 0, 1.2));
+        b = this.B(); b.add('box', M.yellow, [0, 0, 0], [3.0, 0.1, 0.1]); [-1.3, 0, 1.3].forEach(function (x) { b.add('box', M.steel, [x, 0.18, 0], [0.14, 0.26, 0.14]); b.add('sph', M.lampG, [x, 0.38, 0], [0.18, 0.18, 0.18]); });
+        R.sk.push(this.put(b.build('sawKit3', true), SX - 0.2, 2.62, 1.9));
+        R.sk.forEach(function (e) { e.enabled = false; });
+        // Kütük römorku (toolTrail): traktör + kütük yüklü römork, ormandan yığına gidip gelir
+        var tr = new pc.Entity('trail'), tb = this.B();
+        tb.add('box', M.red, [0, 0.75, 0.9], [1.0, 0.8, 0.9]); tb.add('box', M.glass, [0, 1.0, 1.1], [0.9, 0.4, 0.3]); tb.add('box', M.metalDark, [0, 0.45, 0.3], [0.9, 0.3, 2.0]);
+        [[-0.5, 0.9], [0.5, 0.9], [-0.55, -0.9], [0.55, -0.9]].forEach(function (q) { tb.add('cyl', M.tire, [q[0], 0.34, q[1]], [0.68, 0.22, 0.68], [0, 0, 90]); });
+        tb.add('box', M.steel, [0, 0.55, -1.0], [0.8, 0.12, 1.6]); for (i = 0; i < 4; i++) tb.add('cyl', M.bark, [-0.28 + (i % 2) * 0.56, 0.85 + Math.floor(i / 2) * 0.34, -1.0], [0.36, 1.5, 0.36], [90, 0, 0]);
+        tr.addChild(tb.build('trailB', true)); this.app.root.addChild(tr); tr.enabled = false; R.trail = tr; R.trT = 0;
+        // Fidan dikme makinesi (toolPlant): fidan rafı + dikme kolu, yavaş tur atar
+        var pl = new pc.Entity('planter'), pb = this.B();
+        pb.add('box', M.green || M.yellow, [0, 0.7, 0.4], [0.9, 0.7, 1.4]); pb.add('box', M.glass, [0, 1.15, 0.7], [0.8, 0.4, 0.5]); pb.add('box', M.metalDark, [0, 0.4, -0.5], [0.8, 0.2, 1.0]);
+        [[-0.45, 0.8], [0.45, 0.8], [-0.45, -0.1], [0.45, -0.1]].forEach(function (q) { pb.add('cyl', M.tire, [q[0], 0.3, q[1]], [0.6, 0.2, 0.6], [0, 0, 90]); });
+        for (i = 0; i < 6; i++) { pb.add('cyl', M.bark, [-0.28 + (i % 3) * 0.28, 0.75, -0.6 - Math.floor(i / 3) * 0.25], [0.05, 0.5, 0.05]); pb.add('sph', M.leafB || M.grassM || M.green, [-0.28 + (i % 3) * 0.28, 1.1, -0.6 - Math.floor(i / 3) * 0.25], [0.22, 0.22, 0.22]); }
+        pl.addChild(pb.build('plantB', true)); this.app.root.addChild(pl); pl.enabled = false; R.planter = pl; R.plT = 0;
         // bayrak direği (depo önü) ve kuşlar
         b = this.B(); b.add('cyl', M.steel, [0, 2.2, 0], [0.09, 4.4, 0.09]); b.add('sph', M.yellow, [0, 4.45, 0], [0.16, 0.16, 0.16]); this.put(b.build('flagpole', true), 17.4, 0, 3.6);
         R.flag = this.put(this.B().add('box', M.red, [0.5, 0, 0], [1.0, 0.6, 0.03]).add('box', M.white, [0.5, 0, 0.0], [0.3, 0.14, 0.04]).build('flag', false), 17.4, 4.1, 3.6);
@@ -1902,6 +1936,10 @@
         if (!R) return;
         R.flag.setLocalEulerAngles(0, Math.sin(tm * 2.2) * 14, 0); R.flag.setLocalScale(1 + Math.sin(tm * 3) * 0.05, 1, 1);
         if (!this.far) for (i = 0; i < R.birds.length; i++) { var bd2 = R.birds[i], a = tm * (0.18 + i * 0.03) + bd2.ph; bd2.e.setPosition(bd2.cx + Math.cos(a) * bd2.r, 9 + Math.sin(a * 2) * 0.6, bd2.cz + Math.sin(a) * bd2.r * 0.6); bd2.e.setLocalEulerAngles(Math.sin(tm * 9 + i) * 18, -a * 57.3 - 90, 0); }
+        var tOn = d.toolTrail > 0, pOn = d.toolPlant > 0;
+        if (R.trail.enabled !== tOn) R.trail.enabled = tOn; if (R.planter.enabled !== pOn) R.planter.enabled = pOn;
+        if (tOn) { R.trT = (R.trT + dt * 0.35) % 2; var tu = R.trT < 1 ? R.trT : 2 - R.trT, tf = tu * tu * (3 - 2 * tu); R.trail.setLocalPosition(-12.5 - tf * 5, 0, 7.5 - tf * 1.5); R.trail.setLocalEulerAngles(0, R.trT < 1 ? 80 : 260, 0); }
+        if (pOn) { R.plT += dt * 0.12; var pa = R.plT; R.planter.setLocalPosition(-13 + Math.cos(pa) * 2.4, 0, 10.5 + Math.sin(pa) * 0.9); R.planter.setLocalEulerAngles(0, 90 - pa * 57.3, 0); }
         var pk = d.packStation > 0; if (R.pack.enabled !== pk) { R.pack.enabled = pk; R.bundle.enabled = pk; R.arm.enabled = pk; R.pkLamp.enabled = pk; }
         if (pk) {
             var packers = (d.roles.packer || 0), act = run && packers > 0; R.pk = act ? Math.min(1, R.pk + dt * 3) : Math.max(0, R.pk - dt * 3);
@@ -2222,7 +2260,9 @@
         function cf(o, e) { return Object.assign({}, o, e); }
         var T = { fl1: cf(FY, { m: M.yellow, w: 1.0, l: 1.5, lift: 1 }), fl2: cf(FY, { m: M.yellow, w: 1.3, l: 2.0, lift: 1 }),
             lt: cf(RD, { m: M.barrel, w: 1.4, l: 3.6, logs: 1 }), ht: cf(RD, { m: M.steel, w: 1.5, l: 4.0, box: 1 }), cc: cf(RD, { m: M.hazard, w: 1.6, l: 4.6, cont: 1 }) }, cnt = {};
-        VEH.forEach(function (v) {
+        T.van = cf(RD, { m: M.white, w: 1.2, l: 2.6, van: 1 }); T.flat = cf(RD, { m: M.red, w: 1.5, l: 5.2, flat: 1 }); T.wl = cf(FY, { m: M.orange || M.yellow, w: 1.5, l: 2.4, loader: 1 });
+        var AMB = [{ id: 'van', max: 1, amb: function (d) { return d.sawLevel >= 2; } }, { id: 'flat', max: 1, amb: function (d) { return d.totalEarned >= 3000; } }, { id: 'wl', max: 1, amb: function (d) { return d.totalEarned >= 800; } }];
+        VEH.concat(AMB).forEach(function (v) {
             var t = T[v.id], k, max = v.max;
             for (k = 0; k < max; k++) {
                 var b = self.B(), l = t.l, w = t.w;
@@ -2234,7 +2274,11 @@
                 if (t.logs) for (var g = 0; g < 4; g++) b.add('cyl', M.bark, [-0.4 + (g % 2) * 0.8, 0.95 + Math.floor(g / 2) * 0.35, -0.5], [0.4, l * 0.5, 0.4], [90, 0, 0]);
                 if (t.box) b.add('box', M.cWall || M.steel, [0, 1.15, -0.5], [w * 0.95, 0.9, l * 0.55]);
                 if (t.cont) b.add('box', M.cWall || M.hazard, [0, 1.25, -0.5], [w * 0.95, 1.1, l * 0.62]);
-                var e = b.build('veh_' + v.id + k, true); e.enabled = false; e.vid = v.id; e.vk = k; e.cfg = t; e.x = t.xA; e.sl = cnt[t.g] = (cnt[t.g] || 0) + 1; e.sl--; e.sp = null; self.app.root.addChild(e); self.veh.push(e);
+                b.add('box', M.lamp, [-w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]); b.add('box', M.lamp, [w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]);
+                if (t.van) { b.add('box', M.white, [0, 1.0, -0.2], [w, 0.9, l * 0.6]); b.add('box', M.orange || M.yellow, [0, 1.5, -0.2], [w * 0.8, 0.06, 0.4]); b.add('sph', M.beacon, [0, 1.58, 0.2], [0.18, 0.18, 0.18]); }
+                if (t.flat) { b.add('box', M.timber || M.barrel, [0, 0.9, -0.9], [w * 0.95, 0.12, l * 0.62]); for (var f2 = 0; f2 < 3; f2++) b.add('box', M.timberP || M.timber || M.barrel, [0, 1.1 + f2 * 0.22, -0.9], [w * 0.8, 0.2, l * 0.55]); b.add('box', M.tape, [0, 1.45, -0.9], [w * 0.85, 0.04, 0.08]); }
+                if (t.loader) { b.add('box', M.steel, [0, 1.4, -l * 0.2], [w * 0.7, 0.8, 0.9]); b.add('box', M.steel, [0, 0.85, l * 0.55], [0.18, 0.18, 1.0]); b.add('box', M.metalDark, [0, 0.55, l * 0.95], [w * 0.95, 0.45, 0.5]); }
+                var e = b.build('veh_' + v.id + k, true); e.enabled = false; e.vid = v.id; e.vk = k; e.amb = v.amb; e.cfg = t; e.x = t.xA; e.sl = cnt[t.g] = (cnt[t.g] || 0) + 1; e.sl--; e.sp = null; self.app.root.addChild(e); self.veh.push(e);
             }
         });
         this.veh.forEach(function (e) { e.N = cnt[e.cfg.g]; });
@@ -2242,7 +2286,7 @@
     G.animVeh = function (dt) {
         if (!this.veh) return; var d = this.sim.D, i;
         for (i = 0; i < this.veh.length; i++) {
-            var e = this.veh[i], on = d.veh[e.vid] > e.vk, c = e.cfg; if (e.enabled !== on) { e.enabled = on; if (on) this.burst(c.xA, 0.6, c.zR, 4, false); } if (!on) continue;
+            var e = this.veh[i], c = e.cfg, on = c.van || c.flat || c.loader ? e.amb(d) : d.veh[e.vid] > e.vk; if (e.enabled !== on) { e.enabled = on; if (on) this.burst(c.xA, 0.6, c.zR, 4, false); } if (!on) continue;
             // kapalı döngü: sağ şeritte ileri, uçta U dönüşü, sol şeritte geri; tüm araçlar aynı hızda eşit aralıklı
             var Lx = c.xB - c.xA, Tt = 3, C = 2 * Lx + 2 * Tt;
             if (e.sp === null) e.sp = e.sl * C / e.N; e.sp = (e.sp + c.v * dt) % C;
@@ -2383,6 +2427,7 @@
         var st = tierOf(d.sawLevel); c = new pc.Color().fromString(st ? TIERC[st] : '#e6ecf1'); M.bladeTier.diffuse = c; M.bladeTier.update();
         var bs = 1 + 0.012 * Math.min(d.sawLevel, 12); this.blade.setLocalScale(bs, bs, bs);
         this.sawLamps.forEach(function (l, k) { l.enabled = k < d.sawLevel; });
+        if (this.mach && this.mach.sk) this.mach.sk.forEach(function (e, k) { e.enabled = d.sawLevel >= [3, 6, 9][k]; });
         M.lampG.diffuse = new pc.Color(0.2, 0.9, 0.3); M.lampG.emissive = new pc.Color(0.2, 0.95, 0.35); M.lampG.emissiveIntensity = 1.6; M.lampG.update();
         var tt = tierOf(d.truckLevel); M.truckCab.diffuse = new pc.Color().fromString(['#c8372d', '#2f6fc4', '#d9a521', '#8c4bd0'][tt]); M.truckCab.update();
         this.truckE.bar.enabled = d.truckLevel >= 3;
