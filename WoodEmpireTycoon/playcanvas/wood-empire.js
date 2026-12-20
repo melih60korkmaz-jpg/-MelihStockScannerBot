@@ -5,7 +5,7 @@
 
     // ===================== Simülasyon (Simulation.cs portu) =====================
     var CAP_OFFLINE = 8 * 3600, PLANKS_PER_LOG = 2, YARD_CAP = 50, MAX_WORKERS = 20;
-    var SAVE_KEY = 'WoodEmpireSave_pc_v1';
+    var SAVE_KEY = 'WoodEmpireSave_pc_v1', SET_KEY = 'WoodEmpireSet_v1', FROZEN = false;
     // Personel görevleri: her görev bir üretim aşamasına bağlıdır, çalışma alanı (slot) sayısı sınırlıdır
     var ROLES = [
         { id: 'forester', n: 'Orman İşçisi', ic: 'axe', wage: 0.30, slots: 12, area: 'Kesim alanı' },
@@ -24,13 +24,14 @@
     var VEHICLES = [{ n: 'Kamyonet', add: 0.3, upkeep: 0.15, cost: 400 }, { n: 'Kamyon', add: 0.5, upkeep: 0.25, cost: 1500 }, { n: 'Tır', add: 0.8, upkeep: 0.40, cost: 5000 }], FLEET_MAX = VEHICLES.length;
     function roleDef(id) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].id === id) return ROLES[i]; return null; }
     var FOREST_CAP = 30, CUT_RATE = 0.4, HAUL_BASE = 0.5, HAUL_RATE = 0.9, NO_OPERATOR = 0.6, NO_SHIPPER = 0.7, IDLE_WAGE = 0.3, XP_TAU = 1800;
-    function roleSlots(id) { for (var i = 0; i < ROLES.length; i++) if (ROLES[i].id === id) return ROLES[i].slots; return 0; }
+    
 
     function newData() {
         return { money: 50, logs: 0, planks: 0, workers: 0, axeLevel: 0, sawLevel: 0, storageLevel: 0, truckLevel: 0,
             totalLogs: 0, totalPlanksSold: 0, totalEarned: 0, playTime: 0, lastSaveUnix: 0,
             roles: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, xp: { forester: 0, hauler: 0, operator: 0, shipper: 0, depot: 0, forklift: 0, packer: 0 }, forestLogs: 0, hireRole: 'forester',
             toolSaw: 0, toolHarv: 0, sawCond: 100, yardLevel: 0, fleet: 0, sawCount: 1, packStation: 0, orderReady: false, questReady: false,
+            tut: 0, ach: {}, dailyDay: '', dailyStreak: 0, region2: 0, prestige: 0,
             orderNeed: 0, orderStartSold: 0, orderReward: 0, ordersDone: 0, questIndex: 0 };
     }
 
@@ -45,6 +46,21 @@
         { text: 'Testereyi seviye 8 yap', val: function (d) { return d.sawLevel; }, target: 8, reward: 8000 }
     ];
 
+    var ACH = [
+        { id: 'logs1', t: 'Kütükçü', d: '100 kütük kes', val: function (d) { return d.totalLogs; }, target: 100, reward: 60 },
+        { id: 'logs2', t: 'Orman Ustası', d: '2000 kütük kes', val: function (d) { return d.totalLogs; }, target: 2000, reward: 900 },
+        { id: 'sold1', t: 'Tahta Tüccarı', d: '200 tahta sat', val: function (d) { return d.totalPlanksSold; }, target: 200, reward: 150 },
+        { id: 'sold2', t: 'Kereste Baronu', d: '5000 tahta sat', val: function (d) { return d.totalPlanksSold; }, target: 5000, reward: 4000 },
+        { id: 'work1', t: 'Patron', d: '10 işçi çalıştır', val: function (d) { return d.workers; }, target: 10, reward: 700 },
+        { id: 'saw1', t: 'Mühendis', d: 'Testereyi seviye 5 yap', val: function (d) { return d.sawLevel; }, target: 5, reward: 900 },
+        { id: 'ord1', t: 'Sipariş Ustası', d: '10 sipariş teslim et', val: function (d) { return d.ordersDone; }, target: 10, reward: 1500 },
+        { id: 'earn1', t: 'İlk Servet', d: 'Toplam ₺10.000 kazan', val: function (d) { return d.totalEarned; }, target: 1e4, reward: 1200 },
+        { id: 'earn2', t: 'Milyoner Yolu', d: 'Toplam ₺250.000 kazan', val: function (d) { return d.totalEarned; }, target: 2.5e5, reward: 20000 },
+        { id: 'fleet', t: 'Lojistik Patronu', d: '3 ek araç satın al', val: function (d) { return d.fleet; }, target: 3, reward: 3000 },
+        { id: 'auto', t: 'Tam Otomasyon', d: 'Endüstriyel Kesici + paketleme + 2 testere', val: function (d) { return (d.toolHarv ? 1 : 0) + (d.packStation ? 1 : 0) + (d.sawCount >= 2 ? 1 : 0); }, target: 3, reward: 5000 },
+        { id: 'reg', t: 'Yeni Ufuklar', d: 'İkinci orman bölgesini aç', val: function (d) { return d.region2; }, target: 1, reward: 2000 }
+    ], REGION_COST = 2500;
+    function today(off) { var t = new Date(Date.now() - (off || 0) * 864e5); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
     function Sim(d) {
         this.D = d; this.sawActive = false; this.bottleneck = '';
         if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
@@ -57,6 +73,8 @@
     Object.defineProperties(P, {
         logsPerTap: { get: function () { return 1 + this.D.axeLevel; } },
         sawRate: { get: function () { return (0.5 + 0.35 * this.D.sawLevel) * (1 + 0.7 * (this.D.sawCount - 1)); } },
+        forestCap: { get: function () { return FOREST_CAP + (this.D.region2 ? 20 : 0); } },
+        prestigeMul: { get: function () { return 1 + 0.25 * this.D.prestige; } },
         yardCap: { get: function () { return YARD_CAP + 25 * this.D.yardLevel; } },
         storageCap: { get: function () { var d = this.D; return Math.round((40 + 30 * d.storageLevel) * (1 + 0.12 * d.roles.depot * this.eff('depot'))); } },
         baseStorageCap: { get: function () { return 40 + 30 * this.D.storageLevel; } },
@@ -101,10 +119,11 @@
             this.place(id); sum++;
         }
     };
+    P.slots = function (id) { var b = roleDef(id).slots; return id === 'forester' && this.D.region2 ? b + 6 : b; };
     P.roleOpen = function (id) { var r = roleDef(id); return !r.req || this.D[r.req[0]] >= r.req[1]; };
     P.place = function (id) {                                                        // işçiyi görev alanına yerleştir (yer yoksa ilk boş alana)
         var d = this.D, i;
-        if (!this.roleOpen(id) || d.roles[id] >= roleSlots(id)) { id = null; for (i = 0; i < ROLES.length; i++) if (this.roleOpen(ROLES[i].id) && d.roles[ROLES[i].id] < ROLES[i].slots) { id = ROLES[i].id; break; } }
+        if (!this.roleOpen(id) || d.roles[id] >= this.slots(id)) { id = null; for (i = 0; i < ROLES.length; i++) if (this.roleOpen(ROLES[i].id) && d.roles[ROLES[i].id] < this.slots(ROLES[i].id)) { id = ROLES[i].id; break; } }
         if (id) d.roles[id]++;
         return id;
     };
@@ -112,7 +131,7 @@
         var d = this.D;
         if (from !== 'idle' && d.roles[from] <= 0) return false;
         if (from === 'idle' && this.idleWorkers <= 0) return false;
-        if (to !== 'idle' && (!this.roleOpen(to) || d.roles[to] >= roleSlots(to))) return false;
+        if (to !== 'idle' && (!this.roleOpen(to) || d.roles[to] >= this.slots(to))) return false;
         if (from !== 'idle') d.roles[from]--; if (to !== 'idle') d.roles[to]++;
         return true;
     };
@@ -122,7 +141,7 @@
         c.flow = c[best]; c.limiting = best; return c;
     };
     P.market = function (t) { return 1 + 0.2 * Math.sin(t / 120); };
-    P.price = function (t) { return 4 * this.quality * this.market(t) * this.packMul; };
+    P.price = function (t) { return 4 * this.quality * this.market(t) * this.packMul * this.prestigeMul; };
     P.newOrder = function () {
         var d = this.D;
         d.orderNeed = 20 + 10 * d.ordersDone; d.orderStartSold = d.totalPlanksSold;
@@ -147,12 +166,21 @@
     P.buyPack = function () { if (this.D.packStation || this.D.sawLevel < 2 || !this.spend(PACK_COST)) return false; this.D.packStation = 1; return true; };
     P.claimOrder = function () { var d = this.D; if (!d.orderReady) return false; d.money += d.orderReward; d.totalEarned += d.orderReward; d.ordersDone++; d.orderReady = false; this.newOrder(); return true; };
     P.claimQuest = function () { var d = this.D, q = this.quest; if (!d.questReady || !q) return false; d.money += q.reward; d.totalEarned += q.reward; d.questIndex++; d.questReady = false; return true; };
+    P.achState = function (a) { var v = a.val(this.D); return this.D.ach[a.id] ? 'done' : v >= a.target ? 'ready' : ''; };
+    P.claimAch = function (id) { var a = ACH.filter(function (q) { return q.id === id; })[0], d = this.D; if (!a || this.achState(a) !== 'ready') return false; d.ach[id] = 1; d.money += a.reward; d.totalEarned += a.reward; return true; };
+    P.dailyReady = function () { return this.D.dailyDay !== today(0); };
+    P.dailyStreakNext = function () { return this.D.dailyDay === today(1) ? Math.min(7, this.D.dailyStreak + 1) : 1; };
+    P.dailyReward = function () { return Math.round((150 + 0.03 * this.D.totalEarned) * this.dailyStreakNext()); };
+    P.claimDaily = function () { var d = this.D; if (!this.dailyReady()) return false; var r = this.dailyReward(); d.dailyStreak = this.dailyStreakNext(); d.dailyDay = today(0); d.money += r; d.totalEarned += r; return r; };
+    P.buyRegion = function () { var d = this.D; if (d.region2 || d.axeLevel < 2 || !this.spend(REGION_COST)) return false; d.region2 = 1; return true; };
+    P.prestigeNeed = function () { return 150000 * Math.pow(4, this.D.prestige); };
+    P.prestigeReady = function () { return this.D.totalEarned >= this.prestigeNeed(); };
     P.buyTruck = function () { if (!this.spend(this.truckCost)) return false; this.D.truckLevel++; return true; };
 
     P.tick = function (dt) {
         var d = this.D; d.playTime += dt;
         // zincir: orman işçisi → (kesim alanı yığını) → taşıyıcı → kütük yığını → testere → tahta deposu → sevkiyat
-        var cut = Math.min(this.cutRate * dt, FOREST_CAP - d.forestLogs);
+        var cut = Math.min(this.cutRate * dt, this.forestCap - d.forestLogs);
         if (cut > 0) d.forestLogs += cut;
         var move = Math.min(d.forestLogs, this.haulRate * dt, this.yardCap - d.logs);
         if (move > 0) { d.forestLogs -= move; d.logs += move; d.totalLogs += move; }
@@ -173,7 +201,7 @@
         else if (d.planks >= this.storageCap - 0.5) this.bottleneck = 'Depo dolu: sevkiyatı veya depoyu geliştir';
         else if (d.logs < 0.5 && !this.sawActive) this.bottleneck = d.workers > 0 && d.roles.forester < 1 ? 'Orman işçisi ata: Personel ekranı' : d.forestLogs >= 1 ? 'Kütükler ormanda bekliyor: kütük taşıyıcı ata' : 'Kütük yok: işçi al veya ağaca dokun';
         else if (d.logs >= this.yardCap - 0.5) this.bottleneck = 'Kütük yığını dolu: testereyi geliştir';
-        else if (d.forestLogs >= FOREST_CAP - 0.5) this.bottleneck = 'Kesim alanı doldu: kütük taşıyıcı ata';
+        else if (d.forestLogs >= this.forestCap - 0.5) this.bottleneck = 'Kesim alanı doldu: kütük taşıyıcı ata';
         else if (d.workers > 0 && d.roles.operator < 1) this.bottleneck = 'Testere yavaş: makine operatörü ata';
         else if (this.idleWorkers > 0) this.bottleneck = 'Görevsiz işçi var: Personel ekranından ata';
         else this.bottleneck = '';
@@ -198,9 +226,60 @@
         return newData();
     }
     function save(d) {
+        if (FROZEN) return;
         d.lastSaveUnix = Math.floor(Date.now() / 1000);
         try { window.localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* kayıt kapalı */ }
     }
+
+    // ===================== Ses (WebAudio ile üretilir, dosya gerekmez) =====================
+    var AUD = { ctx: null, set: { sfx: true, music: true }, sawG: null, windG: null, mG: null, step: 0 };
+    try { var _s = JSON.parse(window.localStorage.getItem(SET_KEY) || 'null'); if (_s) AUD.set = Object.assign(AUD.set, _s); } catch (e) { /* ayar yok */ }
+    AUD.save = function () { try { window.localStorage.setItem(SET_KEY, JSON.stringify(AUD.set)); } catch (e) { /* kayıt kapalı */ } };
+    AUD.init = function () {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+        try {
+            var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var x = this.ctx = new C(), self = this;
+            var nb = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), nd = nb.getChannelData(0); for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.nbuf = nb;
+            var src = x.createBufferSource(); src.buffer = nb; src.loop = true; var lp = x.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+            this.windG = x.createGain(); this.windG.gain.value = 0; src.connect(lp); lp.connect(this.windG); this.windG.connect(x.destination); src.start();
+            var o = x.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 96; var f2 = x.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 520;
+            this.sawG = x.createGain(); this.sawG.gain.value = 0; o.connect(f2); f2.connect(this.sawG); this.sawG.connect(x.destination); o.start();
+            this.mG = x.createGain(); this.mG.gain.value = 0.05; this.mG.connect(x.destination);
+            setInterval(function () { self.music(); }, 520);
+        } catch (e) { this.ctx = null; }
+    };
+    AUD.tone = function (f, dur, type, vol, delay, to) {
+        var x = this.ctx; if (!x || !this.set.sfx) return; var t = x.currentTime + (delay || 0), o = x.createOscillator(), g = x.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(x.destination); o.start(t); o.stop(t + dur + 0.02);
+    };
+    AUD.thud = function (vol) {
+        var x = this.ctx; if (!x || !this.set.sfx) return; var t = x.currentTime, s = x.createBufferSource(), g = x.createGain(), f = x.createBiquadFilter();
+        s.buffer = this.nbuf; f.type = 'lowpass'; f.frequency.value = 700; g.gain.setValueAtTime(vol || 0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        s.connect(f); f.connect(g); g.connect(x.destination); s.start(t, Math.random()); s.stop(t + 0.14); this.tone(150, 0.1, 'triangle', 0.15, 0, 70);
+    };
+    AUD.play = function (n) {
+        if (!this.ctx || !this.set.sfx) return;
+        if (n === 'chop') this.thud(0.3);
+        else if (n === 'buy') { this.tone(523, 0.12, 'triangle', 0.14); this.tone(784, 0.18, 'triangle', 0.14, 0.09); }
+        else if (n === 'claim') { [523, 659, 784, 1047].forEach(function (f, i) { AUD.tone(f, 0.2, 'triangle', 0.13, i * 0.08); }); }
+        else if (n === 'cash') { this.tone(1320, 0.12, 'square', 0.05); this.tone(1760, 0.22, 'square', 0.05, 0.08); }
+        else if (n === 'err') this.tone(160, 0.2, 'sawtooth', 0.08, 0, 100);
+        else if (n === 'open') this.tone(660, 0.08, 'sine', 0.1, 0, 880);
+        else if (n === 'close') this.tone(520, 0.08, 'sine', 0.08, 0, 380);
+    };
+    AUD.music = function () {
+        var x = this.ctx; if (!x || !this.set.music || document.hidden || x.state !== 'running') return;
+        var N = [0, 2, 4, 7, 9, 12], P = [0, 2, 1, 3, 4, 3, 2, 1, 0, 4, 3, 2], i = this.step++ % P.length, f = 261.63 * Math.pow(2, N[P[i]] / 12) / (i % 4 === 0 ? 2 : 1);
+        var t = x.currentTime, o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        o.connect(g); g.connect(this.mG); o.start(t); o.stop(t + 1.2);
+    };
+    AUD.update = function (sawOn) {
+        if (!this.ctx) return; var t = this.ctx.currentTime;
+        this.sawG.gain.setTargetAtTime(this.set.sfx && sawOn ? 0.012 : 0, t, 0.2); this.windG.gain.setTargetAtTime(this.set.music ? 0.05 : 0, t, 0.4);
+    };
+    document.addEventListener('pointerdown', function () { AUD.init(); }, { passive: true });
 
     // ===================== Yardımcılar =====================
     function fmt(v) { return v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : v.toFixed(0); }
@@ -447,6 +526,7 @@
         this.pops = []; this.puffs = []; this.motes = []; this.pop = 0; this.fpsAcc = 0; this.fpsN = 0; this.qLevel = 0; this.orderTruck = false;
         this.lastOrders = d.ordersDone; this.lastReward = d.orderReward; this.lastQuest = d.questIndex; this.lastEarned = d.totalEarned; this.puffT = 0; this.fpuffT = 0; this.sparkT2 = 0; this.fprev = [15.6, 2.4, 0];
         this.buildScene(); this.buildWorld(); this.buildDetails(); this.buildActors(); this.initCamera(); this.bindInput(); this.buildHud();
+        if (this.sim.D.region2) this.unlockRegion('forest2');
         var self = this;
         app.on('update', function (dt) { self.update(Math.min(dt, 0.1), dt); });
         window.addEventListener('beforeunload', function () { save(self.sim.D); });
@@ -1052,12 +1132,12 @@
             var p = new pc.Vec3(t.x, 2.2 * t.sc, t.z), v = p.clone().sub(a), k = v.dot(dir), dist = v.sub(dir.clone().mulScalar(k)).length();
             if (dist < 1.7 && dist < bd) { bd = dist; best = t; }
         });
-        if (best) { this.felled(best); this.sim.chop(); this.refreshHud(); }
+        if (best) { this.felled(best); this.sim.chop(); AUD.play('chop'); this.refreshHud(); }
     };
     // ---- Etkileşimli nesneler: her birinin benzersiz kimliği (id) ve dokunma alanı (küre) var ----
     G.zoneList = function () {
         var L = [{ id: 'obj-storage', k: 'storage', c: [12.4, 1.6, 0.6], r: 2.8 }, { id: 'obj-saw', k: 'saw', c: [3.5, 1.8, 0], r: 2.6 },
-            { id: 'obj-axe', k: 'axe', c: [-9.8, 1.6, -0.6], r: 1.7 }, { id: 'obj-dock', k: 'truck', c: [12.4, 0.9, 5.6], r: 2.0 }], T = this.truck;
+            { id: 'obj-axe', k: 'axe', c: [-9.8, 1.6, -0.6], r: 1.5 }, { id: 'obj-staff', k: 'workers', c: [-11.0, 0.6, -2.4], r: 1.5 }, { id: 'obj-dock', k: 'truck', c: [12.4, 0.9, 5.6], r: 2.0 }], T = this.truck;
         if (this.truckE && this.truckE.enabled) L.push({ id: 'obj-truck', k: 'truck', c: [T.x - 0.6, 1.4, 5.6], r: 2.7 });
         this.workers.forEach(function (w, i) { if (w.root.enabled) L.push({ id: 'obj-worker' + i, k: 'workers', c: [w.x, 1.0, w.z], r: 1.0, bias: 0.6, w: w }); });
         return L;
@@ -1071,7 +1151,7 @@
         return best;
     };
     G.selectZone = function (z) {                                                          // seçim: görünür işaret yok, doğrudan yönetim penceresi
-        this.sel = z; if (this.openUp) this.openUp(z.k);
+        this.sel = z; AUD.play('open'); if (this.openUp) this.openUp(z.k);
         try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* titreşim yok */ }
     };
     G.felled = function (t) { t.regrow = this.REGROW; t.chop = 0; t.claim = null; this.burst(t.x, 0.7, t.z, 6, true); };
@@ -1084,10 +1164,10 @@
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); }
         this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
-        if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; this.popup('Sipariş tamam! +₺' + fmt(this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.lastReward); }
+        if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; AUD.play('claim'); this.popup('Sipariş tamam! +₺' + fmt(this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); if (this.onOrderDone) this.onOrderDone(this.lastReward); }
         this.lastReward = d.orderReward;
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +₺' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
-        this.adapt(raw);
+        this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
         this.animBelts(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
         this.animTruck(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
@@ -1151,7 +1231,7 @@
         for (i = 0; i < R.forester && vr.length < 12; i++) vr.push('forester');
         this.visRoles = vr;
         while (this.workers.length < vr.length) this.makeWorker(this.workers.length);
-        var pw = d.forestLogs < 0.5 ? 0 : clamp(Math.ceil(d.forestLogs / FOREST_CAP * this.pileLogs.length), 1, this.pileLogs.length);
+        var pw = d.forestLogs < 0.5 ? 0 : clamp(Math.ceil(d.forestLogs / this.sim.forestCap * this.pileLogs.length), 1, this.pileLogs.length);
         for (i = 0; i < this.pileLogs.length; i++) this.pileLogs[i].enabled = i < pw;
     };
 
@@ -1256,7 +1336,7 @@
     G.faceTo = function (w, tx, tz, dt) { var yaw = Math.atan2(tx - w.x, tz - w.z) * 57.2958; w.yaw += (((yaw - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 8); };
 
     G.animWorkers = function (dt) {
-        var d = this.sim.D, full = d.forestLogs >= FOREST_CAP - 0.5, self = this, hasH = d.roles.hauler > 0, s = this.sim;
+        var d = this.sim.D, full = d.forestLogs >= this.sim.forestCap - 0.5, self = this, hasH = d.roles.hauler > 0, s = this.sim;
         this.workers.forEach(function (w, idx) {
             var role = self.visRoles[idx]; w.root.enabled = !!role; if (!role) return;
             if (w.role !== role) {                                                       // görev değişti: eski işi bırak
@@ -1398,7 +1478,7 @@
         } else if (T.state === 'in') { T.x = Math.max(DOCK, T.x - 10 * dt); if (T.x <= DOCK) { T.state = 'load'; T.t = 0; } }
         else if (T.state === 'load') {
             T.t += dt;
-            if (T.t >= trips * TL + RET + 0.2) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; this.popup('+₺' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
+            if (T.t >= trips * TL + RET + 0.2) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; AUD.play('cash'); this.popup('+₺' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
         }
         else if (T.state === 'out') { T.x += 10 * dt; if (T.x > 31) { T.state = 'idle'; T.x = 31; te.cargo.forEach(function (c) { c.enabled = false; }); } }
         var moving = T.state === 'in' || T.state === 'out';
@@ -1567,6 +1647,9 @@
             '#we-rep h2{margin:0 0 8px;color:var(--ac);font-size:1.25em}#we-rep .big{font-size:1.5em;color:var(--ok)}#we-rep button{margin-top:14px;background:linear-gradient(var(--ac),var(--acd));color:var(--act);border:0;border-radius:14px;min-height:46px;padding:0 36px;font:inherit}' +
             '#we-sheet .act{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;margin-top:8px}#we-sheet .act .at{flex:1;min-width:0;font-size:13.5px}#we-sheet .act small{display:block;font-size:11.5px;opacity:.75;font-weight:600;margin-top:2px;line-height:1.3}#we-sheet .act button{flex:none;min-height:44px;min-width:100px;max-width:46%;border:0;border-radius:12px;padding:0 10px;font-size:13px;background:linear-gradient(var(--ac),var(--acd));color:var(--act);box-shadow:0 2px 0 #8a5a0c}' +
             '#we-bot{display:none!important}' +
+            '.we-menu{pointer-events:auto;flex:none;position:relative;width:46px;height:46px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.we-menu:active{background:var(--s6)}.we-menu.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:7px;background:var(--wn);border:2px solid var(--s9)}' +
+            '.we-tut{pointer-events:auto;margin-top:6px;align-items:center;gap:8px;background:rgba(40,32,10,.88);border:1px solid var(--ac);border-radius:12px;padding:5px 6px 5px 10px;font-size:12px;line-height:1.3;color:#ffe9b0}.we-tut span{flex:1}.we-tut button{position:relative;flex:none;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:var(--tx);height:28px;padding:0 10px;font-size:12px}.we-tut button::before{content:"";position:absolute;inset:-8px -4px}' +
+            '#we-sheet .act .bar{margin-top:6px;height:5px}#we-sheet .act .bar i{display:block;height:100%;background:var(--ok);border-radius:3px;width:0}' +
             '@media (orientation:landscape) and (max-height:520px){#we-top{display:flex;flex-wrap:wrap;gap:0 6px;padding-top:calc(env(safe-area-inset-top) + 4px)}.we-row{flex:1 1 100%}.we-pill{height:36px;padding:3px 9px}.we-pill .v{font-size:15px;line-height:17px}.gc{flex:1 1 calc(50% - 3px);margin-top:4px;height:38px;padding:4px 8px}.gc .we-bar{margin-top:3px}#we-status{margin-top:4px}' +
             '.we-card{flex-basis:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);width:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);padding:6px}.we-card .art{width:32px;height:32px}.we-card .art svg{width:28px;height:28px}.we-card .x{display:none}.we-card .c{min-height:44px}#we-dots{padding-top:2px}#we-toast{bottom:calc(env(safe-area-inset-bottom) + 60px)}#we-zoom{flex-direction:row;gap:6px}}' +
             '@media (max-width:359px){.we-card .tr{display:none}.we-card .f{font-size:11.5px}}' +
@@ -1589,11 +1672,25 @@
         function pill(cls, icon, label) { var p = el('div', 'we-pill ' + cls, row); p.setAttribute('aria-label', label); var t = el('div', 't', p, ic(icon, 22)); var v = el('div', 'v', t); var bar = el('div', 'we-bar', p); var f = el('i', '', bar); return { p: p, v: v, bar: bar, fill: f }; }
         this.hMoney = pill('money', 'coin', 'Para'); this.hLogs = pill('', 'log', 'Kütük'); this.hPlanks = pill('', 'plank', 'Tahta');
         this.hMoney.bar.style.visibility = 'hidden';
+        var menuBtn = this.menuBtn = el('button', 'we-menu', row, ic('gear', 24)); menuBtn.setAttribute('aria-label', 'Menü'); menuBtn.addEventListener('click', function () { openMenu(); });
         function goal(cls, icon) { var g = el('div', 'gc ' + cls, top); el('div', '', g, ic(icon, 28)); var m = el('div', 'm', g); var l = el('div', 'l', m); var bar = el('div', 'we-bar', m); var f = el('i', '', bar); var cb = el('button', 'cl', g); var dn = el('div', 'done', g); return { g: g, l: l, f: f, dn: dn, cb: cb }; }
         this.gOrder = goal('order', 'clip'); this.gQuest = goal('quest', 'target');
-        this.gOrder.cb.addEventListener('click', function () { if (sim.claimOrder()) { self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
-        this.gQuest.cb.addEventListener('click', function () { if (sim.claimQuest()) { self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
+        this.gOrder.cb.addEventListener('click', function () { if (sim.claimOrder()) { AUD.play('claim'); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
+        this.gQuest.cb.addEventListener('click', function () { if (sim.claimQuest()) { AUD.play('claim'); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } } });
         this.hInfo = el('div', 'we-info', top);
+        var tut = this.hTut = el('div', 'we-tut', top), tutT = el('span', '', tut), tutX = el('button', '', tut, 'Geç'); tut.style.display = 'none';
+        tutX.addEventListener('click', function () { sim.D.tut = 5; self.refreshHud(); });
+        var TUT = [
+            ['Ağaçlara dokun: kütük kes (3 kütük)', function (d) { return d.totalLogs >= 3; }],
+            ['İlk işçini al: kesim kapısının solundaki bekleme alanına dokun', function (d) { return d.workers >= 1; }],
+            ['Testere makinesine dokun ve geliştir', function (d) { return d.sawLevel >= 1; }],
+            ['Sipariş dolunca üstteki "Teslim al" düğmesine bas', function (d) { return d.ordersDone >= 1; }],
+            ['Sağ üstteki dişli: görevler, günlük ödül, yeni orman ve ayarlar', function () { return false; }]
+        ];
+        this.updTut = function () {
+            var d = sim.D, n = TUT.length; while (d.tut < n - 1 && TUT[d.tut][1](d)) d.tut++;
+            var on = d.tut < n; tut.style.display = on ? 'flex' : 'none'; if (on) setT(tutT, 'Rehber ' + (d.tut + 1) + '/' + n + ' · ' + TUT[d.tut][0]);
+        };
         this.hStatus = el('div', '', top); this.hStatus.id = 'we-status';
         // para animasyonu ve ödül bildirimleri
         this.moneyBump = function () { var p = self.hMoney.p; p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); };
@@ -1646,7 +1743,7 @@
               cost: function () { return sim.storageCost; }, max: function () { return false; }, buy: function () { return sim.buyStorage(); }, btn_: function (c) { return 'Genişlet · ₺' + fmt(c); },
               desc: 'Üretilen tahtalar satılana kadar depoda bekler. Depo dolarsa testere durur.', next: 'storageLevel',
               rows: [['Tahta kapasitesi', function (s) { return s.storageCap; }]],
-              xbars: [['Tahta stoku', function () { return [sim.D.planks, sim.storageCap, Math.floor(sim.D.planks) + ' / ' + sim.storageCap]; }], ['Kütük stoku (fabrika yığını)', function () { return [sim.D.logs, sim.yardCap, Math.floor(sim.D.logs) + ' / ' + sim.yardCap]; }], ['Kesim alanı (taşınmayı bekleyen)', function () { return [sim.D.forestLogs, FOREST_CAP, Math.floor(sim.D.forestLogs) + ' / ' + FOREST_CAP]; }]],
+              xbars: [['Tahta stoku', function () { return [sim.D.planks, sim.storageCap, Math.floor(sim.D.planks) + ' / ' + sim.storageCap]; }], ['Kütük stoku (fabrika yığını)', function () { return [sim.D.logs, sim.yardCap, Math.floor(sim.D.logs) + ' / ' + sim.yardCap]; }], ['Kesim alanı (taşınmayı bekleyen)', function () { return [sim.D.forestLogs, sim.forestCap, Math.floor(sim.D.forestLogs) + ' / ' + sim.forestCap]; }]],
               xrows: [['Paketleme fiyat etkisi', function () { return '×' + f2(sim.packMul); }], ['Depo çalışanı etkisi', function () { return '+' + (sim.storageCap - sim.baseStorageCap) + ' tahta (' + sim.D.roles.depot + ' çalışan)'; }], ['Kütük yığını kapasitesi', function () { return sim.yardCap; }]],
               acts: [{ t: 'Kütük yığınını genişlet', d: function () { return 'Kapasite ' + sim.yardCap + ' → ' + (sim.yardCap + 25) + ' kütük'; }, cost: function () { return sim.yardCost; }, st: function () { return sim.D.yardLevel >= YARD_MAX ? 'owned:Maksimum' : ''; }, buy: function () { return sim.buyYard(); }, btn: 'Genişlet' },
                 { t: 'Paketleme istasyonu', d: function () { return sim.D.sawLevel < 2 && !sim.D.packStation ? 'Testere Sv 2 gerekli' : 'Paketleme işçisi tahtaları paketler: satış fiyatı +%10/işçi (en çok 2)'; }, cost: function () { return PACK_COST; }, st: function () { return sim.D.packStation ? 'owned:Kurulu' : sim.D.sawLevel < 2 ? 'lock:Testere Sv 2' : ''; }, buy: function () { return sim.buyPack(); }, btn: 'Kur' }],
@@ -1664,9 +1761,9 @@
         function doBuy(u, card, quiet) {
             var c = u.cost();
             if (u.max()) return false;
-            if (sim.D.money < c) { toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return false; }
+            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return false; }
             if (!u.buy()) return false;
-            self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ }
+            AUD.play('buy'); self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ }
             card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
             var f = el('div', 'we-pop', null, '−₺' + fmt(c)), r = card.offsetParent ? card.getBoundingClientRect() : { left: innerWidth / 2 - 40, width: 80, top: innerHeight * 0.55 }; f.style.transform = 'translate(' + (r.left + r.width / 2 - 24) + 'px,' + (r.top - 6) + 'px)'; f.style.color = '#ff9d8a';
             f.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -40px' }], { duration: 800 }).onfinish = function () { f.remove(); };
@@ -1704,7 +1801,7 @@
 
         // ---------- Detay / yönetim penceresi ----------
         var modal = el('div', '', null); modal.id = 'we-modal'; var sheet = el('div', '', modal); sheet.id = 'we-sheet'; var cur = null, confT = 0, hideT = 0;
-        function closeModal() { modal.classList.remove('on'); cur = null;  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); }, 230); }
+        function closeModal() { modal.classList.remove('on'); cur = null; menuOn = false; AUD.play('close');  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); }, 230); }
         modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
         function sumTile(parent, label) { var d = el('div', '', parent, label); var b = el('b', '', d); return { d: d, b: b }; }
         function staffUI(u, sheet) {
@@ -1723,7 +1820,7 @@
                 var cnt = el('div', 'cnt', tp), mi = el('button', 'pm', tp, ic('minus', 20)), pl = el('button', 'pm', tp, ic('plus', 20)), stat = el('div', 'sstat', rw);
                 mi.setAttribute('aria-label', r.n + ' azalt'); pl.setAttribute('aria-label', r.n + ' artır');
                 mi.addEventListener('click', function () { if (sim.moveWorker(r.id, 'idle')) self.refreshHud(); });
-                pl.addEventListener('click', function () { if (sim.moveWorker('idle', r.id)) self.refreshHud(); else toast(!sim.roleOpen(r.id) ? 'Kilitli: ' + r.req[2] + ' gerekli' : sim.D.roles[r.id] >= r.slots ? 'Bu görev alanı dolu' : 'Boşta işçi yok'); });
+                pl.addEventListener('click', function () { if (sim.moveWorker('idle', r.id)) self.refreshHud(); else toast(!sim.roleOpen(r.id) ? 'Kilitli: ' + r.req[2] + ' gerekli' : sim.D.roles[r.id] >= sim.slots(r.id) ? 'Bu görev alanı dolu' : 'Boşta işçi yok'); });
                 u.cRows.push({ r: r, rw: rw, cnt: cnt, mi: mi, pl: pl, stat: stat, n: -1 });
             });
             el('div', 'sec', sheet, 'Yeni işçi görevi');
@@ -1747,8 +1844,8 @@
                 else if (id === 'packer') { spd = 'fiyat +%' + Math.round(10 * sim.eff('packer')) + '/kişi'; con = 'satış fiyatı ×' + f2(sim.packMul); }
                 else if (id === 'forklift') { spd = 'yükleme ×' + f2(sim.forkFactor); con = f2(sim.effSellRate) + ' tahta/sn'; }
                 else { spd = 'yükleme ×' + f2(sim.shipFactor); con = f2(sim.effSellRate) + ' tahta/sn' + (n < 1 ? ' (personelsiz %' + Math.round(NO_SHIPPER * 100) + ')' : ''); }
-                if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + x.r.slots; } else x.cnt.innerHTML = '<b>' + n + '</b>/' + x.r.slots; x.n = n; }
-                var lk = !sim.roleOpen(id); setC(x.rw, 'lock', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= x.r.slots);
+                if (x.n !== n) { if (x.n >= 0) { x.cnt.innerHTML = '<b class="up">' + n + '</b>/' + sim.slots(x.r.id); } else x.cnt.innerHTML = '<b>' + n + '</b>/' + sim.slots(x.r.id); x.n = n; }
+                var lk = !sim.roleOpen(id); setC(x.rw, 'lock', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= sim.slots(x.r.id));
                 if (lk) { setT(x.stat, 'Kilitli · ' + x.r.req[2] + ' gerekli'); return; }
                 setT(x.stat, 'Maaş ₺' + f2(x.r.wage) + '/sn · Hız ' + spd + ' · Verim %' + e + ' · Katkı ' + con);
             });
@@ -1756,8 +1853,8 @@
         }
         function actBuy(u, a, box) {
             var c = a.cost(); if (a.st()) return;
-            if (sim.D.money < c) { toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
-            if (a.buy()) { self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast((typeof a.t === 'function' ? a.t() : a.t) + ' tamam'); }
+            if (sim.D.money < c) { AUD.play('err'); toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); return; }
+            if (a.buy()) { AUD.play('buy'); self.upFx(u.fx); self.refreshHud(); try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* titreşim yok */ } toast((typeof a.t === 'function' ? a.t() : a.t) + ' tamam'); }
         }
         function openModal(u) {
             cur = u; sheet.innerHTML = ''; u.mKey = null; u.conf = false;
@@ -1815,6 +1912,47 @@
             setC(u.mBuy, 'dis', mx || poor); setC(u.mBuy, 'conf', u.conf);
         };
         this.openUp = function (k) { var u = self.ups.filter(function (q) { return q.k === k; })[0]; if (u) openModal(u); };
+        // ---------- Menü: günlük ödül, başarımlar, orman bölgesi, prestij, ayarlar ----------
+        var menuOn = false, M = {}, confK = '', confT2 = 0;
+        function mrow(parent, title) { var w = el('div', 'act', parent), tx = el('div', 'at', w), tt = el('b', '', tx, title), dd = el('small', '', tx), bt = el('button', '', w); return { w: w, tt: tt, dd: dd, bt: bt, tx: tx }; }
+        function conf(k) { if (confK === k) { confK = ''; return true; } confK = k; clearTimeout(confT2); confT2 = setTimeout(function () { confK = ''; self.refreshHud(); }, 4000); self.refreshHud(); return false; }
+        function openMenu() {
+            cur = null; menuOn = true; sheet.innerHTML = ''; M = { ach: [] };
+            var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
+            var hero = el('div', 'hero', sheet); var big = el('div', 'big', hero, ic('gear', 60)); var ht = el('div', '', hero); el('h3', '', ht, 'Menü'); M.sub = el('div', 'sub', ht);
+            el('div', 'sec', sheet, 'Günlük ödül'); M.daily = mrow(sheet, 'Günlük ödül');
+            M.daily.bt.addEventListener('click', function () { var r = sim.claimDaily(); if (r) { AUD.play('claim'); toast('Günlük ödül +₺' + fmt(r), true); self.moneyBump(); self.refreshHud(); } });
+            el('div', 'sec', sheet, 'Orman bölgesi'); M.reg = mrow(sheet, 'İkinci orman bölgesi');
+            M.reg.bt.addEventListener('click', function () { var c = REGION_COST; if (sim.D.region2) return; if (sim.D.axeLevel < 2) { toast('Önce Balta Sv 2 gerekli'); AUD.play('err'); return; } if (sim.D.money < c) { toast('Yetersiz bakiye · ₺' + fmt(c - sim.D.money) + ' daha gerekli'); AUD.play('err'); return; } if (sim.buyRegion()) { self.unlockRegion('forest2'); AUD.play('buy'); toast('Yeni orman bölgesi açıldı', true); self.refreshHud(); } });
+            el('div', 'sec', sheet, 'Başarımlar');
+            ACH.forEach(function (a) { var r = mrow(sheet, a.t); r.bt.addEventListener('click', function () { if (sim.claimAch(a.id)) { AUD.play('claim'); self.moneyBump(); self.refreshHud(); } }); r.bar = el('div', 'bar', r.tx); r.barI = el('i', '', r.bar); r.a = a; M.ach.push(r); });
+            el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
+            M.pre.bt.addEventListener('click', function () {
+                if (!sim.prestigeReady()) { toast('Henüz yeterli birikim yok'); AUD.play('err'); return; }
+                if (!conf('pre')) return; FROZEN = false; var d = sim.D, n = Object.assign(newData(), { prestige: d.prestige + 1, ach: d.ach, dailyDay: d.dailyDay, dailyStreak: d.dailyStreak, tut: 5 });
+                save(n); FROZEN = true; location.reload();
+            });
+            el('div', 'sec', sheet, 'Ayarlar'); M.sfx = mrow(sheet, 'Ses efektleri'); M.mus = mrow(sheet, 'Müzik ve ortam sesi'); M.rst = mrow(sheet, 'Kaydı sıfırla');
+            M.sfx.bt.addEventListener('click', function () { AUD.set.sfx = !AUD.set.sfx; AUD.save(); AUD.init(); AUD.play('open'); self.refreshHud(); });
+            M.mus.bt.addEventListener('click', function () { AUD.set.music = !AUD.set.music; AUD.save(); AUD.init(); self.refreshHud(); });
+            M.rst.bt.addEventListener('click', function () { if (!conf('rst')) return; FROZEN = true; try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* kayıt kapalı */ } location.reload(); });
+            if (sim.D.tut === 4) sim.D.tut = 5;
+            clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
+        }
+        this.updMenu = function () {
+            var d = sim.D, ready = false;
+            ACH.forEach(function (a) { if (sim.achState(a) === 'ready') ready = true; }); setC(self.menuBtn, 'dot', ready || sim.dailyReady());
+            if (!menuOn) return;
+            setT(M.sub, 'Prestij ×' + f2(sim.prestigeMul) + ' · Toplam kazanç ₺' + fmt(d.totalEarned));
+            var dr = sim.dailyReady(); setT(M.daily.dd, dr ? 'Seri ' + sim.dailyStreakNext() + '. gün · ödül ₺' + fmt(sim.dailyReward()) : 'Bugünkü ödül alındı · seri ' + d.dailyStreak + ' gün'); setT(M.daily.bt, dr ? 'Al' : 'Yarın gel'); setC(M.daily.bt, 'dis', !dr);
+            setT(M.reg.dd, d.region2 ? 'Açık: +6 orman işçisi yeri, kesim alanı +20, yeni ağaçlar' : 'Yeni ağaçlar, +6 orman işçisi yeri, kesim alanı +20 · Balta Sv 2 gerekli');
+            setT(M.reg.bt, d.region2 ? 'Açık' : '₺' + fmt(REGION_COST)); setC(M.reg.bt, 'dis', !!d.region2 || d.axeLevel < 2 || d.money < REGION_COST);
+            M.ach.forEach(function (r) { var st = sim.achState(r.a), v = Math.min(r.a.val(d), r.a.target); setT(r.dd, r.a.d + ' · ' + fmt(v) + '/' + fmt(r.a.target)); setW(r.barI, v / r.a.target * 100); setT(r.bt, st === 'done' ? 'Alındı' : st === 'ready' ? 'Al +₺' + fmt(r.a.reward) : '+₺' + fmt(r.a.reward)); setC(r.bt, 'dis', st !== 'ready'); });
+            var pr = sim.prestigeReady(); setT(M.pre.dd, 'Her prestij satış gelirini kalıcı +%25 artırır. Para, geliştirmeler ve işçiler sıfırlanır; başarımlar kalır. Gereken toplam kazanç: ₺' + fmt(sim.prestigeNeed()));
+            setT(M.pre.bt, !pr ? 'Kilitli' : confK === 'pre' ? 'Emin misin? Tekrar dokun' : 'Yeniden başla'); setC(M.pre.bt, 'dis', !pr); setC(M.pre.bt, 'conf', confK === 'pre');
+            setT(M.sfx.dd, 'Dokunma, satın alma ve makine sesleri'); setT(M.sfx.bt, AUD.set.sfx ? 'Açık' : 'Kapalı'); setT(M.mus.dd, 'Hafif müzik ve orman ortamı'); setT(M.mus.bt, AUD.set.music ? 'Açık' : 'Kapalı');
+            setT(M.rst.dd, 'Tüm ilerleme silinir (geri alınamaz)'); setT(M.rst.bt, confK === 'rst' ? 'Emin misin? Tekrar dokun' : 'Sıfırla'); setC(M.rst.bt, 'conf', confK === 'rst');
+        };
         // ---------- Çevrimdışı kazanç penceresi ----------
         var rep = this.elRep = el('div', 'we', null); rep.id = 'we-rep'; var r = this.report;
         if (r.seconds > 0) {
@@ -1859,6 +1997,8 @@
         });
         if (full && !this.wasFull) this.popup('DEPO DOLU!', 12.4, 4.6, 0, '#ff8a70');
         this.wasFull = full;
+        if (this.updTut) this.updTut();
+        if (this.updMenu) this.updMenu();
         if (this.updModal) this.updModal();
     };
 
