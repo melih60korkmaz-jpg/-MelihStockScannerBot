@@ -1077,9 +1077,6 @@
             if (rnd() < 0.18) { var bx = x + (rnd() - 0.5) * 3, bz = z + (rnd() - 0.5) * 3; if (!blocked(bx, bz, 2)) { cb.add('sph', rnd() < 0.5 ? M.leafD : M.leafE, [bx, 0.35, bz], [1.2 + rnd() * 0.6, 0.8, 1.1], [0, rnd() * 180, 0], [2, 1]); } }
             if (rnd() < 0.12) cb.add('sph', M.rock, [x + (rnd() - 0.5) * 3, 0.2, z + (rnd() - 0.5) * 3], [0.8, 0.55, 0.7], [0, rnd() * 180, 0]);
         }
-        // ağaç altı koyu yosun lekeleri
-        var mm = M.grass.clone(); mm.diffuse = new pc.Color().fromString('#8fb67c'); mm.update(); var mp = [];
-        centers.forEach(function (c) { var q; for (q = 0; q < 3; q++) { var mx = c[0] + (rnd() - 0.5) * c[2], mz = c[1] + (rnd() - 0.5) * c[2], ok2 = !blocked(mx, mz, 9); for (var j = 0; j < mp.length && ok2; j++) if (Math.hypot(mp[j][0] - mx, mp[j][1] - mz) < 12) ok2 = false; if (ok2) { mp.push([mx, mz]); gb.add('cyl', mm, [mx, 0.034, mz], [9 + rnd() * 5, 0.01, 7 + rnd() * 4], [0, rnd() * 180, 0], [3, 2.5]); } } });
         // --- yollar: batı çıkış yolu, doğu çevre yolu, bağlantılar, kenar şeritleri
         var rb = this.B();
         rb.add('box', M.asphalt, [-40.5, 0.05, 5.6], [43, 0.1, 3.0], [0, 0, 0], [11, 1]); for (x = -61; x < -18; x += 3) rb.add('box', M.lane, [x, 0.11, 5.6], [1.4, 0.01, 0.12]);
@@ -1100,11 +1097,6 @@
         pb.add('box', M.gravel, [88, 0.04, 6], [10, 0.06, 7], [0, 0, 0], [3, 2]); this.woodPile(pb, 86, 6.5, 90, 5, 3, 2.2); this.woodPile(pb, 90, 5, 0, 4, 3, 2.2);
         [[83.2, 6.2], [83.8, 6.7], [84.4, 6.1]].forEach(function (p) { pb.add('box', M.timber, [p[0], 0.5, p[1]], [0.9, 0.9, 0.9], [0, 12, 0], [1, 1]); });
         pb.add('box', M.asphalt, [81.5, 0.055, 6], [8, 0.08, 1.6], [0, 0, 0], [3, 1]);
-        // yol kenarı çalı, kaya ve çiçek kümeleri
-        for (i = 0; i < 70; i++) {
-            x = -60 + rnd() * 140; z = (rnd() < 0.5 ? 2.6 : 9.4) + (rnd() - 0.5) * 1.2; if (blocked(x, z, 0.2) && !(x < -17)) continue; if (x > -17 && (z < 4.4 || z > 6.8) && blocked(x, z, 0)) continue;
-            var kk = rnd(); if (kk < 0.5) pb.add('sph', rnd() < 0.5 ? M.leafD : M.leafC, [x, 0.3, z], [0.9 + rnd() * 0.6, 0.6, 0.9], [0, rnd() * 180, 0], [2, 1]); else if (kk < 0.7) pb.add('sph', M.rock, [x, 0.18, z], [0.6 + rnd() * 0.5, 0.4, 0.5], [0, rnd() * 180, 0]); else for (var f = 0; f < 5; f++) pb.add('box', f % 3 === 0 ? M.lane : f % 3 === 1 ? M.white : M.flowerP, [x + rnd() * 1.2, 0.14, z + rnd() * 1.2], [0.07, 0.07, 0.07]);
-        }
         // --- kaldırım, yaya geçidi, dur çizgisi, çevre yolu kenar çizgileri, tabelalar
         [[-60, -7.9], [-5.1, 10.1], [14.7, 22.7], [26.3, 29.4]].forEach(function (g) { rb.add('box', M.concrete, [(g[0] + g[1]) / 2, 0.075, 3.45], [g[1] - g[0], 0.05, 0.9], [0, 0, 0], [(g[1] - g[0]) / 2, 0.4]); });
         rb.add('box', M.concrete, [-19, 0.075, 7.8], [82, 0.05, 0.9], [0, 0, 0], [40, 0.4]);
@@ -1117,22 +1109,12 @@
         rb.add('box', M.white, [76.45, 0.115, 7.2], [0.1, 0.01, 27], [0, 0, 0]); rb.add('box', M.white, [78.35, 0.115, 7.2], [0.1, 0.01, 27], [0, 0, 0]);
         rb.add('box', M.concrete, [79.6, 0.075, 7.2], [0.9, 0.05, 27.4], [0, 0, 0], [0.4, 12]);
         // parsel sıralarının güneyi: çalı çiti ve depolama sahası (kameraya yakın taraf alçak tutulur)
-        for (x = 24; x < 74; x += 3.2) pb.add('sph', rnd() < 0.5 ? M.leafD : M.leafE, [x, 0.4, 31.8], [3.0, 0.9, 1.1], [0, rnd() * 6, 0], [3, 1]);
         pb.add('box', M.gravel, [48, 0.04, 36], [26, 0.06, 7], [0, 0, 0], [8, 2]);
-        [[40, 35.5, 'cRed'], [43, 35.5, 'cBlue'], [43, 37.4, 'cGreen'], [52, 36, 'cBlue'], [55.2, 36, 'cRed']].forEach(function (cc) { var cm = M[cc[2]] || M.steel; pb.add('box', cm, [cc[0], 1.3, cc[1]], [2.9, 2.5, 1.2], [0, 0, 0], [1, 1]); pb.add('box', M.metalDark, [cc[0], 2.58, cc[1]], [3.0, 0.08, 1.3]); });
+        M.cs_ = {}; [['cRed','#b8382a'],['cBlue','#2f5f9e'],['cGreen','#2f7a4a']].forEach(function (c) { var m = M.steel.clone(); m.diffuse = new pc.Color().fromString(c[1]); m.update(); M.cs_[c[0]] = m; });
+        [[40, 35.5, 'cRed'], [43, 35.5, 'cBlue'], [43, 37.4, 'cGreen'], [52, 36, 'cBlue'], [55.2, 36, 'cRed']].forEach(function (cc) { var cm = M.cs_[cc[2]]; pb.add('box', cm, [cc[0], 1.3, cc[1]], [2.9, 2.5, 1.2], [0, 0, 0], [1, 1]); pb.add('box', M.metalDark, [cc[0], 2.58, cc[1]], [3.0, 0.08, 1.3]); });
         for (i = 0; i < 6; i++) pb.add('cyl', M.barrel, [58.8 + (i % 3) * 0.7, 0.45, 35 + Math.floor(i / 3) * 0.7], [0.55, 0.9, 0.55]);
         this.fenceLine(pb, 33, 39.6, 63, 39.6);
-        // çimen tutamları ve yabani çiçek kümeleri (yerleşke dışındaki boşluklarda, kenarlara yakın yoğun)
-        var tuft = 0, tg = 0;
-        while (tuft < 260 && tg++ < 3000) {
-            x = -40 + rnd() * 130; z = -32 + rnd() * 78; if (blocked(x, z, 0.8) || dist2occ(x, z) > 16) continue;
-            var tk = rnd(), tm2 = tk < 0.5 ? M.leafB : tk < 0.8 ? M.leafC : M.leafF;
-            for (k = 0; k < 3; k++) pb.add('cone', tm2, [x + (rnd() - 0.5) * 0.7, 0.28, z + (rnd() - 0.5) * 0.7], [0.3, 0.6 + rnd() * 0.35, 0.3], [0, rnd() * 90, 0]);
-            if (tk > 0.88) for (k = 0; k < 6; k++) pb.add('box', k % 3 === 0 ? M.lane : k % 3 === 1 ? M.white : M.flowerP, [x + (rnd() - 0.5) * 1.6, 0.18, z + (rnd() - 0.5) * 1.6], [0.08, 0.08, 0.08]);
-            tuft++;
-        }
         // fabrika çevresi: çit boyunca çalı hattı, kaya grupları, küçük odun ve palet yığınları
-        [[-21, 10.8, -10, 10.8], [-9, 10.8, 20, 10.8]].forEach(function (h) { for (x = h[0]; x < h[2]; x += 2.6) pb.add('sph', M.leafD, [x, 0.35, h[1]], [1.9, 0.7, 0.9], [0, rnd() * 8, 0], [2, 1]); });
         [[-12, 12.5], [4, 11.8], [18, 12.2], [-20, 18], [12, 33], [28, 36], [70, 34]].forEach(function (r) { for (k = 0; k < 4; k++) pb.add('sph', M.rock, [r[0] + (rnd() - 0.5) * 2.2, 0.2 + rnd() * 0.15, r[1] + (rnd() - 0.5) * 1.6], [0.6 + rnd() * 0.7, 0.45, 0.55 + rnd() * 0.4], [0, rnd() * 180, 0]); });
         this.woodPile(pb, -16, 13.4, 0, 4, 3, 2.0); this.woodPile(pb, 2, 12.8, 90, 3, 2, 1.8);
         for (i = 0; i < 4; i++) pb.add('box', M.timber, [8.5 + i * 1.1, 0.12 + (i % 2) * 0.24, 12.5], [1.0, 0.1, 1.0], [0, i * 7, 0], [1, 1]);
