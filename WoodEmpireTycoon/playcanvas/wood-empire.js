@@ -1308,7 +1308,7 @@
         lb.add('box', M.post, [-15.5, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [-12.7, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]);
         lb.add('box', M.signForest, [-14.1, 1.45, r2.z1 + 0.18], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
         r2.lock = lb.build('forest2Lock', false); this.app.root.addChild(r2.lock);
-        this.buildParcels(); this.buildVeh(); this.buildEnv();
+        this.buildParcels(); this.buildVeh(); this.buildCons(); this.buildEnv();
         b.add('box', M.asphalt, [24.5, 0.06, 4.0], [3.6, 0.1, 1.8], [0, 0, 0], [1, 1]);
         b.add('box', M.gravel, [8, 0.03, -8.1], [3, 0.06, 1.2]);
         // ---- Dekoratif taş, çalı, çiçek, çimen
@@ -1623,6 +1623,46 @@
         }
         return false;
     };
+    // ---- İnşaat makineleri: kazı yapan ekskavatör (arazi temizleme) ve kule vinç (bina inşası); aktif parsellere atanır
+    G.buildCons = function () {
+        var M = this.M, self = this; this.cons = { ex: [], crane: [] };
+        function mk(name, fn) { var b = self.B(); fn(b); return b.build(name, true); }
+        for (var k = 0; k < 2; k++) {
+            var ex = new pc.Entity('excavator'); ex.enabled = false;
+            ex.addChild(mk('exTr', function (b) { [-0.75, 0.75].forEach(function (x) { b.add('box', M.metalDark, [x, 0.25, 0], [0.5, 0.5, 2.6]); [-0.9, 0, 0.9].forEach(function (z) { b.add('cyl', M.steel, [x, 0.25, z], [0.42, 0.52, 0.42], [0, 0, 90]); }); }); b.add('box', M.yellow, [0, 0.55, 0], [1.6, 0.25, 1.8]); }));
+            var tu = new pc.Entity('exTurret'); tu.setLocalPosition(0, 0.7, 0); ex.addChild(tu);
+            tu.addChild(mk('exBody', function (b) { b.add('box', M.yellow, [0, 0.3, -0.1], [1.5, 0.6, 1.9]); b.add('box', M.metalDark, [0, 0.5, -1.05], [1.4, 0.7, 0.4]); b.add('box', M.yellow, [-0.45, 0.95, 0.35], [0.7, 0.8, 0.8]); b.add('box', M.glass, [-0.45, 1.0, 0.76], [0.6, 0.55, 0.05]); b.add('box', M.beacon, [-0.45, 1.42, 0.35], [0.14, 0.1, 0.14]); }));
+            var bo = new pc.Entity('exBoom'); bo.setLocalPosition(0.4, 0.6, 0.8); tu.addChild(bo);
+            bo.addChild(mk('exBoomM', function (b) { b.add('box', M.yellow, [0, 0.9, 0.35], [0.28, 0.28, 2.2], [-22, 0, 0]); b.add('box', M.steel, [0.2, 0.3, 0.1], [0.08, 0.5, 0.08], [-20, 0, 0]); }));
+            var st = new pc.Entity('exStick'); st.setLocalPosition(0, 1.35, 1.4); bo.addChild(st);
+            st.addChild(mk('exStickM', function (b) { b.add('box', M.yellow, [0, -0.45, 0.2], [0.22, 1.3, 0.22], [18, 0, 0]); }));
+            var bk = new pc.Entity('exBucket'); bk.setLocalPosition(0, -1.05, 0.45); st.addChild(bk);
+            bk.addChild(mk('exBucketM', function (b) { b.add('box', M.steel, [0, -0.15, 0.2], [0.7, 0.35, 0.55]); b.add('box', M.metalDark, [0, -0.3, 0.46], [0.72, 0.06, 0.08]); }));
+            ex.tu = tu; ex.bo = bo; ex.st = st; ex.bk = bk; this.app.root.addChild(ex); this.cons.ex.push(ex);
+        }
+        var cr = new pc.Entity('crane'); cr.enabled = false;
+        cr.addChild(mk('crBase', function (b) { b.add('box', M.concrete, [0, 0.2, 0], [2.2, 0.4, 2.2]); [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].forEach(function (q) { b.add('box', M.yellow, [q[0], 4.4, q[1]], [0.1, 8.0, 0.1]); }); for (var i = 0; i < 7; i++) { b.add('box', M.yellow, [0, 0.9 + i * 1.1, 0.4], [0.9, 0.06, 0.06], [0, 0, i % 2 ? 22 : -22]); b.add('box', M.yellow, [0, 0.9 + i * 1.1, -0.4], [0.9, 0.06, 0.06], [0, 0, i % 2 ? -22 : 22]); } b.add('box', M.metalDark, [0, 8.5, 0], [1.1, 0.5, 1.1]); }));
+        var jib = new pc.Entity('crJib'); jib.setLocalPosition(0, 8.9, 0); cr.addChild(jib);
+        jib.addChild(mk('crJibM', function (b) { b.add('box', M.yellow, [3.2, 0.3, 0], [8.0, 0.22, 0.4]); b.add('box', M.yellow, [3.2, 0.62, 0], [8.0, 0.08, 0.1]); b.add('box', M.steel, [-2.0, 0.3, 0], [0.6, 0.5, 0.6]); b.add('box', M.concrete, [-2.1, 0.25, 0], [1.3, 0.7, 0.9]); b.add('box', M.metalDark, [0, 1.1, 0], [0.18, 1.3, 0.18]); b.add('box', M.cab || M.steel, [0.7, -0.15, 0.5], [0.6, 0.6, 0.55]); }));
+        var tr = new pc.Entity('crTrolley'); jib.addChild(tr); tr.addChild(mk('crRope', function (b) { b.add('box', M.metalDark, [0, -1.4, 0], [0.04, 3.0, 0.04]); b.add('box', M.yellow, [0, -3.0, 0], [0.32, 0.22, 0.32]); b.add('box', M.timber, [0, -3.5, 0], [1.4, 0.4, 0.9], [0, 0, 0], [2, 1]); b.add('box', M.steel, [0, -3.28, 0], [1.3, 0.04, 0.06]); }));
+        cr.jib = jib; cr.tr = tr; this.app.root.addChild(cr); this.cons.crane.push(cr);
+    };
+    G.animCons = function (dt) {
+        if (!this.cons || !this.parcels) return; var d = this.sim.D, tm = this.time || 0, exI = 0, crI = 0, self = this;
+        this.parcels.forEach(function (o) {
+            var v = d.parcels[o.p.id]; if (!v || o.vis === false) return; var p = o.p;
+            if (v.s === 1 && exI < 2) {                                                  // arazi temizleme: ekskavatör kazar, yük kamyonu yok ama toprak savrulur
+                var ex = self.cons.ex[exI++]; if (!ex.enabled) ex.enabled = true;
+                var a = tm * 0.5 + exI; ex.setLocalPosition(p.x + Math.sin(a) * (p.w / 2 - 2.6), 0, p.z + Math.cos(a * 0.8) * (p.d / 2 - 2.4)); ex.setLocalEulerAngles(0, a * 40, 0);
+                var c = Math.sin(tm * 1.5 + exI * 2); ex.tu.setLocalEulerAngles(0, Math.sin(tm * 0.8) * 50, 0); ex.bo.setLocalEulerAngles(-20 + c * 14, 0, 0); ex.st.setLocalEulerAngles(35 + Math.sin(tm * 1.5 + 1 + exI) * 30, 0, 0); ex.bk.setLocalEulerAngles(-30 + Math.sin(tm * 3) * 20, 0, 0);
+                if (!self.far && Math.random() < dt * 3) self.burst(ex.getPosition().x + Math.sin(a) * 1.6, 0.4, ex.getPosition().z + Math.cos(a) * 1.6, 1, 'dust');
+            } else if (v.s === 3 && crI < 1) {                                          // bina inşası: kule vinç yük taşır
+                var cr = self.cons.crane[crI++]; if (!cr.enabled) cr.enabled = true; cr.setLocalPosition(p.x - p.w / 2 + 1.6, 0, p.z - p.d / 2 + 1.6);
+                cr.jib.setLocalEulerAngles(0, 20 + Math.sin(tm * 0.35) * 55, 0); cr.tr.setLocalPosition(2.5 + (Math.sin(tm * 0.6) * 0.5 + 0.5) * 4.5, 0, 0);
+            }
+        });
+        for (; exI < 2; exI++) if (this.cons.ex[exI].enabled) this.cons.ex[exI].enabled = false; if (crI < 1 && this.cons.crane[0].enabled) this.cons.crane[0].enabled = false;
+    };
     G.syncParcels = function (init) {
         var d = this.sim.D, self = this; if (!this.parcels) return;
         this.parcels.forEach(function (o) {
@@ -1681,6 +1721,17 @@
         var tb1 = this.B(); tb1.add('box', M.cone, [0, 0, 0.26], [0.13, 0.15, 0.3]); tb1.add('box', M.metalDark, [0, 0, 0.58], [0.04, 0.07, 0.42]); tb1.add('box', M.steel, [0, 0.045, 0.58], [0.015, 0.02, 0.4]); tb1.add('box', M.post, [0, 0.12, 0.2], [0.05, 0.1, 0.05]);
         var tb2 = this.B(); tb2.add('box', M.yellow, [0, 0, 0.3], [0.18, 0.2, 0.4]); tb2.add('box', M.metalDark, [0, 0, 0.78], [0.05, 0.1, 0.62]); tb2.add('box', M.steel, [0, 0.06, 0.78], [0.02, 0.03, 0.6]); tb2.add('box', M.hazard, [0, 0.11, 0.3], [0.19, 0.03, 0.4], [0, 0, 0], [3, 1]); tb2.add('box', M.post, [0, 0.17, 0.22], [0.06, 0.14, 0.06]);
         var tb3 = this.B(); tb3.add('box', M.yellow, [0, 0, 0.35], [0.2, 0.18, 0.55]); tb3.add('box', M.steel, [0, 0.12, 0.7], [0.08, 0.08, 0.5], [-18, 0, 0]); tb3.add('box', M.cone, [0, 0, 0.98], [0.34, 0.2, 0.26]); tb3.add('cyl', M.metalDark, [0, 0, 1.12], [0.55, 0.05, 0.55], [0, 0, 90]); tb3.add('box', M.hazard, [0, -0.1, 0.35], [0.21, 0.04, 0.55], [0, 0, 0], [4, 1]);
+        // göreve göre kıyafet/ekipman: baret rengi, kulaklık, gözlük, kep, kayıt tahtası, alet kemeri
+        if (!M.capB) { M.capB = M.white.clone(); M.capB.diffuse = new pc.Color().fromString('#2f5f9e'); M.capB.update(); }
+        var ac = w.acc = {}, ab3;
+        ab3 = this.B(); ab3.add('sph', M.white, [0, 1.62, 0], [0.39, 0.27, 0.39]); ab3.add('cyl', M.white, [0, 1.56, 0.04], [0.5, 0.03, 0.5]); ac.hatW = ab3.build('aHatW', false);
+        ab3 = this.B(); ab3.add('sph', M.cone, [0, 1.62, 0], [0.39, 0.27, 0.39]); ab3.add('cyl', M.cone, [0, 1.56, 0.04], [0.5, 0.03, 0.5]); ac.hatO = ab3.build('aHatO', false);
+        ab3 = this.B(); ab3.add('sph', M.capB, [0, 1.63, 0], [0.37, 0.2, 0.37]); ab3.add('box', M.capB, [0, 1.58, 0.22], [0.3, 0.03, 0.2]); ac.cap = ab3.build('aCap', false);
+        ab3 = this.B(); ab3.add('box', M.metalDark, [-0.17, 1.5, 0], [0.08, 0.14, 0.12]); ab3.add('box', M.metalDark, [0.17, 1.5, 0], [0.08, 0.14, 0.12]); ab3.add('box', M.metalDark, [0, 1.66, 0], [0.34, 0.03, 0.03]); ac.ear = ab3.build('aEar', false);
+        ab3 = this.B(); ab3.add('box', M.glass, [0, 1.52, 0.14], [0.26, 0.08, 0.05]); ab3.add('box', M.metalDark, [0, 1.52, 0.0], [0.31, 0.02, 0.02]); ac.gog = ab3.build('aGog', false);
+        ab3 = this.B(); ab3.add('box', M.metalDark, [0, 0.84, 0], [0.45, 0.07, 0.29]); ab3.add('box', M.steel, [0.24, 0.72, 0.02], [0.06, 0.22, 0.1]); ab3.add('box', M.post, [-0.22, 0.74, 0.02], [0.08, 0.2, 0.08]); ac.belt = ab3.build('aBelt', false);
+        ab3 = this.B(); ab3.add('box', M.white, [0, -0.38, 0.17], [0.22, 0.02, 0.3]); ab3.add('box', M.post, [0, -0.39, 0.17], [0.2, 0.01, 0.28]); ac.clip = ab3.build('aClip', false);
+        Object.keys(ac).forEach(function (k) { ac[k].enabled = false; if (k === 'clip') w.arms[0].addChild(ac[k]); else w.root.addChild(ac[k]); });
         w.tools = [w.axe]; [tb1, tb2, tb3].forEach(function (tb, ti) { var te2 = tb.build('tool' + (ti + 1), true); te2.setLocalPosition(0.3, 1.1, 0.05); te2.enabled = false; w.root.addChild(te2); w.tools.push(te2); });
         w.carry = new pc.Entity('bundle');                                        // 3 kütüklük demet
         [[0, 0, 0], [0, 0.2, 0.17], [0, 0.2, -0.17]].forEach(function (o) { var l = self.logT.clone(); l.enabled = true; l.setLocalScale(0.5, 0.5, 0.5); l.setLocalPosition(o[0], o[1], o[2]); w.carry.addChild(l); });
@@ -1798,7 +1849,7 @@
         this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
         this.animBelts(dt); this.animMachines(dt); this.animFacilities(dt); this.animCarts(dt); this.animVeh(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
-        this.animTruck(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
+        this.animTruck(dt); this.animCons(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
         if (this.parcels) this.stepParcels(dt);
     };
 
@@ -2476,13 +2527,17 @@
     };
     G.faceTo = function (w, tx, tz, dt) { var yaw = Math.atan2(tx - w.x, tz - w.z) * 57.2958; w.yaw += (((yaw - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 8); };
 
+    G.setLook = function (w, role) {
+        var L = { forester: ['hatO', 'gog'], hauler: ['belt'], operator: ['hatW', 'ear', 'gog'], depot: ['hatW', 'belt'], packer: ['cap', 'clip'], shipper: ['cap', 'clip'], forklift: ['hatO', 'belt'], techop: ['hatW', 'belt', 'gog'], kilnop: ['hatW', 'ear'], planeop: ['hatW', 'ear', 'gog'], plyop: ['hatW', 'gog'], mdfop: ['hatW', 'ear'], furnop: ['cap', 'belt'], doorop: ['hatO', 'ear'], qc: ['hatW', 'clip'], driver: ['cap'], manager: ['hatW', 'clip'] }[role] || [];
+        Object.keys(w.acc).forEach(function (k) { w.acc[k].enabled = L.indexOf(k) >= 0; });
+    };
     G.animWorkers = function (dt) {
         var d = this.sim.D, full = d.forestLogs >= this.sim.forestCap - 0.5, self = this, hasH = d.roles.hauler > 0, s = this.sim;
         this.workers.forEach(function (w, idx) {
             var role = self.visRoles[idx]; w.root.enabled = !!role; if (!role) return;
             if (w.role !== role) {                                                       // görev değişti: eski işi bırak
                 if (w.tree) { if (w.tree.claim === w) w.tree.claim = null; if (w.tree.tclaim === w) w.tree.tclaim = null; w.tree = null; }
-                w.role = role; w.state = role === 'forester' ? 'seek' : 'hidle'; w.carry.enabled = false; w.pcarry.enabled = false; w.t = 0;
+                self.setLook(w, role); w.role = role; w.state = role === 'forester' ? 'seek' : 'hidle'; w.carry.enabled = false; w.pcarry.enabled = false; w.t = 0;
             }
             w.walking = false; var axeA = -35, lean = 0, mode = '';
             if (role === 'operator') {
