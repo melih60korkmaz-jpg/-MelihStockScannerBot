@@ -4,7 +4,7 @@
     'use strict';
 
     // ===================== Simülasyon (Simulation.cs portu) =====================
-    var CAP_OFFLINE = 8 * 3600, PLANKS_PER_LOG = 2, YARD_CAP = 50, MAX_WORKERS = 20;
+    var CAP_OFFLINE = 8 * 3600, PLANKS_PER_LOG = 2, YARD_CAP = 50, MAX_WORKERS = 40;
     var SAVE_KEY = 'WoodEmpireSave_pc_v1', SET_KEY = 'WoodEmpireSet_v1', FROZEN = false;
     // Personel görevleri: her görev bir üretim aşamasına bağlıdır, çalışma alanı (slot) sayısı sınırlıdır
     var ROLES = [
@@ -235,7 +235,7 @@
         totalPlanks: { get: function () { var d = this.D; return d.planks + d.dry + d.planed + d.ply + d.mdf + d.furn + d.door; } },
         totalCap: { get: function () { var s = this, c = this.storageCap; FAC_IDS.forEach(function (id) { if (s.facOn(id)) c += s.facCap(id); }); return c; } },
         sawMachineCost: { get: function () { return 600 * Math.pow(3, this.D.sawCount - 1); } },
-        workerCost: { get: function () { return 25 * Math.pow(ECON.g.worker, this.D.workers); } },
+        workerCost: { get: function () { var n = this.D.workers; return 25 * Math.pow(ECON.g.worker, Math.min(n, 20)) * Math.pow(1.2, Math.max(0, n - 20)); } },       // ilk 20 işçi eskisi gibi; sonrası daha yumuşak artar (tesis kadroları için)
         axeCost: { get: function () { return 30 * Math.pow(ECON.g.axe, this.D.axeLevel); } },
         sawCost: { get: function () { return 80 * Math.pow(ECON.g.saw, this.D.sawLevel); } },
         storageCost: { get: function () { return 50 * Math.pow(ECON.g.storage, this.D.storageLevel); } },
