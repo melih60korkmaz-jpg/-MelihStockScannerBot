@@ -11,6 +11,7 @@ Idle / tycoon kereste fabrikası. Unity 6 (6000.0+), iOS/Android hedefli.
 - Tek fabrika, tek orman, ağaç kesme, kütük taşıma (bant), testere, tahta üretimi, depo, satış
 - 5 geliştirme (işçi, balta, testere, depo, sevkiyat), basit personel (orman işçisi)
 - Çevrimdışı kazanç (8 saat üst sınır) + rapor, yerel kayıt, gündüz/gece, darboğaz göstergesi
+- Siparişler (N tahta teslim, 1.5x ödül) ve 8 adımlı görev zinciri
 
 ## Mimari
 - `Core/Simulation.cs`: görselden bağımsız üretim/ekonomi modeli (çevrimdışı hesapta da aynı `Tick`)

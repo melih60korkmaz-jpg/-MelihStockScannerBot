@@ -19,6 +19,12 @@ namespace WoodEmpire
         public double totalEarned;
         public double playTime;
         public long lastSaveUnix;
+        // Sipariş ve görev ilerlemesi
+        public int orderNeed;
+        public double orderStartSold;
+        public double orderReward;
+        public int ordersDone;
+        public int questIndex;
     }
 
     public struct OfflineReport
@@ -40,7 +46,41 @@ namespace WoodEmpire
         public bool SawActive { get; private set; }
         public string Bottleneck { get; private set; } = "";
 
-        public Simulation(GameData d) { D = d; }
+        public Simulation(GameData d) { D = d; if (D.orderNeed <= 0) NewOrder(); }
+
+        // --- Siparişler: N tahta teslim et, 1.5x ödül ---
+        public double OrderProgress => Math.Min(D.orderNeed, D.totalPlanksSold - D.orderStartSold);
+        void NewOrder()
+        {
+            D.orderNeed = 20 + 10 * D.ordersDone;
+            D.orderStartSold = D.totalPlanksSold;
+            D.orderReward = Math.Round(D.orderNeed * 4 * Quality * 1.5);
+        }
+
+        // --- Görevler: sırayla açılan hedefler ---
+        public class Quest { public string Text; public Func<GameData, double> Value; public double Target, Reward; }
+        public static readonly Quest[] Quests =
+        {
+            new Quest { Text = "50 tahta sat", Value = d => d.totalPlanksSold, Target = 50, Reward = 40 },
+            new Quest { Text = "2 işçi çalıştır", Value = d => d.workers, Target = 2, Reward = 60 },
+            new Quest { Text = "Testereyi seviye 2 yap", Value = d => d.sawLevel, Target = 2, Reward = 120 },
+            new Quest { Text = "500 tahta sat", Value = d => d.totalPlanksSold, Target = 500, Reward = 400 },
+            new Quest { Text = "5 işçi çalıştır", Value = d => d.workers, Target = 5, Reward = 600 },
+            new Quest { Text = "3 sipariş tamamla", Value = d => d.ordersDone, Target = 3, Reward = 900 },
+            new Quest { Text = "5000 tahta sat", Value = d => d.totalPlanksSold, Target = 5000, Reward = 5000 },
+            new Quest { Text = "Testereyi seviye 8 yap", Value = d => d.sawLevel, Target = 8, Reward = 8000 },
+        };
+        public Quest CurrentQuest => D.questIndex < Quests.Length ? Quests[D.questIndex] : null;
+
+        void CheckGoals()
+        {
+            if (D.totalPlanksSold - D.orderStartSold >= D.orderNeed)
+            {
+                D.money += D.orderReward; D.totalEarned += D.orderReward; D.ordersDone++; NewOrder();
+            }
+            var q = CurrentQuest;
+            if (q != null && q.Value(D) >= q.Target) { D.money += q.Reward; D.totalEarned += q.Reward; D.questIndex++; }
+        }
 
         // --- Hızlar ve kapasiteler ---
         public double WorkerRate => 0.4;
@@ -99,6 +139,8 @@ namespace WoodEmpire
             // 4) Giderler (maaş + elektrik)
             double cost = (WagePerSec + (SawActive ? PowerPerSec : 0)) * dt;
             D.money = Math.Max(0, D.money - cost);
+
+            CheckGoals();
 
             // Darboğaz teşhisi
             if (D.planks >= StorageCap - 0.5) Bottleneck = "Depo dolu: sevkiyatı veya depoyu geliştir";

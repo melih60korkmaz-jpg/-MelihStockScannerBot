@@ -11,7 +11,7 @@ namespace WoodEmpire
     {
         class Upg { public string name; public Func<double> cost; public Func<string> info; public Func<bool> buy; public Button btn; public Text label; }
         Simulation sim;
-        Text top, status, report;
+        Text top, status, goals, report;
         GameObject reportPanel;
         readonly List<Upg> upgrades = new List<Upg>();
         float refresh;
@@ -34,6 +34,8 @@ namespace WoodEmpire
             var bar = Panel(cv.transform, "TopBar", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -170), new Vector2(0, 0), new Color(0, 0, 0, 0.45f));
             top = Label(bar, 38, TextAnchor.MiddleLeft, new Vector2(24, 0), new Vector2(-24, 0));
             status = Label(Panel(cv.transform, "Status", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -250), new Vector2(0, -170), new Color(0, 0, 0, 0.3f)), 30, TextAnchor.MiddleCenter, new Vector2(12, 0), new Vector2(-12, 0));
+
+            goals = Label(Panel(cv.transform, "Goals", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -380), new Vector2(0, -250), new Color(0, 0, 0, 0.3f)), 28, TextAnchor.MiddleLeft, new Vector2(24, 0), new Vector2(-24, 0));
 
             var bottom = Panel(cv.transform, "Bottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 560), new Color(0, 0, 0, 0.45f));
             var grid = bottom.gameObject.AddComponent<GridLayoutGroup>();
@@ -109,6 +111,9 @@ namespace WoodEmpire
             top.text = $"₺ {Fmt(d.money)}    Kütük {d.logs:0}/{Simulation.LogYardCap:0}    Tahta {d.planks:0}/{sim.StorageCap:0}\n" +
                        $"Piyasa x{sim.MarketPrice(d.playTime):0.00}   Gider -{sim.WagePerSec + (sim.SawActive ? sim.PowerPerSec : 0):0.0}/sn";
             status.text = sim.Bottleneck == "" ? "Ağaçlara dokun: kütük kes" : sim.Bottleneck;
+            var q = sim.CurrentQuest;
+            goals.text = $"Sipariş #{d.ordersDone + 1}: {sim.OrderProgress:0}/{d.orderNeed} tahta → ₺{Fmt(d.orderReward)}\n" +
+                         (q == null ? "Tüm görevler tamam!" : $"Görev: {q.Text} ({Math.Min(q.Value(d), q.Target):0}/{q.Target:0}) → ₺{Fmt(q.Reward)}");
             foreach (var u in upgrades)
             {
                 double c = u.cost();
