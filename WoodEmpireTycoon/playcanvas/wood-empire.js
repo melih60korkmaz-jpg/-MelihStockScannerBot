@@ -2672,7 +2672,7 @@
 
         // ---------- Detay / yönetim penceresi ----------
         var modal = el('div', '', null); modal.id = 'we-modal'; var sheet = el('div', '', modal); sheet.id = 'we-sheet'; var cur = null, confT = 0, hideT = 0;
-        function closeModal() { hubTab = ''; modal.classList.remove('on'); cur = null; menuOn = false; finOn = false; facId = ''; AUD.play('close');  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); modal.classList.remove('hubm'); }, 230); }
+        function closeModal() { hubTab = ''; document.body.classList.remove('hub-on'); modal.classList.remove('on'); cur = null; menuOn = false; finOn = false; facId = ''; AUD.play('close');  clearTimeout(hideT); hideT = setTimeout(function () { modal.classList.remove('vis'); modal.classList.remove('hubm'); }, 230); }
         modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
         function sumTile(parent, label) { var d = el('div', '', parent, label); var b = el('b', '', d); return { d: d, b: b }; }
         function staffUI(u, sheet) {
@@ -2792,7 +2792,7 @@
             '#we-nav button{flex:1;min-width:0;height:54px;border:0;border-radius:15px;background:transparent;color:#cfc7a6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 10.5px ui-rounded,system-ui,sans-serif;position:relative;transition:transform .12s,background .2s,color .2s}',
             '#we-nav button:active{transform:scale(.92)}#we-nav button.on{background:linear-gradient(#f5c24a,#d99a1a);color:#2a1b00;box-shadow:0 2px 10px rgba(245,184,61,.35)}#we-nav button .dot{position:absolute;top:6px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#ff6a4d;border:2px solid #0f2217;display:none}#we-nav button .dot.on{display:block}',
             '#we-zoom{bottom:calc(env(safe-area-inset-bottom) + 84px)!important}',
-            '#we-modal.hubm{bottom:calc(env(safe-area-inset-bottom) + 72px);background:rgba(0,0,0,.18)}#we-modal.hubm #we-sheet{max-height:min(66vh,calc(100vh - 160px));border-radius:22px;border-bottom:1px solid var(--bd);padding-bottom:14px}',
+            '#we-modal{bottom:calc(env(safe-area-inset-bottom) + 72px)}#we-modal.hubm{background:rgba(0,0,0,.18)}#we-modal #we-sheet{max-height:min(72vh,calc(100vh - 172px));border-radius:22px;border-bottom:1px solid var(--bd);padding-bottom:14px}',
             '.h-card,.h-gauge,.h-btn,.h-seg,.h-sum div,.h-list{box-sizing:border-box}.h-list{width:100%}',
             '.h-top{display:flex;align-items:center;gap:10px;margin:-2px 0 10px}.h-top h2{margin:0;flex:1;font-size:21px;color:#f4ecd0;letter-spacing:.01em}.h-top .x{position:static!important}',
             '.h-sub{font-size:12px;color:#b9b18f;margin:-6px 0 8px;font-weight:600}',
@@ -2815,6 +2815,13 @@
             '.h-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.h-chip{background:rgba(255,255,255,.06);border:1px solid rgba(245,184,61,.14);border-radius:13px;padding:7px 4px;text-align:center;font-size:10.5px;color:#b9b18f;font-weight:700}.h-chip b{display:block;font-size:15px;color:#f4ecd0;margin-top:1px}',
             '.h-grid4{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}.h-grid4 .h-btn{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 6px;min-height:50px;line-height:1.15}.h-grid4 .h-btn small{font-size:10.5px;font-weight:700;opacity:.8}',
             '#we-sheet details.hdet{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}#we-sheet details.hdet summary{font-weight:800;color:#f5c24a;font-size:13px;padding:8px 2px;list-style:none}#we-sheet details.hdet summary::after{content:" ▾"}',
+            '.h-th{width:72px!important;height:60px!important;background:linear-gradient(#5d9ec0,#a6d3c8 76%)!important;position:relative;border-radius:14px!important}.h-th .ic,.h-th>svg.ic{width:34px;height:34px}.h-lv{position:absolute;left:4px;top:4px;font-size:9.5px;font-weight:900;color:#2a1b00;background:#f5c24a;border-radius:7px;padding:1px 6px}',
+            '.h-tr{display:flex;align-items:center;gap:6px}.h-tr .h-nm{flex:1;min-width:0}',
+            '.h-card{min-height:74px!important}.h-card .h-th{background:linear-gradient(#2c5a3a,#1c3d28)}.h-card .h-th:has(svg[width="72"]){background:linear-gradient(#5d9ec0,#a6d3c8 76%)}',
+            '.h-oc{flex-direction:column;align-items:stretch!important;gap:8px!important;padding:11px 12px!important}.h-oc .r1{display:flex;align-items:center;gap:10px}.h-oc .h-rew{flex:none;font-weight:900;font-size:15px;color:#2a1b00;background:linear-gradient(#f5c24a,#d99a1a);border-radius:999px;padding:4px 11px;box-shadow:0 2px 0 #9b6b0c}.h-oc .h-bar{margin:0;height:8px}.h-oc .r3{display:flex;align-items:center;gap:8px}.h-oc .h-nm{white-space:normal;line-height:1.2}',
+            '.h-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.h-pc{flex-direction:column;align-items:stretch!important;gap:3px!important;padding:10px!important;min-height:0!important}.h-pc .tp{display:flex;align-items:flex-start;justify-content:space-between}.h-pc .pi{width:52px;height:52px;border-radius:14px;background:linear-gradient(#2c5a3a,#1c3d28);display:flex;align-items:center;justify-content:center;color:#c99a5a;border:1px solid rgba(255,255,255,.08)}.h-pc .pv b{font-size:24px;color:#f4ecd0}.h-pc .pv span{font-size:13px;color:#a79f7d;font-weight:700}.h-pc .h-bar{margin-top:3px}',
+            'body .gc,body.hub-on .we-sub,body.hub-on #we-alert{display:none!important}#we-modal.hubm #we-sheet{max-height:calc(100vh - 172px)!important}',
+            '.we-pill .v{font-size:clamp(13px,3.9vw,17px)!important;text-overflow:clip}.we-pill.money .v{font-size:clamp(14px,4.2vw,19px)!important}.we-pill .v small{font-size:.62em!important}',
             '@keyframes hpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}.h-pop{animation:hpop .4s ease-out}',
             '@keyframes hslide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}#we-modal.on #we-sheet{animation:hslide .22s ease-out}'
         ].join('\n'); document.head.appendChild(HCSS);
@@ -2822,11 +2829,32 @@
         var TABS = [['fac', 'Tesisler', 'saw'], ['ord', 'Siparişler', 'contract'], ['sto', 'Depo', 'shelf'], ['stf', 'Personel', 'worker'], ['co', 'Şirket', 'depot']], navB = {};
         TABS.forEach(function (t) { var b = el('button', '', nv, ic(t[2], 24) + '<span>' + t[1] + '</span><i class="dot"></i>'); b.setAttribute('aria-label', t[1]); navB[t[0]] = b; b.addEventListener('click', function () { var now = performance.now(); if (now - (H.nvc || 0) < 200) return; H.nvc = now; if (hubTab === t[0]) { closeModal(); return; } openHub(t[0]); }); });
         var WALL = { kiln: '#7b8794', planer: '#4f78a3', ply: '#a8503a', mdf: '#8a8a93', furn: '#7f5bb0', door: '#4f9b6d', pack: '#2f62b8', logi: '#cc862b', exp: '#2a7fa8' };
-        function thumb(id, dim) {
-            var c = WALL[id] || '#778', op = dim ? 0.45 : 1;
-            var body = id === 'exp' ? '<rect x="10" y="22" width="14" height="12" fill="#c0402e"/><rect x="26" y="22" width="14" height="12" fill="#2f62b8"/><rect x="42" y="22" width="12" height="12" fill="#2f9a5a"/><rect x="18" y="10" width="14" height="12" fill="#e08a1c"/><path d="M6 8h52v3H6z" fill="#e8b81f"/><path d="M8 11v23M56 11v23" stroke="#e8b81f" stroke-width="3"/>'
-                : '<rect x="10" y="18" width="44" height="18" fill="' + c + '"/><path d="M6 19L32 6l26 13z" fill="#2b3342"/><rect x="26" y="25" width="12" height="11" fill="#1a1f29"/><rect x="14" y="23" width="7" height="6" fill="#9fc6e8" opacity=".8"/>' + (id === 'mdf' || id === 'kiln' ? '<rect x="44" y="3" width="6" height="14" fill="#6b3a2a"/>' : '') + (id === 'planer' || id === 'ply' || id === 'furn' || id === 'door' ? '<rect x="42" y="25" width="9" height="4" fill="#e0b070"/>' : '');
-            return '<svg width="58" height="46" viewBox="0 0 64 46" style="opacity:' + op + '"><rect x="0" y="36" width="64" height="10" fill="#3a6b45"/>' + body + '</svg>';
+        function glyph(id) {
+            switch (id) {
+                case 'kiln': return '<path d="M0-8C5-3 6 1 3.5 5 2 7-2 7-3.5 5-6 1-2-2 0-8z" fill="#ff8a3d"/><path d="M0-2C2 0 2.5 2 1 4-1 4-2 2 0-2z" fill="#ffd45e"/>';
+                case 'planer': return '<circle r="6.5" fill="none" stroke="#dfe6ee" stroke-width="3" stroke-dasharray="2.3 1.9"/><circle r="4" fill="#9fb0c2"/><circle r="1.6" fill="#223"/>';
+                case 'ply': return '<rect x="-7" y="-7" width="14" height="4" rx="1" fill="#e9c27f"/><rect x="-6" y="-2" width="14" height="4" rx="1" fill="#b98245"/><rect x="-7" y="3" width="14" height="4" rx="1" fill="#e9c27f"/>';
+                case 'mdf': return '<rect x="-7" y="-6" width="14" height="12" rx="1.5" fill="#8a6444" stroke="#5a3f28"/><circle cx="-3" cy="-2" r=".9" fill="#5a3f28"/><circle cx="2" cy="0" r=".9" fill="#5a3f28"/><circle cx="-2" cy="3" r=".9" fill="#5a3f28"/><circle cx="3" cy="3.5" r=".9" fill="#5a3f28"/>';
+                case 'furn': return '<path d="M-4-8V1h8M4 1v7M-4 1v7" fill="none" stroke="#f0cf96" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+                case 'door': return '<rect x="-5" y="-8" width="10" height="16" rx="1.5" fill="#7fc29a" stroke="#2f6a4a"/><rect x="-3" y="-6" width="6" height="5" fill="#5aa67e"/><circle cx="3" cy="2" r="1" fill="#ffd45e"/>';
+                case 'pack': return '<path d="M-7-3l7-4 7 4v8l-7 4-7-4z" fill="#d9a35a" stroke="#8a5a2a"/><path d="M-7-3l7 4 7-4M0 1v8" fill="none" stroke="#8a5a2a"/>';
+                case 'logi': return '<rect x="-8" y="-5" width="10" height="9" fill="#f0b94a"/><path d="M2-2h5l2 3v3H2z" fill="#4f7fc8"/><circle cx="-4" cy="5" r="2" fill="#222"/><circle cx="5" cy="5" r="2" fill="#222"/>';
+                default: return '<rect x="-6" y="-8" width="5" height="4" fill="#c0402e"/><rect x="-1" y="-8" width="5" height="4" fill="#2f9a5a"/><rect x="-6" y="-4" width="10" height="4" fill="#e08a1c"/><path d="M-9 1h18l-3 6H-6z" fill="#2a4f8a"/>';
+            }
+        }
+        function thumb(id, mode) {
+            var c = WALL[id] || '#778', body;
+            if (id === 'exp') body = '<rect x="6" y="34" width="16" height="12" fill="#c0402e"/><rect x="24" y="34" width="16" height="12" fill="#2f62b8"/><rect x="14" y="22" width="16" height="12" fill="#e08a1c"/><rect x="42" y="34" width="14" height="12" fill="#2f9a5a"/><path d="M4 14h40M8 14v32M44 14v8" stroke="#e8b81f" stroke-width="2.4" fill="none"/>';
+            else if (id === 'pack') body = '<rect x="6" y="26" width="42" height="20" fill="' + c + '"/><path d="M3 27L27 12l24 15z" fill="#22408a"/><rect x="12" y="34" width="9" height="12" fill="#161d2b"/><rect x="25" y="34" width="9" height="12" fill="#161d2b"/><rect x="38" y="34" width="7" height="6" fill="#e0b070"/>';
+            else if (id === 'logi') body = '<rect x="4" y="28" width="46" height="18" fill="#d9a042"/><rect x="4" y="25" width="46" height="4" fill="#8a5d18"/><rect x="10" y="33" width="10" height="13" fill="#3a2a10"/><rect x="24" y="33" width="10" height="13" fill="#3a2a10"/><rect x="38" y="33" width="8" height="13" fill="#3a2a10"/><path d="M50 46l8-3v3z" fill="#555"/>';
+            else body = '<rect x="6" y="26" width="42" height="20" fill="' + c + '"/><rect x="38" y="26" width="10" height="20" fill="#000" opacity=".16"/><path d="M3 27L27 12l24 15z" fill="#2b3342"/><path d="M3 27L27 12l3 2L8 27z" fill="#fff" opacity=".1"/><rect x="21" y="34" width="10" height="12" fill="#1a1f29"/><rect x="10" y="31" width="7" height="6" fill="#9fc6e8" opacity=".85"/>'
+                + (id === 'kiln' ? '<rect x="38" y="6" width="7" height="18" fill="#6b3a2a"/><rect x="37" y="5" width="9" height="3" fill="#4a2619"/><circle cx="43" cy="2" r="3" fill="#fff" opacity=".55"/>' : '') + (id === 'mdf' ? '<rect x="40" y="4" width="8" height="22" rx="3" fill="#9a9aa4"/><rect x="40" y="9" width="8" height="2" fill="#6a6a74"/>' : '') + (id === 'planer' || id === 'ply' || id === 'furn' || id === 'door' ? '<rect x="34" y="40" width="10" height="5" fill="#e0b070"/>' : '');
+            var over = '';
+            if (mode === 'lock') over = '<rect width="72" height="60" fill="#0a1a10" opacity=".62"/><rect x="27" y="26" width="18" height="14" rx="3" fill="#cfc7a6"/><path d="M31 26v-4a5 5 0 0110 0v4" fill="none" stroke="#cfc7a6" stroke-width="3"/><circle cx="36" cy="33" r="2" fill="#2a2a2a"/>';
+            else if (mode === 'land') over = '<rect width="72" height="60" fill="#0a1a10" opacity=".4"/><rect x="33" y="22" width="3" height="26" fill="#8a5d2a"/><rect x="18" y="16" width="34" height="16" rx="3" fill="#f5c24a" stroke="#9b6b0c"/><text x="35" y="28.5" text-anchor="middle" font-size="12" font-weight="900" fill="#3a2600" font-family="system-ui">$</text>';
+            else if (mode === 'build') over = '<rect width="72" height="60" fill="#0a1a10" opacity=".3"/><path d="M0 46h72v6H0z" fill="#f5c24a"/><path d="M0 46l6 6M12 46l6 6M24 46l6 6M36 46l6 6M48 46l6 6M60 46l6 6" stroke="#222" stroke-width="3"/><path d="M60 46V12h-18" stroke="#e8742f" stroke-width="3" fill="none"/><path d="M42 12v10" stroke="#ddd" stroke-width="1.5"/>';
+            var em = mode === 'on' || !mode ? '<g transform="translate(57 45)"><circle r="11" fill="#10241a" stroke="#f5c24a" stroke-width="1.6"/><g transform="scale(.85)">' + glyph(id) + '</g></g>' : '';
+            return '<svg width="72" height="60" viewBox="0 0 72 60"><rect y="46" width="72" height="14" fill="#3f7d4b"/><rect y="52" width="72" height="3" fill="#2d2f33" opacity=".5"/>' + body + over + em + '</svg>';
         }
         function avatar(col) { return '<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="17" r="7" fill="#f0c8a0"/><path d="M12 15a8 8 0 0116 0z" fill="' + col + '"/><rect x="11" y="14" width="18" height="3" rx="1.5" fill="' + col + '"/><path d="M6 40c1-9 7-13 14-13s13 4 14 13z" fill="' + col + '" opacity=".9"/><circle cx="17.5" cy="18" r="1" fill="#222"/><circle cx="22.5" cy="18" r="1" fill="#222"/></svg>'; }
         function matSvg(col, n) { var s = ''; for (var i = 0; i < (n || 3); i++) s += '<rect x="' + (6 + (i % 2) * 3) + '" y="' + (30 - i * 8) + '" width="30" height="6" rx="1.5" fill="' + col + '" stroke="rgba(0,0,0,.25)"/>'; return '<svg width="42" height="40" viewBox="0 0 42 40"><rect x="4" y="36" width="34" height="3" rx="1" fill="#7a4a2a"/>' + s + '</svg>'; }
@@ -2845,7 +2873,7 @@
         var CMAP = { lock: 'c-lk', bad: 'c-bd', ok: 'c-gd' }, TMAP = { ok: 't-ok', warn: 't-wn', bad: 't-bd', build: 't-bl', lock: 't-lk' };
         function hubCard(parent, cls, tag) { var c = el(tag || 'div', 'h-card ' + (CMAP[cls] || cls || ''), parent); return c; }
         function openHub(tab) {
-            hubTab = tab; var root, was = modal.classList.contains('vis');
+            hubTab = tab; document.body.classList.add('hub-on'); var root, was = modal.classList.contains('vis');
             if (tab === 'fac') buildFac(); else if (tab === 'ord') buildOrd(); else if (tab === 'sto') buildSto(); else if (tab === 'stf') buildStf(); else buildCo();
             clearTimeout(hideT); modal.classList.add('vis', 'hubm'); sheet.scrollTop = 0; if (!was) { void modal.offsetWidth; } modal.classList.add('on'); sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''; AUD.play('open'); self.updHub(true);
         }
@@ -2871,19 +2899,20 @@
             var built = 0; FAC_IDS.forEach(function (id) { if (sim.D.fac[id].st === 2) built++; });
             el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor · dokununca yönetim açılır');
             FAC_IDS.forEach(function (id) {
-                var c = hubCard(L, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), nm = el('div', 'h-nm', md, FAC[id].n), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar), tg = el('span', 'h-tag', c);
-                c.addEventListener('click', function () { openFacPanel(id); }); H.fac[id] = { c: c, th: th, ln: ln, bar: bar, bi: bi, tg: tg, k: '' };
+                var c = hubCard(L, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, FAC[id].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar), lv = el('span', 'h-lv', c);
+                c.addEventListener('click', function () { openFacPanel(id); }); H.fac[id] = { c: c, th: th, ln: ln, bar: bar, bi: bi, tg: tg, lv: lv, k: '' };
             });
             el('div', 'h-sec', root, 'Ana ekipman'); var L2 = el('div', 'h-list', root); H.eq = [];
             self.ups.forEach(function (u) {
-                if (u.k === 'workers') return; var c = hubCard(L2, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c); el('div', 'h-nm', md, u.title); var ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar), tg = el('span', 'h-tag', c);
+                if (u.k === 'workers') return; var c = hubCard(L2, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md); el('div', 'h-nm', tr, u.title); var tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar);
                 th.innerHTML = ic(u.icn || 'gear', 30); th.style.color = '#f5c24a'; c.addEventListener('click', function () { openModal(u); }); H.eq.push({ u: u, ln: ln, bi: bi, tg: tg });
             });
         }
         function updFacHub() {
             var d = sim.D; FAC_IDS.forEach(function (id) {
                 var h = H.fac[id], r = facInfo(id), key = d.fac[id].st + '|' + (d.fac[id].land ? 1 : 0) + '|' + !!sim.facReq(id);
-                if (h.k !== key) { h.k = key; h.th.innerHTML = thumb(id, d.fac[id].st === 0); }
+                var fs = d.fac[id].st; if (h.k !== key) { h.k = key; h.th.innerHTML = thumb(id, fs === 0 ? (sim.facReq(id) ? 'lock' : d.fac[id].land ? 'ready' : 'land') : fs === 1 ? 'build' : 'on'); }
+                setT(h.lv, fs === 2 ? 'Sv ' + d.fac[id].lvl : ''); h.lv.style.display = fs === 2 ? '' : 'none';
                 setT(h.ln, r.ln); setT(h.tg, r.tag); if (h.tg._tc !== r.tcls) { h.tg._tc = r.tcls; h.tg.className = 'h-tag ' + (TMAP[r.tcls] || ''); }
                 var bc = 'h-bar ' + (r.bcls || ''); if (h.bar._bc !== bc) { h.bar._bc = bc; h.bar.className = bc; } h.bar.style.display = r.bar >= 0 ? '' : 'none'; if (r.bar >= 0) setW(h.bi, r.bar * 100);
                 var cc = 'h-card ' + (CMAP[r.cls] || ''); if (h.c._cc !== cc) { h.c._cc = cc; h.c.className = cc; }
@@ -2897,47 +2926,66 @@
             b1.addEventListener('click', function () { H.mode = 'act'; self.updHub(true); }); b2.addEventListener('click', function () { H.mode = 'done'; self.updHub(true); });
             H.ordL = el('div', 'h-list', root); H.ordK = '';
         }
-        function ordCard(parent, title, line, pct, rew, btn, cls) {
-            var c = hubCard(parent, cls), th = el('div', 'h-th', c, ic('contract', 30)); th.style.color = '#f5c24a'; var md = el('div', 'h-mid', c); el('div', 'h-nm', md, title); el('div', 'h-ln', md, line);
-            if (pct >= 0) { var b = el('div', 'h-bar', md), i = el('i', '', b); i.style.width = Math.round(pct * 100) + '%'; }
-            var r = el('div', '', c); r.style.cssText = 'text-align:right;flex:none'; el('div', '', r, '<b style="color:#8fe3a1;font-size:16px">$' + fmt(rew) + '</b>'); if (btn) r.appendChild(btn); return c;
+        function hashCol(t) { var h = 0, i; for (i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return ['#3f9a52', '#4f7fc8', '#c98a2b', '#7f5bb0', '#2a9aa8', '#d94f3a'][h % 6]; }
+        function ordCard(parent, o) {
+            var c = hubCard(parent, o.cls || ''); c.classList.add('h-oc'); var r1 = el('div', 'r1', c), av = el('div', 'h-av', r1);
+            if (o.icon) { av.innerHTML = o.icon; av.style.color = '#f5c24a'; } else { av.textContent = (o.who || '?').charAt(0); av.style.cssText = 'background:' + hashCol(o.who || '') + ';color:#fff;font-size:20px;font-weight:900'; }
+            var md = el('div', 'h-mid', r1); el('div', 'h-nm', md, o.who); el('div', 'h-ln', md, o.sub); var rw = el('div', 'h-rew', r1, '$' + fmt(o.rew));
+            var bw = el('div', 'h-bar' + (o.bcls ? ' ' + o.bcls : ''), c), bi = el('i', '', bw); bi.style.width = Math.round(Math.max(0, o.pct) * 100) + '%';
+            var r3 = el('div', 'r3', c); el('span', 'h-tag ' + (TMAP[o.tcls] || ''), r3, o.tag); el('span', 'h-ln', r3, o.meta || '').style.marginLeft = 'auto'; if (o.btn) { o.btn.style.width = '100%'; o.btn.classList.remove('sm'); c.appendChild(o.btn); } return c;
         }
+        function prodDots() { return matSvg('#e0b070', 3); }
         function updOrd(force) {
             var d = sim.D, Q = d.readyQ, key = H.mode + '|' + Q.length + '|' + d.ordersDone + '|' + Math.floor(sim.orderProgress / Math.max(1, d.orderNeed) * 40) + '|' + (d.questReady ? 1 : 0) + '|' + d.questIndex;
             setC(H.b1, 'on', H.mode === 'act'); setC(H.b2, 'on', H.mode === 'done'); if (!force && key === H.ordK) return; H.ordK = key; var L = H.ordL; L.innerHTML = '';
             if (H.mode === 'act') {
                 var need = d.orderNeed, prog = Math.min(sim.orderProgress, need), eta = (need - prog) / Math.max(0.01, sim.effSellRate * 1);
-                el('div', 'h-sec', L, 'Sipariş #' + (d.ordersDone + Q.length + 1) + ' · devam ediyor');
-                ordCard(L, cust(d.ordersDone + Q.length), 'Tahta · ' + Math.floor(prog) + ' / ' + need + ' adet · yaklaşık ' + fmtTime(Math.max(0, eta)) + ' kaldı', prog / need, d.orderReward, null, '');
+                el('div', 'h-sec', L, 'Devam eden sipariş');
+                ordCard(L, { who: cust(d.ordersDone + Q.length), sub: 'Tahta · ' + need + ' adet', pct: prog / need, rew: d.orderReward, tag: 'Hazırlanıyor', tcls: 'build', meta: Math.floor(prog) + ' / ' + need + ' · ≈ ' + (eta < 60 ? '<1 dk' : fmtTime(eta)) });
                 if (Q.length) el('div', 'h-sec', L, 'Teslim bekleyen (' + Q.length + ')');
                 Q.forEach(function (o, i) {
-                    var bt = el('button', 'h-btn sm', null, 'Teslim al'); bt.style.marginTop = '4px'; bt.addEventListener('click', function () { var rw = Q[0] ? Q[0].reward : 0; if (sim.claimOrder()) { AUD.play('claim'); coinBurst(bt); self.moneyBump(rw); self.refreshHud(); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } H.ordK = ''; updOrd(true); } });
-                    ordCard(L, cust(d.ordersDone + i), 'Hazır · teslim bekliyor', 1, o.reward, bt, 'ok');
+                    var bt = el('button', 'h-btn', null, 'Teslim al · $' + fmt(o.reward)); bt.addEventListener('click', function () { var rw = Q[0] ? Q[0].reward : 0; if (sim.claimOrder()) { AUD.play('claim'); coinBurst(bt); self.moneyBump(rw); self.refreshHud(); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } H.ordK = ''; updOrd(true); } });
+                    ordCard(L, { who: cust(d.ordersDone + i), sub: 'Sipariş tamamlandı', pct: 1, bcls: 'g', rew: o.reward, tag: 'Teslime hazır', tcls: 'ok', meta: 'Ödeme bekliyor', btn: bt, cls: 'ok' });
                 });
                 var q = sim.quest; el('div', 'h-sec', L, 'Görev');
-                if (q) { var qp = Math.min(q.val(d), q.target) / q.target, qb = null; if (d.questReady) { qb = el('button', 'h-btn sm', null, 'Ödülü al'); qb.style.marginTop = '4px'; qb.addEventListener('click', function () { var rw = q.reward; if (sim.claimQuest()) { AUD.play('claim'); coinBurst(qb); self.moneyBump(rw); self.refreshHud(); H.ordK = ''; updOrd(true); } }); } ordCard(L, q.text, Math.floor(Math.min(q.val(d), q.target)) + ' / ' + q.target, qp, q.reward, qb, d.questReady ? 'ok' : ''); } else el('div', 'h-empty', L, 'Tüm görevler tamamlandı');
+                if (q) { var qp = Math.min(q.val(d), q.target) / q.target, qb = null; if (d.questReady) { qb = el('button', 'h-btn', null, 'Ödülü al · $' + fmt(q.reward)); qb.addEventListener('click', function () { var rw = q.reward; if (sim.claimQuest()) { AUD.play('claim'); coinBurst(qb); self.moneyBump(rw); self.refreshHud(); H.ordK = ''; updOrd(true); } }); } ordCard(L, { who: q.text, sub: 'Görev ödülü', icon: ic('target', 26), pct: qp, bcls: d.questReady ? 'g' : '', rew: q.reward, tag: d.questReady ? 'Tamamlandı' : 'Sürüyor', tcls: d.questReady ? 'ok' : 'warn', meta: Math.floor(Math.min(q.val(d), q.target)) + ' / ' + q.target, btn: qb, cls: d.questReady ? 'ok' : '' }); } else el('div', 'h-empty', L, 'Tüm görevler tamamlandı');
             } else {
                 el('div', 'h-sec', L, 'Tamamlanan siparişler');
-                var c = hubCard(L, 'ok'); el('div', 'h-th', c, ic('check', 30)).style.color = '#8fe3a1'; var md = el('div', 'h-mid', c); el('div', 'h-nm', md, d.ordersDone + ' sipariş teslim edildi'); el('div', 'h-ln', md, 'Toplam kazanç $' + fmt(d.totalEarned) + ' · ' + fmt(d.totalPlanksSold) + ' ürün satıldı');
+                ordCard(L, { who: d.ordersDone + ' sipariş teslim edildi', sub: fmt(d.totalPlanksSold) + ' ürün satıldı', icon: ic('check', 26), pct: 1, bcls: 'g', rew: d.totalEarned, tag: 'Toplam kazanç', tcls: 'ok', meta: '', cls: 'ok' });
                 if (d.ordersDone < 1) el('div', 'h-empty', L, 'Henüz tamamlanan sipariş yok');
             }
         }
         // ---------- Depo ----------
-        var STO = [['logs', 'Kütük', 'log', null, function () { return sim.yardCap; }], ['planks', 'Yaş tahta', null, '#e0b070', function () { return sim.storageCap; }], ['dry', 'Kurutulmuş tahta', null, '#d9a35a', function () { return sim.facCap('kiln'); }, 'kiln'],
-            ['planed', 'İşlenmiş tahta', null, '#f0cf96', function () { return sim.facCap('planer'); }, 'planer'], ['ply', 'Kontrplak levha', null, '#e9c27f', function () { return sim.facCap('ply'); }, 'ply'], ['mdf', 'MDF levha', null, '#8a6444', function () { return sim.facCap('mdf'); }, 'mdf'],
-            ['furn', 'Mobilya', null, '#b0703d', function () { return sim.facCap('furn'); }, 'furn'], ['door', 'Kapı ve panel', null, '#7fc29a', function () { return sim.facCap('door'); }, 'door'], ['shav', 'Talaş', null, '#d8b98a', function () { return SHAV_CAP; }, 'planer']];
+        function pIcon(k) {
+            var B = '<ellipse cx="24" cy="41" rx="17" ry="3" fill="#000" opacity=".25"/>';
+            function stack(a, b) { return '<rect x="7" y="29" width="34" height="8" rx="2" fill="' + a + '" stroke="rgba(0,0,0,.3)"/><rect x="10" y="20" width="30" height="8" rx="2" fill="' + b + '" stroke="rgba(0,0,0,.3)"/><rect x="7" y="11" width="34" height="8" rx="2" fill="' + a + '" stroke="rgba(0,0,0,.3)"/>'; }
+            var g = '';
+            if (k === 'planks') g = stack('#c9955a', '#d8a76c') + '<path d="M36 6c2 3 3 4.5 1.5 6.5s-4.500 0-3-2.500z" fill="#6ab8ff"/><path d="M30 4c1.500 2.500 2 3.500 1 5s-3.500 0-2.500-2z" fill="#9ad0ff"/>';
+            else if (k === 'dry') g = stack('#d9a35a', '#e8b570') + '<circle cx="38" cy="8" r="4" fill="#ffd45e"/><path d="M38 1v2M38 13v2M31 8h2M43 8h2" stroke="#ffd45e" stroke-width="1.5"/>';
+            else if (k === 'planed') g = stack('#f0cf96', '#f8dca8') + '<path d="M38 4l1.200 3.300L42.500 8.500l-3.300 1.200L38 13l-1.200-3.300L33.500 8.500l3.300-1.200z" fill="#fff6c8"/>';
+            else if (k === 'ply') g = '<rect x="8" y="30" width="32" height="5" rx="1.500" fill="#e9c27f" stroke="rgba(0,0,0,.3)"/><rect x="10" y="25" width="30" height="5" rx="1.500" fill="#a97a3e" stroke="rgba(0,0,0,.3)"/><rect x="8" y="20" width="32" height="5" rx="1.500" fill="#e9c27f" stroke="rgba(0,0,0,.3)"/><rect x="10" y="15" width="30" height="5" rx="1.500" fill="#a97a3e" stroke="rgba(0,0,0,.3)"/><rect x="8" y="10" width="32" height="5" rx="1.500" fill="#f2d296" stroke="rgba(0,0,0,.3)"/>';
+            else if (k === 'mdf') g = '<rect x="8" y="26" width="32" height="10" rx="2" fill="#8a6444" stroke="rgba(0,0,0,.35)"/><rect x="8" y="14" width="32" height="10" rx="2" fill="#9a7452" stroke="rgba(0,0,0,.35)"/><g fill="#5a3f28"><circle cx="14" cy="19" r="1"/><circle cx="24" cy="20" r="1"/><circle cx="33" cy="18" r="1"/><circle cx="16" cy="31" r="1"/><circle cx="27" cy="30" r="1"/><circle cx="34" cy="32" r="1"/></g>';
+            else if (k === 'furn') g = '<path d="M13 8v20h22M35 28v12M13 28v12" fill="none" stroke="#c98d52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="13" y="26" width="22" height="5" rx="2" fill="#b0703d"/>';
+            else if (k === 'door') g = '<rect x="12" y="6" width="24" height="35" rx="3" fill="#7fc29a" stroke="#2f6a4a" stroke-width="1.500"/><rect x="16" y="10" width="16" height="11" rx="1.500" fill="#5aa67e"/><rect x="16" y="24" width="16" height="12" rx="1.500" fill="#5aa67e"/><circle cx="32" cy="30" r="1.800" fill="#ffd45e"/>';
+            else g = '<path d="M6 40Q24 34 42 40V38Q36 28 24 14Q12 28 6 38z" fill="#d8b98a" stroke="rgba(0,0,0,.25)"/><path d="M14 36q10-4 20 0" fill="none" stroke="#b8975f" stroke-width="1.500"/>';
+            return '<svg width="46" height="46" viewBox="0 0 48 46">' + B + g + '</svg>';
+        }
+        var STO = [['logs', 'Kütük', 'log', null, function () { return sim.yardCap; }], ['planks', 'Yaş tahta', null, 'planks', function () { return sim.storageCap; }], ['dry', 'Kurutulmuş tahta', null, 'dry', function () { return sim.facCap('kiln'); }, 'kiln'],
+            ['planed', 'İşlenmiş tahta', null, 'planed', function () { return sim.facCap('planer'); }, 'planer'], ['ply', 'Kontrplak', null, 'ply', function () { return sim.facCap('ply'); }, 'ply'], ['mdf', 'MDF levha', null, 'mdf', function () { return sim.facCap('mdf'); }, 'mdf'],
+            ['furn', 'Mobilya', null, 'furn', function () { return sim.facCap('furn'); }, 'furn'], ['door', 'Kapı ve panel', null, 'door', function () { return sim.facCap('door'); }, 'door'], ['shav', 'Talaş', null, 'shav', function () { return SHAV_CAP; }, 'planer']];
         function buildSto() {
             var root = hubFrame('Depo'), g = el('div', 'h-gauge', root), t = el('div', 't', g); H.sg = { a: el('span', '', t), b: el('b', '', t) }; var bar = el('div', 'h-bar', g); H.sg.bi = el('i', '', bar); H.sg.bar = bar;
-            H.sl = el('div', 'h-list', root); H.si = STO.map(function (s) {
-                var c = hubCard(H.sl, ''), th = el('div', 'h-th', c, s[2] ? ic(s[2], 30) : matSvg(s[3], 3)); if (s[2]) th.style.color = '#c99a5a'; var md = el('div', 'h-mid', c); el('div', 'h-nm', md, s[1]); var ln = el('div', 'h-ln', md), b = el('div', 'h-bar', md), bi = el('i', '', b), v = el('b', '', c); v.style.cssText = 'flex:none;font-size:17px;color:#f5c24a';
-                return { s: s, c: c, ln: ln, b: b, bi: bi, v: v };
+            H.sl = el('div', 'h-grid2', root); H.si = STO.map(function (s) {
+                var c = hubCard(H.sl, ''); c.classList.add('h-pc'); var tp = el('div', 'tp', c), th = el('div', 'pi', tp, s[2] ? ic(s[2], 34) : pIcon(s[3])), tg = el('span', 'h-tag', tp); el('div', 'h-nm', c, s[1]); var v = el('div', 'pv', c), b = el('div', 'h-bar', c), bi = el('i', '', b), ln = el('div', 'h-ln', c);
+                return { s: s, c: c, ln: ln, b: b, bi: bi, v: v, tg: tg };
             });
         }
         function updSto() {
-            var d = sim.D, tot = sim.totalPlanks, cap = sim.totalCap; setT(H.sg.a, 'Toplam tahta ve ürün stoku'); setT(H.sg.b, Math.floor(tot) + ' / ' + cap); setW(H.sg.bi, tot / cap * 100); H.sg.bar.className = 'h-bar' + (tot / cap > 0.9 ? ' r' : '');
+            var d = sim.D, tot = sim.totalPlanks, cap = sim.totalCap; setT(H.sg.a, 'Toplam tahta ve ürün stoku'); setT(H.sg.b, Math.floor(tot) + ' / ' + cap); setW(H.sg.bi, tot / cap * 100); H.sg.bar.className = 'h-bar' + (tot / cap > 0.9 ? ' r' : tot / cap < 0.6 ? ' g' : '');
             H.si.forEach(function (x) {
                 var s = x.s, v = d[s[0]], show = s[5] ? (d.fac[s[5]].st === 2 || v > 0.5) : true; x.c.style.display = show ? '' : 'none'; if (!show) return;
-                var cp = s[4](); setT(x.v, String(Math.floor(v))); setT(x.ln, 'Kapasite ' + cp + (v >= cp - 0.5 ? ' · dolu' : '')); setW(x.bi, v / cp * 100); x.b.className = 'h-bar' + (v / cp > 0.9 ? ' r' : '');
+                var cp = s[4](), fr = v / cp, st = v < 0.5 ? ['Boş', 't-lk'] : fr >= 0.98 ? ['Dolu', 't-bd'] : fr > 0.8 ? ['Yüksek', 't-wn'] : ['Normal', 't-ok'];
+                x.v.innerHTML = '<b>' + Math.floor(v) + '</b><span> / ' + cp + '</span>'; setT(x.tg, st[0]); if (x.tg._c !== st[1]) { x.tg._c = st[1]; x.tg.className = 'h-tag ' + st[1]; } setT(x.ln, 'Doluluk %' + Math.round(fr * 100)); setW(x.bi, fr * 100); x.b.className = 'h-bar' + (fr > 0.9 ? ' r' : fr < 0.6 ? ' g' : '');
             });
         }
         // ---------- Personel ----------
@@ -2991,8 +3039,8 @@
             var d = sim.D, now = performance.now();
             if (incPrev < 0) { incPrev = d.totalEarned; incAt = now; } else if (now - incAt > 500) { var r = (d.totalEarned - incPrev) / ((now - incAt) / 1000); incEma += (r - incEma) * 0.25; incPrev = d.totalEarned; incAt = now; }
             var rdy = d.readyQ.length > 0 || d.questReady; if (navB.ord) setC(navB.ord.querySelector('.dot'), 'on', rdy);
-            if (hubTab && (!hubRoot || !sheet.contains(hubRoot))) { hubTab = ''; modal.classList.remove('hubm'); }
-            if (!modal.classList.contains('vis') && hubTab) { hubTab = ''; modal.classList.remove('hubm'); }
+            if (hubTab && (!hubRoot || !sheet.contains(hubRoot))) { hubTab = ''; modal.classList.remove('hubm'); document.body.classList.remove('hub-on'); }
+            if (!modal.classList.contains('vis') && hubTab) { hubTab = ''; modal.classList.remove('hubm'); document.body.classList.remove('hub-on'); }
             TABS.forEach(function (t) { setC(navB[t[0]], 'on', hubTab === t[0]); });
             if (!hubTab) return; if (!force && now - hubT < 180) return; hubT = now;
             if (hubTab === 'fac') updFacHub(); else if (hubTab === 'ord') updOrd(force); else if (hubTab === 'sto') updSto(); else if (hubTab === 'stf') updStf(); else updCo();
