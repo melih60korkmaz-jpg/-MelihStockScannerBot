@@ -1124,7 +1124,7 @@
         lb.add('box', M.post, [-15.5, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [-12.7, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]);
         lb.add('box', M.signForest, [-14.1, 1.45, r2.z1 + 0.18], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
         r2.lock = lb.build('forest2Lock', false); this.app.root.addChild(r2.lock);
-        this.buildParcels();
+        this.buildParcels(); this.buildVeh();
         b.add('box', M.asphalt, [24.5, 0.06, 4.0], [3.6, 0.1, 1.8], [0, 0, 0], [1, 1]);
         b.add('box', M.gravel, [8, 0.03, -8.1], [3, 0.06, 1.2]);
         // ---- Dekoratif taş, çalı, çiçek, çimen
@@ -1507,7 +1507,7 @@
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) { this.popup('Görev tamam! +$' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); if (this.onQuestDone) this.onQuestDone(qd.reward, qd.text); } }
         this.adapt(raw); AUD.update(s.sawActive);
         this.spawnVisuals(dt); this.applyTiers();
-        this.animBelts(dt); this.animMachines(dt); this.animFacilities(dt); this.animCarts(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
+        this.animBelts(dt); this.animMachines(dt); this.animFacilities(dt); this.animCarts(dt); this.animVeh(dt); this.animTrees(dt); this.animWorkers(dt); this.animSaw(dt);
         this.animTruck(dt); this.animStacks(dt); this.animParts(dt); this.dayNight(dt); this.animPops(dt);
         if (this.parcels) this.stepParcels(dt);
     };
@@ -1872,6 +1872,36 @@
             if (c.w > 0) { c.w -= dt; if (c.w <= 0) c.ld.enabled = true; continue; }
             if (c.dir === 1) { tx = pts[c.i][0]; tz = pts[c.i][1]; if (this.cartMove(c, tx, tz, dt)) { c.i++; if (c.i >= n) { c.dir = -1; c.i = n - 1; c.w = 0.7; if (cf.from === 'depot') this.pop = 1; } } }
             else { if (c.i < 0) { tx = cf.home[0]; tz = cf.home[1]; if (this.cartMove(c, tx, tz, dt)) { c.go = false; c.ld.enabled = false; this.burst(cf.home[0] + 0.5, 0.8, cf.home[1], 2, false); } } else { tx = pts[c.i][0]; tz = pts[c.i][1]; if (this.cartMove(c, tx, tz, dt)) c.i--; } }
+        }
+    };
+    // Lojistik araçları: satın alınan her araç servis yolunda gerçek olarak gidip gelir
+    G.buildVeh = function () {
+        var M = this.M, self = this; this.veh = [];
+        var T = { fl1: { m: M.yellow, w: 1.0, l: 1.5, x1: 24.5, x2: 33, z: 0.55, v: 2.2, lift: 1 }, fl2: { m: M.yellow, w: 1.3, l: 2.0, x1: 24.5, x2: 38, z: 1.05, v: 1.9, lift: 1 },
+            lt: { m: M.barrel, w: 1.4, l: 3.6, x1: 25, x2: 46, z: 1.45, v: 2.6, logs: 1 }, ht: { m: M.steel, w: 1.5, l: 4.0, x1: 25, x2: 50, z: 0.75, v: 2.4, box: 1 }, cc: { m: M.hazard, w: 1.6, l: 4.6, x1: 25, x2: 52, z: 1.25, v: 2.0, cont: 1 } };
+        VEH.forEach(function (v) {
+            var t = T[v.id], k, max = v.max;
+            for (k = 0; k < max; k++) {
+                var b = self.B(), l = t.l, w = t.w;
+                b.add('box', t.m, [0, 0.55, 0], [w, 0.45, l]);
+                b.add('box', M.metalDark, [0, 0.3, 0], [w * 0.9, 0.2, l * 0.9]);
+                [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { b.add('cyl', M.metalDark, [q[0] * w * 0.52, 0.28, q[1] * l * 0.33], [0.5, 0.2, 0.5], [0, 0, 90]); });
+                if (t.lift) { b.add('box', M.steel, [0, 1.15, l * 0.55], [0.12, 1.2, 0.12]); b.add('box', M.steel, [0, 0.45, l * 0.62], [w * 0.8, 0.08, 0.5]); b.add('box', M.glass, [0, 1.15, -l * 0.15], [w * 0.8, 0.5, 0.6]); }
+                else { b.add('box', M.glass, [0, 1.15, l * 0.34], [w * 0.9, 0.7, l * 0.22]); }
+                if (t.logs) for (var g = 0; g < 4; g++) b.add('cyl', M.bark, [-0.4 + (g % 2) * 0.8, 0.95 + Math.floor(g / 2) * 0.35, -0.5], [0.4, l * 0.5, 0.4], [90, 0, 0]);
+                if (t.box) b.add('box', M.cWall || M.steel, [0, 1.15, -0.5], [w * 0.95, 0.9, l * 0.55]);
+                if (t.cont) b.add('box', M.cWall || M.hazard, [0, 1.25, -0.5], [w * 0.95, 1.1, l * 0.62]);
+                var e = b.build('veh_' + v.id + k, true); e.enabled = false; e.vid = v.id; e.vk = k; e.cfg = t; e.x = t.x1 + k * 1.4; e.dir = 1; e.wt = 0; self.app.root.addChild(e); self.veh.push(e);
+            }
+        });
+    };
+    G.animVeh = function (dt) {
+        if (!this.veh) return; var d = this.sim.D, i;
+        for (i = 0; i < this.veh.length; i++) {
+            var e = this.veh[i], on = d.veh[e.vid] > e.vk; if (e.enabled !== on) { e.enabled = on; if (on) this.burst(e.x, 0.6, e.cfg.z, 4, false); } if (!on) continue;
+            var c = e.cfg, z = c.z + e.vk * 0.0;
+            if (e.wt > 0) { e.wt -= dt; } else { e.x += e.dir * c.v * dt; if (e.x >= c.x2) { e.x = c.x2; e.dir = -1; e.wt = 0.8; } else if (e.x <= c.x1) { e.x = c.x1; e.dir = 1; e.wt = 0.8; } }
+            e.setLocalPosition(e.x, 0, z); e.setLocalEulerAngles(0, e.dir > 0 ? 90 : -90, 0);
         }
     };
     G.cartMove = function (c, tx, tz, dt) {
