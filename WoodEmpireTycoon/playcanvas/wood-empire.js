@@ -1672,7 +1672,7 @@
             '#we-sheet .act .bar{margin-top:6px;height:5px}#we-sheet .act .bar i{display:block;height:100%;background:var(--ok);border-radius:3px;width:0}' +
             '@media (orientation:landscape) and (max-height:520px){#we-top{display:flex;flex-wrap:wrap;gap:0 6px;padding-top:calc(env(safe-area-inset-top) + 4px)}.we-row{flex:1 1 100%}.we-pill{height:38px;padding:3px 9px 4px}.we-pill .v{font-size:15px;line-height:17px}.we-pill.money .v{font-size:17px}.gc{flex:1 1 calc(50% - 3px);margin-top:4px;min-height:42px;padding:4px 8px 4px 10px}.gc .art{width:30px;height:30px}.gc .art .ic{width:24px;height:24px}.gc .we-bar{margin-top:3px}.we-sub{flex:1 1 100%;margin-top:4px}#we-alert{flex:0 1 auto;max-width:62%;min-height:32px;padding:2px 5px}' +
             '.we-card{flex-basis:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);width:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);padding:6px}.we-card .art{width:32px;height:32px}.we-card .art svg{width:28px;height:28px}.we-card .x{display:none}.we-card .c{min-height:44px}#we-dots{padding-top:2px}#we-toast{bottom:calc(env(safe-area-inset-bottom) + 60px)}#we-zoom{flex-direction:row;gap:6px}}' +
-            '@media (max-width:359px){.we-card .tr{display:none}.we-card .f{font-size:11.5px}}' +
+            '@media (max-width:359px){.gc.rdy .no{display:none}.we-card .tr{display:none}.we-card .f{font-size:11.5px}}' +
             '@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}';
         document.head.appendChild(css);
         function el(tag, cls, parent, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; (parent || document.body).appendChild(e); return e; }
@@ -1779,7 +1779,7 @@
             var need = d.orderNeed, prog = Math.min(sim.orderProgress, need), nn = 20 + 10 * (d.ordersDone + 1), nr = Math.round(nn * 4 * sim.quality * 0.5);
             setT(go.no, 'SİPARİŞ #' + (d.ordersDone + 1)); setT(go.ti, 'Kereste tahta');
             setT(go.pg, d.orderReady ? 'Hazır · sıradaki ' + nn + ' tahta, +$' + fmt(nr) : Math.floor(prog) + ' / ' + need + ' tahta'); setH(go.rw, ic('coin', 14) + fmt(d.orderReward));
-            setW(go.f, prog / need * 100); setC(go.g, 'rdy', d.orderReady); setT(go.cb, 'Teslim al +$' + fmt(d.orderReward));
+            setW(go.f, prog / need * 100); setC(go.g, 'rdy', d.orderReady); setT(go.cb, 'Teslim al $' + fmt(d.orderReward));
             if (d.ordersDone !== self.seenOrd) { if (self.seenOrd !== undefined && !go.g.classList.contains('fin')) enter(go.g); self.seenOrd = d.ordersDone; }
             var gd = d.guide, key;
             if (gd < GUIDE.length) {
@@ -1789,7 +1789,7 @@
             } else if (q) {
                 var c2 = Math.min(q.val(d), q.target); key = 'q' + d.questIndex;
                 setT(gq.no, 'HEDEF ' + (d.questIndex + 1) + '/' + QUESTS.length); setT(gq.ti, q.text); setT(gq.pg, Math.floor(c2) + ' / ' + q.target);
-                setH(gq.rw, ic('coin', 14) + fmt(q.reward)); setW(gq.f, c2 / q.target * 100); setH(gq.art, ic('target', 28)); setC(gq.g, 'guide', false); setC(gq.g, 'rdy', d.questReady); setT(gq.cb, 'Ödülü al +$' + fmt(q.reward));
+                setH(gq.rw, ic('coin', 14) + fmt(q.reward)); setW(gq.f, c2 / q.target * 100); setH(gq.art, ic('target', 28)); setC(gq.g, 'guide', false); setC(gq.g, 'rdy', d.questReady); setT(gq.cb, 'Al +$' + fmt(q.reward));
             } else {
                 key = 'end'; setT(gq.no, 'TAMAM'); setT(gq.ti, 'Tüm hedefler tamamlandı'); setT(gq.pg, ''); setH(gq.rw, ''); setW(gq.f, 100); setH(gq.art, ic('check', 28)); setC(gq.g, 'guide', false); setC(gq.g, 'rdy', false);
             }
