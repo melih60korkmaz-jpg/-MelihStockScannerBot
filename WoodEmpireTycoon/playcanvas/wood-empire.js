@@ -943,6 +943,9 @@
         this.trunkT = b.build('trunkT', true);
         b = this.B(); b.add('box', M.timber, [0, 0, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]); b.add('box', M.timber, [0, 0.09, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]);
         this.plankT = b.build('plankT', true);
+        M.timberP = M.timber.clone(); M.timberP.diffuse = new pc.Color(1.25, 1.18, 1.0); M.timberP.update();
+        b = this.B(); b.add('box', M.timberP, [0, 0, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]); b.add('box', M.timberP, [0, 0.09, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]);
+        this.plankPT = b.build('plankPT', true);
         b = this.B(); b.add('box', M.sawdust, [0, 0, 0], [0.09, 0.09, 0.09]); this.dustT = b.build('dustT', false);
         b = this.B(); b.add('box', M.bark, [0, 0, 0], [0.14, 0.08, 0.1]); this.chipT = b.build('chipT', false);
         b = this.B(); b.add('sph', M.smoke, [0, 0, 0], [1, 1, 1]); this.smokeProto = b.build('smokeT', false);
@@ -1144,6 +1147,8 @@
     G.zoneList = function () {
         var L = [{ id: 'obj-storage', k: 'storage', c: [12.4, 1.6, 0.6], r: 2.8 }, { id: 'obj-saw', k: 'saw', c: [3.5, 1.8, 0], r: 2.6 },
             { id: 'obj-axe', k: 'axe', c: [-9.8, 1.6, -0.6], r: 1.5 }, { id: 'obj-staff', k: 'workers', c: [-11.0, 0.6, -2.4], r: 1.5 }, { id: 'obj-dock', k: 'truck', c: [12.4, 0.9, 5.6], r: 2.0 }], T = this.truck;
+        L.push({ id: 'obj-planer', k: 'saw', c: [7.0, 1.2, 0], r: 1.3 }, { id: 'obj-kiln', k: 'saw', c: [7.6, 1.2, -3.2], r: 1.7 });
+        if (this.sim.D.packStation) L.push({ id: 'obj-pack', k: 'storage', c: [8.0, 1.0, 2.6], r: 1.4 });
         if (this.truckE && this.truckE.enabled) L.push({ id: 'obj-truck', k: 'truck', c: [T.x - 0.6, 1.4, 5.6], r: 2.7 });
         if (this.xs) this.xs.forEach(function (x, k) { if (x.root.enabled) L.push({ id: 'obj-saw' + (k + 2), k: 'saw', c: [x.px, 1.2, x.pz], r: 1.6 }); });
         this.workers.forEach(function (w, i) { if (w.root.enabled) L.push({ id: 'obj-worker' + i, k: 'workers', c: [w.x, 1.0, w.z], r: 1.0, bias: 0.6, w: w }); });
@@ -1223,7 +1228,7 @@
         // KURUTMA FIRINI: bandın arkasında; çalışırken pencere parlar, buhar çıkar
         b = this.B();
         b.add('box', M.wallGrey, [0, 0.95, 0], [2.7, 1.9, 1.9]); b.add('box', M.roofMetal, [0, 2.0, 0], [2.9, 0.16, 2.1]);
-        b.add('cyl', M.metalDark, [-0.9, 2.6, 0.2], [0.34, 1.0, 0.34]); b.add('cyl', M.metalDark, [0.3, 2.45, 0.2], [0.28, 0.7, 0.28]);
+        b.add('cyl', M.metalDark, [-0.9, 3.0, 0.2], [0.34, 1.9, 0.34]); b.add('cyl', M.metalDark, [0.3, 2.8, 0.2], [0.28, 1.5, 0.28]); b.add('box', M.beacon, [0, 2.2, 1.05], [2.7, 0.08, 0.04]);
         b.add('box', M.metalDark, [0.2, 0.8, 0.97], [1.3, 1.5, 0.06]); b.add('box', M.hazard, [0.2, 0.12, 1.0], [1.3, 0.16, 0.04], [0, 0, 0], [4, 1]);
         b.add('box', M.steel, [-0.95, 0.9, 0.97], [0.3, 1.5, 0.05]);
         R.kiln = this.put(b.build('kiln', true), 7.6, 0, -3.2);
@@ -1242,10 +1247,16 @@
         R.arm = this.put(this.B().add('box', M.hazard, [0, 0, 0], [0.5, 0.1, 0.1], [0, 0, 0], [2, 1]).build('packarm', false), 8.0, 1.75, 2.6); R.arm.enabled = false;
         R.pkLamp = this.put(this.B().add('sph', M.lampOk, [0, 0, 0], [0.14, 0.14, 0.14]).build('pklamp', false), 8.8, 2.0, 2.6); R.pkLamp.enabled = false;
         R.pt = 0; R.pk = 0;
+        // bayrak direği (depo önü) ve kuşlar
+        b = this.B(); b.add('cyl', M.steel, [0, 2.2, 0], [0.09, 4.4, 0.09]); b.add('sph', M.yellow, [0, 4.45, 0], [0.16, 0.16, 0.16]); this.put(b.build('flagpole', true), 17.4, 0, 3.6);
+        R.flag = this.put(this.B().add('box', M.red, [0.5, 0, 0], [1.0, 0.6, 0.03]).add('box', M.white, [0.5, 0, 0.0], [0.3, 0.14, 0.04]).build('flag', false), 17.4, 4.1, 3.6);
+        R.birds = []; for (i = 0; i < 4; i++) { var be = this.B().add('box', M.metalDark, [0, 0, 0], [0.34, 0.03, 0.1]).add('box', M.metalDark, [0.14, 0.05, 0], [0.16, 0.03, 0.08], [0, 0, 20]).add('box', M.metalDark, [-0.14, 0.05, 0], [0.16, 0.03, 0.08], [0, 0, -20]).build('bird' + i, false); this.put(be, 0, 9, 0); R.birds.push({ e: be, ph: i * 1.7, r: 9 + i * 2.5, cx: 4 + i * 2, cz: -6 + i }); }
     };
     G.animMachines = function (dt) {
         var R = this.mach, s = this.sim, d = s.D, tm = this.time || 0, i, run = s.sawActive && !this.halt, planks = this.planksV, inZ = 0;
         if (!R) return;
+        R.flag.setLocalEulerAngles(0, Math.sin(tm * 2.2) * 14, 0); R.flag.setLocalScale(1 + Math.sin(tm * 3) * 0.05, 1, 1);
+        if (!this.far) for (i = 0; i < R.birds.length; i++) { var bd2 = R.birds[i], a = tm * (0.18 + i * 0.03) + bd2.ph; bd2.e.setPosition(bd2.cx + Math.cos(a) * bd2.r, 9 + Math.sin(a * 2) * 0.6, bd2.cz + Math.sin(a) * bd2.r * 0.6); bd2.e.setLocalEulerAngles(Math.sin(tm * 9 + i) * 18, -a * 57.3 - 90, 0); }
         for (i = 0; i < planks.length; i++) if (planks[i].x > 6.0 && planks[i].x < 8.0) inZ++;
         var pOn = !this.halt && (inZ > 0 || run);
         R.pv = (R.pv || 0) + ((this.halt ? 0 : inZ > 0 ? 900 : pOn ? 260 : 0) - (R.pv || 0)) * Math.min(1, dt * 5);
@@ -1367,13 +1378,14 @@
         for (i = this.planksV.length - 1; i >= 0; i--) {
             var pk = this.planksV[i];
             if (pk.y > 0.72 || pk.vy > 0) { pk.vy -= 9.5 * dt; pk.y += pk.vy * dt; if (pk.y <= 0.72) { pk.y = 0.72; pk.vy = pk.vy < -1.5 ? -pk.vy * 0.25 : 0; } }
-            pk.x += (pk.y > 0.74 ? 1.2 : 2.2) * dt;
+            if (!halt || pk.y > 0.74) pk.x += (pk.y > 0.74 ? 1.2 : 2.2) * dt;
+            if (!pk.pl && pk.x > 7.7 && pk.y <= 0.74) { pk.pl = true; var ne = this.plankPT.clone(); ne.enabled = true; this.put(ne, pk.x, pk.y, pk.z); pk.e.destroy(); pk.e = ne; }
             pk.e.setLocalPosition(pk.x, pk.y, pk.z); pk.e.setLocalEulerAngles(0, 0, pk.y > 0.74 ? -12 : 0);
             if (pk.x >= this.BELT2 - 0.3) { this.arrived = Math.min(12, (this.arrived || 0) + 1); pk.e.destroy(); this.planksV.splice(i, 1); this.pop = 1; this.burst(this.BELT2 + 0.2, 0.9, pk.z, 1, false); }
         }
         // bant yalnızca malzeme akarken döner; üretim durunca durur
         this.scroll(this.M.beltA, !halt && (this.logs.length > 0 || s.sawActive) ? BV * dt : 0);
-        this.scroll(this.M.beltB, this.planksV.length > 0 ? 2.2 * dt : 0);
+        this.scroll(this.M.beltB, !halt && this.planksV.length > 0 ? 2.2 * dt : 0);
     };
 
     G.animTrees = function (dt) {
@@ -1657,7 +1669,7 @@
         var d = this.sim.D, M = this.M;
         var day = clamp(0.55 + 0.6 * Math.sin(d.playTime / 240 * TAU), 0, 1);
         this.sun.light.intensity = 0.2 + 1.3 * day;
-        this.sun.light.color = new pc.Color(0.45 + 0.55 * day, 0.52 + 0.44 * day, 0.9 - 0.05 * day);
+        this.sun.light.color = new pc.Color(0.45 + 0.6 * day, 0.52 + 0.46 * day, 0.9 - 0.12 * day);
         this.fill.light.intensity = 0.15 + 0.25 * (1 - day);
         this.cam.camera.clearColor = new pc.Color(0.04 + 0.51 * day, 0.06 + 0.69 * day, 0.14 + 0.76 * day);
         this.app.scene.ambientLight = new pc.Color(0.2 + 0.42 * day, 0.22 + 0.44 * day, 0.32 + 0.42 * day);
