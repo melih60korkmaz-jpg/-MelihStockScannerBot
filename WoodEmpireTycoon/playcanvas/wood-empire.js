@@ -261,7 +261,9 @@
             brick: mkTex(dev, 64, 64, PAINT.brick, 20), foliage: mkTex(dev, 128, 128, PAINT.foliage, 21), belt: mkTex(dev, 128, 64, PAINT.belt, 22),
             sign: mkTex(dev, 512, 128, PAINT.sign, 23, true), birch: mkTex(dev, 64, 128, PAINT.birch, 24), hazard: mkTex(dev, 64, 64, PAINT.hazard, 25),
             signNew: mkTex(dev, 512, 128, PAINT.signMaker('YENİ TESİS · YAKINDA', '#5a3a12', '#ffd36b'), 26, true),
-            signDepo: mkTex(dev, 512, 128, PAINT.signMaker('KERESTE DEPO', '#16324a', '#e8f1f8'), 27, true)
+            signDepo: mkTex(dev, 512, 128, PAINT.signMaker('KERESTE DEPO', '#16324a', '#e8f1f8'), 27, true),
+            signForest: mkTex(dev, 512, 128, PAINT.signMaker('YENİ ORMAN · YAKINDA', '#2d4a1c', '#d7f2b0'), 28, true),
+            signCut: mkTex(dev, 512, 128, PAINT.signMaker('KESİM ALANI', '#6a2a14', '#ffe3b0'), 29, true)
         };
         function mat(tex, hex, o) {
             o = o || {};
@@ -294,7 +296,7 @@
             leafE: mat(T.foliage, '#6a9a68', { gloss: 0.04 }), leafF: mat(T.foliage, '#c9de8a', { gloss: 0.04 }),
             grassDark: mat(T.grass, '#b9d3a8', { gloss: 0.02 }), grassLight: mat(T.grass, '#ecffd8', { gloss: 0.02 }), gravel: mat(T.dirt, '#cfc8b8', { gloss: 0.04 }),
             water: mat(null, '#3f86ad', { gloss: 0.9, metal: 0.1 }), hazard: mat(T.hazard, '#ffffff', { gloss: 0.3 }), cone: mat(null, '#ff6a1a', { gloss: 0.3 }),
-            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }),
+            steel: mat(T.metal, '#6a737c', { metal: 0.15, gloss: 0.45 }), signNew: mat(T.signNew, '#ffffff', { gloss: 0.3 }), signDepo: mat(T.signDepo, '#ffffff', { gloss: 0.3 }), signForest: mat(T.signForest, '#ffffff', { gloss: 0.3 }), signCut: mat(T.signCut, '#ffffff', { gloss: 0.3 }),
             beacon: mat(null, '#ffb000', { emissive: '#ff9a00' }), spark: mat(null, '#ffd27a', { emissive: '#ffb347' }), screen: mat(null, '#12303a', { emissive: '#38e8c0' }),
             redLamp: mat(null, '#ff3b30', { emissive: '#ff2a20' }), flowerP: mat(null, '#e86aa8'), tape: mat(null, '#e8412c', { gloss: 0.2 }), barrel: mat(null, '#2b6aa8', { gloss: 0.4 }), post: mat(T.timber, '#7a5a38', { gloss: 0.06 })
         };
@@ -345,10 +347,11 @@
         var d = this.sim.D;
         this.lastLogs = d.totalLogs; this.lastSold = d.totalPlanksSold; this.lastMade = d.planks + d.totalPlanksSold;
         this.soldSinceTruck = 0; this.saveTimer = 0; this.hudTimer = 0; this.nightTimer = 0; this.dust = 0; this.smokeT = 0;
+        this.REGROW = 9; this.far = false; this.deck = []; this.pendingBelt = 0; this.dip = [0, 0, 0]; this.order3 = [0, 1, 2];
         this.SAWX = 3.5; this.BELT0 = -5.2; this.BELT1 = 4.3; this.BELT2 = 9.5; this.DOCKX = 12.4;
         this.truck = { state: 'idle', t: 0, x: 30, load: 0 };
         this.pops = []; this.puffs = []; this.motes = []; this.pop = 0; this.fpsAcc = 0; this.fpsN = 0; this.qLevel = 0; this.orderTruck = false;
-        this.lastOrders = d.ordersDone; this.lastReward = d.orderReward; this.lastQuest = d.questIndex; this.lastEarned = d.totalEarned; this.puffT = 0; this.fpuffT = 0; this.sparkT2 = 0; this.fprev = [12.4, 1.2];
+        this.lastOrders = d.ordersDone; this.lastReward = d.orderReward; this.lastQuest = d.questIndex; this.lastEarned = d.totalEarned; this.puffT = 0; this.fpuffT = 0; this.sparkT2 = 0; this.fprev = [15.6, 2.4, 0];
         this.buildScene(); this.buildWorld(); this.buildDetails(); this.buildActors(); this.initCamera(); this.bindInput(); this.buildHud();
         var self = this;
         app.on('update', function (dt) { self.update(Math.min(dt, 0.1), dt); });
@@ -491,7 +494,7 @@
         b.add('box', M.roofMetal, [wx, 4.2, -1.4], [6.8, 0.14, 3.15], [18, 0, 0], [4, 2]);
         b.add('box', M.roofMetal, [wx, 4.2, 1.4], [6.8, 0.14, 3.15], [-18, 0, 0], [4, 2]);
         b.add('box', M.metalDark, [wx, 4.72, 0], [6.8, 0.14, 0.4]);
-        [-1.2, 0.3].forEach(function (zz) { [10.7, 12.4, 14.1].forEach(function (xx) { b.add('box', M.pallet, [xx, 0.34, zz], [1.4, 0.18, 1.0], [0, 0, 0], [1, 1]); }); });
+        [0.6].forEach(function (zz) { [10.7, 12.4, 14.1].forEach(function (xx) { b.add('box', M.pallet, [xx, 0.34, zz], [1.4, 0.18, 1.0], [0, 0, 0], [1, 1]); }); });
         b.add('box', M.win, [15.47, 2.3, 0.0], [0.04, 0.8, 1.6]);
         // yardımcı nesneler
         [[-0.2, 2.8], [8.7, 3.1], [16.4, 3.1]].forEach(function (p) {
@@ -523,7 +526,8 @@
         while (placed < 95 && tries++ < 1500) {
             x = -34 + rnd() * 62; z = -22 + rnd() * 44;
             if (x > -9 && x < 27 && z > -10 && z < 15) continue;
-            if (x > -19 && x < -5 && z > -9 && z < 9) continue;
+            if (x > -21 && x < -5 && z > -9 && z < 9) continue;
+            if (x > -21 && x < -8 && z > -17.5 && z < -9) continue;
             if (z > 4 && z < 8) continue;
             var rk = rnd(); this.addTree(b, x, z, 0.75 + rnd() * 0.7, rk < 0.38 ? 0 : rk < 0.6 ? 3 : rk < 0.78 ? 1 : rk < 0.92 ? 2 : 4, rnd() * 360);
             placed++;
@@ -531,8 +535,9 @@
         // kesilebilir ağaçların kütük dipleri
         this.stumpPos = [];
         var seed = RNG(7); this.treeSlots = []; var guard = 0;
-        while (this.treeSlots.length < 18 && guard++ < 3000) {
-            x = -16.5 + seed() * 9.6; z = -6.2 + seed() * 9.4; var ok = true;
+        while (this.treeSlots.length < 22 && guard++ < 4000) {
+            x = -19.5 + seed() * 10.5; z = -6.2 + seed() * 9.4; var ok = true;
+            if (x > -11.5 && z > -3.2 && z < 2.0) ok = false;
             if (x > -9 && Math.abs(z) < 2.2) ok = false;
             if (x > -9.8 && (z > 1.4 || z < -2.6)) ok = false;
             for (i = 0; i < this.treeSlots.length && ok; i++) if (Math.hypot(this.treeSlots[i][0] - x, this.treeSlots[i][1] - z) < 2.5) ok = false;
@@ -692,6 +697,22 @@
             b.add('box', M.signNew, [px, 1.45, signZ + 0.08], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
         }
         pad(24.5, -0.7, 8, 7.4, 3.0); pad(2.5, -11, 11, 6, -8.0);
+        // ---- Kesim alanı kapısı: orman ile fabrika alanını ayırır
+        [-2.5, 1.3].forEach(function (zz) { b.add('box', M.steel, [-9.9, 1.35, zz], [0.2, 2.7, 0.2]); b.add('box', M.hazard, [-9.9, 0.5, zz], [0.22, 0.9, 0.22], [0, 0, 0], [1, 1]); });
+        b.add('box', M.steel, [-9.9, 2.75, -0.6], [0.2, 0.18, 4.0]);
+        b.add('box', M.signCut, [-9.78, 2.2, -0.6], [2.9, 0.72, 0.07], [0, 90, 0], [1, 1]);
+        [[-9.9, -2.5, -9.9, -5.2], [-9.9, 1.3, -9.9, 4.0]].forEach(function (f) { self.fenceLine(b, f[0], f[1], f[2], f[3]); });
+        // ---- Bölge ve arsa altyapısı (ileride yeni orman / fabrika)
+        this.regions = [{ id: 'forest1', x0: -19.5, x1: -9, z0: -6.2, z1: 3.2, unlocked: true }, { id: 'forest2', x0: -19.5, x1: -9.5, z0: -16, z1: -9.8, unlocked: false }];
+        this.plots = [{ id: 'A', x: 24.5, z: -0.7, w: 8, d: 7.4, free: true }, { id: 'B', x: 2.5, z: -11, w: 11, d: 6, free: true }];
+        var lb = this.B(), r2 = this.regions[1], k2;
+        for (k2 = r2.x0; k2 <= r2.x1 + 0.1; k2 += 2.1) { [r2.z0, r2.z1].forEach(function (zz) { lb.add('box', M.post, [k2, 0.5, zz], [0.08, 1.0, 0.08]); }); self.cone(lb, k2 + 1, r2.z1 - 0.4); }
+        for (k2 = r2.z0; k2 <= r2.z1 + 0.1; k2 += 2.1) [r2.x0, r2.x1].forEach(function (xx) { lb.add('box', M.post, [xx, 0.5, k2], [0.08, 1.0, 0.08]); });
+        lb.add('box', M.tape, [(r2.x0 + r2.x1) / 2, 0.85, r2.z1], [r2.x1 - r2.x0, 0.05, 0.02]); lb.add('box', M.tape, [(r2.x0 + r2.x1) / 2, 0.85, r2.z0], [r2.x1 - r2.x0, 0.05, 0.02]);
+        lb.add('box', M.tape, [r2.x0, 0.85, (r2.z0 + r2.z1) / 2], [0.02, 0.05, r2.z1 - r2.z0]); lb.add('box', M.tape, [r2.x1, 0.85, (r2.z0 + r2.z1) / 2], [0.02, 0.05, r2.z1 - r2.z0]);
+        lb.add('box', M.post, [-15.5, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]); lb.add('box', M.post, [-12.7, 0.8, r2.z1 + 0.1], [0.12, 1.6, 0.12]);
+        lb.add('box', M.signForest, [-14.1, 1.45, r2.z1 + 0.18], [2.9, 0.72, 0.07], [0, 0, 0], [1, 1]);
+        r2.lock = lb.build('forest2Lock', false); this.app.root.addChild(r2.lock);
         b.add('box', M.asphalt, [24.5, 0.06, 4.0], [3.6, 0.1, 1.8], [0, 0, 0], [1, 1]);
         b.add('box', M.gravel, [8, 0.03, -8.1], [3, 0.06, 1.2]);
         // ---- Dekoratif taş, çalı, çiçek, çimen
@@ -740,6 +761,8 @@
         b = this.B(); this.addLog(b, 0, 0, 0, 1.3, 0.46, [0, 0, 90]);
         b.add('cyl', M.timber, [0.655, 0, 0], [0.4, 0.02, 0.4], [0, 0, 90]); b.add('cyl', M.timber, [-0.655, 0, 0], [0.4, 0.02, 0.4], [0, 0, 90]);
         this.logT = b.build('logT', true);
+        b = this.B(); this.addLog(b, 0, 0, 0, 3.4, 0.5, [0, 0, 90]); b.add('cyl', M.timber, [1.705, 0, 0], [0.44, 0.02, 0.44], [0, 0, 90]); b.add('cyl', M.timber, [-1.705, 0, 0], [0.44, 0.02, 0.44], [0, 0, 90]);
+        this.trunkT = b.build('trunkT', true);
         b = this.B(); b.add('box', M.timber, [0, 0, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]); b.add('box', M.timber, [0, 0.09, 0], [0.95, 0.09, 0.28], [0, 0, 0], [1, 0.4]);
         this.plankT = b.build('plankT', true);
         b = this.B(); b.add('box', M.sawdust, [0, 0, 0], [0.09, 0.09, 0.09]); this.dustT = b.build('dustT', false);
@@ -768,24 +791,22 @@
         this.blade = b.build('blade', true); this.put(this.blade, this.SAWX, 1.3, 0);
 
         // kesilebilir ağaçlar
-        this.treeSlots.forEach(function (s, k) {
-            var proto = self.treeProtos[k % 7], t = proto.clone(); t.enabled = true;
-            var sc = 0.9 + ((k * 37) % 10) / 40; t.setLocalScale(sc, sc, sc);
-            var root = new pc.Entity('tree' + k); root.addChild(t); self.put(root, s[0], 0, s[1]);
-            var nb = self.B(); nb.add('box', M.timber, [0, 0, 0], [0.3, 0.2, 0.34], [0, 0, 0], [1, 1]); var notch = nb.build('notch', false); notch.enabled = false; notch.setLocalPosition(0.2 * sc, 0.8, 0); root.addChild(notch);
-            self.trees.push({ e: root, m: t, x: s[0], z: s[1], regrow: 0, sc: sc, dir: (k % 2 ? 1 : -1), shake: 0, notch: notch, chop: 0 });
+        this.treeSlots.forEach(function (s, k) { self.makeTree(s[0], s[1], k); });
+        // kütük platformu üstündeki yığın: gerçek kütük stokuna bağlı (14 kütüklük havuz)
+        [[5, 0.28, -1.0], [4, 0.7, -0.75], [3, 1.12, -0.5], [2, 1.54, -0.25]].forEach(function (r) {
+            for (var c = 0; c < r[0]; c++) { var l = self.logT.clone(); l.enabled = false; self.put(l, -6.4, r[1] + 0.12, r[2] + c * 0.5); self.deck.push(l); }
         });
 
-        // depo istifleri
+        // depo istifleri: tek sıra, 3 palet; her biri kapasitenin 1/3'ünü gösterir
         this.stacks = [];
-        [-1.2, 0.3].forEach(function (zz) { [10.7, 12.4, 14.1].forEach(function (xx) {
+        [10.7, 12.4, 14.1].forEach(function (xx) {
             var sb = self.B(); sb.add('box', M.timber, [0, 0.5, 0], [1.3, 1, 0.9], [0, 0, 0], [1.4, 1]);
-            var e = sb.build('stack', true); self.put(e, xx, 0.43, zz); e.setLocalScale(1, 0.01, 1); self.stacks.push(e);
-        }); });
+            var e = sb.build('stack', true); self.put(e, xx, 0.43, 0.6); e.setLocalScale(1, 0.01, 1); self.stacks.push(e);
+        });
         this.pile = null;
 
         // forklift
-        var f = this.fork = { root: new pc.Entity('forklift'), car: new pc.Entity('carriage'), x: this.DOCKX, z: 1.2, y: 0.35, load: false, trip: 0 };
+        var f = this.fork = { root: new pc.Entity('forklift'), car: new pc.Entity('carriage'), x: 15.6, z: 2.4, y: 0.35, load: false, trip: 0 };
         b = this.B();
         b.add('box', M.yellow, [0, 0.62, 0], [1.0, 0.5, 1.7]); b.add('box', M.yellow, [0, 0.8, -0.95], [1.0, 0.65, 0.45]); b.add('box', M.yellow, [0, 0.95, 0.3], [0.9, 0.2, 0.7]);
         b.add('box', M.tire, [0, 1.0, -0.15], [0.5, 0.14, 0.5]); b.add('box', M.tire, [0, 1.25, -0.4], [0.5, 0.45, 0.08]);
@@ -822,21 +843,49 @@
         this.put(T, 30, 0, 5.6);
     };
 
+    G.makeTree = function (x, z, k) {
+        var M = this.M, proto = this.treeProtos[k % 7], t = proto.clone(); t.enabled = true;
+        var sc = 0.8 + ((k * 37) % 11) / 24; t.setLocalScale(sc, sc, sc);                       // farklı boylar
+        var root = new pc.Entity('tree' + k); root.addChild(t); this.put(root, x, 0, z);
+        var nb = this.B(); nb.add('box', M.timber, [0, 0, 0], [0.3, 0.2, 0.34], [0, 0, 0], [1, 1]); var notch = nb.build('notch', false); notch.enabled = false; notch.setLocalPosition(0.2 * sc, 0.8, 0); root.addChild(notch);
+        var tr = this.trunkT.clone(); tr.enabled = false; this.put(tr, x, 0.3, z);
+        var o = { e: root, m: t, x: x, z: z, regrow: 0, sc: sc, dir: (k % 2 ? 1 : -1), shake: 0, notch: notch, chop: 0, trunk: tr, tk: 0, tage: 0, tclaim: null, fall: false };
+        this.trees.push(o); return o;
+    };
+    // Yeni orman bölgesinin kilidini aç (altyapı: ileride satın almaya bağlanır)
+    G.unlockRegion = function (id) {
+        var r = null, i; this.regions.forEach(function (q) { if (q.id === id) r = q; });
+        if (!r || r.unlocked) return false;
+        r.unlocked = true; if (r.lock) r.lock.enabled = false;
+        var rn = RNG(77 + this.trees.length), n = 0, g = 0, pts = [];
+        while (n < 10 && g++ < 800) {
+            var x = r.x0 + 1 + rn() * (r.x1 - r.x0 - 2), z = r.z0 + 1 + rn() * (r.z1 - r.z0 - 2), ok = true;
+            for (i = 0; i < pts.length && ok; i++) if (Math.hypot(pts[i][0] - x, pts[i][1] - z) < 2.5) ok = false;
+            if (ok) { pts.push([x, z]); this.makeTree(x, z, this.trees.length); n++; }
+        }
+        return true;
+    };
+
     G.makeWorker = function (i) {
         var M = this.M, self = this, vest = [M.vestA, M.vestB, M.vestC][i % 3];
-        var w = { root: new pc.Entity('worker'), state: 'seek', t: 0, tree: null, x: -5, z: 1, yaw: 0, phase: i * 0.7, carry: null };
+        var w = { root: new pc.Entity('worker'), state: 'seek', t: 0, tree: null, mode: 0, hits: 0, strike: 0, x: -9 + (i % 3) * 0.7, z: -1.6 + (i % 4) * 0.5, yaw: 0, phase: i * 0.7, carry: null };
         var b = this.B();
         b.add('box', vest, [0, 1.07, 0], [0.42, 0.52, 0.26]); b.add('box', M.pants, [0, 0.76, 0], [0.4, 0.14, 0.25]);
-        b.add('box', vest, [-0.28, 1.04, 0], [0.12, 0.46, 0.13]); b.add('box', vest, [0.28, 1.04, 0], [0.12, 0.46, 0.13]);
         b.add('sph', M.skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]); b.add('cyl', M.hat, [0, 1.55, 0.02], [0.46, 0.03, 0.46]);
         w.root.addChild(b.build('wBody', true));
         w.legs = [-0.1, 0.1].map(function (lx) {
             var lb = self.B(); lb.add('box', M.pants, [0, -0.3, 0], [0.15, 0.62, 0.17]); lb.add('box', M.tire, [0, -0.6, 0.04], [0.16, 0.1, 0.24]);
             var e = lb.build('leg', true); e.setLocalPosition(lx, 0.72, 0); w.root.addChild(e); return e;
         });
+        w.arms = [-0.28, 0.28].map(function (ax) {                                 // omuzdan eklemli kollar
+            var ab2 = self.B(); ab2.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab2.add('sph', M.skin, [0, -0.43, 0], [0.12, 0.12, 0.12]);
+            var e = ab2.build('arm', true); e.setLocalPosition(ax, 1.3, 0); w.root.addChild(e); return e;
+        });
         var ab = this.B(); ab.add('box', M.post, [0, 0, 0.32], [0.05, 0.05, 0.7]); ab.add('box', M.metal, [0, 0, 0.68], [0.04, 0.22, 0.18]);
-        w.axe = ab.build('axe', true); w.axe.setLocalPosition(0.3, 1.25, 0.05); w.root.addChild(w.axe);
-        w.carry = this.logT.clone(); w.carry.enabled = false; w.carry.setLocalScale(0.55, 0.55, 0.55); w.carry.setLocalPosition(0, 1.45, -0.05); w.root.addChild(w.carry);
+        w.axe = ab.build('axe', true); w.axe.setLocalPosition(0.3, 1.1, 0.05); w.root.addChild(w.axe);
+        w.carry = new pc.Entity('bundle');                                        // 3 kütüklük demet
+        [[0, 0, 0], [0, 0.2, 0.17], [0, 0.2, -0.17]].forEach(function (o) { var l = self.logT.clone(); l.enabled = true; l.setLocalScale(0.5, 0.5, 0.5); l.setLocalPosition(o[0], o[1], o[2]); w.carry.addChild(l); });
+        w.carry.enabled = false; w.carry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.carry);
         this.put(w.root, w.x, 0, w.z); this.workers.push(w);
         return w;
     };
@@ -904,7 +953,7 @@
         });
         if (best) { this.felled(best); this.sim.chop(); this.refreshHud(); }
     };
-    G.felled = function (t) { t.regrow = 6.5; t.chop = 0; this.burst(t.x, 0.7, t.z, 6, true); };
+    G.felled = function (t) { t.regrow = this.REGROW; t.chop = 0; t.claim = null; this.burst(t.x, 0.7, t.z, 6, true); };
 
     // ===================== Güncelleme ve animasyonlar =====================
     G.update = function (dt, raw) {
@@ -913,7 +962,7 @@
         this.saveTimer += dt; this.hudTimer += dt; this.time = (this.time || 0) + dt;
         if (this.saveTimer > 10) { this.saveTimer = 0; save(d); }
         if (this.hudTimer > 0.2) { this.hudTimer = 0; this.refreshHud(); }
-        this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera();
+        this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 10); this.applyCamera(); this.far = this.zoom > 22;
         if (d.ordersDone > this.lastOrders) { this.lastOrders = d.ordersDone; this.orderTruck = true; this.popup('📋 Sipariş tamam! +₺' + fmt(this.lastReward), 3.5, 4.8, 2.2, '#9ff0b0'); this.burst(3.6, 2.4, 1.9, 6, 'spark'); }
         this.lastReward = d.orderReward;
         if (d.questIndex > this.lastQuest) { var qd = QUESTS[d.questIndex - 1]; this.lastQuest = d.questIndex; if (qd) this.popup('🎯 Görev tamam! +₺' + fmt(qd.reward), 3.5, 6.0, 0, '#ffe27a'); }
@@ -944,19 +993,19 @@
 
     G.spawnVisuals = function (dt) {
         var s = this.sim, d = s.D, i;
-        var nl = Math.min(5, Math.max(0, Math.floor(d.totalLogs - this.lastLogs)));
-        if (d.totalLogs > this.lastLogs) this.lastLogs = Math.floor(d.totalLogs);
-        for (i = 0; i < nl && this.logs.length < 24; i++) {
-            var l = this.logT.clone(); l.enabled = true; this.put(l, this.BELT0 + 0.2 - i * 0.9, 0.9, (i % 2) * 0.06);
-            this.logs.push({ e: l, x: this.BELT0 + 0.2 - i * 0.9 });
-        }
-        var made = d.planks + d.totalPlanksSold; this.plankAcc = (this.plankAcc || 0) + Math.max(0, made - this.lastMade); this.lastMade = made;
-        while (this.plankAcc >= 1) {
-            this.plankAcc -= 1;
-            if (this.planksV.length < 26) {
-                var p = this.plankT.clone(); p.enabled = true; var pz = ((this.planksV.length % 3) - 1) * 0.2; this.put(p, this.BELT1 - 0.2, 1.1, pz);
-                this.planksV.push({ e: p, x: this.BELT1 - 0.2, y: 1.1, vy: 0, z: pz });
-            }
+        // kütük platformundaki yığın gerçek d.logs değerine bağlı
+        var want = d.logs < 0.5 ? 0 : clamp(Math.ceil(d.logs / YARD_CAP * this.deck.length), 1, this.deck.length);
+        for (i = 0; i < this.deck.length; i++) this.deck[i].enabled = i < want;
+        // banta giren kütük = testerenin fiilen tükettiği kütük (d.totalLogs - d.logs)
+        var cons = Math.max(0, d.totalLogs - d.logs);
+        if (this.lastCons === undefined) this.lastCons = cons;
+        this.pendingBelt = Math.min(30, this.pendingBelt + Math.max(0, cons - this.lastCons)); this.lastCons = cons;
+        var tail = 1e9; for (i = 0; i < this.logs.length; i++) tail = Math.min(tail, this.logs[i].x);
+        if (this.pendingBelt >= 1 && this.logs.length < 24 && tail > this.BELT0 + 1.5) {
+            this.pendingBelt -= 1;
+            var l = this.logT.clone(); l.enabled = true; this.put(l, this.BELT0 + 0.1, 0.9, 0);
+            this.logs.push({ e: l, x: this.BELT0 + 0.1, p1: false });
+            this.burst(this.BELT0 - 0.6, 0.9, 0, 1, 'dust'); this.deckPop = 1;
         }
         this.soldSinceTruck += Math.max(0, d.totalPlanksSold - this.lastSold); this.lastSold = d.totalPlanksSold;
         while (this.workers.length < Math.min(d.workers, 12)) this.makeWorker(this.workers.length);
@@ -967,18 +1016,33 @@
         mat.diffuseMapOffset.x = (mat.diffuseMapOffset.x - dist / 1.4) % 1000; mat.update();
     };
 
+    G.spawnPlank = function (dz, dx) {
+        if (this.planksV.length >= 26) return;
+        var p = this.plankT.clone(); p.enabled = true; var x = this.BELT1 - 0.2 + (dx || 0); this.put(p, x, 1.1, dz);
+        this.planksV.push({ e: p, x: x, y: 1.1, vy: 0, z: dz });
+    };
+
     G.animBelts = function (dt) {
-        var s = this.sim, d = s.D, limit = this.SAWX - 0.8, i, stalled = d.planks >= s.storageCap - 0.5 && !s.sawActive;
+        var s = this.sim, d = s.D, i, SX = this.SAWX, cutting = false, BV = 4.2;
         this.logs.sort(function (a, b) { return b.x - a.x; });
+        var boost = clamp(this.pendingBelt * 0.35 + this.logs.length * 0.18, 0, 2.6);      // kütük çoksa bant ve kesim hızlanır
         for (i = 0; i < this.logs.length; i++) {
-            var lg = this.logs[i], nx = lg.x + 3.2 * dt;
-            if (!s.sawActive && nx > limit) nx = Math.max(lg.x, Math.min(nx, limit));
-            lg.x = nx; lg.e.setLocalPosition(nx, 0.9, lg.e.getLocalPosition().z);
-            if (nx >= this.SAWX && s.sawActive) {
-                this.burst(this.SAWX + 0.2, 1.0, 0.5, 5, false); this.burst(this.SAWX + 0.2, 0.95, 0.6, 3, 'spark');
-                lg.e.destroy(); this.logs.splice(i, 1); i--;
-            } else limit = Math.min(limit, lg.x) - 0.85;
+            var lg = this.logs[i], front = lg.x + 0.65, inCut = front > SX && lg.x - 0.65 < SX;
+            var v = inCut ? 1.1 + boost : BV;
+            if (!inCut && front > SX - 1.0 && lg.x < SX) v = Math.min(BV, 1.6 + boost);   // bıçağa yaklaşırken yavaşlar
+            var nx = lg.x + v * dt;
+            if (i > 0) nx = Math.min(nx, this.logs[i - 1].x - 1.45);
+            lg.x = Math.max(lg.x, nx);
+            lg.e.setLocalPosition(lg.x, 0.9, 0);
+            if (inCut) { cutting = true; var cp = clamp((lg.x - (SX - 0.65)) / 1.3, 0, 1); lg.e.setLocalScale(1 - 0.15 * cp, 1, 1);
+                if (!lg.p1 && cp > 0.5) { lg.p1 = true; this.spawnPlank(-0.2, 0); } }
+            if (lg.x >= SX + 0.7) {
+                if (!lg.p1) this.spawnPlank(-0.2, 0);
+                for (var pn = 1; pn < PLANKS_PER_LOG; pn++) this.spawnPlank(0.2, -0.15);
+                this.burst(SX + 0.5, 1.0, 0.5, 4, false); lg.e.destroy(); this.logs.splice(i, 1); i--;
+            }
         }
+        this.cutting = cutting;
         for (i = this.planksV.length - 1; i >= 0; i--) {
             var pk = this.planksV[i];
             if (pk.y > 0.72 || pk.vy > 0) { pk.vy -= 9.5 * dt; pk.y += pk.vy * dt; if (pk.y <= 0.72) { pk.y = 0.72; pk.vy = pk.vy < -1.5 ? -pk.vy * 0.25 : 0; } }
@@ -986,28 +1050,37 @@
             pk.e.setLocalPosition(pk.x, pk.y, pk.z); pk.e.setLocalEulerAngles(0, 0, pk.y > 0.74 ? -12 : 0);
             if (pk.x >= this.BELT2 - 0.3) { pk.e.destroy(); this.planksV.splice(i, 1); this.pop = 1; this.burst(this.BELT2 + 0.2, 0.9, pk.z, 1, false); }
         }
-        var running = !stalled && (s.sawActive || this.logs.length > 0 || this.planksV.length > 0 || d.workers > 0 || d.logs > 0.5);
-        this.scroll(this.M.beltA, running ? 3.2 * dt : 0);   // fabrika çalışırken bant sürekli döner, üretim durunca durur
-        this.scroll(this.M.beltB, !stalled && (s.sawActive || this.planksV.length > 0 || d.workers > 0) ? 2.2 * dt : 0);
+        // bant yalnızca malzeme akarken döner; üretim durunca durur
+        this.scroll(this.M.beltA, this.logs.length > 0 || s.sawActive ? BV * dt : 0);
+        this.scroll(this.M.beltB, this.planksV.length > 0 ? 2.2 * dt : 0);
     };
 
     G.animTrees = function (dt) {
-        var tm = this.time || 0, self = this;
+        var tm = this.time || 0, self = this, R = this.REGROW, FALL = 0.8, GROW = 3.2;
         this.trees.forEach(function (t) {
             if (t.regrow > 0) t.regrow = Math.max(0, t.regrow - dt);
             var r = t.regrow;
-            if (r > 5.7) { var a = Math.pow((6.5 - r) / 0.8, 2) * 88; t.m.enabled = true; t.fall = true; t.e.setLocalEulerAngles(0, 0, t.dir * Math.min(88, a)); t.m.setLocalScale(t.sc, t.sc, t.sc); t.notch.enabled = false; }
-            else if (r > 1.8) {
-                if (t.fall) { t.fall = false; self.burst(t.x - t.dir * 2.4, 0.3, t.z, 7, false); self.burst(t.x - t.dir * 2.4, 0.5, t.z, 4, true); self.burst(t.x - t.dir * 3.2, 0.6, t.z, 3, true); }
+            if (r > R - FALL) { var a = Math.pow((R - r) / FALL, 2) * 88; t.m.enabled = true; t.fall = true; t.e.setLocalEulerAngles(0, 0, t.dir * Math.min(88, a)); t.m.setLocalScale(t.sc, t.sc, t.sc); t.notch.enabled = false; }
+            else if (r > GROW) {
+                if (t.fall) {                                                              // yere çarpma: gövde yerde kütüğe dönüşür
+                    t.fall = false; t.tk = 1; t.tage = 0; t.tclaim = t.tclaim || null;
+                    t.trunk.setLocalPosition(t.x - t.dir * 1.9, 0.3, t.z); t.trunk.setLocalScale(1, 1, 1);
+                    self.burst(t.x - t.dir * 2.4, 0.3, t.z, 7, false); self.burst(t.x - t.dir * 2.4, 0.5, t.z, 4, true); self.burst(t.x - t.dir * 3.2, 0.6, t.z, 3, true);
+                }
                 t.m.enabled = false; t.notch.enabled = false;
             }
-            else if (r > 0) { var g = smooth(1 - r / 1.8), k = t.sc * (0.12 + 0.88 * g); t.m.enabled = true; t.e.setLocalEulerAngles(0, 0, 0); t.m.setLocalScale(k, k, k); }
+            else if (r > 0) { var g = smooth(1 - r / GROW), k = t.sc * (0.12 + 0.88 * g); t.m.enabled = true; t.e.setLocalEulerAngles(0, 0, 0); t.m.setLocalScale(k, k, k); t.notch.enabled = false; }
             else {
                 t.m.enabled = true; t.m.setLocalScale(t.sc, t.sc, t.sc);
                 if (t.shake > 0) { t.shake = Math.max(0, t.shake - dt * 3); t.e.setLocalEulerAngles(0, 0, Math.sin(tm * 38) * 2.2 * t.shake); } else t.e.setLocalEulerAngles(0, 0, 0);
                 t.notch.enabled = t.chop > 0;
                 if (t.chop > 0) t.notch.setLocalScale(0.5 + t.chop * 1.1, 0.6 + t.chop * 0.9, 1);
             }
+            if (t.tk > 0) {                                                                 // yerdeki gövde
+                if (!t.tclaim) { t.tage += dt; if (t.tage > 5) t.tk = Math.max(0, t.tk - dt * 0.6); }
+                if (r <= GROW) { t.tk = 0; t.tclaim = null; }
+            }
+            if (t.tk > 0.02) { t.trunk.enabled = true; t.trunk.setLocalScale(t.tk, 0.5 + 0.5 * t.tk, 0.5 + 0.5 * t.tk); } else t.trunk.enabled = false;
             if (t.claim && (t.claim.tree !== t)) { t.claim = null; t.chop = 0; }
         });
     };
@@ -1022,25 +1095,32 @@
     };
 
     G.animWorkers = function (dt) {
-        var d = this.sim.D, full = d.logs >= YARD_CAP - 0.5, self = this;
+        var d = this.sim.D, full = d.logs >= YARD_CAP - 0.5, self = this, far = this.far;
         this.workers.forEach(function (w, idx) {
-            w.walking = false; var axeA = -35, bob = 0, lean = 0;
+            w.walking = false; var axeA = -35, lean = 0, st;
             if (w.state === 'seek' || w.state === 'idle') {
+                var best = null, bd = 1e9, mode = 0;
                 if (!full) {
-                    var best = null, bd = 1e9;
-                    self.trees.forEach(function (t) { if (t.regrow <= 0 && !t.claim) { var dd = Math.hypot(t.x - w.x, t.z - w.z); if (dd < bd) { bd = dd; best = t; } } });
-                    if (best) { best.claim = w; w.tree = best; w.state = 'walk'; } else w.state = 'idle';
-                } else w.state = 'idle';
-                if (w.state === 'idle') self.moveTo(w, self.BELT0 - 0.5, -1.3 + (idx % 4) * 0.8, 1.2, dt);
+                    self.trees.forEach(function (t) { if (t.tk > 0.9 && !t.tclaim) { var dd = Math.hypot(t.x - t.dir * 1.9 - w.x, t.z - w.z); if (dd < bd) { bd = dd; best = t; mode = 2; } } });
+                    if (!best) self.trees.forEach(function (t) { if (t.regrow <= 0 && !t.claim) { var dd = Math.hypot(t.x - w.x, t.z - w.z); if (dd < bd) { bd = dd; best = t; mode = 1; } } });
+                }
+                if (best) { if (mode === 2) best.tclaim = w; else best.claim = w; w.tree = best; w.mode = mode; w.state = 'walk'; } else w.state = 'idle';
+                if (w.state === 'idle') self.moveTo(w, -9.4 + (idx % 3) * 0.7, -2.0 + Math.floor(idx / 3) * 0.6, 1.2, dt);
             }
             if (w.state === 'walk') {
                 var t = w.tree;
-                if (!t || t.regrow > 0) { w.state = 'seek'; }
-                else if (self.moveTo(w, t.x + 1.0, t.z + 0.15, 2.4, dt)) { w.state = 'chop'; w.t = 0; w.strike = 0; }
+                if (!t) w.state = 'seek';
+                else if (w.mode === 1) {
+                    if (t.regrow > 0) { t.claim = null; w.state = 'seek'; }
+                    else if (self.moveTo(w, t.x + 1.0, t.z + 0.15, 2.4, dt)) { w.state = 'chop'; w.t = 0; w.strike = 0; }
+                } else {
+                    if (t.tk <= 0.02) { t.tclaim = null; w.state = 'seek'; }
+                    else if (self.moveTo(w, t.x - t.dir * 1.9, t.z + 0.75, 2.4, dt)) { w.state = 'buck'; w.t = 0; w.strike = 0; w.hits = 0; }
+                }
             }
             if (w.state === 'chop') {
                 var tr = w.tree;
-                if (!tr || tr.regrow > 0) { w.state = 'seek'; }
+                if (!tr || tr.regrow > 0) { if (tr) tr.claim = null; w.state = 'seek'; }
                 else {
                     w.t += dt; var dx = tr.x - w.x, dz = tr.z - w.z; var yaw = Math.atan2(dx, dz) * 57.2958; w.yaw += (((yaw - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 10);
                     var ph = (w.t % 0.5) / 0.5;
@@ -1048,29 +1128,50 @@
                     lean = ph < 0.7 ? -8 * smooth(ph / 0.7) : lerp(-8, 20, (ph - 0.7) / 0.3); tr.chop = clamp(w.t / 1.6, 0, 1);
                     if (ph < w.strike) { self.burst(tr.x + 0.4, 0.9, tr.z, 4, true); self.burst(tr.x + 0.4, 0.9, tr.z, 1, 'dust'); tr.shake = 1; }
                     w.strike = ph;
-                    if (w.t > 1.6) { self.felled(tr); tr.claim = null; w.carry.enabled = true; w.state = 'haul'; }
+                    if (w.t > 1.6) { self.felled(tr); tr.tclaim = w; w.mode = 2; w.state = 'fallwait'; w.t = 0; }
                 }
             }
-            if (w.state === 'haul') {
-                axeA = -10;
-                if (self.moveTo(w, self.BELT0 - 0.45, -0.8 + (idx % 4) * 0.5, 2.2, dt)) { w.carry.enabled = false; w.state = 'seek'; }
+            if (w.state === 'fallwait') { w.t += dt; axeA = -20; lean = -3; if (w.t > 0.95) w.state = 'walk'; }
+            if (w.state === 'buck') {
+                var tb = w.tree, bx = tb.x - tb.dir * 1.9;
+                w.t += dt; var yb = Math.atan2(bx - w.x, tb.z - w.z) * 57.2958; w.yaw += (((yb - w.yaw + 540) % 360) - 180) * Math.min(1, dt * 10);
+                var pb = (w.t % 0.55) / 0.55;
+                axeA = pb < 0.7 ? lerp(-35, -95, smooth(pb / 0.7)) : lerp(-95, 42, (pb - 0.7) / 0.3);
+                lean = pb < 0.7 ? -6 * smooth(pb / 0.7) : lerp(-6, 16, (pb - 0.7) / 0.3);
+                if (pb < w.strike) { w.hits++; self.burst(bx + (w.hits - 2) * 0.5, 0.6, tb.z, 4, true); self.burst(bx + (w.hits - 2) * 0.5, 0.6, tb.z, 1, 'dust'); }
+                w.strike = pb; tb.tk = Math.max(1 - w.hits / 3, tb.tk - dt * 1.5);
+                if (w.hits >= 3) { tb.tk = 0; tb.tclaim = null; w.carry.enabled = true; w.state = 'haul'; }
             }
-            bob = w.walking ? Math.abs(Math.sin(w.phase)) * 0.06 : 0;
-            w.root.setLocalPosition(w.x, bob, w.z); w.root.setLocalEulerAngles(lean, w.yaw, 0);
-            var sw = w.walking ? Math.sin(w.phase) * 34 : 0;
-            w.legs[0].setLocalEulerAngles(sw, 0, 0); w.legs[1].setLocalEulerAngles(-sw, 0, 0);
-            w.axe.setLocalEulerAngles(axeA, 0, 0);
+            if (w.state === 'haul') {
+                if (self.moveTo(w, -8.2, -0.9 + (idx % 4) * 0.55, 2.0, dt)) { w.carry.enabled = false; self.burst(-7.6, 0.4, w.z, 2, true); self.burst(-7.6, 0.4, w.z, 1, 'dust'); w.state = 'seek'; }
+            }
+            var carrying = w.carry.enabled;
+            w.axe.enabled = !carrying;
+            w.root.setLocalPosition(w.x, w.walking ? Math.abs(Math.sin(w.phase)) * 0.06 : 0, w.z); w.root.setLocalEulerAngles(lean, w.yaw, 0);
+            if (!far) {
+                var sw = w.walking ? Math.sin(w.phase) * 34 : 0, aL, aR;
+                w.legs[0].setLocalEulerAngles(sw, 0, 0); w.legs[1].setLocalEulerAngles(-sw, 0, 0);
+                st = w.state;
+                if (carrying) { aL = aR = -78 + Math.sin(w.phase * 0.5) * 3; }
+                else if (st === 'chop' || st === 'buck') { aR = -50 + axeA * 0.6; aL = aR * 0.85; }
+                else { aL = -sw * 0.8; aR = -22 + sw * 0.35; }
+                w.arms[0].setLocalEulerAngles(aL, 0, 0); w.arms[1].setLocalEulerAngles(aR, 0, 0);
+                w.axe.setLocalEulerAngles(axeA, 0, 0);
+            }
         });
     };
 
     G.animSaw = function (dt) {
-        var s = this.sim, target = s.sawActive ? 1000 : 0;
-        this.bladeV = (this.bladeV || 0) + (target - (this.bladeV || 0)) * Math.min(1, dt * (s.sawActive ? 6 : 2.5));
+        var s = this.sim, tm = this.time || 0, working = s.sawActive || this.logs.length > 0, cut = this.cutting;
+        var target = cut ? 1500 : (working ? 650 : 0);                                      // üretim durunca bıçak da durur
+        this.bladeV = (this.bladeV || 0) + (target - (this.bladeV || 0)) * Math.min(1, dt * (target > this.bladeV ? 6 : 2.5));
         if (this.bladeV > 1) this.blade.rotateLocal(0, 0, -this.bladeV * dt);
-        if (s.sawActive) {
+        this.blade.setLocalPosition(this.SAWX, 1.3 + (cut ? Math.sin(tm * 70) * 0.012 : 0), cut ? Math.sin(tm * 53) * 0.008 : 0);
+        if (cut) {
+            var k = this.far ? 2 : 1;
             this.dust += dt;
-            while (this.dust > 0.06) { this.dust -= 0.06; this.burst(this.SAWX + 0.1, 0.95, 0.55, 1, false); }
-            this.sparkT2 += dt; if (this.sparkT2 > 0.11) { this.sparkT2 = 0; this.burst(this.SAWX + 0.15, 0.9, 0.5, 1, 'spark'); }
+            while (this.dust > 0.05 * k) { this.dust -= 0.05 * k; this.burst(this.SAWX + 0.05, 0.98, 0.5, 1, false); }
+            this.sparkT2 += dt; if (this.sparkT2 > 0.09 * k) { this.sparkT2 = 0; this.burst(this.SAWX + 0.15, 0.9, 0.5, 1, 'spark'); }
         }
         var sm = this.smoke, i;
         for (i = 0; i < sm.length; i++) {
@@ -1078,7 +1179,7 @@
             if (s.sawActive || p.t > 0) { p.t += dt; if (p.t > 3) p.t = s.sawActive ? 0 : -1; }
             var on = p.t > 0 && p.t <= 3;
             p.e.enabled = on;
-            if (on) { var k = p.t / 3; p.e.setPosition(5.2 + k * 1.1, 5.6 + k * 2.8, -1.3 - k * 0.6); var sc = (0.3 + k * 1.0) * (1 - k * 0.5); p.e.setLocalScale(sc, sc, sc); }
+            if (on) { var kk = p.t / 3; p.e.setPosition(5.2 + kk * 1.1, 5.6 + kk * 2.8, -1.3 - kk * 0.6); var sc = (0.3 + kk * 1.0) * (1 - kk * 0.5); p.e.setLocalScale(sc, sc, sc); }
         }
     };
 
@@ -1107,39 +1208,51 @@
             f.t += dt; if (f.t > 1.1) { f.t = -1; f.e.enabled = false; continue; }
             var u = f.t / 1.1, sc = 0.12 + u * 0.5; f.e.setPosition(f.x + u * 0.6, f.y + u * 1.4, f.z); f.e.setLocalScale(sc, sc, sc);
         }
-        for (i = 0; i < this.motes.length; i++) {
+        for (i = 0; i < this.motes.length && !this.far; i++) {
             var m = this.motes[i]; m.x += Math.sin(tm * 0.3 + m.ph) * 0.25 * dt + 0.15 * dt; m.y += Math.sin(tm * 0.5 + m.ph * 2) * 0.1 * dt; if (m.x > 24) m.x = -9;
             m.e.setPosition(m.x, m.y, m.z + Math.sin(tm * 0.2 + m.ph) * 1.5);
         }
     };
 
     G.animTruck = function (dt) {
-        var T = this.truck, te = this.truckE, f = this.fork, tm = this.time || 0, DOCK = this.DOCKX - 0.55, trips = 3, TL = 1.6, d = this.sim.D, self = this;
+        var T = this.truck, te = this.truckE, f = this.fork, tm = this.time || 0, DOCK = this.DOCKX - 0.55, trips = 3, TL = 3.2, RET = 1.0, d = this.sim.D, self = this;
+        var HX = 15.6, HZ = 2.4, SX = [10.7, 12.4, 14.1], CX = [-0.4, 0.95, 2.3];
         if (T.state === 'idle') {
-            if (this.soldSinceTruck >= 8 || this.orderTruck) { this.soldSinceTruck = 0; this.orderTruck = false; T.state = 'in'; te.cargo.forEach(function (c) { c.enabled = false; }); }
+            if (this.soldSinceTruck >= 8 || this.orderTruck) {
+                this.soldSinceTruck = 0; this.orderTruck = false; T.state = 'in'; te.cargo.forEach(function (c) { c.enabled = false; });
+                var fl = this.sim.D.planks / this.sim.storageCap; this.order3 = [0, 1, 2].sort(function (a, b) { return clamp(fl * 3 - b, 0, 1) - clamp(fl * 3 - a, 0, 1) || a - b; });
+            }
         } else if (T.state === 'in') { T.x = Math.max(DOCK, T.x - 10 * dt); if (T.x <= DOCK) { T.state = 'load'; T.t = 0; } }
         else if (T.state === 'load') {
             T.t += dt;
-            if (T.t >= trips * TL + 0.3) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; this.popup('+₺' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
+            if (T.t >= trips * TL + RET + 0.2) { T.state = 'out'; var earned = d.totalEarned - this.lastEarned; this.lastEarned = d.totalEarned; this.popup('+₺' + fmt(earned), this.DOCKX, 3.6, 5.6, '#ffd35a'); this.burst(this.DOCKX, 1.2, 5.6, 4, 'spark'); }
         }
         else if (T.state === 'out') { T.x += 10 * dt; if (T.x > 31) { T.state = 'idle'; T.x = 31; te.cargo.forEach(function (c) { c.enabled = false; }); } }
         var moving = T.state === 'in' || T.state === 'out';
         te.setLocalPosition(T.x, moving ? Math.abs(Math.sin(tm * 22)) * 0.025 : 0, 5.6);
         te.enabled = T.x < 30.5;
         if (moving || T.state === 'load') { this.puffT += dt; if (this.puffT > (moving ? 0.16 : 0.45)) { this.puffT = 0; this.puff(T.x - 1.5, 2.25, 5.35); } }
-        // forklift: yükleme animasyonu
-        var fx = this.DOCKX, fz = 1.2, fy = 0.35, pallet = false;
-        if (T.state === 'load' && T.t < trips * TL) {
-            var trip = Math.floor(T.t / TL), p = (T.t % TL) / TL, bx = T.x + [-0.4, 0.95, 2.3][trip];
-            pallet = p < 0.6;
-            if (p < 0.15) { /* bekle */ }
-            else if (p < 0.5) { var u = smooth((p - 0.15) / 0.35); fx = lerp(this.DOCKX, bx, u); fz = lerp(1.2, 3.1, u); fy = lerp(0.35, 1.25, u); }
-            else if (p < 0.6) { fx = bx; fz = 3.1; fy = 1.25; }
-            else { var v = smooth((p - 0.6) / 0.4); fx = lerp(bx, this.DOCKX, v); fz = lerp(3.1, 1.2, v); fy = lerp(1.25, 0.35, v); if (!te.cargo[trip].enabled) { te.cargo[trip].enabled = true; this.burst(bx, 1.3, 5.6, 4, false); } }
+        // forklift: depodan palet alır, kamyona yükler (sipariş tamamlanınca)
+        var fx = HX, fz = HZ, fyaw = 0, fy = 0.35, pallet = false, ZT = 3.4, ZP = 2.3;
+        if (T.state === 'load') {
+            if (T.t < trips * TL) {
+                var trip = Math.floor(T.t / TL), p = (T.t - trip * TL) / TL, si = this.order3[trip], sx = SX[si], bx = T.x + CX[trip];
+                var x0 = trip === 0 ? HX : T.x + CX[trip - 1], z0 = trip === 0 ? HZ : ZT;
+                if (p < 0.18) { var u0 = smooth(p / 0.18); fx = lerp(x0, sx, u0); fz = lerp(z0, ZT, u0); fyaw = 180 * u0; fy = 0.32; }
+                else if (p < 0.32) { var u1 = smooth((p - 0.18) / 0.14); fx = sx; fz = lerp(ZT, ZP, u1); fyaw = 180; fy = 0.32; }
+                else if (p < 0.44) { var u2 = smooth((p - 0.32) / 0.12); fx = sx; fz = ZP; fyaw = 180; fy = lerp(0.32, 0.7, u2); pallet = true; this.dip[si] = Math.max(this.dip[si], 1); }
+                else if (p < 0.56) { var u3 = smooth((p - 0.44) / 0.12); fx = sx; fz = lerp(ZP, ZT, u3); fyaw = 180; fy = lerp(0.7, 0.55, u3); pallet = true; }
+                else if (p < 0.82) { var u4 = (p - 0.56) / 0.26; fx = lerp(sx, bx, smooth(u4)); fz = ZT; fyaw = 180 * (1 - smooth(clamp(u4 / 0.6, 0, 1))); fy = 0.55; pallet = true; }
+                else if (p < 0.9) { var u5 = smooth((p - 0.82) / 0.08); fx = bx; fz = ZT; fy = lerp(0.55, 1.35, u5); pallet = true; }
+                else { var u6 = smooth((p - 0.9) / 0.1); fx = bx; fz = ZT; fy = lerp(1.35, 1.0, u6); pallet = false; if (!te.cargo[trip].enabled) { te.cargo[trip].enabled = true; this.burst(bx, 1.3, 5.6, 4, false); } }
+            } else {                                                                         // yük bitti: forklift park yerine döner
+                var q = smooth(clamp((T.t - trips * TL) / RET, 0, 1)), lx = T.x + CX[trips - 1];
+                fx = lerp(lx, HX, q); fz = lerp(ZT, HZ, q); fy = lerp(1.0, 0.35, q);
+            }
         }
-        var fmoved = Math.abs(fx - this.fprev[0]) + Math.abs(fz - this.fprev[1]) > 0.002; this.fprev[0] = fx; this.fprev[1] = fz;
+        var fmoved = Math.abs(fx - this.fprev[0]) + Math.abs(fz - this.fprev[1]) + Math.abs(fyaw - this.fprev[2]) > 0.004; this.fprev[0] = fx; this.fprev[1] = fz; this.fprev[2] = fyaw;
         if (fmoved) { this.fpuffT += dt; if (this.fpuffT > 0.3) { this.fpuffT = 0; this.puff(fx, 1.0, fz - 1.0); } }
-        f.root.setLocalPosition(fx, 0.08, fz); f.car.setLocalPosition(0, fy, 1.1); f.pallet.enabled = pallet;
+        f.root.setLocalPosition(fx, 0.08, fz); f.root.setLocalEulerAngles(0, fyaw, 0); f.car.setLocalPosition(0, fy, 1.1); f.pallet.enabled = pallet;
         // uyarı lambası: makineler çalışırken yanıp söner
         var on = (this.sim.sawActive || fmoved || T.state === 'load') && Math.floor(tm * 3) % 2 === 0, M = this.M;
         if (this.beaconOn !== on) { this.beaconOn = on; M.beacon.emissiveIntensity = on ? 3 : 0; M.beacon.update(); }
@@ -1148,7 +1261,8 @@
     G.animStacks = function (dt) {
         var s = this.sim, fill = s.D.planks / s.storageCap, bounce = 1 + 0.06 * Math.sin(Math.min(1, this.pop) * Math.PI); this.pop = Math.max(0, this.pop - dt * 3);
         for (var k = 0; k < this.stacks.length; k++) {
-            var h = clamp(fill * 6 - k, 0, 1) * 1.4;
+            this.dip[k] = Math.max(0, this.dip[k] - dt * 0.35);
+            var h = Math.max(0, clamp(fill * 3 - k, 0, 1) * 1.9 - 0.5 * this.dip[k]);
             if (h < 0.03) { this.stacks[k].enabled = false; continue; }
             this.stacks[k].enabled = true; this.stacks[k].setLocalScale(1, h * bounce, 1);
         }
