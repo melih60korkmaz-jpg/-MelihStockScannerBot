@@ -266,6 +266,8 @@
         else if (n === 'buy') { this.tone(523, 0.12, 'triangle', 0.14); this.tone(784, 0.18, 'triangle', 0.14, 0.09); }
         else if (n === 'claim') { [523, 659, 784, 1047].forEach(function (f, i) { AUD.tone(f, 0.2, 'triangle', 0.13, i * 0.08); }); }
         else if (n === 'cash') { this.tone(1320, 0.12, 'square', 0.05); this.tone(1760, 0.22, 'square', 0.05, 0.08); }
+        else if (n === 'fix') { [392, 587, 880].forEach(function (f, i) { AUD.tone(f, 0.16, 'triangle', 0.13, i * 0.09); }); }
+        else if (n === 'neworder') { this.tone(880, 0.07, 'sine', 0.09); this.tone(1175, 0.12, 'sine', 0.09, 0.08); }
         else if (n === 'err') this.tone(160, 0.2, 'sawtooth', 0.08, 0, 100);
         else if (n === 'open') this.tone(660, 0.08, 'sine', 0.1, 0, 880);
         else if (n === 'close') this.tone(520, 0.08, 'sine', 0.08, 0, 380);
@@ -1642,6 +1644,7 @@
             '.we-pill{height:44px;padding:4px 9px 6px}.we-menu{width:44px!important;height:44px!important}.gc{margin-top:5px;min-height:46px;padding:5px 9px 8px 11px}.gc .art{width:34px;height:34px}.gc .art .ic{width:26px;height:26px}' +
             '.gc .we-bar{position:absolute;left:4px;right:0;bottom:0;height:3px;margin:0!important;border-radius:0;box-shadow:none}.gc .we-bar i{border-radius:0}.gc.new .no::after{content:" · YENİ";color:#ffd45e}' +
             '.we-sub{margin-top:5px}.cp{height:22px}' +
+            '.oq{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:5px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-overflow-scrolling:touch}.oq::-webkit-scrollbar{display:none}.oq .gc{flex:0 0 calc(100% - 30px);margin-top:0;scroll-snap-align:start}.gc.pv{opacity:.72}.gc.pv .cl,.gc.pv .sk,.gc.pv .we-bar,.gc.pv .done{display:none!important}.gc.pv .rw{display:inline-flex!important}' +
             '#we-fx{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.fxp{position:absolute;left:0;top:0;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b83d 55%,#b97a0c);will-change:transform,opacity}.fxt{position:absolute;left:0;top:0;font:800 clamp(14px,4vw,18px) ui-rounded,system-ui,sans-serif;color:#ffd45e;text-shadow:0 2px 5px rgba(0,0,0,.7);white-space:nowrap;will-change:transform,opacity}' +
             '#we-bot{bottom:0;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(transparent,rgba(8,18,12,.7) 35%)}' +
             '#we-cards{display:flex;gap:8px;overflow-x:auto;padding:4px calc(env(safe-area-inset-right) + 10px) 2px calc(env(safe-area-inset-left) + 10px);pointer-events:auto;scroll-snap-type:x mandatory;scroll-padding-left:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}#we-cards::-webkit-scrollbar{display:none}' +
@@ -1687,6 +1690,7 @@
             '@media (orientation:landscape) and (max-height:520px){#we-top{display:flex;flex-wrap:wrap;gap:0 6px;padding-top:calc(env(safe-area-inset-top) + 4px)}.we-row{flex:1 1 100%}.we-pill{height:38px;padding:3px 9px 4px}.we-pill .v{font-size:15px;line-height:17px}.we-pill.money .v{font-size:17px}.gc{flex:1 1 calc(50% - 3px);margin-top:4px;min-height:42px;padding:4px 8px 4px 10px}.gc .art{width:30px;height:30px}.gc .art .ic{width:24px;height:24px}.gc .we-bar{margin-top:3px}.we-sub{flex:1 1 100%;margin-top:4px}#we-alert{flex:0 1 auto;max-width:62%;min-height:32px;padding:2px 5px}' +
             '.we-card{flex-basis:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);width:calc((100vw - 46px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4);padding:6px}.we-card .art{width:32px;height:32px}.we-card .art svg{width:28px;height:28px}.we-card .x{display:none}.we-card .c{min-height:44px}#we-dots{padding-top:2px}#we-toast{bottom:calc(env(safe-area-inset-bottom) + 60px)}#we-zoom{flex-direction:row;gap:6px}}' +
             '@media (max-width:359px){.gc.rdy .no{display:none}.we-pill.money{flex:1.2}.we-menu{width:40px!important}.we-row{gap:5px}.we-pill:not(.money) .v{font-size:13px}.we-pill .v small{font-size:.56em!important}.we-pill:not(.money) .ic{width:19px;height:19px}.we-pill .v small{font-size:.62em}.we-pill.money .ic{display:none}.we-pill.money .v,.we-pill.money .v.sm{font-size:13.5px}.we-pill{padding-left:7px;padding-right:7px}.we-pill .t{gap:4px}.we-card .tr{display:none}.we-card .f{font-size:11.5px}}' +
+            '@media (orientation:landscape) and (max-height:520px){.oq{flex:1 1 calc(50% - 3px);margin-top:4px;min-width:0}.oq .gc{flex-basis:calc(100% - 24px)}}' +
             '@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}';
         document.head.appendChild(css);
         function el(tag, cls, parent, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; (parent || document.body).appendChild(e); return e; }
@@ -1719,6 +1723,10 @@
             return { g: g, art: art, no: no, ti: ti, pg: pg, rw: rw, f: f, sk: sk, dn: dn, cb: cb };
         }
         this.gOrder = goal('order', 'contract'); this.gQuest = goal('quest', 'mission');
+        var oq = el('div', 'oq', null); top.insertBefore(oq, this.gOrder.g); oq.appendChild(this.gOrder.g);
+        this.gPv = [goal('order pv', 'contract'), goal('order pv', 'contract')]; this.gPv.forEach(function (p) { oq.appendChild(p.g); });
+        var CUST = ['Yerel Marangoz', 'İnşaat Şirketi', 'Mobilya Atölyesi', 'Liman Sevkiyatı', 'Yapı Marketi', 'Parke Üreticisi', 'Tekne Yapımcısı', 'Palet Fabrikası'], DELIV = ['Kamyonet', 'Kamyon', 'Tır'];
+        function cust(n) { return CUST[n % CUST.length] + ' · ' + DELIV[(n * 5 + 1) % DELIV.length]; }
         function vib() { try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } }
         this.gOrder.cb.addEventListener('click', function () { if (sim.claimOrder()) { AUD.play('claim'); self.refreshHud(); vib(); } });
         this.gQuest.cb.addEventListener('click', function () { if (sim.claimQuest()) { AUD.play('claim'); self.refreshHud(); vib(); } });
@@ -1736,7 +1744,10 @@
             { t: 'Testereyi çalıştır', desc: 'Testere makinesine dokun, geliştir', icon: 'saw', val: function (d) { return d.sawLevel; }, target: 1, reward: 40 },
             { t: 'İlk tahtalar', desc: 'Tahta sat', icon: 'plank', val: function (d) { return d.totalPlanksSold; }, target: 10, reward: 40 },
             { t: 'İlk sipariş', desc: 'Siparişi doldur ve teslim al', icon: 'contract', val: function (d) { return d.ordersDone; }, target: 1, reward: 60 },
-            { t: 'Depoyu büyüt', desc: 'Depoya dokun, geliştir', icon: 'depot', val: function (d) { return d.storageLevel; }, target: 1, reward: 80 }
+            { t: 'Depoyu büyüt', desc: 'Depoya dokun, geliştir', icon: 'depot', val: function (d) { return d.storageLevel; }, target: 1, reward: 80 },
+            { t: 'Operatör ata', desc: 'Personel ekranında testereye operatör ver', icon: 'gear', val: function (d) { return d.roles.operator; }, target: 1, reward: 100 },
+            { t: 'Sevkiyatı hızlandır', desc: 'Kamyona dokun, geliştir', icon: 'truck', val: function (d) { return d.truckLevel; }, target: 2, reward: 120 },
+            { t: 'Yeni orman bölgesi', desc: 'Ayarlar menüsünden ikinci ormanı aç', icon: 'axe', val: function (d) { return d.region2; }, target: 1, reward: 300 }
         ];
         this.GUIDE = GUIDE;
         function enter(g) { g.classList.remove('ent'); void g.offsetWidth; g.classList.add('ent'); }
@@ -1762,6 +1773,7 @@
         };
         this.rewardFx = function (amt) {
             if (!amt || amt <= 0) return;
+            AUD.play('cash');
             self.fxActive = true; setTimeout(function () { self.fxActive = false; }, 700);
             if (!fxLayer.firstChild && !fxN) { /* boş katman */ }
             var r = self.hMoney.p.getBoundingClientRect(), ox = r.left + 22, oy = r.top + r.height / 2;
@@ -1791,10 +1803,14 @@
             var d = sim.D, q = sim.quest, go = self.gOrder, gq = self.gQuest;
             self.stepGuide(false);
             var need = d.orderNeed, prog = Math.min(sim.orderProgress, need), nn = 20 + 10 * (d.ordersDone + 1), nr = Math.round(nn * 4 * sim.quality * 0.5);
-            setT(go.no, 'SİPARİŞ #' + (d.ordersDone + 1)); setT(go.ti, 'Kereste tahta');
-            setT(go.pg, d.orderReady ? 'Hazır · sıradaki ' + nn + ' tahta, +$' + fmt(nr) : Math.floor(prog) + ' / ' + need + ' tahta'); setH(go.rw, '$' + fmt(d.orderReward));
+            setT(go.no, 'SİPARİŞ #' + (d.ordersDone + 1)); setT(go.ti, cust(d.ordersDone));
+            setT(go.pg, d.orderReady ? 'Hazır · sıradaki ' + nn + ' tahta, +$' + fmt(nr) : 'Kereste tahta · ' + Math.floor(prog) + ' / ' + need); setH(go.rw, '$' + fmt(d.orderReward));
             setW(go.f, prog / need * 100); setC(go.g, 'rdy', d.orderReady); setT(go.cb, 'Teslim al $' + fmt(d.orderReward));
-            if (d.ordersDone !== self.seenOrd) { if (self.seenOrd !== undefined) { if (!go.g.classList.contains('fin')) enter(go.g); go.g.classList.add('new'); setTimeout(function () { go.g.classList.remove('new'); }, 3000); } self.seenOrd = d.ordersDone; }
+            self.gPv.forEach(function (p, k) {
+                var n = d.ordersDone + 1 + k, nd = 20 + 10 * n;
+                setT(p.no, 'SIRADA #' + (n + 1)); setT(p.ti, cust(n)); setT(p.pg, 'Kereste tahta · ' + nd + ' tahta'); setH(p.rw, '~$' + fmt(Math.round(nd * 4 * sim.quality * 0.5)));
+            });
+            if (d.ordersDone !== self.seenOrd) { oq.scrollLeft = 0; if (self.seenOrd !== undefined) setTimeout(function () { AUD.play('neworder'); }, 450); if (self.seenOrd !== undefined) { if (!go.g.classList.contains('fin')) enter(go.g); go.g.classList.add('new'); setTimeout(function () { go.g.classList.remove('new'); }, 3000); } self.seenOrd = d.ordersDone; }
             var gd = d.guide, key;
             if (gd < GUIDE.length) {
                 var g = GUIDE[gd], cur = Math.min(g.val(d), g.target); key = 'g' + gd;
@@ -1833,7 +1849,7 @@
         this.updAlerts = function () {
             var d = sim.D, now = performance.now() / 1000, act = {}, id, n = 0, best = null, bt = '', bd = '';
             var rep = d.repairT > 0, broken = d.sawCond <= 0 && !rep, full = d.planks >= sim.storageCap - 0.5;
-            if (sim.repaired !== self.seenRep) { if (self.seenRep !== undefined) self.fixedUntil = now + 3; self.seenRep = sim.repaired; }
+            if (sim.repaired !== self.seenRep) { if (self.seenRep !== undefined) { self.fixedUntil = now + 3; AUD.play('fix'); } self.seenRep = sim.repaired; }
             if (rep) act.repair = ['Testere makinesi tamir ediliyor', 0, 'Üretim duruyor · %' + Math.round((1 - d.repairT / REPAIR_TIME) * 100)];
             else if (now < (self.fixedUntil || 0)) act.fixed = ['Testere makinesi tamir edildi', 0, 'Üretim yeniden başladı'];
             if (broken) act.machine = ['Testere makinesi arızalı', 1, 'Üretim durdu'];
