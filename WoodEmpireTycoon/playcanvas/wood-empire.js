@@ -2253,6 +2253,41 @@
             else { if (c.i < 0) { tx = cf.home[0]; tz = cf.home[1]; if (this.cartMove(c, tx, tz, dt)) { c.go = false; c.ld.enabled = false; this.burst(cf.home[0] + 0.5, 0.8, cf.home[1], 2, false); } } else { tx = pts[c.i][0]; tz = pts[c.i][1]; if (this.cartMove(c, tx, tz, dt)) c.i--; } }
         }
     };
+    // Karayolu kamyonları: şasi + gerçek kabin (cam, ızgara, far, ayna, egzoz) + yüklü kasa + 3 aks tekerlek
+    G.roadVeh = function (b, t, w, l) {
+        var M = this.M, ck = t.cab || 'cab_' + (t.logs ? 'r' : t.box ? 'b' : t.cont ? 'o' : t.flat ? 'g' : 'w');
+        if (!M[ck]) { var cc = { cab_r: '#c4352b', cab_b: '#2f67b5', cab_o: '#e08a1e', cab_g: '#3c8a4e', cab_w: '#eceff1' }[ck]; M[ck] = M.white.clone(); M[ck].diffuse = new pc.Color().fromString(cc); M[ck].update(); }
+        if (!M.vBox) { M.vBox = M.white.clone(); M.vBox.diffuse = new pc.Color().fromString('#dfe6ea'); M.vBox.update(); M.vCont = M.white.clone(); M.vCont.diffuse = new pc.Color().fromString('#2d6f8e'); M.vCont.update(); }
+        var cab = M[ck], van = t.van, cz = van ? 0 : l * 0.33, ch = van ? 1.7 : 1.45;
+        b.add('box', M.metalDark, [0, 0.52, 0], [w * 0.78, 0.2, l * 0.96]);                                   // şasi
+        if (!van) {
+            b.add('box', cab, [0, 0.98, cz], [w * 0.98, 0.78, l * 0.27]);                                  // kabin alt gövde
+            b.add('box', cab, [0, 1.52, cz - l * 0.02], [w * 0.94, 0.5, l * 0.2]);                          // kabin üst
+            b.add('box', M.glass, [0, 1.55, cz + l * 0.09], [w * 0.8, 0.38, 0.05], [-8, 0, 0]);             // ön cam
+            b.add('box', M.glass, [w * 0.475, 1.55, cz - l * 0.02], [0.04, 0.34, l * 0.13]); b.add('box', M.glass, [-w * 0.475, 1.55, cz - l * 0.02], [0.04, 0.34, l * 0.13]);
+            b.add('box', M.metalDark, [0, 0.92, cz + l * 0.135], [w * 0.62, 0.34, 0.05]);                    // ızgara
+            b.add('box', M.steel, [0, 0.58, cz + l * 0.15], [w * 1.02, 0.14, 0.14]);                          // tampon
+            b.add('box', cab, [0, 1.84, cz - l * 0.03], [w * 0.9, 0.07, l * 0.18]);                          // tavan
+            b.add('cyl', M.steel, [w * 0.42, 1.75, cz - l * 0.15], [0.09, 1.0, 0.09]);                       // egzoz
+            b.add('box', M.metalDark, [w * 0.55, 1.35, cz + l * 0.1], [0.05, 0.22, 0.1]); b.add('box', M.metalDark, [-w * 0.55, 1.35, cz + l * 0.1], [0.05, 0.22, 0.1]);   // aynalar
+        } else {
+            b.add('box', cab, [0, 0.98, -l * 0.08], [w * 0.98, 0.75, l * 0.82]); b.add('box', cab, [0, 1.5, -l * 0.12], [w * 0.94, 0.5, l * 0.66]);
+            b.add('box', M.glass, [0, 1.52, l * 0.22], [w * 0.8, 0.38, 0.05], [-10, 0, 0]); b.add('box', M.glass, [w * 0.475, 1.52, 0.0], [0.04, 0.32, l * 0.3]); b.add('box', M.glass, [-w * 0.475, 1.52, 0.0], [0.04, 0.32, l * 0.3]);
+            b.add('box', M.steel, [0, 0.58, l * 0.46], [w * 1.02, 0.14, 0.14]); b.add('box', M.yellow, [0, 1.8, -l * 0.1], [w * 0.8, 0.06, 0.3]); b.add('sph', M.beacon, [0, 1.9, -l * 0.1], [0.16, 0.16, 0.16]);
+            b.add('box', M.yellow, [0, 0.98, -l * 0.08], [w * 1.0, 0.1, l * 0.82]);
+        }
+        b.add('box', M.lamp, [-w * 0.34, 0.74, l * 0.485], [0.2, 0.14, 0.06]); b.add('box', M.lamp, [w * 0.34, 0.74, l * 0.485], [0.2, 0.14, 0.06]);
+        b.add('box', M.redLamp || M.red, [-w * 0.34, 0.7, -l * 0.49], [0.16, 0.12, 0.05]); b.add('box', M.redLamp || M.red, [w * 0.34, 0.7, -l * 0.49], [0.16, 0.12, 0.05]);
+        var bz = -l * 0.2, bl = l * 0.58;
+        if (!van) b.add('box', M.pallet || M.metalDark, [0, 0.72, bz], [w * 0.98, 0.1, bl]);
+        if (t.logs) { for (var g = 0; g < 6; g++) b.add('cyl', M.bark, [-0.42 + (g % 3) * 0.42, 0.98 + Math.floor(g / 3) * 0.38, bz], [0.4, bl * 0.95, 0.4], [90, 0, 0]); b.add('box', M.steel, [0, 1.2, bz + bl * 0.45], [w * 0.95, 0.5, 0.06]); b.add('box', M.steel, [0, 1.2, bz - bl * 0.45], [w * 0.95, 0.5, 0.06]); b.add('box', M.tape, [0, 1.4, bz + 0.15], [w * 0.95, 0.04, 0.08]); }
+        if (t.box) { b.add('box', M.vBox, [0, 1.35, bz], [w * 0.97, 1.2, bl]); b.add('box', M.steel, [0, 1.98, bz], [w * 1.0, 0.06, bl + 0.04]); b.add('box', M.metalDark, [0, 1.3, bz - bl * 0.5 - 0.01], [w * 0.8, 1.0, 0.04]); }
+        if (t.cont) { b.add('box', M.vCont, [0, 1.45, bz], [w * 0.97, 1.4, bl + 0.15]); b.add('box', M.steel, [0, 2.17, bz], [w * 1.0, 0.06, bl + 0.2]); [-0.3, 0, 0.3].forEach(function (f) { b.add('box', M.steel, [w * 0.49, 1.45, bz + f * bl], [0.04, 1.3, 0.05]); b.add('box', M.steel, [-w * 0.49, 1.45, bz + f * bl], [0.04, 1.3, 0.05]); }); }
+        if (t.flat) { for (var f2 = 0; f2 < 4; f2++) b.add('box', M.timberP || M.timber || M.barrel, [0, 0.9 + f2 * 0.2, bz], [w * 0.85, 0.18, bl * 0.97], [0, 0, 0], [1, 0.4]); b.add('box', M.tape, [0, 1.7, bz + 0.3], [w * 0.88, 0.04, 0.08]); b.add('box', M.tape, [0, 1.7, bz - 0.5], [w * 0.88, 0.04, 0.08]); }
+        var axes = van ? [l * 0.3, -l * 0.3] : [cz, -l * 0.1, -l * 0.34];
+        axes.forEach(function (az) { [-1, 1].forEach(function (sd) { b.add('cyl', M.tire, [sd * w * 0.5, 0.33, az], [0.68, 0.3, 0.68], [0, 0, 90]); b.add('cyl', M.steel, [sd * (w * 0.5 + 0.1), 0.33, az], [0.32, 0.1, 0.32], [0, 0, 90]); }); });
+        b.add('box', cab, [0, 0.74, cz], [w * 1.04, 0.07, 0.8], [0, 0, 0]);                                 // çamurluk şeridi
+    };
     // Lojistik araçları: satın alınan her araç servis yolunda gerçek olarak gidip gelir
     G.buildVeh = function () {
         var M = this.M, self = this; this.veh = [];
@@ -2266,18 +2301,15 @@
             var t = T[v.id], k, max = v.max;
             for (k = 0; k < max; k++) {
                 var b = self.B(), l = t.l, w = t.w;
-                b.add('box', t.m, [0, 0.55, 0], [w, 0.45, l]);
-                b.add('box', M.metalDark, [0, 0.3, 0], [w * 0.9, 0.2, l * 0.9]);
-                [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { b.add('cyl', M.metalDark, [q[0] * w * 0.52, 0.28, q[1] * l * 0.33], [0.5, 0.2, 0.5], [0, 0, 90]); });
-                if (t.lift) { b.add('box', M.steel, [0, 1.15, l * 0.55], [0.12, 1.2, 0.12]); b.add('box', M.steel, [0, 0.45, l * 0.62], [w * 0.8, 0.08, 0.5]); b.add('box', M.glass, [0, 1.15, -l * 0.15], [w * 0.8, 0.5, 0.6]); }
-                else { b.add('box', M.glass, [0, 1.15, l * 0.34], [w * 0.9, 0.7, l * 0.22]); }
-                if (t.logs) for (var g = 0; g < 4; g++) b.add('cyl', M.bark, [-0.4 + (g % 2) * 0.8, 0.95 + Math.floor(g / 2) * 0.35, -0.5], [0.4, l * 0.5, 0.4], [90, 0, 0]);
-                if (t.box) b.add('box', M.cWall || M.steel, [0, 1.15, -0.5], [w * 0.95, 0.9, l * 0.55]);
-                if (t.cont) b.add('box', M.cWall || M.hazard, [0, 1.25, -0.5], [w * 0.95, 1.1, l * 0.62]);
-                b.add('box', M.lamp, [-w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]); b.add('box', M.lamp, [w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]);
-                if (t.van) { b.add('box', M.white, [0, 1.0, -0.2], [w, 0.9, l * 0.6]); b.add('box', M.orange || M.yellow, [0, 1.5, -0.2], [w * 0.8, 0.06, 0.4]); b.add('sph', M.beacon, [0, 1.58, 0.2], [0.18, 0.18, 0.18]); }
-                if (t.flat) { b.add('box', M.timber || M.barrel, [0, 0.9, -0.9], [w * 0.95, 0.12, l * 0.62]); for (var f2 = 0; f2 < 3; f2++) b.add('box', M.timberP || M.timber || M.barrel, [0, 1.1 + f2 * 0.22, -0.9], [w * 0.8, 0.2, l * 0.55]); b.add('box', M.tape, [0, 1.45, -0.9], [w * 0.85, 0.04, 0.08]); }
-                if (t.loader) { b.add('box', M.steel, [0, 1.4, -l * 0.2], [w * 0.7, 0.8, 0.9]); b.add('box', M.steel, [0, 0.85, l * 0.55], [0.18, 0.18, 1.0]); b.add('box', M.metalDark, [0, 0.55, l * 0.95], [w * 0.95, 0.45, 0.5]); }
+                if (t.logs || t.box || t.cont || t.flat || t.van) self.roadVeh(b, t, w, l); else {
+                    b.add('box', t.m, [0, 0.55, 0], [w, 0.45, l]);
+                    b.add('box', M.metalDark, [0, 0.3, 0], [w * 0.9, 0.2, l * 0.9]);
+                    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { b.add('cyl', M.metalDark, [q[0] * w * 0.52, 0.28, q[1] * l * 0.33], [0.5, 0.2, 0.5], [0, 0, 90]); });
+                    if (t.lift) { b.add('box', M.steel, [0, 1.15, l * 0.55], [0.12, 1.2, 0.12]); b.add('box', M.steel, [0, 0.45, l * 0.62], [w * 0.8, 0.08, 0.5]); b.add('box', M.glass, [0, 1.15, -l * 0.15], [w * 0.8, 0.5, 0.6]); }
+                    else { b.add('box', M.glass, [0, 1.15, l * 0.34], [w * 0.9, 0.7, l * 0.22]); }
+                    b.add('box', M.lamp, [-w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]); b.add('box', M.lamp, [w * 0.32, 0.6, l * 0.5], [0.2, 0.14, 0.06]);
+                    if (t.loader) { b.add('box', M.steel, [0, 1.4, -l * 0.2], [w * 0.7, 0.8, 0.9]); b.add('box', M.steel, [0, 0.85, l * 0.55], [0.18, 0.18, 1.0]); b.add('box', M.metalDark, [0, 0.55, l * 0.95], [w * 0.95, 0.45, 0.5]); }
+                }
                 var e = b.build('veh_' + v.id + k, true); e.enabled = false; e.vid = v.id; e.vk = k; e.amb = v.amb; e.cfg = t; e.x = t.xA; e.sl = cnt[t.g] = (cnt[t.g] || 0) + 1; e.sl--; e.sp = null; self.app.root.addChild(e); self.veh.push(e);
             }
         });
