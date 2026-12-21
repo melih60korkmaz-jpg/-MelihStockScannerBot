@@ -275,7 +275,7 @@
     P.svcOK = function (id) { var f = this.D.fac[id]; return f.st === 2 && f.run && f.cond > 0 && f.rt <= 0; };
     P.facOn = function (id) { return this.D.fac[id].st === 2; };
     P.facReq = function (id) { var r = FAC[id].req; if (r[0].indexOf('fac_') === 0) return this.facOn(r[0].slice(4)) ? '' : r[2] + ' gerekli'; return this.D[r[0]] >= r[1] ? '' : r[2] + ' gerekli'; };
-    P.facFinish = function (id) { var f = this.D.fac[id]; f.st = 2; f.t = 0; this.facDone = (this.facDone || 0) + 1; this.facLast = id; };
+    P.facFinish = function (id) { var f = this.D.fac[id]; f.st = 2; f.t = 0; if (!FAC[id].svc && this.idleWorkers > 0 && this.D.roles[FAC[id].role] < 1) this.moveWorker('idle', FAC[id].role); this.facDone = (this.facDone || 0) + 1; this.facLast = id; };
     P.facLandCost = function (id) { return Math.round(FAC[id].cost * 0.75 / 100) * 100; };
     P.facLand = function (id) { var f = this.D.fac[id]; if (f.st !== 0 || f.land || this.facReq(id) || !this.spend(this.facLandCost(id))) return false; f.land = 1; this.landDone = (this.landDone || 0) + 1; return true; };
     P.parcelFx = function (k) { var s = 0, d = this.D; PARCELS.forEach(function (q) { if (pst(d, q.id) === 4) s += q.fx[k] || 0; }); return s; };
@@ -325,7 +325,7 @@
         } else {
             f = d.fac[id]; F = FAC[id]; r.name = F.n; r.lvl = f.lvl; r.n = f.m; r.cond = f.cond; r.op = this.facOpN(id); r.spd = f.rate; r.en = F.energy * f.m * f.act;
             if (F.svc) { r.inN = ''; r.outN = F.out; } else { r.inN = F.raw; r.outN = F.out; var ik = F.rk, ok = FAC_OUT[id] || F.ok; r.inV = d[ik] || 0; r.outV = (ok ? d[ok] : 0) || 0; r.outCap = this.facCap(id); r.inCap = id === 'kiln' ? this.storageCap : this.facCap(id === 'planer' ? 'kiln' : id); if (id === 'kiln') r.load = f.load; }
-            if (f.st !== 2 || !f.run) r.st = 'off'; else if (f.why === 'repair' || f.why === 'broken') r.st = 'maint'; else if (f.why === 'full') r.st = 'full'; else if (f.why === 'raw') r.st = 'mat'; else if (f.act) r.st = r.op < 1 && !F.svc ? 'op' : 'run'; else r.st = F.svc ? (this.svcOK(id) ? 'run' : 'wait') : 'wait';
+            if (f.st !== 2 || !f.run) r.st = 'off'; else if (f.why === 'repair' || f.why === 'broken') r.st = 'maint'; else if (f.why === 'noop') r.st = 'op'; else if (f.why === 'full') r.st = 'full'; else if (f.why === 'raw') r.st = 'mat'; else if (f.act) r.st = r.op < 1 && !F.svc ? 'op' : 'run'; else r.st = F.svc ? (this.svcOK(id) ? 'run' : 'wait') : 'wait';
         }
         r.label = MS[r.st][0]; r.cls = MS[r.st][1]; r.needMaint = r.cond < 35 && r.st !== 'off'; return r;
     };
@@ -352,7 +352,7 @@
         if (fp.st === 2 && fp.run && fk.st === 2 && d.dry >= this.facCap('kiln') * 0.7) add(2, 'Planya kapasitesi yetersiz', 'Kuru tahta bekliyor · planya hattı ekle');
         if (d.roles.forklift < 1 && this.roleOpen('forklift') && d.planks >= sc * 0.5) add(1, 'Forklift yetersiz', 'Sevkiyat yavaş · forklift operatörü ata');
         if (d.workers > 0 && d.roles.operator < 1) add(1, 'Testere operatörü eksik', 'Testere %' + Math.round(NO_OPERATOR * 100) + ' hızla çalışıyor');
-        FAC_IDS.forEach(function (id) { var f = d.fac[id], F = FAC[id]; if (f.st === 2 && f.run && !F.svc && this.facOpN(id) < 1) add(1, F.n + ': operatör eksik', 'Hız %50 · Personel ekranından ata'); }, this);
+        FAC_IDS.forEach(function (id) { var f = d.fac[id], F = FAC[id]; if (f.st === 2 && f.run && !F.svc && this.facOpN(id) < 1) add(3, F.n + ': operatör eksik', 'Üretim durdu · Personel ekranından operatör ata'); }, this);
         W.sort(function (a, b) { return b.sev - a.sev; }); return W;
     };
     P.facTick = function (dt) {
@@ -363,7 +363,7 @@
         if (f.st === 2 && f.rt > 0) { f.rt -= dt; if (f.rt <= 0) { f.rt = 0; f.cond = 100; this.facFixed = (this.facFixed || 0) + 1; } }
         if (f.st === 2) {
             if (f.rt > 0) f.why = 'repair'; else if (f.cond <= 0) f.why = 'broken';
-            else if (!f.run) f.why = 'stop';
+            else if (!f.run) f.why = 'stop'; else if (this.facOpN('kiln') < 1) f.why = 'noop';
             else {
                 var cap = f.m * KILN_CH, room = this.facCap('kiln') - d.dry, take = Math.min(d.planks, cap - f.load, this.facThru('kiln') * 2 * dt);
                 if (take > 0) { d.planks -= take; f.load += take; }
@@ -379,7 +379,7 @@
         if (f.st === 2 && f.rt > 0) { f.rt -= dt; if (f.rt <= 0) { f.rt = 0; f.cond = 100; this.facFixed = (this.facFixed || 0) + 1; } }
         if (f.st === 2) {
             if (f.rt > 0) f.why = 'repair'; else if (f.cond <= 0) f.why = 'broken';
-            else if (!f.run) f.why = 'stop';
+            else if (!f.run) f.why = 'stop'; else if (this.facOpN('planer') < 1) f.why = 'noop';
             else {
                 var w = this.facWaste(), room2 = (this.facCap('planer') - d.planed) / (1 - w), tk = Math.min(d.dry, this.facThru('planer') * dt, Math.max(0, room2));
                 if (tk > 0) { d.dry -= tk; out = tk * (1 - w); d.planed += out; d.shav = Math.min(SHAV_CAP, d.shav + tk * w); f.out += out; va = out * pr * (this.mulPlaned - this.mulDry); f.rev += va; f.act = 1; f.cond = Math.max(0, f.cond - FAC_WEAR * (this.facOpN('planer') ? 0.5 : 1) * dt); }
@@ -393,7 +393,7 @@
             if (f.st === 2 && f.rt > 0) { f.rt -= dt; if (f.rt <= 0) { f.rt = 0; f.cond = 100; this.facFixed = (this.facFixed || 0) + 1; } }
             if (f.st === 2) {
                 if (f.rt > 0) f.why = 'repair'; else if (f.cond <= 0) f.why = 'broken';
-                else if (!f.run) f.why = 'stop';
+                else if (!f.run) f.why = 'stop'; else if (this.facOpN(id) < 1) f.why = 'noop';
                 else {
                     var room3 = this.facCap(id) - d[F.ok], rt2 = this.fp(id).ratio, tk2 = Math.min(d[F.rk] / rt2, this.facThru(id) * dt, Math.max(0, room3));
                     if (tk2 > 1e-6) {
@@ -2335,7 +2335,7 @@
     G.animCarts = function (dt) {                                                        // depo → fırın → planya arası taşıma araçları
         var d = this.sim.D, i, busy = 0;
         for (i = 0; i < this.carts.length; i++) {
-            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : cf.from === 'furn' ? d.furn > 3 : cf.from === 'door' ? d.door > 3 : cf.from === 'pack' || cf.from === 'logi' ? d.fac[cf.from].act > 0 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
+            var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : cf.from === 'furn' ? d.furn > 3 : cf.from === 'door' ? d.door > 3 : cf.from === 'pack' || cf.from === 'logi' ? d.fac[cf.from].act > 0 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk; c.rdy = ready;
             c.enabled = dest.st === 2; if (ready) busy++;
             if (!c.enabled) continue;
             var pts = cf.pts, n = pts.length, tx, tz;
@@ -2438,10 +2438,30 @@
         });
         this.veh.forEach(function (e) { e.N = cnt[e.cfg.g]; });
     };
+    // Akıllı forklift: gerçek stok görevlerini (hazır taşıma işleri) araçlar arasında paylaştırır; al → git → yükle → git → indir → yeni görev
+    G.liftAI = function (e, dt, d) {
+        var a = e.fa, self = this, i, c = e.cfg, park = c.xA + 1 + e.vk * 3.2;
+        if (!a) { a = e.fa = { st: 'park', x: park, z: c.zR, yaw: 270, t: 0, task: null }; var lb = this.B().add('box', this.M.timberP || this.M.timber, [0, 0.62, c.l * 0.78], [c.w * 0.7, 0.4, 0.8]).add('box', this.M.metalDark, [0, 0.4, c.l * 0.78], [c.w * 0.8, 0.08, 0.9]).build('fkload' + e.vk, true); e.addChild(lb); e.ld = lb; lb.enabled = false; }
+        if (!this.ftAs) this.ftAs = {};
+        var spd = (d.roles.forklift >= 1 ? 1 : 0.55) * 2.6, tx = a.x, dir = 0;
+        function cl(x) { return Math.max(c.xA, Math.min(c.xB, x)); }
+        if (a.st === 'park') {
+            for (i = 0; i < this.carts.length && !a.task; i++) { var cc = this.carts[i]; if (cc.rdy && cc.enabled && !this.ftAs[i]) { var cf = cc.cfg; a.task = { k: i, sx: cl(cf.from === 'depot' ? c.xA : this.fac[cf.from] ? this.fac[cf.from].px : c.xA), dx: cl(this.fac[cf.to].px) }; this.ftAs[i] = e; a.st = 'toSrc'; } }
+            tx = park;
+        } else if (a.st === 'toSrc') tx = a.task.sx + e.vk * 2.0; else if (a.st === 'toDst') tx = a.task.dx + e.vk * 2.0;
+        if (a.st === 'load' || a.st === 'unload') { a.t -= dt; if (a.t <= 0) { if (a.st === 'load') { a.st = 'toDst'; e.ld.enabled = true; } else { a.st = 'park'; e.ld.enabled = false; delete this.ftAs[a.task.k]; a.task = null; } } }
+        else {
+            var dx = tx - a.x; if (Math.abs(dx) > 0.08) { dir = dx > 0 ? 1 : -1; a.x += dir * Math.min(Math.abs(dx), spd * dt); a.yaw += (((dir > 0 ? 90 : 270) - a.yaw + 540) % 360 - 180) * Math.min(1, dt * 6); }
+            else if (a.st === 'toSrc') { a.st = 'load'; a.t = 1.0; } else if (a.st === 'toDst') { a.st = 'unload'; a.t = 1.0; }
+        }
+        var tz = dir > 0 ? c.zR : dir < 0 ? c.zL : a.z; a.z += (tz - a.z) * Math.min(1, dt * 3);
+        e.setLocalPosition(a.x, 0, a.z); e.setLocalEulerAngles(0, a.yaw, 0);
+    };
     G.animVeh = function (dt) {
         if (!this.veh) return; var d = this.sim.D, i;
         for (i = 0; i < this.veh.length; i++) {
             var e = this.veh[i], c = e.cfg, on = c.van || c.flat || c.loader ? e.amb(d) : d.veh[e.vid] > e.vk; if (e.enabled !== on) { e.enabled = on; if (on) this.burst(c.xA, 0.6, c.zR, 4, false); } if (!on) continue;
+            if (c.lift) { this.liftAI(e, dt, d); continue; }
             // kapalı döngü: sağ şeritte ileri, uçta U dönüşü, sol şeritte geri; tüm araçlar aynı hızda eşit aralıklı
             var Lx = c.xB - c.xA, Tt = 3, C = 2 * Lx + 2 * Tt;
             if (e.sp === null) e.sp = e.sl * C / e.N; if (e.kk === undefined) e.kk = 1; if (c.lift || c.loader) { var tk = (this.liftTasks > 0 || this.sim.sawActive || d.planks + d.dry + d.planed > 5) ? (d.roles.forklift >= 1 ? 1 : 0.55) : 0; e.kk += (tk - e.kk) * Math.min(1, dt * 2); } e.sp = (e.sp + c.v * dt * e.kk) % C;
@@ -3686,7 +3706,7 @@
                 var why = f.why, th = sim.facThru(id), eff = th > 0 ? Math.min(1, f.rate / th) : 0;
                 if (why === 'broken') { r.tag = 'Arızalı'; r.tcls = 'bad'; r.cls = 'bad'; } else if (why === 'repair') { r.tag = 'Bakımda'; r.tcls = 'warn'; } else if (why === 'stop' || !f.run) { r.tag = 'Durduruldu'; r.tcls = 'lock'; }
                 else if (why === 'full') { r.tag = 'Stok dolu'; r.tcls = 'warn'; } else if (why === 'raw') { r.tag = 'Hammadde yok'; r.tcls = 'warn'; } else if (f.act) { r.tag = 'Çalışıyor'; r.tcls = 'ok'; r.cls = 'ok'; } else { r.tag = 'Hazır'; r.tcls = 'ok'; }
-                if ((r.tag === 'Çalışıyor' || r.tag === 'Hazır') && !F.svc && sim.facOpN(id) < 1) { r.tag = 'Operatör eksik'; r.tcls = 'warn'; r.cls = ''; } else if (r.tag === 'Hazır') r.tag = 'Bekliyor'; else if (r.tag === 'Hammadde yok') r.tag = 'Malzeme bekliyor'; else if (r.tag === 'Stok dolu') r.tag = 'Çıkış deposu dolu'; else if (r.tag === 'Arızalı') r.tag = 'Bakım gerekiyor';
+                if ((r.tag === 'Çalışıyor' || r.tag === 'Hazır' || why === 'noop') && !F.svc && sim.facOpN(id) < 1) { r.tag = 'Operatör eksik'; r.tcls = 'warn'; r.cls = ''; } else if (r.tag === 'Hazır') r.tag = 'Bekliyor'; else if (r.tag === 'Hammadde yok') r.tag = 'Malzeme bekliyor'; else if (r.tag === 'Stok dolu') r.tag = 'Çıkış deposu dolu'; else if (r.tag === 'Arızalı') r.tag = 'Bakım gerekiyor';
                 var hr = Math.round(f.rate * 3600); var nt = sim.facStat(id).net; r.ln = (nt >= 0 ? '+$' : '−$') + fmt(Math.abs(nt)) + '/sa · ' + fmt(hr) + ' ' + (F.svc ? 'ürün' : id === 'kiln' || id === 'planer' ? 'tahta' : F.ou) + '/sa'; r.bar = eff; r.bcls = r.tcls === 'bad' ? 'r' : 'g';
             }
             return r;
@@ -3963,7 +3983,7 @@
         var facId = '', FA = {};
         function facWhy(id) {
             var f = sim.D.fac[id], n = sim.facOpN(id), mi = sim.machInfo(id); if (f.st === 2 && (mi.st === 'mat' || mi.st === 'full' || mi.st === 'maint' || mi.st === 'off' || mi.st === 'op') && f.run && f.why !== 'repair' && f.why !== 'broken') return [mi.label + (mi.st === 'op' ? ' (%50 hız)' : ''), mi.st === 'mat' ? 'idle' : 'warn'];
-            if (f.why === 'repair') return ['Bakım sürüyor · üretim duruyor', 'warn']; if (f.why === 'broken') return ['Arızalı · üretim durdu', 'warn']; if (!f.run) return ['Durduruldu', 'stop']; if (f.why === 'full') return ['Çıkış stoku dolu · üretim engelli', 'warn']; if (f.why === 'raw') return ['Hammadde bekliyor', 'idle'];
+            if (f.why === 'noop') return ['Operatör eksik · üretim durdu', 'warn']; if (f.why === 'repair') return ['Bakım sürüyor · üretim duruyor', 'warn']; if (f.why === 'broken') return ['Arızalı · üretim durdu', 'warn']; if (!f.run) return ['Durduruldu', 'stop']; if (f.why === 'full') return ['Çıkış stoku dolu · üretim engelli', 'warn']; if (f.why === 'raw') return ['Hammadde bekliyor', 'idle'];
             if (n < 1) return ['Çalışıyor · operatör yok (%50 hız)', 'warn']; return [f.act ? 'Çalışıyor' : 'Hazır', 'ok'];
         }
         function openFacPanel(id) {
