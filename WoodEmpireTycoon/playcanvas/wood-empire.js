@@ -329,6 +329,15 @@
         }
         r.label = MS[r.st][0]; r.cls = MS[r.st][1]; r.needMaint = r.cond < 35 && r.st !== 'off'; return r;
     };
+    P.logiTasks = function () {                                                     // lojistik görev panosu: gerçek stok ve görevlilerden
+        var d = this.D, T = [], fk = d.roles.forklift | 0, lifts = (d.veh.fl1 | 0) + (d.veh.fl2 | 0), kil = d.fac.kiln.st === 2, pl = d.fac.planer.st === 2;
+        function add(n, fr, to, q, who, st) { T.push({ n: n, fr: fr, to: to, q: q, who: who, st: st }); }
+        add('Kütük taşıma', 'Kesim alanı', 'Kütük yığını', d.forestLogs, d.roles.hauler | 0, d.forestLogs < 0.5 ? 'Bekliyor' : (d.roles.hauler | 0) < 1 && this.haulRate <= 0 ? 'Taşıyıcı yok' : 'Taşınıyor');
+        if (kil) add('Yaş tahta taşıma', 'Depo', 'Kurutma', d.planks, 1, d.planks < 6 ? 'Bekliyor' : !d.fac.kiln.run ? 'Hedef kapalı' : d.dry >= this.facCap('kiln') - 1 ? 'Hedef dolu' : 'Taşınıyor');
+        if (pl) add('Kuru tahta taşıma', 'Kurutma', 'Planya', d.dry, 1, d.dry < 4 ? 'Bekliyor' : !d.fac.planer.run ? 'Hedef kapalı' : 'Taşınıyor');
+        add('Ürün yükleme', 'Depo', 'Sevkiyat', d.planks + d.dry + d.planed, fk + lifts, d.planks + d.dry + d.planed < 1 ? 'Bekliyor' : fk + lifts < 1 ? 'Forklift yok' : fk < 1 ? 'Yavaş (operatör yok)' : 'Yükleniyor');
+        return T;
+    };
     P.warnings = function () {                                                      // oyuncuya gösterilecek darboğaz uyarıları (en ciddi önce)
         var d = this.D, W = [], sc = this.storageCap, fk = d.fac.kiln, fp = d.fac.planer, w;
         function add(sev, t, h) { W.push({ sev: sev, t: t, h: h }); }
@@ -2324,10 +2333,10 @@
         if (act && !this.far && Math.random() < dt * 1.5) this.puff(o.px, 1.2, o.pz + 1.5);
     };
     G.animCarts = function (dt) {                                                        // depo → fırın → planya arası taşıma araçları
-        var d = this.sim.D, i;
+        var d = this.sim.D, i, busy = 0;
         for (i = 0; i < this.carts.length; i++) {
             var c = this.carts[i], cf = c.cfg, dest = d.fac[cf.to], srcOk = cf.from === 'depot' ? d.planks > 6 : cf.from === 'kiln' ? d.dry > 4 : cf.from === 'planer' ? d.planed > 4 : cf.from === 'ply' ? d.ply > 4 : cf.from === 'furn' ? d.furn > 3 : cf.from === 'door' ? d.door > 3 : cf.from === 'pack' || cf.from === 'logi' ? d.fac[cf.from].act > 0 : d.shav > 6, ready = dest.st === 2 && dest.act > 0 && srcOk;
-            c.enabled = dest.st === 2;
+            c.enabled = dest.st === 2; if (ready) busy++;
             if (!c.enabled) continue;
             var pts = cf.pts, n = pts.length, tx, tz;
             if (!c.go) { if (ready) { c.go = true; c.i = 0; c.dir = 1; c.w = 0; } else { c.ld.enabled = false; }
@@ -2336,6 +2345,7 @@
             if (c.dir === 1) { tx = pts[c.i][0]; tz = pts[c.i][1]; if (this.cartMove(c, tx, tz, dt)) { c.i++; if (c.i >= n) { c.dir = -1; c.i = n - 1; c.w = 0.7; if (cf.from === 'depot') this.pop = 1; } } }
             else { if (c.i < 0) { tx = cf.home[0]; tz = cf.home[1]; if (this.cartMove(c, tx, tz, dt)) { c.go = false; c.ld.enabled = false; this.burst(cf.home[0] + 0.5, 0.8, cf.home[1], 2, false); } } else { tx = pts[c.i][0]; tz = pts[c.i][1]; if (this.cartMove(c, tx, tz, dt)) c.i--; } }
         }
+        this.liftTasks = busy;
     };
     // Karayolu kamyonları: şasi + gerçek kabin (cam, ızgara, far, ayna, egzoz) + yüklü kasa + 3 aks tekerlek
     G.roadVeh = function (b, t, w, l) {
@@ -2434,7 +2444,7 @@
             var e = this.veh[i], c = e.cfg, on = c.van || c.flat || c.loader ? e.amb(d) : d.veh[e.vid] > e.vk; if (e.enabled !== on) { e.enabled = on; if (on) this.burst(c.xA, 0.6, c.zR, 4, false); } if (!on) continue;
             // kapalı döngü: sağ şeritte ileri, uçta U dönüşü, sol şeritte geri; tüm araçlar aynı hızda eşit aralıklı
             var Lx = c.xB - c.xA, Tt = 3, C = 2 * Lx + 2 * Tt;
-            if (e.sp === null) e.sp = e.sl * C / e.N; e.sp = (e.sp + c.v * dt) % C;
+            if (e.sp === null) e.sp = e.sl * C / e.N; if (e.kk === undefined) e.kk = 1; if (c.lift || c.loader) { var tk = (this.liftTasks > 0 || this.sim.sawActive || d.planks + d.dry + d.planed > 5) ? (d.roles.forklift >= 1 ? 1 : 0.55) : 0; e.kk += (tk - e.kk) * Math.min(1, dt * 2); } e.sp = (e.sp + c.v * dt * e.kk) % C;
             var q = e.sp, x, z, yaw;
             if (q < Lx) { x = c.xA + q; z = c.zR; yaw = 90; }
             else if (q < Lx + Tt) { var u = (q - Lx) / Tt, su = u * u * (3 - 2 * u); x = c.xB + Math.sin(Math.PI * u) * 1.0; z = c.zR + (c.zL - c.zR) * su; yaw = 90 + 180 * su; }
@@ -3686,7 +3696,7 @@
             var built = 0; FAC_IDS.forEach(function (id) { if (sim.D.fac[id].st === 2) built++; });
             el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor');
             H.warn = el('div', 'h-list', root); H.warn.style.cssText = 'margin-bottom:6px'; H.warnK = '';
-            var hsec = el('div', 'h-sec', root, 'Üretim hattı'); var LM = el('div', 'h-list', root); root.insertBefore(H.warn, L); root.insertBefore(hsec, L); root.insertBefore(LM, L); H.ml = {};
+            var hsec = el('div', 'h-sec', root, 'Üretim hattı'); var LM = el('div', 'h-list', root); root.insertBefore(H.warn, L); root.insertBefore(hsec, L); root.insertBefore(LM, L); var lsec = el('div', 'h-sec', root, 'Lojistik görevleri'); H.lg = el('div', 'h-list', root); H.lgK = ''; root.insertBefore(lsec, L); root.insertBefore(H.lg, L); H.ml = {};
             ['saw', 'kiln', 'planer', 'ply', 'mdf', 'furn', 'door'].forEach(function (mid) {
                 var c = hubCard(LM, '', 'button'), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, mid === 'saw' ? 'Testere' : FAC[mid].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar); ln.style.whiteSpace = 'normal';
                 c.addEventListener('click', function () { if (mid === 'saw') self.openUp('saw'); else openFacPanel(mid); }); H.ml[mid] = { c: c, tg: tg, ln: ln, bi: bi, bar: bar };
@@ -3709,6 +3719,8 @@
                     setT(h0.ln, (mi.inN ? mi.inN + ' ' + fmt(Math.floor(mi.inV)) + ' → ' : '') + mi.outN + ' ' + fmt(Math.floor(mi.outV)) + (mi.outCap ? '/' + fmt(Math.round(mi.outCap)) : '') + ' · Operatör ' + mi.op + ' · Durum %' + Math.round(mi.cond));
                     var pc0 = mi.outCap > 0 ? mi.outV / mi.outCap : 0; h0.bar.className = 'h-bar ' + (pc0 > 0.9 ? 'r' : 'g'); setW(h0.bi, Math.min(100, pc0 * 100));
                 }
+                var LT = sim.logiTasks(), lk = ''; LT.forEach(function (q) { lk += q.n + q.st + Math.floor(q.q) + '|'; });
+                if (lk !== H.lgK) { H.lgK = lk; H.lg.innerHTML = ''; LT.forEach(function (q) { var c = hubCard(H.lg, ''), m = el('div', 'h-mid', c), tr = el('div', 'h-tr', m); el('div', 'h-nm', tr, q.n); var ok = /Taşınıyor|Yükleniyor/.test(q.st); el('span', 'h-tag ' + (ok ? 't-ok' : /Bekliyor/.test(q.st) ? '' : 't-wn'), tr, q.st); var l = el('div', 'h-ln', m, q.fr + ' → ' + q.to + ' · ' + fmt(Math.floor(q.q)) + ' adet bekliyor · ' + q.who + ' görevli'); l.style.whiteSpace = 'normal'; }); }
                 var W = sim.warnings().slice(0, 4); W.forEach(function (q) { k0 += q.t + '|'; });
                 if (k0 !== H.warnK) { H.warnK = k0; H.warn.innerHTML = ''; W.forEach(function (q) { var c = hubCard(H.warn, q.sev >= 3 ? 'bad' : 'warn'); var m = el('div', 'h-mid', c); el('div', 'h-nm', m, q.t); var l = el('div', 'h-ln', m, q.h); l.style.whiteSpace = 'normal'; }); }
             }
@@ -3744,7 +3756,7 @@
             if (H.mode === 'act') {
                 var need = d.orderNeed, prog = Math.min(sim.orderProgress, need), eta = (need - prog) / Math.max(0.01, sim.effSellRate * 1);
                 el('div', 'h-sec', L, 'Devam eden sipariş');
-                ordCard(L, { who: cust(d.ordersDone + Q.length), sub: 'Tahta · ' + need + ' adet', pct: prog / need, rew: d.orderReward, tag: 'Hazırlanıyor', tcls: 'build', meta: Math.floor(prog) + ' / ' + need + ' · ≈ ' + (eta < 60 ? '<1 dk' : fmtTime(eta)) });
+                ordCard(L, { who: cust(d.ordersDone + Q.length), sub: 'Tahta · ' + need + ' adet', pct: prog / need, rew: d.orderReward, tag: (function () { var st = d.planks + d.dry + d.planed + d.ply + d.mdf + d.furn + d.door; return prog >= need * 0.999 ? 'Sevkiyata hazır' : st < Math.min(need - prog, 3) ? 'Stok bekleniyor' : prog > 0 ? 'Kısmi teslimat' : 'Hazırlanıyor'; })(), tcls: 'build', meta: Math.floor(prog) + ' / ' + need + ' · ≈ ' + (eta < 60 ? '<1 dk' : fmtTime(eta)) });
                 if (Q.length) el('div', 'h-sec', L, 'Teslim bekleyen (' + Q.length + ')');
                 Q.forEach(function (o, i) {
                     var bt = el('button', 'h-btn', null, 'Teslim al · $' + fmt(o.reward)); bt.addEventListener('click', function () { var rw = Q[0] ? Q[0].reward : 0; if (sim.claimOrder()) { AUD.play('claim'); coinBurst(bt); self.moneyBump(rw); self.refreshHud(); try { if (navigator.vibrate && AUD.set.vib) navigator.vibrate(15); } catch (e) { /* titreşim yok */ } H.ordK = ''; updOrd(true); } });
