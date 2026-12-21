@@ -312,6 +312,40 @@
         var cost = (maint + en + wages) * 3600, inc = f.vrate * 3600;
         return { maint: maint, energy: en, wages: wages, cost: cost, inc: inc, net: inc - cost, hour: f.rate * 3600, back: inc - cost > 0 ? F.cost / (inc - cost) : 0 };
     };
+
+    // ---- FAZ B: makine başına birleşik durum / giriş-çıkış stoku (gerçek oyun verisinden hesaplanır) ----
+    var MS = { off: ['Kapalı', 'lock'], maint: ['Bakım gerekiyor', 'bad'], full: ['Çıkış deposu dolu', 'warn'], mat: ['Malzeme bekliyor', 'warn'], op: ['Operatör eksik', 'warn'], run: ['Çalışıyor', 'ok'], wait: ['Bekliyor', 'idle'] };
+    var FAC_OUT = { kiln: 'dry', planer: 'planed' };
+    P.machInfo = function (id) {
+        var d = this.D, r = { id: id, st: 'wait', inV: 0, inCap: 0, outV: 0, outCap: 0, op: 0, opNeed: 1, cond: 100, lvl: 1, n: 1, spd: 0, en: 0, inN: '', outN: '' }, f, F;
+        if (id === 'saw') {
+            r.name = 'Testere'; r.inN = 'Kütük'; r.outN = 'Yaş tahta'; r.inV = d.logs; r.inCap = this.yardCap; r.outV = d.planks; r.outCap = this.storageCap; r.op = d.roles.operator | 0;
+            r.cond = d.sawCond; r.lvl = d.sawLevel; r.n = d.sawCount; r.spd = this.effSawRate * PLANKS_PER_LOG; r.en = this.sawActive ? this.power : 0;
+            if (d.repairT > 0 || d.sawCond <= 0) r.st = 'maint'; else if (r.outV >= r.outCap - 0.5) r.st = 'full'; else if (d.logs < 0.5 && !this.sawActive) r.st = 'mat'; else if (this.sawActive) r.st = r.op < 1 ? 'op' : 'run'; else r.st = 'wait';
+        } else {
+            f = d.fac[id]; F = FAC[id]; r.name = F.n; r.lvl = f.lvl; r.n = f.m; r.cond = f.cond; r.op = this.facOpN(id); r.spd = f.rate; r.en = F.energy * f.m * f.act;
+            if (F.svc) { r.inN = ''; r.outN = F.out; } else { r.inN = F.raw; r.outN = F.out; var ik = F.rk, ok = FAC_OUT[id] || F.ok; r.inV = d[ik] || 0; r.outV = (ok ? d[ok] : 0) || 0; r.outCap = this.facCap(id); r.inCap = id === 'kiln' ? this.storageCap : this.facCap(id === 'planer' ? 'kiln' : id); if (id === 'kiln') r.load = f.load; }
+            if (f.st !== 2 || !f.run) r.st = 'off'; else if (f.why === 'repair' || f.why === 'broken') r.st = 'maint'; else if (f.why === 'full') r.st = 'full'; else if (f.why === 'raw') r.st = 'mat'; else if (f.act) r.st = r.op < 1 && !F.svc ? 'op' : 'run'; else r.st = F.svc ? (this.svcOK(id) ? 'run' : 'wait') : 'wait';
+        }
+        r.label = MS[r.st][0]; r.cls = MS[r.st][1]; r.needMaint = r.cond < 35 && r.st !== 'off'; return r;
+    };
+    P.warnings = function () {                                                      // oyuncuya gösterilecek darboğaz uyarıları (en ciddi önce)
+        var d = this.D, W = [], sc = this.storageCap, fk = d.fac.kiln, fp = d.fac.planer, w;
+        function add(sev, t, h) { W.push({ sev: sev, t: t, h: h }); }
+        if (d.sawCond <= 0 || d.repairT > 0) add(3, 'Testere makinesi bakım bekliyor', 'Üretim durdu · Testere ekranından bakım yap');
+        FAC_IDS.forEach(function (id) { var f = d.fac[id]; if (f.st === 2 && (f.why === 'broken' || f.why === 'repair')) add(3, FAC[id].n + ' bakım bekliyor', 'Panelden tamir et'); else if (f.st === 2 && f.cond < 30 && f.run) add(1, FAC[id].n + ' aşınmış', 'Verim düşüyor · bakım yap'); });
+        if (d.sawCond > 0 && d.sawCond < 30) add(1, 'Testere aşınmış', 'Bakım geciktikçe verim düşer');
+        w = d.planks / sc; if (w >= 0.95) add(3, 'Depo doluluk oranı %' + Math.round(w * 100), 'Üretim duracak · depoyu geliştir veya sevkiyatı artır');
+        else if (w >= 0.8) add(2, 'Depo doluluk oranı %' + Math.round(w * 100), 'Depo dolmak üzere');
+        if (d.logs >= this.yardCap * 0.9) add(2, 'Testere kapasitesi yetersiz', 'Kütükler yığılıyor · testereyi geliştir');
+        if (d.forestLogs >= this.forestCap * 0.9) add(2, 'Kütük taşıma yetersiz', 'Kesim alanı doluyor · kütük taşıyıcı ata');
+        if (fk.st === 2 && fk.run && d.planks >= sc * 0.6 && fk.load >= fk.m * KILN_CH * 0.9) add(2, 'Kurutma tesisi kapasitesi yetersiz', 'Yaş tahta yığılıyor · fırın ekle veya seviye yükselt');
+        if (fp.st === 2 && fp.run && fk.st === 2 && d.dry >= this.facCap('kiln') * 0.7) add(2, 'Planya kapasitesi yetersiz', 'Kuru tahta bekliyor · planya hattı ekle');
+        if (d.roles.forklift < 1 && this.roleOpen('forklift') && d.planks >= sc * 0.5) add(1, 'Forklift yetersiz', 'Sevkiyat yavaş · forklift operatörü ata');
+        if (d.workers > 0 && d.roles.operator < 1) add(1, 'Testere operatörü eksik', 'Testere %' + Math.round(NO_OPERATOR * 100) + ' hızla çalışıyor');
+        FAC_IDS.forEach(function (id) { var f = d.fac[id], F = FAC[id]; if (f.st === 2 && f.run && !F.svc && this.facOpN(id) < 1) add(1, F.n + ': operatör eksik', 'Hız %50 · Personel ekranından ata'); }, this);
+        W.sort(function (a, b) { return b.sev - a.sev; }); return W;
+    };
     P.facTick = function (dt) {
         if (!(dt > 0)) return;
         var d = this.D, i, id, f, out = 0, va = 0, k = Math.min(1, 0.2 * dt), pr;
@@ -3343,7 +3377,7 @@
               cost: function () { return sim.sawCost; }, max: function () { return false; }, buy: function () { return sim.buySaw(); }, btn_: function (c) { return 'Geliştir · $' + fmt(c); },
               desc: 'Kütükleri tahtaya çeviren ana makine. Seviye arttıkça bıçak, ışıklar ve tahta kalitesi gelişir.', next: 'sawLevel',
               rows: [['Kesim kapasitesi', function (s) { return f2(s.effSawRate) + ' kütük/sn'; }], ['Üretim hızı', function (s) { return f2(s.effSawRate * PLANKS_PER_LOG) + ' tahta/sn'; }], ['Tahta kalitesi', function (s) { return 'x' + f2(s.quality); }], ['Enerji tüketimi', function (s) { return '−$' + f2(s.power) + '/sn'; }]],
-              xrows: [['Operatör etkisi', function () { return sim.D.roles.operator >= 1 ? '×' + f2(sim.opFactor) + ' (atanmış)' : '×' + f2(NO_OPERATOR) + ' (operatör yok)'; }], ['Makine sayısı', function () { return sim.D.sawCount; }], ['Makine durumu', function () { var c = sim.D.sawCond; return '%' + Math.round(c) + (c <= 0 ? ' · ARIZALI' : c < 30 ? ' · aşınmış' : ' · iyi'); }], ['Durum', function () { return sim.D.sawCond <= 0 ? 'Arızalı (bakım gerekli)' : sim.sawActive ? 'Çalışıyor' : 'Beklemede'; }]],
+              xrows: [['Operatör etkisi', function () { return sim.D.roles.operator >= 1 ? '×' + f2(sim.opFactor) + ' (atanmış)' : '×' + f2(NO_OPERATOR) + ' (operatör yok)'; }], ['Makine sayısı', function () { return sim.D.sawCount; }], ['Makine durumu', function () { var c = sim.D.sawCond; return '%' + Math.round(c) + (c <= 0 ? ' · ARIZALI' : c < 30 ? ' · aşınmış' : ' · iyi'); }], ['Durum', function () { return sim.machInfo('saw').label; }], ['Giriş stoku (kütük)', function () { var m = sim.machInfo('saw'); return Math.floor(m.inV) + ' / ' + Math.round(m.inCap); }], ['Çıkış stoku (yaş tahta)', function () { var m = sim.machInfo('saw'); return Math.floor(m.outV) + ' / ' + Math.round(m.outCap); }], ['Enerji kullanımı', function () { return '$' + (sim.sawActive ? sim.power * 3600 : 0).toFixed(0) + '/sa'; }]],
               acts: [{ t: 'Bakım ve onarım', d: function () { return sim.D.roles.operator >= 1 ? 'Operatör var: makine arızalanmaz ama %' + SAW_FLOOR + ' altına aşınır, hız düşer' : 'Operatör yok: makine %0 olunca arızalanır ve durur'; }, cost: function () { return sim.repairCost; }, st: function () { return sim.D.repairT > 0 ? 'owned:Tamir sürüyor' : sim.D.sawCond >= 99.5 ? 'owned:Makine sağlam' : ''; }, buy: function () { return sim.repairSaw(); }, btn: 'Bakım yap' },
                 { t: 'Ek testere makinesi', d: function () { return 'Makine ' + sim.D.sawCount + '/' + SAW_MAX + ' · kapasite +%70 · enerji gideri artar · ek makineler batıdaki genişleme sahasında görünür'; }, cost: function () { return sim.sawMachineCost; }, st: function () { return sim.D.sawCount >= SAW_MAX ? 'owned:Makine sayısı dolu' : ''; }, buy: function () { return sim.buySawMachine(); }, btn: 'Satın al' }],
               locks: [] },
@@ -3642,7 +3676,7 @@
                 var why = f.why, th = sim.facThru(id), eff = th > 0 ? Math.min(1, f.rate / th) : 0;
                 if (why === 'broken') { r.tag = 'Arızalı'; r.tcls = 'bad'; r.cls = 'bad'; } else if (why === 'repair') { r.tag = 'Bakımda'; r.tcls = 'warn'; } else if (why === 'stop' || !f.run) { r.tag = 'Durduruldu'; r.tcls = 'lock'; }
                 else if (why === 'full') { r.tag = 'Stok dolu'; r.tcls = 'warn'; } else if (why === 'raw') { r.tag = 'Hammadde yok'; r.tcls = 'warn'; } else if (f.act) { r.tag = 'Çalışıyor'; r.tcls = 'ok'; r.cls = 'ok'; } else { r.tag = 'Hazır'; r.tcls = 'ok'; }
-                if ((r.tag === 'Çalışıyor' || r.tag === 'Hazır') && !F.svc && sim.facOpN(id) < 1) { r.tag = 'Operatör yok'; r.tcls = 'warn'; r.cls = ''; }
+                if ((r.tag === 'Çalışıyor' || r.tag === 'Hazır') && !F.svc && sim.facOpN(id) < 1) { r.tag = 'Operatör eksik'; r.tcls = 'warn'; r.cls = ''; } else if (r.tag === 'Hazır') r.tag = 'Bekliyor'; else if (r.tag === 'Hammadde yok') r.tag = 'Malzeme bekliyor'; else if (r.tag === 'Stok dolu') r.tag = 'Çıkış deposu dolu'; else if (r.tag === 'Arızalı') r.tag = 'Bakım gerekiyor';
                 var hr = Math.round(f.rate * 3600); var nt = sim.facStat(id).net; r.ln = (nt >= 0 ? '+$' : '−$') + fmt(Math.abs(nt)) + '/sa · ' + fmt(hr) + ' ' + (F.svc ? 'ürün' : id === 'kiln' || id === 'planer' ? 'tahta' : F.ou) + '/sa'; r.bar = eff; r.bcls = r.tcls === 'bad' ? 'r' : 'g';
             }
             return r;
@@ -3651,6 +3685,12 @@
             var root = hubFrame('Tesisler'), L = el('div', 'h-list', root); H.fac = {};
             var built = 0; FAC_IDS.forEach(function (id) { if (sim.D.fac[id].st === 2) built++; });
             el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor');
+            H.warn = el('div', 'h-list', root); H.warn.style.cssText = 'margin-bottom:6px'; H.warnK = '';
+            var hsec = el('div', 'h-sec', root, 'Üretim hattı'); var LM = el('div', 'h-list', root); root.insertBefore(H.warn, L); root.insertBefore(hsec, L); root.insertBefore(LM, L); H.ml = {};
+            ['saw', 'kiln', 'planer', 'ply', 'mdf', 'furn', 'door'].forEach(function (mid) {
+                var c = hubCard(LM, '', 'button'), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, mid === 'saw' ? 'Testere' : FAC[mid].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar); ln.style.whiteSpace = 'normal';
+                c.addEventListener('click', function () { if (mid === 'saw') self.openUp('saw'); else openFacPanel(mid); }); H.ml[mid] = { c: c, tg: tg, ln: ln, bi: bi, bar: bar };
+            });
             FAC_IDS.forEach(function (id) {
                 var c = hubCard(L, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, FAC[id].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar), lv = el('span', 'h-lv', c);
                 c.addEventListener('click', function () { openFacPanel(id); }); H.fac[id] = { c: c, th: th, ln: ln, bar: bar, bi: bi, tg: tg, lv: lv, k: '' };
@@ -3662,7 +3702,17 @@
             });
         }
         function updFacHub() {
-            var d = sim.D; FAC_IDS.forEach(function (id) {
+            var d = sim.D, k0 = ''; if (H.ml) {
+                for (var mid in H.ml) {
+                    var h0 = H.ml[mid], on = mid === 'saw' || d.fac[mid].st === 2; h0.c.style.display = on ? '' : 'none'; if (!on) continue;
+                    var mi = sim.machInfo(mid); setT(h0.tg, mi.label); if (h0.tg._tc !== mi.cls) { h0.tg._tc = mi.cls; h0.tg.className = 'h-tag ' + (TMAP[mi.cls] || ''); }
+                    setT(h0.ln, (mi.inN ? mi.inN + ' ' + fmt(Math.floor(mi.inV)) + ' → ' : '') + mi.outN + ' ' + fmt(Math.floor(mi.outV)) + (mi.outCap ? '/' + fmt(Math.round(mi.outCap)) : '') + ' · Operatör ' + mi.op + ' · Durum %' + Math.round(mi.cond));
+                    var pc0 = mi.outCap > 0 ? mi.outV / mi.outCap : 0; h0.bar.className = 'h-bar ' + (pc0 > 0.9 ? 'r' : 'g'); setW(h0.bi, Math.min(100, pc0 * 100));
+                }
+                var W = sim.warnings().slice(0, 4); W.forEach(function (q) { k0 += q.t + '|'; });
+                if (k0 !== H.warnK) { H.warnK = k0; H.warn.innerHTML = ''; W.forEach(function (q) { var c = hubCard(H.warn, q.sev >= 3 ? 'bad' : 'warn'); var m = el('div', 'h-mid', c); el('div', 'h-nm', m, q.t); var l = el('div', 'h-ln', m, q.h); l.style.whiteSpace = 'normal'; }); }
+            }
+            FAC_IDS.forEach(function (id) {
                 var h = H.fac[id], r = facInfo(id), key = d.fac[id].st + '|' + (d.fac[id].land ? 1 : 0) + '|' + !!sim.facReq(id);
                 var fs = d.fac[id].st; if (h.k !== key) { h.k = key; h.th.innerHTML = thumb(id, fs === 0 ? (sim.facReq(id) ? 'lock' : d.fac[id].land ? 'ready' : 'land') : fs === 1 ? 'build' : 'on'); }
                 setT(h.lv, fs === 2 ? 'Sv ' + d.fac[id].lvl : ''); h.lv.style.display = fs === 2 ? '' : 'none';
@@ -3900,7 +3950,7 @@
         // ---------- Sanayi tesisi yönetim paneli: arsa / inşaat / çalışan tesis ----------
         var facId = '', FA = {};
         function facWhy(id) {
-            var f = sim.D.fac[id], n = sim.facOpN(id);
+            var f = sim.D.fac[id], n = sim.facOpN(id), mi = sim.machInfo(id); if (f.st === 2 && (mi.st === 'mat' || mi.st === 'full' || mi.st === 'maint' || mi.st === 'off' || mi.st === 'op') && f.run && f.why !== 'repair' && f.why !== 'broken') return [mi.label + (mi.st === 'op' ? ' (%50 hız)' : ''), mi.st === 'mat' ? 'idle' : 'warn'];
             if (f.why === 'repair') return ['Bakım sürüyor · üretim duruyor', 'warn']; if (f.why === 'broken') return ['Arızalı · üretim durdu', 'warn']; if (!f.run) return ['Durduruldu', 'stop']; if (f.why === 'full') return ['Çıkış stoku dolu · üretim engelli', 'warn']; if (f.why === 'raw') return ['Hammadde bekliyor', 'idle'];
             if (n < 1) return ['Çalışıyor · operatör yok (%50 hız)', 'warn']; return [f.act ? 'Çalışıyor' : 'Hazır', 'ok'];
         }
