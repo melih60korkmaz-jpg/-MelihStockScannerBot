@@ -613,8 +613,9 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const tidy = t => clean(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const rawTitle = tidy(meta.info && meta.info.Title);
   const junk = !rawTitle || /\.(pdf|indd|docx?|qxd|ps|tex|pmd|rtf|txt)$/i.test(rawTitle) || /^(untitled|adsız|başlıksız|microsoft word|document|belge)\b/i.test(rawTitle);
-  const title = tidy(opts.title) || (junk ? tidy(file.name.replace(/\.pdf$/i, '')) : rawTitle) || 'Kitap';
-  const author = tidy(opts.author) || clean(meta.info && meta.info.Author).trim();
+  let title = tidy(opts.title) || (junk ? tidy(file.name.replace(/\.pdf$/i, '')) : rawTitle) || 'Kitap';
+  let author = tidy(opts.author) || clean(meta.info && meta.info.Author).trim();
+  try { const { adYazarAyir } = await import(window.__REFLOW_URL__ || './reflow.mjs'), ay = adYazarAyir(title); if (ay && (!author || author.toLocaleLowerCase('tr') === ay.yazar.toLocaleLowerCase('tr'))) { author = ay.yazar; title = ay.baslik; } } catch { /* baslik oldugu gibi kalir */ }
   const zip = new ZipWriter();
   await zip.add('mimetype', 'application/epub+zip');
   await zip.add('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');

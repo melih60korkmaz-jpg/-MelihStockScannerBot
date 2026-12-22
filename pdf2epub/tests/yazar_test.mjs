@@ -1,0 +1,4 @@
+import { adYazarAyir as f } from '../../docs/pdf2epub/reflow.mjs'; let h = 0;
+for (const [ad, y, b] of [['Arthur Schopenhauer - Tartışma Sanatının İncelikleri', 'Arthur Schopenhauer', 'Tartışma Sanatının İncelikleri'], ['Beden_Dili_-_Joe_Navarro__PDFDrive.com_', 'Joe Navarro', 'Beden Dili'], ['Bessel A. Van Der Kolk - Beden Kayıt Tutar', 'Bessel A. Van Der Kolk', 'Beden Kayıt Tutar'], ['Robert Greene - İnsan Doğasının Yasaları', 'Robert Greene', 'İnsan Doğasının Yasaları'], ['İlber Ortaylı - Bir Ömür Nasıl Yaşanır', 'İlber Ortaylı', 'Bir Ömür Nasıl Yaşanır'], ['Kar - Orhan Pamuk', 'Orhan Pamuk', 'Kar'],
+  ['Martin Eden - Jack London'], ['Cal Newport Pür Dikkat Metropolis Yayınları'], ['Tarih - Cilt 2'], ['Ali - Bir Hayat'], ['İş-Yaşam Dengesi']]) { const r = f(ad); if ((r && r.yazar) != (y || null) || (r && r.baslik) != (b || null)) { h++; console.log('HATA', ad, r); } }
+console.log(h ? 'YAZAR ADI: BASARISIZ' : 'YAZAR ADI: TAMAM'); process.exit(h ? 1 : 0);
