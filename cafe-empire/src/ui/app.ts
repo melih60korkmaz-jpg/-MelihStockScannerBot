@@ -28,6 +28,12 @@ import { yardimAc, ogrCiz } from './yardim';
 import { menuAc } from './menu';
 import './oyun.css';
 import './iso.css';
+import './donus.css';
+import { donusAc } from './donus';
+import { gorulduYaz, yoklukDk, YOKLUK_EN_AZ, bahsisAl, bahsisVarMi, hediyeHazirMi } from '../core/donus';
+import { makeEmployee } from '../core/hr';
+import { cizSahne } from './iso/ciz';
+import { sahneKur } from './iso/sahne';
 import { isoKur, isoYuva, isoTik } from './iso/gorunum';
 import { sayac } from './sayac';
 import { servisAc } from './servis';
@@ -51,8 +57,15 @@ function toast(m: string, tip: 'ok' | 'bad' | 'warn' | '' = ''): void {
 }
 
 /* ===================== Başlangıç ekranları ===================== */
+/** Açılıştaki sahne: oyuncunun kendi kafesi; kayıt yoksa örnek bir dükkân. */
+function girisKafe(has: GameState | null): string {
+  try {
+    const s0 = has?.subeler.length ? has : newGame({ ad: 'Cafe Empire', sehir: 34, tip: 'cadde', seed: 4, ilce: '34:Kadıköy' }).s, s = { ...s0, dk: dayOf(s0) * 1440 + 780 };   // açılışta hep öğle ışığı
+    if (!has?.subeler.length) { const b = s.subeler[0]!; b.dekor = 3; b.yat = { espresso: 2, soguk: 2, pos: 1, mutfak: 2 }; b.facade = { ...b.facade, tabela: 2, cam: 2, tente: 2, peyzaj: 2, kapi: 1 }; for (const t of ['barista', 'barista', 'kasiyer', 'servis', 'temizlik'] as const) b.staff.push(makeEmployee(s, t)); }
+    return cizSahne(sahneKur(s, s.subeler[0]!), 'giris').svg; } catch { return ''; }
+}
 function title(): void {
-  const has = load(); root.innerHTML = `<div class="screen giris">${Array.from({ length: 7 }, (_, i) => `<i class="buhar" style="left:${30 + i * 6}%;--dx:${(i % 2 ? 1 : -1) * (14 + i * 4)}px;animation-delay:${i * 1.0}s"></i>`).join('')}${Array.from({ length: 9 }, (_, i) => `<i class="cekirdek" style="left:${6 + i * 11}%;animation-delay:${-i * 1.3}s;animation-duration:${9 + (i % 4) * 2}s">🫘</i>`).join('')}<div class="title"><div class="logo">☕</div><h1>CAFE EMPIRE</h1><p>Türkiye · kafe işletme ve zincir simülasyonu</p>${has ? `<button class="btn pri" id="devam">Devam et<br><small>${esc(has.marka.ad)} · ${dateText(has)} · ${has.subeler.length} şube</small></button>` : ''}<button class="btn ${has ? '' : 'pri'}" id="yeni">Yeni oyun</button><button class="btn" id="nasil" style="margin-top:8px">? Nasıl oynanır?</button><p class="tiny muted" style="margin-top:14px">Telefonu yatay tutmanız önerilir. Kurgusal bir simülasyondur.</p></div></div>`;
+  const has = load(); root.innerHTML = `<div class="screen giris"><div class="girKafe">${girisKafe(has)}</div><div class="title"><h1>CAFE<span>EMPIRE</span></h1>${has ? '' : '<p>Tek dükkânla başla, Türkiye\'nin en sevilen kafe zincirini kur.</p>'}${has ? `<button class="btn pri" id="devam">Devam et<small>${esc(has.marka.ad)} · Gün ${dayOf(has) + 1} · ${has.subeler.length} şube</small></button><div class="girAlt"><button class="btn" id="yeni">Yeni oyun</button><button class="btn" id="nasil">Nasıl oynanır?</button></div>` : '<button class="btn pri" id="yeni">Yeni oyun</button><button class="btn" id="nasil">Nasıl oynanır?</button>'}</div></div>`;
   $('#yeni').onclick = setup; $('#nasil').onclick = () => yardimAc(root, null, { git: () => undefined }); if (has) $('#devam').onclick = () => { S = has; enter(); };
 }
 function setup(): void {
@@ -79,9 +92,24 @@ function enter(): void {
   if (!S) return; cancelAnimationFrame(zoomRaf); seviyeSifirla(); navSon = -1; kasaGor = NaN; sayac.kasa = NaN; sayac.xp = {}; cancelAnimationFrame(kasaRaf); kasaRaf = 0; ctx.S = S; ctx.bid = S.subeler[0]?.id ?? 0; TAB = 'ana'; ctx.zoomIl = null; ctx.selIlce = null; ctx.vb = NAT_VB; ctx.fx = []; ctx.mapsel = 34; ctx.mapm = 'erisim'; ctx.kur = null; ctx.subeAcik = null; known = new Set(); newOpp = false;
   root.innerHTML = `<div class="top"><div class="brandw"><i>☕</i><div><b id="tBrand"></b><small id="tSub"></small></div></div><span class="sp"></span><div class="chip tm" id="tTime"></div><button class="chip money" id="tKasa" title="Banka"></button><button class="chip star" id="tMarka" title="Prestij"></button><button class="chip lvl" id="tSv" title="Seviye"></button><button class="chip bell sifir" id="tBell" title="Bildirimler" aria-label="Bildirimler">🔔<u></u></button><div class="spd" id="spd"></div><button class="chip" id="tServis" title="Yoğun saat: elle servis yap, ödül kazan" aria-label="Servis">🎮<span class="lbl"> Servis</span></button><button class="ibtn" id="tMenu" title="Tüm menüler" aria-label="Tüm menüler">☰</button><button class="ibtn" id="tHelp" title="Oyun rehberi" aria-label="Oyun rehberi">?</button><button class="ibtn" id="tSet" title="Ayarlar">⚙</button></div><div id="page" class="page"></div><div class="nav" id="nav"></div><div id="kur"></div>`;
   setAudio({ ses: S.ayar.ses, muzik: S.ayar.muzik, vol: S.ayar.ses_vol }); root.onpointerdown = () => startAudio(); lastSumDay = dayOf(S); lastAch = new Set(Object.keys(S.basarim)); $('#tBell').onclick = bildirimAc; $('#tHelp').onclick = () => yardimGoster(); $('#tServis').onclick = () => servisBaslat(); $('#tMenu').onclick = () => menuAc(root, S!, TAB, { git: (t) => sekmeAc(t), kilit: (id) => act('kilit', { id }) }); $('#tSet').onclick = () => sekmeAc('ayar'); $('#tKasa').onclick = () => sekmeAc('finans'); $('#tMarka').onclick = () => sekmeAc('prestij');
-  isoKur({ root, git: (tab) => sekmeAc(tab) }); S.hiz = 1; nav(); spdBar(); hud(); page(false);
-  cancelAnimationFrame(rafId); let son = performance.now(); const kare = (n: number): void => { rafId = requestAnimationFrame(kare); const dt = Math.min(0.1, (n - son) / 1000); son = n; kareIzle(dt); loop(dt); }; rafId = requestAnimationFrame(kare); S.tur = -1; ogrYenile();
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S) { save(S); } });
+  isoKur({ root, git: (tab) => sekmeAc(tab), bahsisVar: () => !!S && bahsisVarMi(S), bahsis: bahsisTopla }); S.hiz = 1; nav(); spdBar(); hud(); page(false);
+  cancelAnimationFrame(rafId); let son = performance.now(); const kare = (n: number): void => { rafId = requestAnimationFrame(kare); const dt = Math.min(0.1, (n - son) / 1000); son = n; kareIzle(dt); loop(dt); }; rafId = requestAnimationFrame(kare); S.tur = -1; ogrYenile(); donusKontrol();
+  document.addEventListener('visibilitychange', () => { if (!S) return; if (document.hidden) kaydet(); else donusKontrol(); });
+  window.addEventListener('focus', donusKontrol); window.addEventListener('pagehide', () => { if (S) kaydet(); });
+}
+/** Kayıt alır ve "son görülme" saatini yazar; uzun aradan sonra önce dönüş penceresine sıra verir. */
+function kaydet(): void { if (!S) return; if (yoklukDk(S, Date.now()) < YOKLUK_EN_AZ) gorulduYaz(S, Date.now()); save(S); }
+/** Oyuncu yarım saatten uzun ayrı kaldıysa karşılama penceresini açar. */
+function donusKontrol(): void { if (!S || modalOpen || S.oyunBitti) return; const dk = yoklukDk(S, Date.now()); if (dk < YOKLUK_EN_AZ) { kaydet(); return; } if (!donusGoster(dk)) { gorulduYaz(S, Date.now()); save(S); } }
+function donusGoster(dk: number): boolean {
+  if (!S || modalOpen) return false; const hiz = S.hiz, acildi = donusAc(root, S, dk, (m) => { modalOpen = false; if (!S) return; gorulduYaz(S, Date.now()); S.hiz = hiz || 1; spdBar(); save(S); hud(); if (TAB === 'ana') page(true); toast(m, 'ok'); });
+  if (acildi) { modalOpen = true; S.hiz = 0; spdBar(); } return acildi;
+}
+/** Masada kalan bahşişi toplar; 6 saniye içinde art arda toplanırsa çarpan büyür. */
+let bahSeri = 0, bahSon = 0;
+function bahsisTopla(subeId: number, x: number, y: number): void {
+  if (!S) return; const n = performance.now(); bahSeri = n - bahSon < 6000 ? Math.min(5, bahSeri + 1) : 1; bahSon = n; const p = bahsisAl(S, subeId, bahSeri); if (!p) return;
+  sfx.coin(); try { navigator.vibrate?.(8); } catch { /* desteklenmiyor */ } ucanYazi(`+${fmt(p)}${bahSeri > 1 ? ` x${bahSeri}` : ''}`, x, y, '#E6D6C5');
 }
 const sonSekme: Record<string, string> = {};
 function sekmeAc(tab: string): void { const eskiG = GRUPLAR.findIndex((g) => g.id === grupOf(TAB).id), yeniG = GRUPLAR.findIndex((g) => g.id === grupOf(tab).id); $('#page').dataset.yon = yeniG > eskiG ? 'sag' : yeniG < eskiG ? 'sol' : 'ayni'; TAB = tab; sonSekme[grupOf(tab).id] = tab; ctx.anim = true; sfx.tick(); if (tab === 'harita') newOpp = false; nav(); page(false); const pg = $('#page'); pg.classList.remove('gecis'); void pg.offsetWidth; pg.classList.add('gecis'); setTimeout(() => pg.classList.remove('gecis'), 350); ogrBildir(ogrKontrol(S!, ogrUi(), dayOf(S!))); ogrYenile(); }
@@ -138,7 +166,7 @@ function loop(dt: number): void {
   if (!S) return; if (S.kasa !== kasaHed && !Number.isNaN(kasaGor)) kasaHedefle(S.kasa); /* kasa değişince sayaç hemen yanıt verir (HUD yenilemesini beklemez) */ const dk = oyunDakikasi(dt, S.hiz, S.ayar.gunSn); accMin += dk; let n = 0;
   while (accMin >= 10 && n < 8) { accMin -= 10; const ev = step(S, 10); if (ev.some((e) => e.t === 'musteri')) sfx.door(); if (ev.some((e) => e.t === 'olay')) sfx.warn(); n++; if (S.oyunBitti) break; }
   if (dayOf(S) !== lastSumDay) { lastSumDay = dayOf(S); gunOzeti(); if (TAB === 'ekonomi') page(true); } oppT += dt; if (oppT > 2) { oppT = 0; checkOpportunities(); } uiT += dt; saveT += dt; if (uiT > 0.5) { uiT = 0; hud(); if (LIVE_TABS.has(TAB) && performance.now() - sayfaZ > 750 && !(TAB === 'subeler' && ctx.subeAcik !== null && ctx.subeSekme !== 'ozet')) page(true); if (S.bekleyen.length && !modalOpen) showEvent(); if (S.oyunBitti) gameOver(); }
-  if (saveT > 15) { saveT = 0; save(S); }
+  if (saveT > 15) { saveT = 0; if (yoklukDk(S, Date.now()) >= YOKLUK_EN_AZ) donusKontrol(); else kaydet(); }
 }
 /** Seviye/komşuluk şartı sağlanan yeni pazarları bildirir (zamanla gelişen harita). */
 function checkOpportunities(): void {
@@ -215,6 +243,7 @@ function act(a: string, d: DOMStringMap): void {
     toast, refresh: () => { page(true); if (a === 'fiyat' || a === 'fiyatTl') ogrBildir(ogrEylem(S!, a, dayOf(S!))); }, show: () => { hud(); }, go: (t: string) => { sekmeAc(t); },
     save: () => save(S!), exit: () => { save(S!); stopAudio(); cancelAnimationFrame(rafId); S = null; ctx.S = null; title(); }, wipe: () => { wipe(); stopAudio(); cancelAnimationFrame(rafId); S = null; ctx.S = null; title(); }, kurYenile,
   };
+  if (a === 'hediye') { if (hediyeHazirMi(S, Date.now())) donusGoster(0); return; }
   if (handlePages(a, d, h) || handleDerin(a, d, h) || handleDerin2(a, d, h) || handleYonet(a, d, h)) { return; }
   handle(a, d, h);
   if (a === 'bsel') { hud(); page(true); }

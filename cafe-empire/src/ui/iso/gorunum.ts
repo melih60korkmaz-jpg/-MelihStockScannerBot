@@ -19,7 +19,7 @@ function subeGec(yon: number): void {
   const s = sRef; if (!s || s.subeler.length < 2) return; const i = Math.max(0, s.subeler.findIndex((x) => x.id === isoSube(s)?.id)); seciliSube = s.subeler[(i + yon + s.subeler.length) % s.subeler.length]!.id; isoTik(s); if (ov) { secili = null; olc(); sigdirKamera(); uygula(); }
 }
 
-interface Ctl { git: (tab: string) => void; root: HTMLElement }
+interface Ctl { git: (tab: string) => void; root: HTMLElement; bahsisVar: () => boolean; bahsis: (sube: number, x: number, y: number) => void }
 let ctl: Ctl | null = null;
 export function isoKur(c: Ctl): void { ctl = c; }
 
@@ -38,7 +38,15 @@ export function isoYuva(s: GameState, page: HTMLElement): void {
   const slot = page.querySelector<HTMLElement>('#isoSlot'); if (!slot) return; yenidenKur(s); if (host && sahne) slot.appendChild(host);
 }
 const sayi = (): number => sRef?.subeler.length ?? 0;
+/** Oturan müşteri masaya bahşiş bırakır (yalnız Merkez önizlemesinde, en çok 4 tane; toplanmazsa 14 sn sonra kaybolur). */
+function bahsisBirak(subeId: number, koltukId: string): void {
+  if (!host?.isConnected || !sRef || isoSube(sRef)?.id !== subeId || !ctl?.bahsisVar() || host.querySelectorAll('.bahsis').length >= 4) return;
+  const m = host.querySelector(`[data-o="${koltukId}"]`)?.getBoundingClientRect(), h = host.getBoundingClientRect(); if (!m || !m.width) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'bahsis'; b.dataset.bahsis = String(subeId); b.setAttribute('aria-label', 'Bahşişi topla'); b.innerHTML = '<i>₺</i>';
+  b.style.left = `${(m.left + m.width / 2 - h.left).toFixed(0)}px`; b.style.top = `${(m.top - h.top).toFixed(0)}px`; host.appendChild(b); setTimeout(() => b.remove(), 14000);
+}
 function onizlemeTik(e: MouseEvent): void {
+  const bh = (e.target as Element).closest<HTMLElement>('[data-bahsis]'); if (bh) { e.stopPropagation(); const r = bh.getBoundingClientRect(); bh.remove(); ctl?.bahsis(+bh.dataset.bahsis!, r.left + r.width / 2, r.top); return; }
   const sw = (e.target as Element).closest<HTMLElement>('[data-sw]'); if (sw) { e.stopPropagation(); subeGec(+sw.dataset.sw!); return; }
   const hedef = (e.target as Element).closest('[data-o]') as HTMLElement | null; acTamEkran(hedef?.dataset.o);
 }
@@ -166,7 +174,7 @@ function musteriTakip(s: GameState, b: GameState['subeler'][number], sc: Sahne):
       for (const q of m.parcalar) { const o = q.once === null ? null : layer.querySelector(`:scope > [data-k="${q.once}"]`); const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g'); tmp.innerHTML = q.svg; const el = tmp.firstElementChild!; layer.insertBefore(el, o); eklenen.push(el); }
       setTimeout(() => eklenen.forEach((e) => e.remove()), m.sure * 1000 + 400);
     }
-    if (koltuk >= 0) dolu.set(`${b.id}:${koltuk}`, Date.now() + sure * 1000);
+    if (koltuk >= 0) { dolu.set(`${b.id}:${koltuk}`, Date.now() + sure * 1000); const kid = sc.gez.koltuklar[koltuk]!.id; setTimeout(() => bahsisBirak(b.id, kid), sure * 500); }
     aktifMus++; setTimeout(() => { aktifMus = Math.max(0, aktifMus - 1); }, sure * 1000);
   }
 }

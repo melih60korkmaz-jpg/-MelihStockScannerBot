@@ -1,0 +1,25 @@
+/* ===== açılış ekranı: solda ad ve düğmeler, sağda canlı kafe ===== */
+.screen.giris{padding:0;background:radial-gradient(90% 120% at 74% 46%,var(--bo2) 0%,var(--bo) 30%,var(--bo-d) 58%,var(--bg) 100%)}
+.girKafe{position:absolute;left:36%;right:0;top:0;bottom:0;pointer-events:none;animation:ceKart 900ms var(--e) both}
+.girKafe .isoSvg{width:100%;height:100%;display:block;transform:scale(1.08)}.girKafe .isoSvg>rect:first-of-type{fill:transparent}
+.giris::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg) 0%,rgba(32,33,36,.82) 27%,rgba(32,33,36,0) 56%)}
+.giris .title{position:absolute;z-index:2;margin:0;text-align:left;left:calc(34px + var(--sal));top:0;bottom:0;width:min(300px,38vw);max-width:none;display:flex;flex-direction:column;justify-content:center}
+.giris h1{font-size:clamp(34px,11.5vh,52px);line-height:.95;letter-spacing:.02em;margin:0 0 8px;font-weight:800}.giris h1 span{display:block;color:var(--gold)}
+.giris .title p{max-width:250px;margin:0 0 10px;font-size:13.5px;line-height:1.35}.giris .title .btn{margin-top:8px;min-height:46px}
+.giris #devam{min-height:58px;flex-direction:column;gap:1px;line-height:1.25}.giris #devam small{font-weight:500;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.girAlt{display:flex;gap:8px}.girAlt .btn{flex:1;font-size:13px;padding:0 8px}
+@media (max-aspect-ratio:1/1){.girKafe{left:0;top:4%;bottom:48%}.giris::after{background:linear-gradient(0deg,var(--bg) 34%,rgba(32,33,36,0) 66%)}.giris .title{left:24px;right:24px;width:auto;top:50%;justify-content:flex-start}}
+/* ===== tekrar hoş geldin ===== */
+.modal.dns{z-index:130}.dns .mbox{width:min(520px,100%);text-align:center;padding:14px 16px}.dns h2{margin:0 0 8px}
+.dnsP{display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:var(--r);background:var(--bo-d);border:1px solid var(--bo-l)}.dnsP small,.dnsP em{color:var(--mu);font-size:12px;font-style:normal}.dnsP b{font-size:30px;line-height:1.15;color:var(--gold);font-variant-numeric:tabular-nums}
+.dnsH{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}.dnsH div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:var(--r-s);background:var(--p2);border:1px solid var(--line)}
+.dnsH small{font-size:10px;color:var(--mu)}.dnsH i{font-style:normal;font-size:20px;line-height:1.2}.dnsH span{font-size:10px;line-height:1.15;color:var(--mu)}
+.dnsH .bugun{background:var(--sel-bg);border-color:var(--gold)}.dnsH .bugun small,.dnsH .bugun span{color:var(--sh-l);font-weight:700}.dnsH .alindi i{color:var(--ok)}
+.dns p{margin:6px 0 0}.dnsS{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:12.5px;color:var(--sh)}.dns .btn{width:100%;margin-top:10px;min-height:46px}
+/* ===== Merkez: hediye düğmesi ve masalardaki bahşişler ===== */
+.hedB{position:absolute;z-index:4;left:168px;top:8px;min-height:44px;padding:0 13px;border-radius:var(--r-pill);background:var(--gold);color:var(--bg);font-weight:700;font-size:13px;border:0;box-shadow:var(--gol-2)}
+.bahsis{position:absolute;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;display:grid;place-items:center;animation:bahDus 420ms var(--e) both}
+.bahsis i{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;color:var(--bo-d);background:radial-gradient(circle at 35% 30%,var(--sh-l),var(--gold) 55%,var(--gold-d));box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 0 0 1.5px var(--sh)}
+@keyframes bahDus{0%{opacity:0;transform:translateY(-20px) scale(.5)}70%{opacity:1;transform:translateY(2px) scale(1.08)}100%{transform:none}}
+[data-anim="kapali"] .bahsis,[data-anim="kapali"] .girKafe{animation:none}
+@media (prefers-reduced-motion:reduce){.bahsis,.girKafe{animation:none}}
