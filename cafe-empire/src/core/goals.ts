@@ -1,4 +1,5 @@
 /** Başarımlar ve dönemsel görevler. Hepsi simülasyon durumundan hesaplanır; ödüller gerçek nakittir. */
+import { tabAcik } from './kademe';
 import type { GameState, Gorev } from './types';
 import { dayOf } from './calendar';
 import { hooks, levelOf } from './sim';
@@ -80,8 +81,8 @@ function yeniGorev(s: GameState, n: number, mevcut: Set<string>): Gorev | null {
     () => ({ id: 'kampanya', ad: 'Kampanya zamanı', ac: 'Bir şubede kampanya başlat.', olc: 'kampanya', hedef: 1, bas: now, bit: now + 20, odul: 8000, taban: olcum(s, 'kampanya'), tamam: false }),
     () => memn < 90 ? { id: 'memnun', ad: 'Memnuniyet', ac: `Bir şubede memnuniyeti ${Math.min(95, Math.round(memn + 8))}'e çıkar.`, olc: 'memnun', hedef: Math.min(95, Math.round(memn + 8)), bas: now, bit: now + 30, odul: 20000, taban: memn, tamam: false } : null,
     () => (s.derin?.tarif.length && s.derin.imza == null ? { id: 'imza', ad: 'İmza içecek', ac: 'Bir tarifi tattır ve imza içecek yap.', olc: 'imza', hedef: 1, bas: now, bit: now + 30, odul: 15000, taban: 0, tamam: false } : null),
-    () => { const m = olcum(s, 'mud'); return s.subeler.length ? { id: 'mud', ad: 'Müdavim kazan', ac: `Bir şubede ${m + 2} müdavime ulaş.`, olc: 'mud', hedef: m + 2, bas: now, bit: now + 45, odul: 18000, taban: m, tamam: false } : null; },
-    () => ({ id: 'ortak', ad: 'Komşuluk', ac: 'Bir komşu esnafla ortak kampanya yap.', olc: 'ortak', hedef: 1, bas: now, bit: now + 40, odul: 10000, taban: olcum(s, 'ortak'), tamam: false }),
+    () => { const m = olcum(s, 'mud'); return s.subeler.length && tabAcik(s, 'mudavim') ? { id: 'mud', ad: 'Müdavim kazan', ac: `Bir şubede ${m + 2} müdavime ulaş.`, olc: 'mud', hedef: m + 2, bas: now, bit: now + 45, odul: 18000, taban: m, tamam: false } : null; },
+    () => (tabAcik(s, 'esnaf') ? { id: 'ortak', ad: 'Komşuluk', ac: 'Bir komşu esnafla ortak kampanya yap.', olc: 'ortak', hedef: 1, bas: now, bit: now + 40, odul: 10000, taban: olcum(s, 'ortak'), tamam: false } : null),
     () => { const v = olcum(s, 'vardiya'); return v > 0 ? { id: 'vardiya', ad: 'Eksiksiz vardiya', ac: 'Haftalık barista/kasiyer boşluğunu sıfırla (Vardiyalar).', olc: 'vardiya', hedef: 0, bas: now, bit: now + 14, odul: 12000, taban: v, tamam: false } : null; },
   ];
   for (let i = 0; i < sablon.length; i++) { const g = sablon[(n + i) % sablon.length]!(); if (g && !mevcut.has(g.id)) return g; } return null;

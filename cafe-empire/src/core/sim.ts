@@ -1,5 +1,5 @@
 import { CITIES, cityById, type City } from '../data/turkey';
-import { AD, ADS, INGREDIENTS, ING, PRODUCTS, PRODUCT, SHOP, STAFF_TYPE, type IngId, type ProductId, type ProductDef } from '../data/catalog';
+import { LEVELS, AD, ADS, INGREDIENTS, ING, PRODUCTS, PRODUCT, SHOP, STAFF_TYPE, type IngId, type ProductId, type ProductDef } from '../data/catalog';
 import { rand, randInt, pick } from './rng';
 import { profilBranch, olgunluk } from './region';
 import { qualMult, energyMult, maintenanceDaily, brandDaily } from './invest';
@@ -27,8 +27,7 @@ const qualityMult = (k: number) => 1 + 0.12 * (k - 1);
 /* ===================== Seviye ===================== */
 export function levelOf(s: GameState): number {
   const n = s.subeler.length, m = s.marka_puani; let lv = 1;
-  const rules: Array<[number, number, number]> = [[2, 1, 18], [3, 1, 35], [4, 1, 50], [5, 2, 55], [6, 6, 65], [7, 15, 78], [8, 30, 90]];
-  for (const [l, sb, mk] of rules) if (n >= sb && m >= mk) lv = l; return lv;
+  for (const l of LEVELS) if (n >= l.sube && m >= l.marka) lv = l.n; return lv;
 }
 
 /* ===================== Personel (hr.ts) ===================== */

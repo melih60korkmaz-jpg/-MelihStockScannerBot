@@ -47,7 +47,7 @@ describe('ilk adımlar rehberi', () => {
 
 describe('oyun rehberi (?) içeriği', () => {
   it('15 başlık + "Oyunda olmayanlar"; kimlikler benzersiz; her başlıkta özet ve en az 3 madde', () => {
-    expect(YARDIM_KONULARI.length).toBe(15); expect(new Set(YARDIM_KONULARI.map((k) => k.id)).size).toBe(15);
+    expect(YARDIM_KONULARI.length).toBe(17); expect(new Set(YARDIM_KONULARI.map((k) => k.id)).size).toBe(17);
     for (const k of YARDIM_KONULARI) { expect(k.ad.length).toBeGreaterThan(5); expect(k.ozet.length).toBeGreaterThan(20); expect(k.maddeler.length).toBeGreaterThanOrEqual(3); for (const m of k.maddeler) { expect(m.length).toBeGreaterThan(20); expect(m).not.toMatch(/NaN|undefined|\[object|Infinity/); } }
     expect(YOK_LISTESI.length).toBeGreaterThanOrEqual(3);
   });

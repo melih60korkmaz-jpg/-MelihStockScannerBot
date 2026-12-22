@@ -1,6 +1,6 @@
 /** "Tekrar hoş geldin" penceresi: yokken biriken kazanç, günlük hediye ve sıradaki hedef. */
 import { fmt } from '../core/actions';
-import { donusOf, hediyeAl, hediyeHazirMi, HEDIYELER, YOKLUK_TAVAN, yoklukKazanci } from '../core/donus';
+import { donusOf, hediyeAl, hediyeHazirMi, HEDIYELER, yoklukTavan, yoklukKazanci } from '../core/donus';
 import { servisHazirMi } from '../core/servis';
 import type { GameState } from '../core/types';
 import { animEtkin, kapatAnimli } from './anim';
@@ -14,7 +14,7 @@ export function donusAc(root: HTMLElement, s: GameState, dk: number, bitti: (mes
   if (root.querySelector('.dns')) return false; const para = yoklukKazanci(s, dk), hed = hediyeHazirMi(s, Date.now()); if (!para && !hed) return false;
   const sira = donusOf(s).hediyeSira, gorev = s.gorevler.find((x) => !x.tamam), el = document.createElement('div'); el.className = 'modal dns';
   const siradaki = [gorev ? `🎯 ${esc(gorev.ad)}` : '', servisHazirMi(s) ? '🎮 Yoğun saat oyunu hazır' : ''].filter(Boolean);
-  el.innerHTML = `<div class="mbox"><h2>${dk ? 'Tekrar hoş geldin' : 'Günün hediyesi'}</h2>${para ? `<div class="dnsP"><small>${sureYaz(dk)} yoktun, ekibin dükkânı açık tuttu</small><b id="dnsV">+${fmt(para)}</b>${dk > YOKLUK_TAVAN ? '<em>Birikim en fazla 8 saat sürer.</em>' : ''}</div>` : ''}
+  el.innerHTML = `<div class="mbox"><h2>${dk ? 'Tekrar hoş geldin' : 'Günün hediyesi'}</h2>${para ? `<div class="dnsP"><small>${sureYaz(dk)} yoktun, ekibin dükkânı açık tuttu</small><b id="dnsV">+${fmt(para)}</b>${dk > yoklukTavan(s) ? `<em>Birikim en fazla ${yoklukTavan(s) / 60} saat sürer.</em>` : ''}</div>` : ''}
   ${hed ? `<div class="dnsH">${HEDIYELER.map((h, i) => `<div class="${i < sira ? 'alindi' : i === sira ? 'bugun' : ''}"><small>${i === sira ? 'Bugün' : `${i + 1}.`}</small><i>${i < sira ? '✓' : h.ik}</i><span>${h.ad}</span></div>`).join('')}</div><p class="tiny muted">Her gün bir hediye. Gün kaçırırsan sıran kaybolmaz, kaldığın yerden sürer.</p>` : ''}
   ${siradaki.length ? `<div class="dnsS">${siradaki.map((x) => `<span>${x}</span>`).join('')}</div>` : ''}<button class="btn pri" id="dnsOk">Topla</button></div>`;
   root.appendChild(el);

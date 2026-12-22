@@ -1,4 +1,5 @@
 /** Referans oyundaki akışa göre yeniden tasarlanan ana sayfalar: Ana ekran, Harita (ilanlar + Kirala ve kur), Şubeler, Online, Sosyal, Prestij, Sıralama, Banka. */
+import { bolumKarti, ILERLEME_PAGES } from './ilerleme';
 import { hediyeHazirMi } from '../core/donus';
 import { cityById, CITIES, REGION_NAME } from '../data/turkey';
 import { SHOP, SHOP_TYPES, PRODUCTS, LEVELS, type ShopTypeId } from '../data/catalog';
@@ -63,7 +64,7 @@ export function pAna(): string {
   <div class="h2k"><div class="st gold"><small>KASA</small><b class="para" id="mKasa">${fmt(Number.isNaN(sayac.kasa) ? s.kasa : sayac.kasa)}</b><em class="${s.borc > 0 ? 'badc' : ''}">${s.borc > 0 ? 'Borç ' + fmt(s.borc) : 'Borç yok'}</em></div><div class="st"><small>BUGÜN GELİR</small><b>${fmt(bugun)}</b>${fark(bugun, dun?.toplamGelir ?? 0)}</div><div class="st"><small>MÜŞTERİ</small><b>${bm}</b><em>${dun ? 'dün ' + dun.musteri : 'dün veri yok'}</em></div><div class="st"><small>MEMNUNİYET</small><b>${memn >= 70 ? '😀' : memn >= 50 ? '🙂' : '😕'} ${Math.round(memn)}</b><em class="${cls(kar30)}">30g net ${fmt(kar30)}</em></div></div></div>
   </div>
   <div class="h2n" id="hqAlerts"><div class="h2h"><b>🔔 Bildirimler</b><span class="pill">${hepsi.length}</span></div>${bil}${hepsi.length > 3 ? `<button class="nr more" data-a="bilTog">${bilAcik ? 'Daha az göster ▴' : `+${hepsi.length - 3} bildirim daha ▾`}</button>` : ''}</div>
-  <div class="h2h sec"><b>Dükkânlarım</b><span class="muted tiny">${s.subeler.length} şube</span></div><div class="hqshops">${kart}</div>
+  ${bolumKarti()}<div class="h2h sec"><b>Dükkânlarım</b><span class="muted tiny">${s.subeler.length} şube</span></div><div class="hqshops">${kart}</div>
   ${gorev ? `<button class="gor" data-a="git" data-t="hedefler"><i>🎯</i><span><b>${esc(gorev.ad)}</b><small>${esc(gorev.ac)}</small></span><em>+${kisa(gorev.odul)} ₺</em></button>` : ''}
   <div class="hqgrid h2q">${kisayol.map(([i, a2, t2]) => `<button class="hqt" data-a="git" data-t="${t2}"><i>${i}</i><b>${a2}</b></button>`).join('')}</div>
   <div class="h2h sec"><b>Rehber ve analiz</b></div>${zaferHtml()}${yonetimKartlari()}</div>`;
@@ -177,7 +178,7 @@ import { sayac, xpStil } from './sayac';
 import { DERIN_PAGES, zaferHtml } from './derin';
 import { yonetimKartlari, siradakiBanner } from './yonet';
 import { DERIN2_PAGES } from './derin2';
-export const PAGES: Record<string, () => string> = { ...DERIN_PAGES, ...DERIN2_PAGES, ana: pAna, harita: pHarita, subeler: pSubeler2, online: pOnline, sosyal: pSosyal, prestij: pPrestij, siralama: pSiralama, banka: pBanka, kampanya: () => `${bchips()}${kontrolHtml(getS(), cur())}`, merkez: () => `${bchips()}${merkezSection()}`, franchise: () => frSection() };
+export const PAGES: Record<string, () => string> = { ...DERIN_PAGES, ...DERIN2_PAGES, ...ILERLEME_PAGES, ana: pAna, harita: pHarita, subeler: pSubeler2, online: pOnline, sosyal: pSosyal, prestij: pPrestij, siralama: pSiralama, banka: pBanka, kampanya: () => `${bchips()}${kontrolHtml(getS(), cur())}`, merkez: () => `${bchips()}${merkezSection()}`, franchise: () => frSection() };
 export const BOS_UYARI = (tab: string): string => bosKart(`${GRUPLAR.find((g) => g.tabs.includes(tab))?.ad ?? 'Bu sayfa'} için önce bir şube gerekir.`);
 
 /* ===================== Eylemler ===================== */

@@ -8,6 +8,7 @@ import { tabAcik } from './kademe';
 import { ruhsatKalan } from './mevzuat';
 import { sezonOneri } from './sezon';
 import { weekGaps } from './hr';
+import { YETKILER, yetkiVar } from './yetki';
 import type { GameState } from './types';
 
 export interface Oneri { id: string; ik: string; baslik: string; ac: string; git?: string; eylem?: string; oncelik: number }
@@ -16,6 +17,9 @@ export function oneriler(s: GameState): Oneri[] {
   if (!s.subeler.length) return [{ id: 'ilk', ik: '🏪', baslik: 'İlk şubeni aç', ac: 'Türkiye haritasında bir semt seç, ilanlardan birini planlayıp aç.', git: 'harita', oncelik: 100 }];
   const b = s.subeler[0]!;
   for (const x of uyarilarCekirdek(s)) L.push(x);
+  const bos = tabAcik(s, 'yetki') ? s.subeler.find((x) => x.staff.some((e) => e.tip === 'sube_muduru' || e.tip === 'vardiya_sor') && !YETKILER.some((y) => yetkiVar(s, x, y.id))) : undefined;
+  if (bos) L.push({ id: 'yetki', ik: '🗂️', baslik: 'Yöneticine iş devret', ac: `${bos.ad}: vardiya, işe alım ve fiyat gibi işleri ekibine bırakabilirsin.`, git: 'yetki', oncelik: 66 });
+  if ((s.derin?.pat?.puan ?? 0) > 0 && now >= 2) L.push({ id: 'patron', ik: '⭐', baslik: 'Patron puanını kullan', ac: 'Kalıcı bir yetenek seç: talep, kalite, maliyet ya da ekip.', git: 'yolculuk', oncelik: 64 });
   if (s.stat.fiyatDeg === 0 && now >= 1) L.push({ id: 'fiyat', ik: '💡', baslik: 'Fiyat danışmanını dene', ac: 'Menü ve fiyat sayfasında "öneriyi uygula" ile fiyatlarını optimize et.', eylem: 'menuGit', oncelik: 70 });
   if (!s.subeler.some((x) => x.promo && (x.promo.sabah || x.promo.mutlu || x.promo.ogrenci || x.promo.kart))) L.push({ id: 'kamp', ik: '🏷️', baslik: 'İlk kampanyanı başlat', ac: 'Sabah paketi ya da mutlu saat müşteri sayını artırır.', git: 'kampanya', oncelik: 60 });
   if (!Object.keys(s.sosyal.son ?? {}).length) L.push({ id: 'sosyal', ik: '📸', baslik: 'Sosyal medyada paylaşım yap', ac: 'Takipçi kazan, markanı büyüt.', git: 'sosyal', oncelik: 55 });
@@ -40,7 +44,7 @@ export const YOL: YolAdim[] = [
   { id: 'sosyal', ad: 'Sosyal medyada paylaş', ac: 'Pazarlama → Sosyal medya.', odul: 3000, ok: (s) => Object.keys(s.sosyal.son ?? {}).length > 0, git: 'sosyal' },
   { id: 'ekip', ad: 'Ekibini 4 kişiye çıkar', ac: 'Personel sayfasından ilan ver, işe al.', odul: 5000, ok: (s) => s.subeler.some((b) => b.staff.length >= 4), eylem: 'persGit' },
   { id: 'tarif', ad: 'İlk tarifini yaz', ac: 'Atölye → Tarif atölyesi (3. günden sonra).', odul: 6000, ok: (s) => (s.derin?.tarif.length ?? 0) >= 1, git: 'tarif' },
-  { id: 'yanit', ad: 'Bir yoruma yanıt ver', ac: 'İşletme → Yorumlar (7. günden sonra).', odul: 3000, ok: (s) => (s.derin?.say?.yanit ?? 0) >= 1, git: 'yorumlar' },
+  { id: 'yanit', ad: 'Bir yoruma yanıt ver', ac: 'Pazarlama → Yorumlar (7. günden sonra).', odul: 3000, ok: (s) => (s.derin?.say?.yanit ?? 0) >= 1, git: 'yorumlar' },
   { id: 'yat', ad: 'Ekipmanı geliştir', ac: 'Gelişim → Ekipman yükseltme: bir ekipmanı 2. seviyeye çıkar.', odul: 8000, ok: (s) => s.subeler.some((b) => Object.values(b.yat ?? {}).some((v) => v >= 2)), eylem: 'gelGit' },
   { id: 'sube2', ad: 'İkinci şubeni aç', ac: 'Büyümenin ilk büyük adımı.', odul: 25000, ok: (s) => s.subeler.length >= 2, git: 'harita' },
 ];

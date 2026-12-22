@@ -3,6 +3,7 @@ import { LEVELS } from '../data/catalog';
 import { hooks, levelOf } from './sim';
 import { dateOf, dayOf } from './calendar';
 import { BASARIMLAR } from './goals';
+import { tabAcik } from './kademe';
 import { D, yaz, zaferMaddeleri } from './derin';
 import type { GameState } from './types';
 
@@ -25,7 +26,7 @@ function sablonlar(s: GameState, tur: 'hafta' | 'ay', now: number): Donem[] {
   if (kar > 0 || tur === 'ay') L.push(mk('kar', tur === 'hafta' ? 'Kârlı hafta' : 'Kârlı ay', `${g} günde ${Math.max(5000, Math.round(kar * g * 1.1 / 1000) * 1000)} ₺ net kâr et.`, 'kar', Math.max(5000, Math.round(kar * g * 1.1 / 1000) * 1000), (tur === 'hafta' ? 12000 : 55000) * F(s)));
   if (tur === 'hafta') {
     if (d.tarif.length) L.push(mk('tat', 'Damak tadı', 'Tarif atölyesinde 2 tadım turu yap.', 'tat', 2, 8000 * F(s)));
-    L.push(mk('ortak', 'Komşuluk', 'Bir komşu esnafla ortak kampanya başlat.', 'ortak', 1, 10000 * F(s))); L.push(mk('ted', 'Düzenli alım', 'Tedarikçilere 6 sipariş ver.', 'ted', 6, 7000 * F(s)));
+    if (tabAcik(s, 'esnaf')) L.push(mk('ortak', 'Komşuluk', 'Bir komşu esnafla ortak kampanya başlat.', 'ortak', 1, 10000 * F(s))); L.push(mk('ted', 'Düzenli alım', 'Tedarikçilere 6 sipariş ver.', 'ted', 6, 7000 * F(s)));
     L.push(mk('yanit', 'Müşteriyi dinle', 'Yorumlardan 3 tanesine yanıt yaz.', 'yanit', 3, 6000 * F(s))); if (s.subeler.some((b) => (d.mud[b.id] ?? []).length)) L.push(mk('mud', 'Müdavim haftası', 'Müdavimlerin toplam 12 ziyaret yapmasını sağla.', 'mud', 12, 9000 * F(s)));
     if (d.imza != null) L.push(mk('imza', 'İmza günleri', 'İmza içecekten 40 adet sat.', 'imza', 40, 9000 * F(s))); L.push(mk('kriz', 'Sakin kal', 'Bir krizi ya da olayı kararla çöz.', 'kriz', 1, 6000 * F(s)));
   } else { L.push(mk('sube', 'Büyüme ayı', 'Yeni bir şube aç.', 'sube', 1, 45000 * F(s))); L.push(mk('mud', 'Müdavim ayı', 'Müdavimlerin toplam 60 ziyaret yapmasını sağla.', 'mud', 60, 30000 * F(s))); if (d.tarif.length) L.push(mk('tat', 'Menü geliştir', '5 tadım turu yap.', 'tat', 5, 20000 * F(s))); }

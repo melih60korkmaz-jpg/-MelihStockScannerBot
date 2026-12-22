@@ -5,7 +5,7 @@ import { animUygula, animEtkin, kareIzle, kapatAnimli } from './anim';
 import { cityById, CITIES } from '../data/turkey';
 import { ilDurum } from '../core/region';
 import { LEVELS } from '../data/catalog';
-import { seviyeKontrol, seviyeSifirla } from './seviye';
+import { kutlamaEkle, seviyeKontrol, seviyeSifirla } from './seviye';
 import { newGame, fmt, type Result } from '../core/actions';
 import { step, dateText, timeText, dayOf, levelOf, resolveEvent } from '../core/sim';
 import { oyunDakikasi } from '../core/pace';
@@ -29,6 +29,9 @@ import { menuAc } from './menu';
 import './oyun.css';
 import './iso.css';
 import './donus.css';
+import './ilerleme.css';
+import { handleIlerleme } from './ilerleme';
+import { BOLUMLER, bolumKontrol, yeniKusak, KUSAK_PUAN } from '../core/bolum';
 import { donusAc } from './donus';
 import { gorulduYaz, yoklukDk, YOKLUK_EN_AZ, bahsisAl, bahsisVarMi, hediyeHazirMi } from '../core/donus';
 import { makeEmployee } from '../core/hr';
@@ -170,7 +173,7 @@ function loop(dt: number): void {
 }
 /** Seviye/komşuluk şartı sağlanan yeni pazarları bildirir (zamanla gelişen harita). */
 function checkOpportunities(): void {
-  if (!S) return; const ac = acilisKontrol(S); if (ac.length) { sfx.unlock(); toast(`🔓 Yeni sistem açıldı: ${ac.slice(0, 3).join(', ')}${ac.length > 3 ? ' +' + (ac.length - 3) : ''}`); nav(); if (TAB === 'ana') page(true); } ogrBildir(ogrKontrol(S, ogrUi(), dayOf(S))); const yol = yolKontrol(S); if (yol.length) { sfx.ach(); confetti(30); toast(`🧭 Yol haritası: ${yol.join(', ')}`); if (TAB === 'ana') page(true); } const kd = Kd(S); if (kd.yeni.length) { toast(kd.yeni[0]!); kd.yeni.length = 0; if (TAB === 'ana') page(true); } const yeniB = Object.keys(S.basarim).filter((k) => !lastAch.has(k)); if (yeniB.length) { lastAch = new Set(Object.keys(S.basarim)); sfx.ach(); confetti(50); toast(`🏆 Başarım: ${yeniB.map((k) => BASARIM[k]?.ad ?? k).join(', ')}`); if (TAB === 'hedefler') page(true); } const lv = levelOf(S), now = new Set(CITIES.filter((c) => ilDurum(S!, c.id, lv).d === 'satilik').map((c) => c.id));
+  if (!S) return; const ac = acilisKontrol(S); if (ac.length) { sfx.unlock(); toast(`🔓 Yeni sistem açıldı: ${ac.slice(0, 3).join(', ')}${ac.length > 3 ? ' +' + (ac.length - 3) : ''}`); nav(); if (TAB === 'ana') page(true); } ogrBildir(ogrKontrol(S, ogrUi(), dayOf(S))); const bol = bolumKontrol(S); if (bol.length) { const x = bol[bol.length - 1]!; kutlamaEkle({ ust: 'BÖLÜM', buyuk: String(BOLUMLER.indexOf(x.b) + 1), ad: x.b.ad, ac: `Bölüm bitti: +${fmt(bol.reduce((t, y) => t + y.para, 0))} ve ${bol.length} patron puanı.` }); save(S); if (TAB === 'ana' || TAB === 'yolculuk') page(true); } const yol = yolKontrol(S); if (yol.length) { sfx.ach(); confetti(30); toast(`🧭 Yol haritası: ${yol.join(', ')}`); if (TAB === 'ana') page(true); } const kd = Kd(S); if (kd.yeni.length) { toast(kd.yeni[0]!); kd.yeni.length = 0; if (TAB === 'ana') page(true); } const yeniB = Object.keys(S.basarim).filter((k) => !lastAch.has(k)); if (yeniB.length) { lastAch = new Set(Object.keys(S.basarim)); sfx.ach(); confetti(50); toast(`🏆 Başarım: ${yeniB.map((k) => BASARIM[k]?.ad ?? k).join(', ')}`); if (TAB === 'hedefler') page(true); } const lv = levelOf(S), now = new Set(CITIES.filter((c) => ilDurum(S!, c.id, lv).d === 'satilik').map((c) => c.id));
   if (known.size === 0 && S.subeler.length && dayOf(S) < 2) { known = now; return; }
   const yeni = [...now].filter((id) => !known.has(id)); known = now;
   if (yeni.length) { newOpp = true; nav(); toast(yeni.length > 8 ? `🇹🇷 Ulusal zincir oldun: ${yeni.length} ilin pazarı artık açılabilir!` : `🗺️ Yeni pazar fırsatı: ${yeni.slice(0, 3).map((id) => cityById(id).ad).join(', ')}${yeni.length > 3 ? ' +' + (yeni.length - 3) : ''}`); }
@@ -244,6 +247,7 @@ function act(a: string, d: DOMStringMap): void {
     save: () => save(S!), exit: () => { save(S!); stopAudio(); cancelAnimationFrame(rafId); S = null; ctx.S = null; title(); }, wipe: () => { wipe(); stopAudio(); cancelAnimationFrame(rafId); S = null; ctx.S = null; title(); }, kurYenile,
   };
   if (a === 'hediye') { if (hediyeHazirMi(S, Date.now())) donusGoster(0); return; }
+  if (handleIlerleme(a, d, h, () => { const y = yeniKusak(S!, Date.now() % 2147483647); if (!y) return; S = y; wipe(); save(S); enter(); toast(`👶 Yeni kuşak başladı: +${KUSAK_PUAN} patron puanı.`, 'ok'); })) return;
   if (handlePages(a, d, h) || handleDerin(a, d, h) || handleDerin2(a, d, h) || handleYonet(a, d, h)) { return; }
   handle(a, d, h);
   if (a === 'bsel') { hud(); page(true); }

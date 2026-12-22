@@ -21,18 +21,20 @@ describe('hedefler ve başarımlar', () => {
   it('istatistikler birikir', () => { const s = mk(); run(s, 10); expect(s.stat.musteri).toBeGreaterThan(100); expect(Number.isFinite(s.stat.netKar)).toBe(true); });
 });
 describe('franchise', () => {
+  // seviye 5 için 4 şube gerekir
+  const buyut = (s: ReturnType<typeof mk>): void => { for (const k of ['34:Üsküdar', '34:Fatih', '34:Beşiktaş']) { if (s.subeler.some((b) => b.ilce === k)) continue; grantRegion(s, 34, k); s.kasa += 5e6; subeAc(s, 34, 'cadde', undefined, k); } };
   const hazir = () => { const s = mk(); s.marka_puani = 60; grantRegion(s, 34, '34:Şişli'); return s; };
   it('seviye 5 şartı, ilçe açık olmalı; açılınca giriş ücreti gelir olarak işlenir', () => {
-    const s = mk(); const sis = ilcelerOf(34).find((d) => d.ad === 'Şişli')!; grantRegion(s, 34, ilceKey(sis)); expect(franchiseNeden(s, sis.id, 'cadde')).toContain('seviyesi 5'); const a = hazir(); a.marka_puani = 60; subeAc(a, 34, 'cadde', undefined, '34:Şişli'); expect(franchiseNeden(a, ilcelerOf(34).find((d) => d.ad === 'Kadıköy')!.id, 'cadde')).toContain('kendi şuben');
-    // seviye 5: 2 şube + marka 55
-    const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); grantRegion(b, 34, '34:Şişli'); const sid = ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id; expect(franchiseNeden(b, sid, 'cadde')).toBeNull();
+    const s = mk(); const sis = ilcelerOf(34).find((d) => d.ad === 'Şişli')!; grantRegion(s, 34, ilceKey(sis)); expect(franchiseNeden(s, sis.id, 'cadde')).toContain('seviyesi 5'); const a = hazir(); a.marka_puani = 60; subeAc(a, 34, 'cadde', undefined, '34:Şişli'); buyut(a); expect(franchiseNeden(a, ilcelerOf(34).find((d) => d.ad === 'Kadıköy')!.id, 'cadde')).toContain('kendi şuben');
+    // seviye 5: 4 şube + marka 32
+    const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); buyut(b); grantRegion(b, 34, '34:Şişli'); const sid = ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id; expect(franchiseNeden(b, sid, 'cadde')).toBeNull();
     const k0 = b.kasa; expect(franchiseVer(b, sid, 'cadde').ok).toBe(true); expect(b.franchise).toHaveLength(1); expect(b.kasa).toBeLessThan(k0); run(b, 3); expect(b.rapor.at(-1)!.gelir.franchise).toBeGreaterThan(0); expect(b.franchise[0]!.toplam).toBeGreaterThan(0); expect(franchiseVer(b, sid, 'cadde').ok).toBe(false);
   });
   it('destek ve denetim kaliteyi artırır; kalite çökerse bayi ayrılır ve marka zarar görür', () => {
-    const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); grantRegion(b, 34, '34:Şişli'); const sid = ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id; franchiseVer(b, sid, 'cadde'); const f = b.franchise[0]!; const q0 = f.kalite; run(b, 7); expect(franchiseDenetim(b, f.id).ok).toBe(true); expect(f.kalite).toBeGreaterThan(q0 - 5); expect(franchiseDenetim(b, f.id).ok).toBe(false); franchiseDestek(b, f.id, 2); expect(f.destek).toBe(3); expect(tahminCiro(b, f)).toBeGreaterThan(0);
-    f.kalite = 10; f.destek = 0; b.marka_puani = 5; f.denetim = -100; const m0 = b.marka_puani; run(b, 40); expect(b.franchise.length).toBe(0); expect(b.log.some((l) => l.includes('ayrıldı'))).toBe(true); void m0;
+    const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); buyut(b); grantRegion(b, 34, '34:Şişli'); const sid = ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id; franchiseVer(b, sid, 'cadde'); const f = b.franchise[0]!; const q0 = f.kalite; run(b, 7); expect(franchiseDenetim(b, f.id).ok).toBe(true); expect(f.kalite).toBeGreaterThan(q0 - 5); expect(franchiseDenetim(b, f.id).ok).toBe(false); franchiseDestek(b, f.id, 2); expect(f.destek).toBe(3); expect(tahminCiro(b, f)).toBeGreaterThan(0);
+    f.kalite = 10; f.destek = 0; b.marka_puani = 5; f.denetim = -100; const m0 = b.marka_puani; for (let i = 0; i < 40 && b.franchise.length; i++) run(b, 1); expect(b.franchise.length).toBe(0); expect(b.log.some((l) => l.includes('ayrıldı'))).toBe(true); void m0;
   });
-  it('sonlandırma tazminat öder', () => { const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); grantRegion(b, 34, '34:Şişli'); franchiseVer(b, ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id, 'cadde'); const k = b.kasa; expect(franchiseSonlandir(b, b.franchise[0]!.id).ok).toBe(true); expect(b.kasa).toBeLessThan(k); expect(b.franchise).toHaveLength(0); });
+  it('sonlandırma tazminat öder', () => { const b = mk(); b.marka_puani = 60; grantRegion(b, 34, '34:Beşiktaş'); subeAc(b, 34, 'cadde', undefined, '34:Beşiktaş'); buyut(b); grantRegion(b, 34, '34:Şişli'); franchiseVer(b, ilcelerOf(34).find((d) => d.ad === 'Şişli')!.id, 'cadde'); const k = b.kasa; expect(franchiseSonlandir(b, b.franchise[0]!.id).ok).toBe(true); expect(b.kasa).toBeLessThan(k); expect(b.franchise).toHaveLength(0); });
 });
 describe('merkezi depo ve mutfak', () => {
   it('seviye, şube sayısı ve nakit şartı; kurulunca siparişler ucuzlar ve günlük gider işler', () => {

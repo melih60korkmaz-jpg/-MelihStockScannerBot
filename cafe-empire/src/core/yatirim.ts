@@ -37,8 +37,10 @@ export function sirketDegeri(s: GameState): { deger: number; buyume: number; kar
   return { deger: Math.max(s.subeler.length * 250000 * F(s), v), buyume, kar, ciro };
 }
 /* ---------- Teklifler ---------- */
+/** Yatırımcının gözündeki değer: yaklaşık 200 günlük net kâr + şube başına taban. (Defter değeri kasayı oyun dışı büyütüyordu.) */
+export function teklifDegeri(s: GameState): number { const v = sirketDegeri(s); return Math.min(v.deger, Math.max(0, v.kar) / 365 * 200 + s.subeler.length * 400000 * F(s) + s.franchise.length * 200000 * F(s)); }
 export function teklifUret(s: GameState): Teklif | null {
-  const y = Y(s), now = dayOf(s), d = sirketDegeri(s).deger, kalan = YATIRIMCILAR.filter((x) => !y.ortaklar.some((o) => o.id === x.id)); if (!kalan.length) return null;
+  const y = Y(s), now = dayOf(s), d = teklifDegeri(s), kalan = YATIRIMCILAR.filter((x) => !y.ortaklar.some((o) => o.id === x.id)); if (!kalan.length) return null;
   const yt = kalan[h32(s.seed, now, Math.round(d / 1000)) % kalan.length]!, pr = { agresif: [0.2, 0.3, 0.8], buyume: [0.12, 0.2, 0.95], kar: [0.1, 0.18, 1], sabir: [0.08, 0.14, 1.05] }[yt.kisilik], pay = Math.round((pr[0]! + (pr[1]! - pr[0]!) * rand(s.rng, 'events')) * 100) / 100;
   if (disPay(s) + pay > MAX_DIS) return null; return { yid: yt.id, ad: yt.ad, kisilik: yt.kisilik, pay, sermaye: Math.round(d * pay * pr[2]! / 1000) * 1000, deger: Math.round(d), bit: now + 21, pazarlik: false };
 }
@@ -54,7 +56,7 @@ export function teklifPazarlik(s: GameState): Res {
 export function teklifRed(s: GameState): Res { const y = Y(s), t = y.teklif; if (!t) return no('Aktif teklif yok.'); s.bekleyen = s.bekleyen.filter((p) => p.id !== t.pid); y.teklif = null; y.son = dayOf(s); return ok('Teklif reddedildi.'); }
 export function temettuAyarla(s: GameState, oran: number): Res { Y(s).temettu = cl(Math.round(oran * 100) / 100, 0, 0.6); return ok(`Temettü oranı %${Math.round(Y(s).temettu * 100)}.`); }
 export function payGeriAl(s: GameState, id: string): Res {
-  const y = Y(s), o = y.ortaklar.find((x) => x.id === id); if (!o) return no('Ortak yok.'); const bedel = Math.round(sirketDegeri(s).deger * o.pay * 1.2); if (s.kasa < bedel) return no(`Pay geri alımı için ${bedel.toLocaleString('tr-TR')} ₺ gerekir.`);
+  const y = Y(s), o = y.ortaklar.find((x) => x.id === id); if (!o) return no('Ortak yok.'); const bedel = Math.round(teklifDegeri(s) * o.pay * 1.2); if (s.kasa < bedel) return no(`Pay geri alımı için ${bedel.toLocaleString('tr-TR')} ₺ gerekir.`);
   s.kasa -= bedel; s.capexBugun += bedel; y.ortaklar = y.ortaklar.filter((x) => x !== o); const m = `${o.ad} payını (%${Math.round(o.pay * 100)}) geri aldın (−${bedel.toLocaleString('tr-TR')} ₺).`; yaz(s, undefined, m); return ok(m);
 }
 /* ---------- Halka arz ---------- */
@@ -93,7 +95,7 @@ hooks.gunOnce.push((s, toplam) => {
   }
   // yeni teklif
   if (y.teklif && y.teklif.bit <= now) { s.bekleyen = s.bekleyen.filter((p) => p.id !== y.teklif!.pid); y.teklif = null; y.son = now; }
-  if (!y.teklif && levelOf(s) >= 3 && now - y.son > 60 && sirketDegeri(s).deger >= 6e6 * F(s) && rand(s.rng, 'events') < 0.04) {
+  if (!y.teklif && levelOf(s) >= 4 && now - y.son > 60 && sirketDegeri(s).deger >= 6e6 * F(s) && rand(s.rng, 'events') < 0.04) {
     const t = teklifUret(s); if (t) { y.teklif = t; if (s.bekleyen.length < 3) { const pid = s.en++; t.pid = pid; s.bekleyen.push({ id: pid, tip: 'd_yat', baslik: `${t.ad} yatırım teklifi`, metin: `Şirket değerin ${t.deger.toLocaleString('tr-TR')} ₺. ${t.ad} (${KIS_AC[t.kisilik].ad}) %${Math.round(t.pay * 100)} paya karşılık ${t.sermaye.toLocaleString('tr-TR')} ₺ koymak istiyor. ${KIS_AC[t.kisilik].ist} Teklif 21 gün geçerli.`, ikon: YATIRIMCILAR.find((x) => x.id === t.yid)?.ik ?? '💼', secenek: [{ ad: 'Kabul et', ac: `+${t.sermaye.toLocaleString('tr-TR')} ₺ sermaye, %${Math.round(t.pay * 100)} pay verirsin.` }, { ad: 'Pazarlık et', ac: '%55: %15 daha fazla sermaye; olmazsa teklif çekilir.' }, { ad: 'Reddet', ac: '60 gün yeni teklif gelmez.' }] }); } else s.log.unshift(`💼 ${t.ad} yatırım teklifi var (Finans → Yatırımcılar).`); } }
 });
 olayIsleyici.push((s, p, secim) => {

@@ -19,7 +19,7 @@ describe('kademeli açılma', () => {
     const s = bos(); const ids = GRUPLAR.map((g) => g.id).filter((id) => grupAcik(s, id)); expect(ids.sort()).toEqual(['ana', 'ayar', 'dunya', 'isletme'].sort()); expect(gorunurGruplar(s).map((g) => g.id)).toEqual(['ana', 'isletme', 'dunya']);
     const t = yeni(); for (const id of ['finans', 'pazarlama', 'gelisim']) expect(grupAcik(t, id)).toBe(true); expect(grupAcik(t, 'atolye')).toBe(false); expect(tabAcik(t, 'takvim')).toBe(false); expect(gorunurGruplar(t).map((g) => g.id)).toEqual(['ana', 'isletme', 'finans', 'pazarlama', 'gelisim', 'dunya']); expect(tabAcik(t, 'yatirim')).toBe(false); expect(kilitNedeni(t, 'yatirim').length).toBeGreaterThan(3);
     gunGit(t, 12); expect(grupAcik(t, 'atolye')).toBe(true); expect(grupAcik(t, 'gelisim')).toBe(true); expect(tabAcik(t, 'donem')).toBe(true); expect(tabAcik(t, 'mevzuat')).toBe(false);
-    gunGit(t, 46); expect(tabAcik(t, 'mevzuat')).toBe(true); expect(tabAcik(t, 'mulk')).toBe(true); expect(kilitliListe(t).length).toBeLessThan(kilitliListe(yeni()).length);
+    gunGit(t, 46); expect(tabAcik(t, 'usta')).toBe(true); expect(tabAcik(t, 'mulk')).toBe(false); gunGit(t, 101); expect(tabAcik(t, 'mevzuat')).toBe(true); expect(tabAcik(t, 'mulk')).toBe(true); expect(kilitliListe(t).length).toBeLessThan(kilitliListe(yeni()).length);
   });
   it('her kural geçerli bir sayfa ya da gruba ait; tüm sayfalar açılabilir bir duruma gelir', () => {
     const idler = new Set(NAV.map((n) => n[0])); for (const k of Object.keys(TAB_KURAL)) expect(idler.has(k)).toBe(true); for (const k of Object.keys(GRUP_KURAL)) expect(GRUPLAR.some((g) => g.id === k)).toBe(true);

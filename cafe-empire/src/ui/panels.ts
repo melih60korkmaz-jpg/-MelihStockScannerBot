@@ -32,17 +32,17 @@ export const ctx: Ctx = { kur: null, subeAcik: null, subeSekme: 'ozet', mapTip: 
 export interface Helpers { zoom: (vb: VB, done?: () => void) => void; res: (r: Result) => void; toast: (m: string) => void; refresh: () => void; show: () => void; go: (tab: string) => void; exit: () => void; wipe: () => void; save: () => void }
 
 export const NAV: Array<[string, string, string]> = [['ana', '🏠', 'Merkez'], ['harita', '🗺️', 'Harita ve yeni şube'], ['subeler', '🏪', 'Dükkânlar'], ['stok', '📦', 'Stok'], ['tedarik', '🚚', 'Tedarikçiler'], ['merkez', '🏭', 'Merkezi depo'], ['sosyal', '📸', 'Sosyal medya'], ['reklam', '📣', 'Reklam'], ['kampanya', '🏷️', 'Kampanyalar'], ['online', '🛵', 'Teslimat'], ['prestij', '⭐', 'Marka itibarı'], ['hedefler', '🎯', 'Hedefler'], ['iller', '🏙️', 'Şehirler'], ['franchise', '🤝', 'Franchise'], ['siralama', '🥇', 'Liderlik'], ['banka', '🏦', 'Banka ve kredi'], ['finans', '💰', 'Kasa ve kâr-zarar'], ['ekonomi', '📈', 'Ekonomi'], ['rapor', '📊', 'Raporlar'], ['musteri', '🙂', 'Müşteriler'], ['ayar', '⚙️', 'Ayarlar'],
-  ['menu', '📋', 'Menü ve fiyat'], ['personel', '👥', 'Personel'], ['vardiya', '🗓️', 'Vardiya'], ['gelisim', '🛠️', 'Ekipman yükseltme'], ['genel', '🏠', 'Genel Bakış'],
+  ['menu', '📋', 'Menü ve fiyat'], ['personel', '👥', 'Personel'], ['vardiya', '🗓️', 'Vardiya'], ['gelisim', '🛠️', 'Ekipman yükseltme'], ['genel', '🏠', 'Genel Bakış'], ['yetki', '🗂️', 'Yetkiler'], ['yolculuk', '🧭', 'Kariyer yolculuğu'],
   ['cek', '🫘', 'Çekirdek ve kavurma'], ['tarif', '🧪', 'Tarif atölyesi'], ['usta', '🎓', 'Barista ustalığı'], ['fuar', '🏆', 'Kahve fuarı'], ['takvim', '📅', 'Semt takvimi'], ['mudavim', '☕', 'Müdavimler'], ['esnaf', '🤝', 'Komşu esnaf'], ['rakipler', '🏢', 'Rakip zincirler'], ['hikaye', '📖', 'Dükkân hikâyesi'], ['tedil', '🚛', 'Tedarikçi ilişkisi'], ['yorumlar', '💬', 'Yorumlar'], ['grafik', '📊', 'İstatistikler'], ['donem', '🎯', 'Meydan okumalar'], ['kariyer', '🏅', 'Kariyer özeti'], ['sezon', '🍂', 'Sezon ve menü'], ['yatirim', '💼', 'Yatırımcılar'], ['kavurmahane', '🔥', 'Kavurmahane'], ['kurye', '🛵', 'Kurye ve bulut'], ['mulk', '🏠', 'Mülkler'], ['sadakat', '📱', 'Sadakat uygulaması'], ['basin', '📰', 'Basın ve imaj'], ['anket', '📋', 'Anket ve A/B'], ['mevzuat', '⚖️', 'Mevzuat ve devlet'], ['surdur', '🌿', 'Sürdürülebilirlik'], ['sigorta', '🛡️', 'Sigorta ve afet']];
 export interface Grup { id: string; ik: string; ad: string; renk: string; tabs: string[]; ac: string; dock?: boolean }
 /** Menü: 7 ana kategori (alt menüde) + Ayarlar (üst çubuktaki ⚙). Her kategori işleviyle ilgili sayfaları bir arada tutar. */
 export const GRUPLAR: Grup[] = [
   { id: 'ana', ik: '🏠', ad: 'Merkez', renk: '#F1E7DC', tabs: ['ana'], ac: 'Günün özeti, uyarılar ve sıradaki adım.' },
-  { id: 'isletme', ik: '🏪', ad: 'İşletme', renk: '#C6A477', tabs: ['subeler', 'menu', 'personel', 'vardiya', 'stok', 'tedarik', 'tedil', 'musteri', 'mudavim', 'yorumlar'], ac: 'Dükkânlar, ürünler, ekip, stok ve müşteriler.' },
+  { id: 'isletme', ik: '🏪', ad: 'İşletme', renk: '#C6A477', tabs: ['subeler', 'menu', 'personel', 'yetki', 'vardiya', 'stok', 'tedarik', 'tedil', 'musteri', 'mudavim'], ac: 'Dükkânlar, ürünler, ekip, stok ve müşteriler.' },
   { id: 'atolye', ik: '☕', ad: 'Atölye', renk: '#A9875E', tabs: ['cek', 'tarif', 'sezon', 'kavurmahane', 'usta', 'fuar'], ac: 'Kahve karışımı, tarifler ve yarışmalar.' },
   { id: 'finans', ik: '💰', ad: 'Finans', renk: '#43A77B', tabs: ['finans', 'rapor', 'banka', 'ekonomi', 'grafik', 'yatirim', 'sigorta', 'mevzuat'], ac: 'Kasa, gelir-gider, kâr-zarar, kredi ve raporlar.' },
-  { id: 'pazarlama', ik: '📣', ad: 'Pazarlama', renk: '#955B66', tabs: ['sosyal', 'reklam', 'kampanya', 'online', 'kurye', 'sadakat', 'basin', 'anket', 'prestij'], ac: 'Reklam, kampanya, teslimat ve marka itibarı.' },
-  { id: 'gelisim', ik: '🚀', ad: 'Gelişim', renk: '#6499C5', tabs: ['gelisim', 'merkez', 'mulk', 'franchise', 'hedefler', 'donem', 'kariyer', 'surdur', 'siralama'], ac: 'Yükseltmeler, hedefler ve büyüme.' },
+  { id: 'pazarlama', ik: '📣', ad: 'Pazarlama', renk: '#955B66', tabs: ['sosyal', 'reklam', 'kampanya', 'online', 'kurye', 'sadakat', 'basin', 'anket', 'yorumlar', 'prestij'], ac: 'Reklam, kampanya, teslimat ve marka itibarı.' },
+  { id: 'gelisim', ik: '🚀', ad: 'Gelişim', renk: '#6499C5', tabs: ['gelisim', 'yolculuk', 'merkez', 'mulk', 'franchise', 'hedefler', 'donem', 'kariyer', 'surdur', 'siralama'], ac: 'Yükseltmeler, hedefler ve büyüme.' },
   { id: 'dunya', ik: '🗺️', ad: 'Dünya', renk: '#E6D6C5', tabs: ['harita', 'iller', 'rakipler', 'takvim', 'esnaf', 'hikaye'], ac: 'Harita ve yeni şube, şehirler, rakipler ve semt.' },
   { id: 'ayar', ik: '⚙️', ad: 'Ayarlar', renk: '#BDB5B0', tabs: ['ayar'], ac: 'Ses, hız, kayıt ve rehber.', dock: false },
 ];
@@ -50,7 +50,7 @@ export const GRUPLAR: Grup[] = [
 export const ALT_SAYFA: Record<string, string> = { genel: 'ana' };
 export const grupOf = (tab: string): Grup => GRUPLAR.find((g) => g.tabs.includes(tab)) ?? GRUPLAR.find((g) => g.id === ALT_SAYFA[tab]) ?? GRUPLAR[0]!;
 /** Şube gerektiren sayfalar (şubesiz başlangıçta "önce şube aç" kartı gösterilir). */
-const BRANCH_TABS = new Set(['stok', 'tedarik', 'reklam', 'kampanya', 'online', 'sosyal', 'menu', 'personel', 'vardiya', 'gelisim', 'musteri', 'ekonomi', 'iller', 'subeler', 'franchise', 'rapor', 'genel', 'merkez', 'usta', 'takvim', 'mudavim', 'esnaf', 'hikaye', 'tedil', 'yorumlar', 'grafik', 'donem', 'sezon', 'yatirim', 'kavurmahane', 'kurye', 'mulk', 'sadakat', 'basin', 'anket', 'mevzuat', 'surdur', 'sigorta']);
+const BRANCH_TABS = new Set(['yetki', 'yolculuk', 'stok', 'tedarik', 'reklam', 'kampanya', 'online', 'sosyal', 'menu', 'personel', 'vardiya', 'gelisim', 'musteri', 'ekonomi', 'iller', 'subeler', 'franchise', 'rapor', 'genel', 'merkez', 'usta', 'takvim', 'mudavim', 'esnaf', 'hikaye', 'tedil', 'yorumlar', 'grafik', 'donem', 'sezon', 'yatirim', 'kavurmahane', 'kurye', 'mulk', 'sadakat', 'basin', 'anket', 'mevzuat', 'surdur', 'sigorta']);
 export const isBranchTab = (t: string): boolean => BRANCH_TABS.has(t);
 
 export const S = (): GameState => ctx.S!;

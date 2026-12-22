@@ -145,11 +145,11 @@ export const UPGRADE: Record<UpgradeId, UpgradeDef> = Object.fromEntries(UPGRADE
 export interface LevelDef { n: number; ad: string; sube: number; marka: number; ac: string }
 export const LEVELS: LevelDef[] = [
   { n: 1, ad: 'Küçük mahalle kafesi', sube: 1, marka: 0, ac: 'Başlangıç.' },
-  { n: 2, ad: 'Tanınan yerel kafe', sube: 1, marka: 18, ac: 'Reklam, müdür ve yeni ürünler açılır.' },
-  { n: 3, ad: 'Popüler şehir kafesi', sube: 1, marka: 35, ac: 'Şehir etkinlikleri ve büyük vitrin açılır.' },
-  { n: 4, ad: 'Premium kafe', sube: 1, marka: 50, ac: 'Lüks kafe ve premium cephe açılır.' },
-  { n: 5, ad: 'Birden fazla şubesi olan marka', sube: 2, marka: 55, ac: 'Konsept kafe, bölge müdürü ve franchise açılır.' },
-  { n: 6, ad: 'Bölgesel kafe zinciri', sube: 6, marka: 65, ac: 'Birden çok şehirde büyüme.' },
-  { n: 7, ad: 'Ulusal kafe zinciri', sube: 15, marka: 78, ac: 'Türkiye geneline yayılım.' },
-  { n: 8, ad: 'Uluslararası marka', sube: 30, marka: 90, ac: 'Zirve.' },
+  { n: 2, ad: 'Tanınan yerel kafe', sube: 1, marka: 7, ac: 'Reklam, müdür ve yeni ürünler açılır.' },
+  { n: 3, ad: 'Popüler şehir kafesi', sube: 1, marka: 14, ac: 'Şehir etkinlikleri ve büyük vitrin açılır.' },
+  { n: 4, ad: 'Premium kafe', sube: 2, marka: 22, ac: 'Lüks kafe ve premium cephe açılır.' },
+  { n: 5, ad: 'Birden fazla şubesi olan marka', sube: 4, marka: 32, ac: 'Konsept kafe, bölge müdürü ve franchise açılır.' },
+  { n: 6, ad: 'Bölgesel kafe zinciri', sube: 7, marka: 45, ac: 'Birden çok şehirde büyüme.' },
+  { n: 7, ad: 'Ulusal kafe zinciri', sube: 14, marka: 62, ac: 'Türkiye geneline yayılım.' },
+  { n: 8, ad: 'Uluslararası marka', sube: 25, marka: 80, ac: 'Zirve.' },
 ];

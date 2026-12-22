@@ -13,7 +13,7 @@ describe('seviye göstergesi', () => {
     expect(a).toBeGreaterThanOrEqual(0); expect(b).toBeLessThanOrEqual(1); expect(b).toBeGreaterThan(a);
   });
   it('sonraki seviye şartı sağlanınca seviye artar ve halka yeniden başlar', () => {
-    const s = oyun(); s.marka_puani = 17; const lv = levelOf(s), p1 = seviyeIlerleme(s); s.marka_puani = 40; const lv2 = levelOf(s);
+    const s = oyun(); s.marka_puani = 13; const lv = levelOf(s), p1 = seviyeIlerleme(s); s.marka_puani = 40; const lv2 = levelOf(s);
     expect(lv2).toBeGreaterThan(lv); expect(p1).toBeGreaterThan(0.8); expect(seviyeIlerleme(s)).toBeLessThan(1);
   });
   it('rozet doğru seviye ve yüzdeyi gösterir; son seviyede halka dolu', () => {

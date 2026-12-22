@@ -86,7 +86,7 @@ export type { City };
 export function invest(s: GameState, b: Branch, id: string): Result { const r = buyInvest(s, b, id, levelOf(s)); return r.ok ? ok(r.m) : no(r.m); }
 export { ilAc, ilceAc } from './region';
 export function setPromo(s: GameState, b: Branch, key: 'sabah' | 'ogrenci' | 'mutlu' | 'kart' | 'yetkiFiyat'): Result {
-  b.promo ??= {}; if (key === 'yetkiFiyat' && !b.promo[key] && !b.staff.some((e) => e.tip === 'sube_muduru')) return no('Fiyat yetkisi için şubede bir şube müdürü olmalı.');
+  b.promo ??= {}; if (key === 'yetkiFiyat' && !b.promo[key] && !b.staff.some((e) => e.tip === 'sube_muduru') && !s.subeler.some((x) => x.staff.some((e) => e.tip === 'bolge_muduru'))) return no('Fiyat yetkisi için şubede bir şube müdürü olmalı.');
   if (key === 'kart' && !b.promo[key] && levelOf(s) < 2) return no('Sadakat kartı için kafe seviyesi 2 gerekir.'); b.promo[key] = !b.promo[key]; return ok(`${{ sabah: 'Sabah paketi', ogrenci: 'Öğrenci indirimi', mutlu: 'Mutlu saat', kart: 'Sadakat kartı', yetkiFiyat: 'Müdür fiyat yetkisi' }[key]} ${b.promo[key] ? 'açıldı' : 'kapatıldı'}.`);
 }
 export function setGununUrunu(s: GameState, b: Branch, id: ProductId): Result {

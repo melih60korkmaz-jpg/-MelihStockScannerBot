@@ -21,7 +21,8 @@ export function rozetHtml(s: GameState): string {
 }
 
 let gorulen = 0;          // son gösterilen seviye (0: henüz ölçülmedi)
-let kuyruk: number[] = [];
+interface Kutlama { ust: string; buyuk: string; ad: string; ac: string }
+let kuyruk: Kutlama[] = [];
 import { xpStil } from './sayac';
 let acik = false;
 
@@ -30,18 +31,20 @@ export function seviyeKontrol(s: GameState, root: HTMLElement): void {
   const el = document.getElementById('tSv'); const n = levelOf(s);
   if (el) { const h = rozetHtml(s); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.dataset.n = String(n); }
   if (gorulen === 0) { gorulen = n; return; }
-  if (n > gorulen) { kuyruk.push(n); gorulen = n; /* tek ölçümde birden çok seviye atlandıysa yalnızca vardığı seviye kutlanır */ if (el && animEtkin() !== 'kapali') { el.classList.remove('svup'); void el.offsetWidth; el.classList.add('svup'); } }
+  if (n > gorulen) { const d = LEVELS[n - 1]; if (d) kuyruk.push({ ust: 'SEVİYE', buyuk: String(n), ad: d.ad, ac: d.ac }); gorulen = n; /* tek ölçümde birden çok seviye atlandıysa yalnızca vardığı seviye kutlanır */ if (el && animEtkin() !== 'kapali') { el.classList.remove('svup'); void el.offsetWidth; el.classList.add('svup'); } }
   else if (n < gorulen) gorulen = n;   // yeni oyun / kayıt yükleme
   if (!acik && kuyruk.length) kutla(kuyruk.shift()!, root);
 }
 /** Yeni oyun ya da kayıt yüklendiğinde sayacı sıfırlar (ilk ölçüm kutlama göstermez). */
 export function seviyeSifirla(): void { gorulen = 0; kuyruk = []; }
 
-function kutla(n: number, root: HTMLElement): void {
-  const d = LEVELS[n - 1]; if (!d) return; acik = true;
+/** Bölüm sonu gibi başka kutlamaları da aynı sıraya alır; pencereler üst üste binmez. */
+export function kutlamaEkle(k: Kutlama): void { kuyruk.push(k); }
+function kutla(k: Kutlama, root: HTMLElement): void {
+  acik = true;
   const kapali = animEtkin() === 'kapali';
-  const o = document.createElement('div'); o.className = 'svup-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `Seviye ${n}`);
-  o.innerHTML = `<div class="svup-c"><div class="svup-ray"></div><div class="svup-badge"><span>SEVİYE</span><b>${n}</b></div><h2>${esc(d.ad)}</h2><p>${esc(d.ac)}</p><button class="btn pri" data-sv="ok">Devam</button></div>`;
+  const o = document.createElement('div'); o.className = 'svup-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', `${k.ust} ${k.buyuk}`);
+  o.innerHTML = `<div class="svup-c"><div class="svup-ray"></div><div class="svup-badge"><span>${esc(k.ust)}</span><b>${esc(k.buyuk)}</b></div><h2>${esc(k.ad)}</h2><p>${esc(k.ac)}</p><button class="btn pri" data-sv="ok">Devam</button></div>`;
   root.appendChild(o);
   if (!kapali) { sfx.ach(); confetti(animEtkin() === 'tam' ? 90 : 36); }
   let bitti = false;

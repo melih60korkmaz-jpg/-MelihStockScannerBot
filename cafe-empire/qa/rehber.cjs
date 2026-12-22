@@ -9,10 +9,10 @@ const fails = []; const ok = (c, m) => { if (!c) fails.push(m); console.log((c ?
   const click = async (sel) => { await ev((s) => { const e = document.querySelector(s); if (!e) throw new Error('yok ' + s); e.click(); }, sel); await p.waitForTimeout(250); };
   const tamam = (k) => ev((k) => window.__app.S.derin.ogr.adim[k] !== undefined, k);
   await p.goto(URL); await p.click('#nasil'); await p.waitForTimeout(150);
-  console.log('Başlık ekranı: Nasıl oynanır?'); ok(await ev(() => document.querySelectorAll('#ydList button').length === 16), '15 konu + "Oyunda olmayanlar"'); await p.click('[data-yd="kapat"]');
+  console.log('Başlık ekranı: Nasıl oynanır?'); ok(await ev(() => document.querySelectorAll('#ydList button').length === 18), '17 konu + "Oyunda olmayanlar"'); await p.click('[data-yd="kapat"]');
   await p.click('#yeni'); await p.waitForTimeout(300); await p.click('#basla'); await p.waitForTimeout(700);
   console.log('? rehber ekranı');
-  await p.click('#tHelp'); await p.waitForTimeout(200); const ks = await ev(() => [...document.querySelectorAll('#ydList button')].map((x) => x.dataset.yk)); ok(ks.length === 16, '16 başlık listede');
+  await p.click('#tHelp'); await p.waitForTimeout(200); const ks = await ev(() => [...document.querySelectorAll('#ydList button')].map((x) => x.dataset.yk)); ok(ks.length === 18, '18 başlık listede');
   let kot = []; for (const k of ks) { await p.click(`#ydList [data-yk="${k}"]`); await p.waitForTimeout(40); const r = await ev(() => { const c = document.getElementById('ydCont'); return { len: c.innerText.length, bad: /NaN|undefined|\[object|Infinity/.test(c.innerText), yatay: c.scrollWidth > c.clientWidth + 2, madde: c.querySelectorAll('li').length }; }); if (r.len < 80 || r.bad || r.yatay || r.madde < 2) kot.push(k); }
   ok(kot.length === 0, 'her başlığın içeriği dolu, taşma/NaN yok ' + kot.join());
   await p.click('#ydList [data-yk="harita"]'); const gitVar = await ev(() => !!document.querySelector('[data-yd="git"]')); ok(gitVar, 'konuda "Git" düğmesi var (kilitli değilse)');

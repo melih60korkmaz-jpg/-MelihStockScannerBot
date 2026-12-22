@@ -6,6 +6,8 @@ import type { GameState } from './types';
 
 export interface Donus { son: number; hediyeGun: string; hediyeSira: number; bahGun: number; bahAdet: number }
 export const YOKLUK_EN_AZ = 30, YOKLUK_TAVAN = 480;   // dakika
+/** Birikimin üst süresi (dakika): 8 saat + patron yeteneği. */
+export const yoklukTavan = (s: GameState): number => YOKLUK_TAVAN + 120 * (s.derin?.pat?.al.guven ?? 0);
 export const BAHSIS_GUNLUK = 25;
 const DK = 60000;
 export const donusOf = (s: GameState): Donus => (D(s).donus ??= { son: 0, hediyeGun: '', hediyeSira: 0, bahGun: -1, bahAdet: 0 });
@@ -16,7 +18,7 @@ export function yoklukDk(s: GameState, simdi: number): number { const v = donusO
 /** Son 7 günün ortalama net kârına göre: 8 saatte bir buçuk günlük kâr. Zarar eden zincir birikim yapmaz. */
 export function yoklukKazanci(s: GameState, dk: number): number {
   if (dk < YOKLUK_EN_AZ || !s.subeler.length || !s.rapor.length) return 0; const r = s.rapor.slice(-7), ort = r.reduce((a, x) => a + x.kar, 0) / r.length;
-  return Math.max(0, yuvarla(ort * 1.5 * Math.min(dk, YOKLUK_TAVAN) / YOKLUK_TAVAN));
+  return Math.max(0, yuvarla(ort * 1.5 * Math.min(dk, yoklukTavan(s)) / YOKLUK_TAVAN));
 }
 export function gorulduYaz(s: GameState, simdi: number): void { donusOf(s).son = simdi; }
 
