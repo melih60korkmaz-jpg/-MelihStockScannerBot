@@ -214,3 +214,13 @@ Açık: Almanca/Latince adlar ("Dle Welt als wme"), "olanlan/haklan/yollan" gibi
 "insanlan"→"insanları", "degil"→"değil", "dogrudan", iki hatalı kelimeler ("başansızlıklannı", "kannaşıknr"→"karmaşıktır"), "özellik le". Young ~100, Schopenhauer ~35, Navarro ~30, Greene ~9 yer; Newport 0.
 16 örnek sayfa görüntüsüyle karşılaştırıldı: 14 doğru; 2 yanlış kalıp ("çıkanlan" = "çıkarılan", "hesaplanmm" = "hesaplarımızı") kapatıldı.
 Düzelemeyen: gerçek kelime gibi duran yanlışlar ("oldukları" yerine "olduktan"), yabancı dilde dipnotlar, şapkalar.
+
+## 25. Sayfa görüntüsüyle doğrulama: sıraya göre eşleme
+"Kalan hatalar" yalnız metne bakarak düzelmez ("olduktan" da gerçek kelime). Görüntü doğrulama açıkken PDF kelimeleri ile görüntüden okunan kelimeler artık sayfadaki SIRAYA göre eşlenir (`siraEsle`/`siraDuzelt`); iki yanındaki kelimeler birebir aynı değilse karar verilmez.
+Yeni düzelenler: gerçek kelime gibi duran yanlışlar, bölünmüş ("ceva lar") ve yapışık kelimeler, yabancı kelimede l/i ("Freihelt"), "saldın"→"saldırı".
+Eski adımın hataları kapatıldı: "a blasını"→"a ablasını" (fazladan harf), "temellendirmeye"→"temellendirmeler", "sofisttir"→"sofistik".
+Görüntü okuması da yanılır: değişiklik için ya sözlük, ya bilinen karışma kalıbı, ya kitapta başka yerde geçmesi gerekir ("tezgâhtar", "işittiniz", "limbik" korunur).
+Tarama lekesiyle bölünmüş kelimeler ("özellik.le") birleşir; tek duran harf silinmez.
+Rastgele 44 düzeltme basılı sayfayla karşılaştırıldı: 40 doğru; yanlış 4'ten ikisi doğru kelimeyi bozuyordu (kapatıldı), ikisi zaten bozuk kelimeydi.
+Görüntüden bağımsız: bölünmüş sayfa numarası ("1 1 2") metinden atılır (kelimeleri de bölüyordu: "kişi 1 1 2 nin"), "1 995"→"1995"; şiir satırlarında düzeltmeler artık kitaba da yazılır.
+Açık: Yunanca, çok bozuk Latince/Almanca, şapkalar, dipnot numaraları. Okunamayan satır yerine satırın resmi konur (Schopenhauer ~10, Young ~400). Görüntü doğrulamanın iPhone'daki süresi ölçülmedi.

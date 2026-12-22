@@ -37,4 +37,15 @@ ok(r.text.includes('kllIt'), '10 karsiliksiz degisti: ' + r.text);
 // 9) tire isareti: kelimeye bitisik "- " cumle ici tire olur, asili tire korunur
 { const b = [mk('Hatta ihtiyaçlarını bilmiyor mu- hatta kendini. Sosyo- ve ekonomik düzey. Türk-Alman ilişkisi.')], st = { corrected: 0, report: [] }; _debug.repairOff(b, dict, st);
   ok(/mu – hatta/.test(b[0].text), '9 tire isareti: ' + b[0].text); ok(/Sosyo- ve ekonomik/.test(b[0].text) && /Türk-Alman/.test(b[0].text), '9 asili/gercek tire bozuldu: ' + b[0].text); }
+// 10) sayfadaki siraya gore esleme: bolunmus/yapisik kelime, gercek kelime gibi duran yanlis, yabanci kelimede l/i, buyuk harf
+for (const [p0, o0, b0] of [
+  ['bu konuda haklı olduktan için hemen gitti qlarak', 'bu konuda haklı oldukları için hemen gitti olarak', 0], ['bilgi edinme ve hakikate ulaşc ma yönünde samimi', 'bilgi edinme ve hakikate ulaşma yönünde samimi', 0], ['bu konuda haklı olduktan sonra hemen gitti qlarak', 'bu konuda haklı olduktan sonra hemen gitti olarak', 0], ['yirminci yüzyılın özellik le ikinci yarısında', 'yirminci yüzyılın özellikle ikinci yarısında', 0],
+  ['yirminci yüzyılın özellik.le ikinci yarısında qlarak', 'yirminci yüzyılın özellikle ikinci yarısında olarak', 0], ['tek şey sözü ayağa düşünnemekti ve sonra gitti', 'tek şey sözü ayağa düşürmemekti ve sonra gitti', 0], ['bunun için evet ve/veya hayır demek qlarak', 'bunun için evet ve/veya hayır demek olarak', 0],
+  ['verilen bütün ceva lar doğru kabul edildi', 'verilen bütün cevaplar doğru kabul edildi', 0], ['küçük ve a blasını gölgede bırakan kız', 'küçük ve ablasını gölgede bırakan kız', 0],
+  ['en önemli şey güzel şeylerte meşgul olmak', 'en önemli şey güzel şeylerle meşgul olmak', 0], ['onun eseri olan Freihelt adlı kitap var', 'onun eseri olan Freiheit adlı kitap var', 0],
+  ['onun davranışları n hareketi gösterir ve qwzxk', 'onun davranışları hareketi gösterir ve olur', 1], ['küçük bir limbik sistem var ve çalışır', 'küçük bir Iimbik sistem var ve çalışır', 1], ['orada duran tezgâhtar bize baktı ve güldü', 'orada duran tezgâhlar bize baktı ve güldü', 1],
+  ['ne dediğini işittiniz ve hemen gittiniz', 'ne dediğini işitiniz ve hemen gittiniz', 1], ['yazar Erlbaum bunu söyledi ve gitti', 'yazar Eribaum bunu söyledi ve gitti', 1], ['bazı kişi Weltanschauung der sonra gider', 'bazı kişi Weltanschauung der sonra gider', 1]]) {
+  r = await run(p0, o0); ok(r.text === (b0 ? p0 : o0), '10 sira: ' + r.text); }
+// 11) siir satirlari: blok metnindeki duzeltme satirlara da yazilir
+{ const b = mk('gücünü Jçinde barındıran ve eski düşünce'); b.verse = true; b.lines = [{ runs: [{ t: 'gücünü Jçinde barındıran' }] }, { runs: [{ t: 've eski düşünce' }] }]; b.runs = [{ t: 'gücünü içinde barındıran ve eski düşünce' }]; _debug.siirEsitle([b]); ok(b.lines[0].runs[0].t === 'gücünü içinde barındıran' && b.lines[1].runs[0].t === 've eski düşünce', '11 siir: ' + b.lines[0].runs[0].t); }
 console.log(fail ? 'GORUNTU DOGRULAMA: BASARISIZ' : 'GORUNTU DOGRULAMA: TAMAM (bagimsiz goruntu okumasiyla dogrulama, tahmin yok, ozel isim/buyuk harf/yapisik kelime/tire isareti)'); process.exit(fail);
