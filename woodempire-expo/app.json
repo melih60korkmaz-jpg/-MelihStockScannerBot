@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Wood Empire Tycoon",
+    "slug": "wood-empire-tycoon",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#12301c",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.woodempire.tycoon",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.woodempire.tycoon",
+      "adaptiveIcon": {
+        "backgroundColor": "#1d4328",
+        "foregroundImage": "./assets/icon-foreground.png"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "owner": "meeeellliiihh",
+    "extra": {
+      "eas": {
+        "projectId": "01cdbadd-e1bf-4b62-baff-be33bbdd9ad5"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/01cdbadd-e1bf-4b62-baff-be33bbdd9ad5"
+    }
+  }
+}

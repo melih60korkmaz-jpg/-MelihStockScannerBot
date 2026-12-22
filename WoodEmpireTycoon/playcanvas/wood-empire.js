@@ -740,6 +740,7 @@ var o = this.orderFor(d.ordersDone + d.readyQ.length); d.orderNeed = o.need; d.o
 
     function parseSave(t) { if (!t) return null; var o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; }
     var bakAt = 0;
+    function reloadPage() { if (window.__weReload) window.__weReload(); else location.reload(); }      // Expo kabuğunda sayfayı uygulama yeniler
     function load() {
         var keys = [SAVE_KEY, SAVE_KEY + '_bak'], i;
         for (i = 0; i < keys.length; i++) {
@@ -1130,7 +1131,7 @@ var o = this.orderFor(d.ordersDone + d.readyQ.length); d.orderNeed = o.need; d.o
         var self = this;
         app.on('update', function (dt) { self.update(Math.min(dt, 0.1), dt); });
         window.addEventListener('beforeunload', function () { save(self.sim.D); });
-        document.addEventListener('visibilitychange', function () { if (document.hidden) { save(self.sim.D); return; } var r = self.sim.catchUp(Math.floor(Date.now() / 1000)); if (r.seconds >= 30 && self.toast) { self.toast('Uzaktayken +$' + fmt(r.money) + ' kazandın (' + Math.round(r.seconds / 60) + ' dk)', true); self.refreshHud(); } });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) { save(self.sim.D); return; } var r = self.sim.catchUp(Math.floor(Date.now() / 1000)); save(self.sim.D); if (r.seconds >= 30 && self.toast) { self.toast('Uzaktayken +$' + fmt(r.money) + ' kazandın (' + Math.round(r.seconds / 60) + ' dk)', true); self.refreshHud(); } });
     }
     var G = Game.prototype;
 
@@ -4728,10 +4729,10 @@ var o = this.orderFor(d.ordersDone + d.readyQ.length); d.orderNeed = o.need; d.o
             el('div', 'sec', sheet, 'Prestij'); M.pre = mrow(sheet, 'Yeniden başla');
             M.pre.bt.addEventListener('click', function () {
                 if (!sim.prestigeReady()) { toast('Henüz yeterli birikim yok'); AUD.play('err'); return; }
-                if (!conf('pre')) return; FROZEN = false; var n = sim.prestigeData(); save(n); FROZEN = true; location.reload();
+                if (!conf('pre')) return; FROZEN = false; var n = sim.prestigeData(); save(n); FROZEN = true; reloadPage();
             });
             el('div', 'sec', sheet, 'Veri'); M.rst = mrow(sheet, 'Kaydı sıfırla');
-            M.rst.bt.addEventListener('click', function () { if (!conf('rst')) return; FROZEN = true; try { window.localStorage.removeItem(SAVE_KEY); window.localStorage.removeItem(SAVE_KEY + '_bak'); } catch (e) { /* kayıt kapalı */ } location.reload(); });
+            M.rst.bt.addEventListener('click', function () { if (!conf('rst')) return; FROZEN = true; try { window.localStorage.removeItem(SAVE_KEY); window.localStorage.removeItem(SAVE_KEY + '_bak'); } catch (e) { /* kayıt kapalı */ } reloadPage(); });
             if (sim.D.tut === 4) sim.D.tut = 5;
             [M.mus, M.sfx, M.vib].forEach(function (r) { r.bt.classList.add('sw'); r.bt.setAttribute('role', 'switch'); r.bt.setAttribute('aria-label', r.tt.textContent); }); skin();
             clearTimeout(hideT); modal.classList.add('vis'); sheet.scrollTop = 0; void modal.offsetWidth; modal.classList.add('on'); AUD.play('open'); self.refreshHud();
