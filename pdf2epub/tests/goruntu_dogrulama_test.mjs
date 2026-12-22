@@ -48,4 +48,10 @@ for (const [p0, o0, b0] of [
   r = await run(p0, o0); ok(r.text === (b0 ? p0 : o0), '10 sira: ' + r.text); }
 // 11) siir satirlari: blok metnindeki duzeltme satirlara da yazilir
 { const b = mk('gücünü Jçinde barındıran ve eski düşünce'); b.verse = true; b.lines = [{ runs: [{ t: 'gücünü Jçinde barındıran' }] }, { runs: [{ t: 've eski düşünce' }] }]; b.runs = [{ t: 'gücünü içinde barındıran ve eski düşünce' }]; _debug.siirEsitle([b]); ok(b.lines[0].runs[0].t === 'gücünü içinde barındıran' && b.lines[1].runs[0].t === 've eski düşünce', '11 siir: ' + b.lines[0].runs[0].t); }
+// 12) resim olarak konan okunamaz satir: goruntu satiri butunuyle taniniyorsa yaziya cevrilip paragrafa katilir, yoksa resim kalir
+{ const kur = (once, ham, sonra) => [mk(once), { type: 'fig', fig: 'x.jpg', page: 1, satir: { t: ham, bas: false, kisa: false } }, mk(sonra)];
+  const dene = async (a, img) => { const info = {}; _debug.satirYaziya(a, new Map([[a[0].page, img]]), dict, info); return a.map(b => b.type === 'fig' ? '[RESIM]' : b.text).join('|'); };
+  let a = kur('Bunu duyunca onu konudan uzak', 'lştırıp başka konulara geçti ve bir şeye teş', 'vik etti.'); a.forEach(b => { b.page = 1; });
+  let c = await dene(a, 'Bunu duyunca onu konudan uzak-\nlaştırıp başka konulara geçti ve bir şeye teş-\nvik etti.'); ok(c === 'Bunu duyunca onu konudan uzaklaştırıp başka konulara geçti ve bir şeye teşvik etti.', '12 satir: ' + c);
+  a = kur('Bu kelime eskiden', 'gelen A.oyEff ve karşılıklı konuşmak için', 'kullanılırdı.'); a.forEach(b => { b.page = 1; }); c = await dene(a, 'Bu kelime eskiden\ngelen Aoyifeodat ve karşılıklı konuşmak için\nkullanılırdı.'); ok(c.includes('[RESIM]'), '12 yunanca resim kalmali: ' + c); }
 console.log(fail ? 'GORUNTU DOGRULAMA: BASARISIZ' : 'GORUNTU DOGRULAMA: TAMAM (bagimsiz goruntu okumasiyla dogrulama, tahmin yok, ozel isim/buyuk harf/yapisik kelime/tire isareti)'); process.exit(fail);

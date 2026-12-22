@@ -224,3 +224,7 @@ Tarama lekesiyle bölünmüş kelimeler ("özellik.le") birleşir; tek duran har
 Rastgele 44 düzeltme basılı sayfayla karşılaştırıldı: 40 doğru; yanlış 4'ten ikisi doğru kelimeyi bozuyordu (kapatıldı), ikisi zaten bozuk kelimeydi.
 Görüntüden bağımsız: bölünmüş sayfa numarası ("1 1 2") metinden atılır (kelimeleri de bölüyordu: "kişi 1 1 2 nin"), "1 995"→"1995"; şiir satırlarında düzeltmeler artık kitaba da yazılır.
 Açık: Yunanca, çok bozuk Latince/Almanca, şapkalar, dipnot numaraları. Okunamayan satır yerine satırın resmi konur (Schopenhauer ~10, Young ~400). Görüntü doğrulamanın iPhone'daki süresi ölçülmedi.
+
+## 26. Resim olarak konan satırlar yazıya
+Okunamayan harf içeren satır resim konuyordu: yazıyla büyümez, renkli temada beyaz kutu gibi durur. Görüntü doğrulama açıkken satır, görüntüden okunan satırla örtüşüyor ve bütün kelimeleri tanınıyorsa yazıya çevrilip paragrafa katılır (`satirYaziya`); yoksa resim kalır (Yunanca vb.). Schopenhauer 6, Young (90 sayfa) ~12 satır. Şiir satırından sonra gelen bölünmüş kelime birleşmez ("Ka ranlıkta").
+Yazar adı dosya adından ayrılır (`adYazarAyir`).
