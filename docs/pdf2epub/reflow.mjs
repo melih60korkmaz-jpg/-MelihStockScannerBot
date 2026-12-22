@@ -1515,8 +1515,11 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (dict && repairMode !== 'off') { const stH = { corrected: 0, report: repairInfo.report || [] }; const nh = fixCapsHeadings(blocks, dict, stH); if (nh) { repairInfo.corrected = (repairInfo.corrected || 0) + stH.corrected; repairInfo.report = stH.report; repairInfo.headFixed = nh; } }
   const headSuspect = dict ? suspectHeadings(blocks, dict) : [];
   // ----- bolumlere ayir
-  const outline = await getOutline(pdf, destPage);
+  let outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  // PDF icindekiler kaydi anlamsizsa (butun kayitlar ayni baslik, ornegin 3 x "Bos Sayfa") kullanilmaz; sezilen basliklardan icindekiler uretilir
+  let outlineYoksayilan = 0;
+  if (outline.length && new Set(outline.map(o => norm(o.title))).size < 2 ) { const tek = norm(outline[0].title); if (outline.length > 1 || /^(bo[sş]sayfa|blankpage|untitled|ad[sş]?[ıi]z|page\d*|sayfa\d*)$/.test(tek)) { outlineYoksayilan = outline.length; outline = []; } }
   const headIdx = []; blocks.forEach((b, i) => { if (b.type === 'h') headIdx.push(i); });
   const findBlockFor = (pageNo, titleText) => {
     const t = norm(titleText), t2 = t.replace(/^\d+/, '');
@@ -1591,7 +1594,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const build = (list, depth) => { let h = ''; let i = 0; while (i < list.length) { const o = list[i]; if (o.depth !== depth) { i++; continue; } let j = i + 1; const kids = []; while (j < list.length && list[j].depth > depth) kids.push(list[j++]); h += `<li><a href="${navLink(o.block, o.page)}">${esc(o.title || '-')}</a>${kids.length ? `<ol>${build(kids, depth + 1)}</ol>` : ''}</li>`; i = j; } return h; };
     const minD = Math.min(...outlineTargets.map(o => o.depth)); navItems = build(outlineTargets.map(o => ({ ...o, depth: o.depth - minD })), 0);
   } else {
-    const hs = blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'h' && b.lvl <= 2);
+    // en ust 2 seviye yeterli kayit vermezse (baslik seviyeleri 3-4'ten basliyorsa) seviye genisletilir
+    let hs = [], maxL = 2; for (; maxL <= 4; maxL++) { hs = blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'h' && b.lvl <= maxL && (clean(b.text).match(/\p{L}/gu) || []).length >= 3); if (hs.length >= 4) break; }
     navItems = hs.map(([b, i]) => `<li><a href="${file(chapterOf(i))}#${b.id}">${esc(clean(b.text).trim() || '-')}</a></li>`).join('');
     if (!navItems) navItems = chapters.map((_, c) => `<li><a href="${file(c)}">${esc(chTitle(c))}</a></li>`).join('');
   }
@@ -1673,7 +1677,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     return { seconds: +((Date.now() - T0m) / 1000).toFixed(1), memMB: heapMB, crops: MEM.crops, canvasMpxTotal: +(MEM.canvasPx / 1e6).toFixed(1), canvasMpxMax: +(MEM.canvasMax / 1e6).toFixed(2),
       pages: n, extractedPages: n - failed.length, emptyPages: st.filter(s => !s.image && s.words < 5).map(s => s.n), headings: blocks.filter(b => b.type === 'h').length, figures: figCount, drawnFigures: pages.reduce((a, p) => a + (p.vecRegions || 0), 0) };
   })();
-  return { n, failed, errors, sanitizedChars, spacing, fontReport, srcCompare, pageQuality: pq, perf, headSuspect, outlineMiss, outlineCount: outline.length, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, cropSuspectPages: pages.filter(p => p.cropSusp).map(p => p.n), vecRegions: pages.reduce((a, p) => a + (p.vecRegions || 0), 0), lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
+  return { n, failed, errors, sanitizedChars, spacing, fontReport, srcCompare, pageQuality: pq, perf, headSuspect, outlineMiss, outlineCount: outline.length, outlineYoksayilan, scanPages, ocrTextPages: pages.filter(p => p.ocrText).length, cropSuspectPages: pages.filter(p => p.cropSusp).map(p => p.n), vecRegions: pages.reduce((a, p) => a + (p.vecRegions || 0), 0), lossyPages, junkPages, repair: repairInfo, ocrPages, chapters: chapters.length, figures: figures.length, droppedLines: dropped, srcLetters, outLetters: blocks.reduce((a, bl) => a + (bl.type === 'p' || bl.type === 'h' ? (bl.text.match(/\p{L}/gu) || []).length : 0), 0), blocks, debugPages: env.debug ? pages : undefined };
 }
 
 async function getOutline(pdf, destPage) {

@@ -152,3 +152,12 @@ Bulunan eksikler (dürüst liste):
 5. **Şiir girintisi** kaybolur.
 6. Ölçülmeyenler: iPhone'da OCR hızı/belleği, Apple Books görünümü, >1000 sayfalık PDF, ters (180°) sayfalar, gerçek eski font/tablo/şiir/tarama PDF'leri (dosya yok).
 Not: sentetik set gerçek kitapların yerini tutmaz; yalnız bilinen davranışları regresyondan korur. `run.sh` artık bu seti de koşar.
+
+## 16. Cal Newport "Pür Dikkat" (225 s., Minion/Times/Calibri, PDF'te gömülü OCR katmanı)
+Ölçüm (tüm sayfalar, 1000 px tesseract referansı; OCR referansı olduğu için "tutarlılık" gösterir, doğruluk değil): CER 0,0032, WER 0,0253, yanlış birleştirme 63, yanlış ayırma 167. 225 sayfa: 183 güvenilir, 36 şüpheli, 6 OCR gerekli, 0 işlenemeyen. EPUBCheck hatasız. 13 sn, tepe bellek 403 MB.
+Bulunanlar:
+1. **İçindekiler bozuktu (düzeltildi):** PDF'in kendi içindekiler kaydı yalnızca "Boş Sayfa" idi; nav tek satır oldu. Anlamsız kayıt (hepsi aynı/boş-sayfa benzeri başlık) artık yok sayılıyor, sezilen başlıklardan üretiliyor; üst 2 seviye <4 kayıt verirse seviye 4'e kadar genişliyor, 3 harften kısa başlıklar alınmıyor. Sonuç: 1 → 8 girdi. "Kural #1…" gibi düz paragraf olan bölüm başlıkları hâlâ içindekilerde yok.
+2. **Kaynak OCR katmanı hataları (düzeltilmedi, tahmin yok):** "Ailen" (Allen) ×5, "lsaacson" (Isaacson) ×5, "Cari" (Carl), "Bili" (Bill), "ournal" (Journal). PDF'in kendi metninde böyle; yalnız cihazdaki görüntü doğrulaması yakalayabilir.
+3. "fi" (s.222) PDF katmanında bağımsız kalın satır; olduğu gibi aktarıldı, içindekilere alınmıyor.
+4. Referanstaki farkların çoğu OCR'ın â/î şapkalarını düşürmesi ("imkân", "hâlâ"); PDF doğru, EPUB PDF'e sadık.
+5. Notlar bölümünde URL'lerde PDF katmanı harfleri boşluklu ("fa stco m pa ny") ve bazı boşluklar otomatik modla kapandı, bazıları kaldı ("fastcom pany.com").
