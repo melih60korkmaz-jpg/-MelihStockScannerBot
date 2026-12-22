@@ -780,6 +780,7 @@
         return {
             box: new pc.BoxGeometry(), leaf: leafGeo(), bb: smokeGeo(),
             cyl: new pc.CylinderGeometry({ radius: 0.5, height: 1, heightSegments: 1, capSegments: 12 }),
+            cap: new pc.CapsuleGeometry({ radius: 0.5, height: 2, heightSegments: 1, sides: 10 }), ball: new pc.SphereGeometry({ radius: 0.5, latitudeBands: 10, longitudeBands: 14 }),
             cone: new pc.ConeGeometry({ baseRadius: 0.5, peakRadius: 0, height: 1, heightSegments: 1, capSegments: 9 }),
             tcone: new pc.ConeGeometry({ baseRadius: 0.5, peakRadius: 0.32, height: 1, heightSegments: 1, capSegments: 9 }),
             sph: new pc.SphereGeometry({ radius: 0.5, latitudeBands: 7, longitudeBands: 10 })
@@ -879,7 +880,7 @@
             var cv = 255, gy = g.positions[i + 1] + 0.5, ny = g.normals[i + 1];
             if (mat.isLeaf) cv = Math.round(255 * clamp(kind === 'cone' ? 1.0 - 0.42 * clamp(gy * 1.25, 0, 1) * 0 - 0.36 * (1 - clamp(gy * 1.6, 0, 1)) * (ny < -0.5 ? 1.4 : 0.55) : 0.5 + 0.3 * gy + 0.22 * ny, 0.3, 1));
             else if (ao && ny < 0.5) cv = Math.round(255 * (0.62 + 0.38 * clamp(gy * Math.abs(s[1]) / 0.9, 0, 1)));
-            bk.col.push(cv, cv, cv, 255);
+            if (this.tint) bk.col.push(cv * this.tint[0], cv * this.tint[1], cv * this.tint[2], 255); else bk.col.push(cv, cv, cv, 255);
         }
         for (i = 0; i < g.uvs.length; i += 2) bk.uv.push(g.uvs[i] * uv[0], g.uvs[i + 1] * uv[1]);
         for (i = 0; i < g.indices.length; i++) bk.idx.push(base + g.indices[i]);
@@ -1164,7 +1165,7 @@
             b.add('box', M.metalDark, [p[0] + 0.25, 3.35, p[1]], [0.6, 0.07, 0.07]);
             b.add('sph', M.lamp, [p[0] + 0.5, 3.28, p[1]], [0.28, 0.2, 0.28]);
         });
-        [[0.3, 3.5], [0.9, 3.6], [-0.4, 3.7]].forEach(function (p, k) { b.add('cyl', M.barrel, [p[0], 0.45, p[1]], [0.55, 0.9, 0.55]); });
+        [[-1.7, 3.1], [-2.3, 3.2], [-2.9, 3.05]].forEach(function (p, k) { b.add('cyl', M.barrel, [p[0], 0.45, p[1]], [0.55, 0.9, 0.55]); });
         [[16.6, 1.4], [16.7, -0.3]].forEach(function (p) { b.add('box', M.timber, [p[0], 0.5, p[1]], [0.9, 0.9, 0.9], [0, 12, 0], [1, 1]); });
         for (x = -18; x <= 22; x += 2) b.add('box', M.post, [x, 0.7, -7.3], [0.14, 1.4, 0.14]);
         b.add('box', M.post, [2, 0.5, -7.3], [41, 0.08, 0.06]); b.add('box', M.post, [2, 1.0, -7.3], [41, 0.08, 0.06]);
@@ -1176,10 +1177,10 @@
         }
         // kütük kökleri (kesilen ağaç dipleri) ve taşlar, çalılar
         this.stumpB = null;
-        [[-5.2, -5.2, 0.6], [-4.1, -5.6, 0.4], [-3.3, 6.0, 0.7], [10, -4.6, 0.5], [18.5, -3, 0.8], [-9.5, 6.5, 0.5]].forEach(function (p) {
+        [[-5.2, -5.2, 0.6], [-4.1, -5.6, 0.4], [10, -5.6, 0.5], [18.5, -5.6, 0.8]].forEach(function (p) {
             b.add('sph', M.rock, [p[0], p[2] * 0.3, p[1]], [p[2] * 1.4, p[2] * 0.9, p[2] * 1.1], [0, p[0] * 7, 0]);
         });
-        [[0.3, 4.3], [9.6, 4.4], [16.8, -2.7], [-6, 4.8], [-4.4, 5.2], [20, 2]].forEach(function (p) {
+        [[16.8, -2.7]].forEach(function (p) {
             b.add('sph', M.leafD, [p[0], 0.35, p[1]], [1.1, 0.75, 1.0], [0, 20, 0], [2, 1]);
             b.add('sph', M.leafC, [p[0] + 0.5, 0.3, p[1] + 0.3], [0.8, 0.6, 0.8], [0, 0, 0], [2, 1]);
         });
@@ -1213,12 +1214,12 @@
         // eski kesimlerden kalan kütük dipleri, devrik kütükler
         var old = RNG(31), q;
         for (q = 0; q < 9; q++) {
-            x = -17 + old() * 11; z = -6.5 + old() * 13; var big = 0.5 + old() * 0.4;
+            x = -17 + old() * 11; z = -6.5 + old() * 13; var big = 0.5 + old() * 0.4; if (z > 3.3) continue;
             b.add('cyl', M.bark, [x, 0.14, z], [big, 0.28, big], [0, 0, 0], [2, 0.3]); b.add('cyl', M.timber, [x, 0.285, z], [big * 0.9, 0.02, big * 0.9]);
         }
         for (q = 0; q < 6; q++) {
-            x = -16 + old() * 10; z = -6 + old() * 12; var ry = old() * 180;
-            b.add('cyl', M.bark, [x, 0.22, z], [0.42, 1.6 + old(), 0.42], [90, ry, 0], [2, 1]);
+            x = -16 + old() * 10; z = -6 + old() * 12; var ry = old() * 180, ol = 1.6 + old(); if (z > 2.6) continue;
+            b.add('cyl', M.bark, [x, 0.22, z], [0.42, ol, 0.42], [90, ry, 0], [2, 1]);
         }
         this.world = b.build('world', true);
         this.app.root.addChild(this.world);
@@ -1432,7 +1433,7 @@
         });
 
         // ---- Odun depolama
-        this.woodPile(b, -7.4, 3.0, 0, 5, 3, 1.7); this.woodPile(b, -12.5, 7.4, 30, 4, 3, 1.8); this.woodPile(b, -3.4, -6.1, 90, 5, 3, 1.8);
+        this.woodPile(b, -7.4, 2.75, 0, 5, 3, 1.5); this.woodPile(b, -12.5, 9.6, 20, 4, 3, 1.8); this.woodPile(b, -3.4, -6.1, 90, 5, 3, 1.8);
         b.add('box', M.timber, [-6.4, 0.07, 0], [2.6, 0.14, 2.7], [0, 0, 0], [2, 2]);                          // kütük platformu
         [-1.35, 1.35].forEach(function (zz) { b.add('box', M.post, [-6.4, 0.3, zz], [2.6, 0.32, 0.12]); });
         for (i = 0; i < 6; i++) b.add('cyl', M.bark, [-9.2 + (i % 3) * 0.32, 0.9 + Math.floor(i / 3) * 0.3, -4.2], [0.26, 0.5, 0.26], [0, 0, 0], [1, 1]);
@@ -1475,13 +1476,13 @@
         // ---- Dekoratif taş, çalı, çiçek, çimen
         for (i = 0; i < 26; i++) {
             x = -28 + rnd() * 62; z = -16 + rnd() * 34;
-            if (x > -9 && x < 22 && z > -6 && z < 8.5) continue;
+            if ((x > -9 && x < 22 && z > -6 && z < 8.5) || (z > 2.2 && z < 9.2) || (x > 15 && z > -17 && z < 32)) continue;      // yol, tesisler ve parseller boş kalır
             var k2 = rnd();
             if (k2 < 0.3) { var rs = 0.3 + rnd() * 0.7; b.add('sph', M.rock, [x, rs * 0.25, z], [rs * 1.5, rs * 0.9, rs * 1.1], [0, rnd() * 180, 0]); if (rnd() < 0.6) b.add('sph', M.rock, [x + rs, rs * 0.15, z + 0.3], [rs * 0.8, rs * 0.5, rs * 0.7]); }
             else if (k2 < 0.65) { var bs = 0.7 + rnd() * 0.7; b.add('sph', rnd() < 0.5 ? M.leafD : M.leafC, [x, bs * 0.3, z], [bs * 1.3, bs * 0.8, bs], [0, rnd() * 90, 0], [2, 1]); b.add('sph', M.leafB, [x + bs * 0.6, bs * 0.25, z + 0.2], [bs * 0.8, bs * 0.6, bs * 0.8], [0, 0, 0], [2, 1]); }
-            else { for (var f = 0; f < 7; f++) b.add('box', f % 3 === 0 ? M.lane : f % 3 === 1 ? M.white : M.flowerP, [x + rnd() * 1.6, 0.14, z + rnd() * 1.6], [0.07, 0.07, 0.07]); }
+            else { for (var f = 0; f < 0; f++) b.add('box', f % 3 === 0 ? M.lane : f % 3 === 1 ? M.white : M.flowerP, [x + rnd() * 1.6, 0.14, z + rnd() * 1.6], [0.07, 0.07, 0.07]); }
         }
-        [[0.2, 3.1], [9.8, 3.2], [-6, 4.4], [19.5, -4.2], [-8.7, -4.4]].forEach(function (p) { for (var t = 0; t < 5; t++) b.add('cone', M.leafC, [p[0] + (t - 2) * 0.12, 0.28, p[1] + Math.sin(t * 3) * 0.15], [0.12, 0.56, 0.12], [0, 0, (t - 2) * 6]); });
+        [].forEach(function (p) { for (var t = 0; t < 5; t++) b.add('cone', M.leafC, [p[0] + (t - 2) * 0.12, 0.28, p[1] + Math.sin(t * 3) * 0.15], [0.12, 0.56, 0.12], [0, 0, (t - 2) * 6]); });
         // ---- Gölet
         b.add('box', M.water, [-21, 0.03, 10], [7, 0.05, 4.6], [0, 15, 0]);
         for (i = 0; i < 9; i++) { var a2 = i / 9 * TAU; b.add('sph', M.rock, [-21 + Math.cos(a2) * 3.8, 0.2, 10 + Math.sin(a2) * 2.6], [0.8, 0.5, 0.7], [0, a2 * 50, 0]); }
@@ -1861,37 +1862,44 @@
             if (puff) self.puff(o.p.x + (Math.random() - 0.5) * o.p.w * 0.8, 0.3, o.p.z + (Math.random() - 0.5) * o.p.d * 0.8);
         });
     };
+    // Tek malzemeli figür parçası: renkler köşe rengiyle verilir, böylece her parça tek çizim çağrısıdır
+    G.figPart = function () {
+        var M = this.M, b = this.B();
+        if (!M.fig) { M.fig = M.white.clone(); M.fig.diffuse = new pc.Color(1, 1, 1); M.fig.diffuseMap = null; M.fig.vertexColorGamma = true; M.fig.gloss = 0.22; M.fig.update(); }
+        return { b: b, a: function (kind, hex, p, s, rot) { var c = new pc.Color().fromString(hex); b.tint = [c.r, c.g, c.b]; b.add(kind, M.fig, p, s, rot); return this; }, build: function (n, sh) { b.tint = null; return b.build(n, sh); } };
+    };
+    // Baret: kubbe, sırt çizgisi, önde siperlik
+    G.figHat = function (f, hex, k) {
+        k = k || 1; f.a('ball', hex, [0, 1.62, -0.01], [0.39 * k, 0.32 * k, 0.42 * k]); f.a('box', hex, [0, 1.735, -0.01], [0.07, 0.11 * k, 0.32 * k]); f.a('cyl', hex, [0, 1.605, 0.05], [0.42 * k, 0.035, 0.5 * k]); return f;
+    };
+    G.figBody = function (o) {
+        var f = this.figPart(), w = o.bw, dp = o.stout ? 0.34 : 0.27, i;
+        f.a('cyl', o.pants, [0, 0.8, 0], [w * 0.92, 0.2, dp * 0.98]); f.a('cyl', '#3b2a1c', [0, 0.87, 0], [w * 0.97, 0.06, dp * 1.06]); f.a('box', '#c9b26a', [0, 0.87, dp * 0.52], [0.07, 0.055, 0.03]);
+        f.a('cyl', o.vest, [0, 1.07, 0], [w, 0.38, dp * 1.08]); f.a('ball', o.vest, [0, 1.25, 0], [w * 1.06, 0.26, dp * 1.12]);                    // yelek gövdesi, omuzlar
+        f.a('cyl', '#f1efda', [0, 1.0, 0], [w * 1.03, 0.045, dp * 1.12]); f.a('cyl', '#f1efda', [0, 1.13, 0], [w * 1.03, 0.045, dp * 1.12]);        // reflektör şeritler
+        [-1, 1].forEach(function (q) { f.a('box', '#f1efda', [q * w * 0.27, 1.23, dp * 0.47], [0.045, 0.2, 0.05], [-14, 0, 0]); f.a('box', '#f1efda', [q * w * 0.27, 1.23, -dp * 0.47], [0.045, 0.2, 0.05], [14, 0, 0]); });
+        f.a('box', o.shirt, [0, 1.28, dp * 0.42], [0.1, 0.16, 0.07], [-14, 0, 0]); f.a('cyl', o.skin, [0, 1.36, 0], [0.13, 0.12, 0.13]);
+        f.a('ball', o.skin, [0, 1.52, 0.01], [0.33, 0.35, 0.33]); f.a('ball', o.skin, [0, 1.5, 0.18], [0.055, 0.06, 0.06]);                         // baş, burun
+        [-1, 1].forEach(function (q) { f.a('ball', o.skin, [q * 0.165, 1.51, 0], [0.05, 0.08, 0.06]); f.a('ball', '#1c1a1a', [q * 0.065, 1.54, 0.158], [0.042, 0.055, 0.03]); });
+        f.a('ball', o.hair, [0, 1.5, -0.055], [0.345, 0.28, 0.27]); if (o.fem) { f.a('ball', o.hair, [0, 1.43, -0.19], [0.15, 0.17, 0.14]); f.a('cap', o.hair, [0, 1.3, -0.215], [0.1, 0.13, 0.09]); }
+        if (o.beard) { f.a('ball', o.hair, [0, 1.42, 0.075], [0.27, 0.17, 0.2]); f.a('box', o.hair, [0, 1.465, 0.165], [0.13, 0.025, 0.03]); }
+        if (!o.noHat) this.figHat(f, o.hat || '#f2c62b'); return f.build('wBody', true);
+    };
+    G.figLeg = function (o) { var f = this.figPart(); f.a('cap', o.pants, [0, -0.27, 0], [0.165, 0.32, 0.18]); f.a('cyl', '#4a3322', [0, -0.52, 0], [0.165, 0.16, 0.175]); f.a('ball', '#4a3322', [0, -0.625, 0.055], [0.17, 0.15, 0.3]); f.a('box', '#1d1a18', [0, -0.685, 0.045], [0.155, 0.04, 0.27]); return f.build('leg', true); };
+    G.figArm = function (o) { var f = this.figPart(); f.a('cap', o.shirt, [0, -0.16, 0], [0.135, 0.21, 0.14]); f.a('cap', o.shirt, [0, -0.29, 0.01], [0.115, 0.13, 0.12]); f.a('ball', '#d9b56a', [0, -0.44, 0.015], [0.125, 0.14, 0.13]); return f; };
     G.makeWorker = function (i) {
         var M = this.M, self = this;
         // karakter çeşitliliği: ten, yelek, pantolon, saç/sakal, boy ve yapı kişiye göre değişir
-        if (!M.wv) {
-            var mk = function (base, hex) { var m = base.clone(); m.diffuse = new pc.Color().fromString(hex); m.update(); return m; };
-            M.wv = { skin: [M.skin, mk(M.skin, '#c98f66'), mk(M.skin, '#8d5a3a'), mk(M.skin, '#f0cba8'), mk(M.skin, '#6b4128')],
-                vest: [M.vestA, M.vestB, M.vestC, mk(M.white, '#d9792b'), mk(M.white, '#2f7a4a'), mk(M.white, '#b8382a'), mk(M.white, '#3b6aa8')],
-                pants: [M.pants, mk(M.white, '#3a4a63'), mk(M.white, '#5a4a3a'), mk(M.white, '#2e3338')],
-                hair: [mk(M.white, '#2b1d14'), mk(M.white, '#5a3a22'), mk(M.white, '#c9a45a'), mk(M.white, '#8a8a8a'), mk(M.white, '#a8431f')] };
-        }
+        var V = { skin: ['#e8b78e', '#c98f66', '#8d5a3a', '#f0cba8', '#6b4128'], vest: ['#f07f16', '#2f74c4', '#36984d', '#f0a51c', '#d8472c', '#e9d22c'],
+            pants: ['#33425c', '#3f5068', '#5a4a3a', '#34393f'], hair: ['#2b1d14', '#5a3a22', '#c9a45a', '#8a8a8a', '#a8431f'], shirt: ['#3c5a86', '#7a3b2c', '#5f6b52', '#c9c2ae', '#454c55'] };
         var hs = function (n) { return Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1; };
-        var V = M.wv, vest = V.vest[Math.floor(hs(1) * V.vest.length)], skin = V.skin[Math.floor(hs(2) * V.skin.length)], pants = V.pants[Math.floor(hs(3) * V.pants.length)], hair = V.hair[Math.floor(hs(4) * V.hair.length)];
+        var vest = V.vest[Math.floor(hs(1) * V.vest.length)], skin = V.skin[Math.floor(hs(2) * V.skin.length)], pants = V.pants[Math.floor(hs(3) * V.pants.length)], hair = V.hair[Math.floor(hs(4) * V.hair.length)];
         var fem = hs(5) < 0.3, beard = !fem && hs(6) < 0.4, stout = !fem && hs(7) < 0.3, hgt = 0.93 + hs(8) * 0.15;
         var w = { root: new pc.Entity('worker'), state: 'seek', t: 0, tree: null, mode: 0, hits: 0, strike: 0, x: -9 + (i % 3) * 0.7, z: -1.6 + (i % 4) * 0.5, yaw: 0, phase: i * 0.7, carry: null };
-        var b = this.B();
-        var bw = fem ? 0.37 : stout ? 0.5 : 0.42;
-        b.add('box', vest, [0, 1.07, 0], [bw, 0.52, stout ? 0.31 : 0.26]); b.add('box', pants, [0, 0.76, 0], [bw - 0.02, 0.14, 0.25]);
-        b.add('sph', skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]); b.add('cyl', M.hat, [0, 1.55, 0.02], [0.46, 0.03, 0.46]);
-        b.add('box', hair, [0, 1.47, -0.13], [0.3, 0.2, 0.08]); b.add('box', hair, [-0.145, 1.5, -0.02], [0.04, 0.14, 0.2]); b.add('box', hair, [0.145, 1.5, -0.02], [0.04, 0.14, 0.2]);
-        if (fem) { b.add('box', hair, [0, 1.32, -0.2], [0.1, 0.3, 0.1]); b.add('sph', hair, [0, 1.5, -0.21], [0.13, 0.13, 0.13]); }
-        if (beard) { b.add('box', hair, [0, 1.4, 0.12], [0.2, 0.12, 0.07]); b.add('box', hair, [0, 1.46, 0.145], [0.18, 0.03, 0.03]); }
-        else { b.add('box', M.tire, [-0.07, 1.52, 0.145], [0.04, 0.04, 0.02]); b.add('box', M.tire, [0.07, 1.52, 0.145], [0.04, 0.04, 0.02]); }
-        w.root.addChild(b.build('wBody', true)); w.hgt = hgt; w.root.setLocalScale(hgt, hgt, hgt);
-        w.legs = [-0.1, 0.1].map(function (lx) {
-            var lb = self.B(); lb.add('box', pants, [0, -0.3, 0], [0.15, 0.62, 0.17]); lb.add('box', M.tire, [0, -0.6, 0.04], [0.16, 0.1, 0.24]);
-            var e = lb.build('leg', true); e.setLocalPosition(lx, 0.72, 0); w.root.addChild(e); return e;
-        });
-        w.arms = [fem ? -0.26 : stout ? -0.31 : -0.28, fem ? 0.26 : stout ? 0.31 : 0.28].map(function (ax) {                                 // omuzdan eklemli kollar
-            var ab2 = self.B(); ab2.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab2.add('sph', skin, [0, -0.43, 0], [0.12, 0.12, 0.12]);
-            var e = ab2.build('arm', true); e.setLocalPosition(ax, 1.3, 0); w.root.addChild(e); return e;
-        });
+        var o = { noHat: true, bw: fem ? 0.38 : stout ? 0.5 : 0.43, stout: stout, fem: fem, beard: beard, vest: vest, pants: pants, skin: skin, hair: hair, shirt: V.shirt[Math.floor(hs(9) * V.shirt.length)] };
+        w.root.addChild(this.figBody(o)); w.hgt = hgt; w.root.setLocalScale(hgt, hgt, hgt);
+        w.legs = [-0.1, 0.1].map(function (lx) { var e = self.figLeg(o); e.setLocalPosition(lx, 0.72, 0); w.root.addChild(e); return e; });
+        w.arms = [-1, 1].map(function (q) { var e = self.figArm(o).build('arm', true); e.setLocalPosition(q * (o.bw / 2 + 0.055), 1.27, 0); w.root.addChild(e); return e; });   // omuzdan eklemli kollar
         var ab = this.B(); ab.add('box', M.post, [0, 0, 0.32], [0.05, 0.05, 0.7]); ab.add('box', M.axeHead, [0, 0, 0.68], [0.04, 0.22, 0.18]);
         w.axe = ab.build('axe', true); w.axe.setLocalPosition(0.3, 1.1, 0.05); w.root.addChild(w.axe);
         // motorlu araçlar: tier 1 motorlu testere, 2 endüstriyel kesici, 3 otomatik hasat kolu (aynı elde, aynı eksende döner)
@@ -1901,11 +1909,10 @@
         // göreve göre kıyafet/ekipman: baret rengi, kulaklık, gözlük, kep, kayıt tahtası, alet kemeri
         if (!M.capB) { M.capB = M.white.clone(); M.capB.diffuse = new pc.Color().fromString('#2f5f9e'); M.capB.update(); }
         var ac = w.acc = {}, ab3;
-        ab3 = this.B(); ab3.add('sph', M.white, [0, 1.62, 0], [0.39, 0.27, 0.39]); ab3.add('cyl', M.white, [0, 1.56, 0.04], [0.5, 0.03, 0.5]); ac.hatW = ab3.build('aHatW', false);
-        ab3 = this.B(); ab3.add('sph', M.cone, [0, 1.62, 0], [0.39, 0.27, 0.39]); ab3.add('cyl', M.cone, [0, 1.56, 0.04], [0.5, 0.03, 0.5]); ac.hatO = ab3.build('aHatO', false);
-        ab3 = this.B(); ab3.add('sph', M.capB, [0, 1.63, 0], [0.37, 0.2, 0.37]); ab3.add('box', M.capB, [0, 1.58, 0.22], [0.3, 0.03, 0.2]); ac.cap = ab3.build('aCap', false);
-        ab3 = this.B(); ab3.add('box', M.metalDark, [-0.17, 1.5, 0], [0.08, 0.14, 0.12]); ab3.add('box', M.metalDark, [0.17, 1.5, 0], [0.08, 0.14, 0.12]); ab3.add('box', M.metalDark, [0, 1.66, 0], [0.34, 0.03, 0.03]); ac.ear = ab3.build('aEar', false);
-        ab3 = this.B(); ab3.add('box', M.glass, [0, 1.52, 0.14], [0.26, 0.08, 0.05]); ab3.add('box', M.metalDark, [0, 1.52, 0.0], [0.31, 0.02, 0.02]); ac.gog = ab3.build('aGog', false);
+        ac.hatY = this.figHat(this.figPart(), '#f2c62b', 1.05).build('aHatY', true); ac.hatW = this.figHat(this.figPart(), '#f4f2ea', 1.05).build('aHatW', false); ac.hatO = this.figHat(this.figPart(), '#ee6a1f', 1.05).build('aHatO', false);
+        ac.cap = this.figHat(this.figPart(), '#2f5f9e', 1.06).build('aCap', false);
+        ab3 = this.B(); ab3.add('cyl', M.metalDark, [-0.19, 1.51, 0], [0.13, 0.08, 0.13], [0, 0, 90]); ab3.add('cyl', M.metalDark, [0.19, 1.51, 0], [0.13, 0.08, 0.13], [0, 0, 90]); ab3.add('box', M.metalDark, [0, 1.66, 0], [0.34, 0.03, 0.03]); ac.ear = ab3.build('aEar', false);
+        ab3 = this.B(); ab3.add('box', M.glass, [0, 1.54, 0.165], [0.24, 0.08, 0.04]); ab3.add('box', M.metalDark, [0, 1.52, 0.0], [0.31, 0.02, 0.02]); ac.gog = ab3.build('aGog', false);
         ab3 = this.B(); ab3.add('box', M.metalDark, [0, 0.84, 0], [0.45, 0.07, 0.29]); ab3.add('box', M.steel, [0.24, 0.72, 0.02], [0.06, 0.22, 0.1]); ab3.add('box', M.post, [-0.22, 0.74, 0.02], [0.08, 0.2, 0.08]); ac.belt = ab3.build('aBelt', false);
         ab3 = this.B(); ab3.add('box', M.white, [0, -0.38, 0.17], [0.22, 0.02, 0.3]); ab3.add('box', M.post, [0, -0.39, 0.17], [0.2, 0.01, 0.28]); ac.clip = ab3.build('aClip', false);
         Object.keys(ac).forEach(function (k) { ac[k].enabled = false; if (k === 'clip') w.arms[0].addChild(ac[k]); else w.root.addChild(ac[k]); });
@@ -1915,7 +1922,7 @@
         w.carry.enabled = false; w.carry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.carry);
         w.pcarry = new pc.Entity('pbundle'); [0, 0.1, 0.2].forEach(function (y) { var pl = self.plankT.clone(); pl.enabled = true; pl.setLocalPosition(0, y, 0); pl.setLocalEulerAngles(0, 90, 0); pl.setLocalScale(0.8, 1, 0.8); w.pcarry.addChild(pl); });
         w.pcarry.enabled = false; w.pcarry.setLocalPosition(0, 0.95, 0.42); w.root.addChild(w.pcarry);
-        this.put(w.root, w.x, 0, w.z); this.workers.push(w);
+        w.fresh = (this.time || 0) < 2; this.put(w.root, w.x, 0, w.z); this.workers.push(w);
         return w;
     };
 
@@ -2140,9 +2147,10 @@
         var pe = pile.build(name + 'P', true); pe.setLocalPosition(0, 0.2 + h / 12, 0); root.addChild(b.build(name + 'B', true)); root.addChild(pe); root.pile = pe; root.pileH = h; return root;
     };
     G.mkFigure = function (vest, x, z) {                                              // inşaat işçisi (basit, çekiç sallar)
-        var M = this.M, root = new pc.Entity('crew'), b = this.B();
-        b.add('box', vest, [0, 1.07, 0], [0.42, 0.52, 0.26]); b.add('box', M.pants, [0, 0.62, 0], [0.38, 0.62, 0.24]); b.add('sph', M.skin, [0, 1.5, 0], [0.3, 0.3, 0.3]); b.add('sph', M.hat, [0, 1.6, 0], [0.36, 0.24, 0.36]);
-        root.addChild(b.build('figB', true)); var ab = this.B(); ab.add('box', vest, [0, -0.2, 0], [0.12, 0.42, 0.13]); ab.add('box', M.post, [0, -0.5, 0.25], [0.06, 0.06, 0.45]); ab.add('box', M.steel, [0, -0.5, 0.5], [0.1, 0.2, 0.12]);
+        var M = this.M, root = new pc.Entity('crew'), self = this, fc = this.figN = (this.figN || 0) + 1, o = { bw: 0.44, vest: ['#f07f16', '#2f74c4', '#36984d'][fc % 3], pants: ['#33425c', '#5a4a3a'][fc % 2], skin: ['#e8b78e', '#8d5a3a', '#c98f66'][fc % 3], hair: '#2b1d14', shirt: ['#7a3b2c', '#3c5a86', '#c9c2ae'][fc % 3], beard: fc % 2 === 0 };
+        root.addChild(this.figBody(o)); [-0.1, 0.1].forEach(function (lx) { var l = self.figLeg(o); l.setLocalPosition(lx, 0.72, 0); root.addChild(l); });
+        var oa = this.figArm(o).build('arm', true); oa.setLocalPosition(-0.275, 1.27, 0); root.addChild(oa);
+        var ab = this.figArm(o); ab.a('box', '#7a5230', [0, -0.5, 0.25], [0.05, 0.05, 0.45]); ab.a('box', '#aab2b8', [0, -0.5, 0.48], [0.09, 0.2, 0.11]);
         var arm = ab.build('figA', true); arm.setLocalPosition(0.28, 1.3, 0); root.addChild(arm); root.arm = arm; root.setLocalPosition(x, 0, z); return root;
     };
     G.buildFacilities = function () {
@@ -2813,9 +2821,28 @@
         });
     };
 
+    // Konveyör, kütük yığınları ve binalar: işçi hedefe giden doğruyu bunlardan biri kesiyorsa en kısa köşeden dolanır
+    var OBST = [[-5.4, 9.5, -0.62, 0.62], [-7.3, -5.65, -1.35, 1.35], [-7.35, -5.0, -4.3, -2.5], [-12.65, -11.15, -0.85, 0.85], [0.9, 15.6, -2.6, 2.5]];
+    function segHit(x0, z0, x1, z1, r, m) {                                          // doğru parçası m kadar daraltılmış dikdörtgeni keser mi
+        var t0 = 0, t1 = 1, d = [x1 - x0, z1 - z0], o = [x0, z0], lo = [r[0] + m, r[2] + m], hi = [r[1] - m, r[3] - m];
+        for (var a = 0; a < 2; a++) { if (Math.abs(d[a]) < 1e-6) { if (o[a] <= lo[a] || o[a] >= hi[a]) return false; } else { var u = (lo[a] - o[a]) / d[a], v = (hi[a] - o[a]) / d[a]; if (u > v) { var q = u; u = v; v = q; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 >= t1) return false; } }
+        return true;
+    }
+    function inRect(x, z, r) { return x > r[0] && x < r[1] && z > r[2] && z < r[3]; }
+    function detour(x, z, tx, tz) {
+        for (var i = 0; i < OBST.length; i++) {
+            var r = OBST[i]; if (inRect(x, z, r) || inRect(tx, tz, r) || !segHit(x, z, tx, tz, r, 0.04)) continue;
+            var best = null, bd = 1e9, C = [[r[0], r[2]], [r[0], r[3]], [r[1], r[2]], [r[1], r[3]]];
+            for (var k = 0; k < 4; k++) { var c = C[k], l0 = Math.hypot(c[0] - x, c[1] - z), l = l0 + Math.hypot(c[0] - tx, c[1] - tz); if (l0 < 0.12 || segHit(x, z, c[0], c[1], r, 0.04)) continue; if (segHit(c[0], c[1], tx, tz, r, 0.04)) l += 4; if (l < bd) { bd = l; best = c; } }
+            if (best) return best;
+        }
+        return null;
+    }
     G.moveTo = function (w, tx, tz, speed, dt) {
+        if (w.fresh) { w.fresh = false; w.x = tx; w.z = tz; }                            // oyun açılırken herkes görev yerinde başlar
+        var gx = tx, gz = tz, wp = Math.hypot(tx - w.x, tz - w.z) > 0.6 ? detour(w.x, w.z, tx, tz) : null; if (wp) { tx = wp[0]; tz = wp[1]; }
         var dx = tx - w.x, dz = tz - w.z, dist = Math.hypot(dx, dz);
-        if (dist < 0.08) return true;
+        if (dist < 0.08) return tx === gx && tz === gz;
         var st = Math.min(dist, speed * dt); w.x += dx / dist * st; w.z += dz / dist * st;
         var yaw = Math.atan2(dx, dz) * 57.2958, dy = ((yaw - w.yaw + 540) % 360) - 180; w.yaw += dy * Math.min(1, dt * 12);
         w.phase += dt * 11; w.walking = true;
@@ -2847,6 +2874,7 @@
 
     G.setLook = function (w, role) {
         var L = { forester: ['hatO', 'gog'], hauler: ['belt'], operator: ['hatW', 'ear', 'gog'], depot: ['hatW', 'belt'], packer: ['cap', 'clip'], shipper: ['cap', 'clip'], forklift: ['hatO', 'belt'], techop: ['hatW', 'belt', 'gog'], kilnop: ['hatW', 'ear'], planeop: ['hatW', 'ear', 'gog'], plyop: ['hatW', 'gog'], mdfop: ['hatW', 'ear'], furnop: ['cap', 'belt'], doorop: ['hatO', 'ear'], qc: ['hatW', 'clip'], driver: ['cap'], manager: ['hatW', 'clip'] }[role] || [];
+        if (!L.some(function (k) { return k.indexOf('hat') === 0 || k === 'cap'; })) L = L.concat('hatY');
         Object.keys(w.acc).forEach(function (k) { w.acc[k].enabled = L.indexOf(k) >= 0; });
     };
     G.animWorkers = function (dt) {
@@ -2865,7 +2893,7 @@
                 var tx = loading ? self.truck.x + 1.0 : 16.9, tz = loading ? 7.5 : 3.6;
                 if (self.moveTo(w, tx, tz, 2.2, dt)) { self.faceTo(w, loading ? self.truck.x + 1.0 : 15.6, loading ? 5.6 : 2.4, dt); mode = loading ? 'signal' : ''; }
             } else if (role === 'depot' || role === 'packer') {
-                var wk = s.sawActive && !self.halt, pkr = role === 'packer' && d.packStation > 0, ax = 9.6, az = 1.9 + (idx % 2) * 0.5;
+                var wk = s.sawActive && !self.halt, pkr = role === 'packer' && d.packStation > 0, ax = 9.95, az = 1.75 + (idx % 2) * 0.5;
                 var bx = pkr ? 8.0 + (idx % 2) * 0.8 : 12.9 + (idx % 2) * 0.9, bz = pkr ? 3.6 : 1.4;
                 if (w.state !== 'dA' && w.state !== 'dL' && w.state !== 'dB') w.state = 'dA';
                 if (w.state === 'dA') { if (!wk) { if (self.moveTo(w, bx, bz, 1.6, dt)) { self.faceTo(w, pkr ? 8.0 : 14.6, pkr ? 2.6 : -0.6, dt); } } else if (self.moveTo(w, ax, az, 1.7, dt)) { w.state = 'dL'; w.t = 0; } }
@@ -3786,7 +3814,7 @@
             '#we-zoom button{border:0;border-radius:50%;background:#17381f;color:#fff6dd;box-shadow:0 0 0 2px #0e2413,0 3px 8px rgba(0,0,0,.35);backdrop-filter:none;-webkit-backdrop-filter:none}#we-toast{background:#a92f14;border-radius:999px;padding:11px 20px;bottom:calc(env(safe-area-inset-bottom) + 96px)}#we-toast.ok{background:#237a3d}',
             // çevrimdışı kazanç
             '#we-rep{max-width:400px;margin:0 auto;background:#f1e6cc;color:#4c4029;border:0;box-shadow:0 0 0 3px #17351f,0 18px 50px rgba(0,0,0,.6);padding:0 18px 20px;font-size:15px;line-height:1.55;overflow:hidden;--gold:linear-gradient(#ffd15c,#eda51f)}#we-rep h2{margin:0 -18px 14px;padding:14px;background:linear-gradient(#23502f,#17381f);border-bottom:3px solid #d9a02a;color:#fff6dd;font-size:20px}#we-rep .big{display:block;font-size:34px;line-height:1.3;color:#237a3d;font-weight:900}#we-rep button{width:100%;min-height:52px;border-radius:15px;font-size:17px;font-weight:800}',
-            '@media (orientation:landscape) and (max-height:520px){.we-pill,.we-menu{height:40px!important}.we-pill .v small{display:inline!important}.we-pill .v{line-height:18px!important}#we-modal{justify-content:flex-start;bottom:0;padding-left:calc(env(safe-area-inset-left) + 8px)}#we-modal #we-sheet,#we-modal.hubm #we-sheet{max-height:calc(100vh - 84px)!important;max-width:460px}#we-modal{bottom:calc(env(safe-area-inset-bottom) + 72px)}#we-rep{top:8%}}',
+            '@media (orientation:landscape) and (max-height:520px){.we-row{flex-direction:row-reverse}.we-pill,.we-menu{height:40px!important}.we-pill .v small{display:inline!important}.we-pill .v{line-height:18px!important}#we-modal{justify-content:flex-start;bottom:0;padding-left:calc(env(safe-area-inset-left) + 8px)}#we-modal #we-sheet,#we-modal.hubm #we-sheet{max-height:calc(100vh - 84px)!important;max-width:460px}#we-modal{bottom:calc(env(safe-area-inset-bottom) + 72px)}#we-rep{top:8%}}',
             '.we-pill.money .v{font-size:clamp(14px,4.3vw,19px)!important}@media (max-width:392px){.we-row{gap:7px}.we-pill{padding-left:6px;padding-right:5px}.we-pill .t{gap:4px}.we-pill.money{flex:1.5}.we-pill.money .ic{width:22px;height:22px}.we-menu{width:44px!important}}',
             '@media (max-width:359px){.we-pill.money .ic{display:none}.we-row{gap:7px}.we-pill:not(.money) .v{font-size:14px!important}}',
             '@media (prefers-reduced-motion:reduce){#we-sheet *{transition:none!important}}'
@@ -3882,7 +3910,7 @@
             var root = hubFrame('Tesisler'), L = el('div', 'h-list', root); H.fac = {};
             var built = 0; FAC_IDS.forEach(function (id) { if (sim.D.fac[id].st === 2) built++; });
             el('div', 'h-sub', L, built + ' / ' + FAC_IDS.length + ' tesis çalışıyor');
-            H.warn = el('div', 'h-list', root); H.warn.style.cssText = 'margin-bottom:6px'; H.warnK = '';
+            H.warn = el('div', 'h-list', root); H.warn.style.cssText = 'margin-bottom:14px'; H.warnK = '';
             var hsec = el('div', 'h-sec', root, 'Üretim hattı'); var LM = el('div', 'h-list', root); root.insertBefore(H.warn, L); root.insertBefore(hsec, L); root.insertBefore(LM, L); var lsec = el('div', 'h-sec', root, 'Lojistik görevleri'); H.lg = el('div', 'h-list', root); H.lgK = ''; root.insertBefore(lsec, L); root.insertBefore(H.lg, L); H.ml = {};
             ['saw', 'kiln', 'planer', 'ply', 'mdf', 'furn', 'door'].forEach(function (mid) {
                 var c = hubCard(LM, '', 'button'), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md), nm = el('div', 'h-nm', tr, mid === 'saw' ? 'Testere' : FAC[mid].n), tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar); ln.style.whiteSpace = 'normal';
@@ -3897,6 +3925,11 @@
                 if (u.k === 'workers') return; var c = hubCard(L2, '', 'button'), th = el('div', 'h-th', c), md = el('div', 'h-mid', c), tr = el('div', 'h-tr', md); el('div', 'h-nm', tr, u.title); var tg = el('span', 'h-tag', tr), ln = el('div', 'h-ln', md), bar = el('div', 'h-bar', md), bi = el('i', '', bar);
                 th.innerHTML = ic(u.icn || 'gear', 30); th.style.color = '#f5c24a'; c.addEventListener('click', function () { openModal(u); }); H.eq.push({ u: u, ln: ln, bi: bi, tg: tg });
             });
+            // iki görünüm: "Tesislerim" (satın alma, geliştirme) ve "Canlı üretim" (makine durumu, taşıma görevleri)
+            var vA = el('div', '', root), vB = el('div', '', root), sg = el('div', 'h-seg', null), sA = el('button', '', sg, 'Tesislerim'), sB = el('button', '', sg, 'Canlı üretim'); root.insertBefore(sg, H.warn);
+            [H.warn, L, L2.previousSibling, L2].forEach(function (e) { vA.appendChild(e); }); [hsec, LM, lsec, H.lg].forEach(function (e) { vB.appendChild(e); });
+            function view(m) { H.fview = m; vA.style.display = m === 'live' ? 'none' : ''; vB.style.display = m === 'live' ? '' : 'none'; sA.classList.toggle('on', m !== 'live'); sB.classList.toggle('on', m === 'live'); }
+            sA.addEventListener('click', function () { view('own'); AUD.play('open'); }); sB.addEventListener('click', function () { view('live'); AUD.play('open'); }); view(H.fview || 'own');
         }
         function updFacHub() {
             var d = sim.D, k0 = ''; if (H.ml) {
@@ -4007,7 +4040,7 @@
             H.rl.forEach(function (x) {
                 var r = x.r, n = d.roles[r.id], lk = !sim.roleOpen(r.id), fid = roleFac(r.id), st;
                 if (lk) st = 'Kilitli · ' + r.req[2] + ' gerekli'; else if (n < 1) st = 'Atanmış çalışan yok · ' + r.area; else if (fid) st = d.fac[fid].act ? 'Çalışıyor' : (d.fac[fid].why === 'raw' ? 'Hammadde bekliyor' : 'Hazır'); else if (r.id === 'operator') st = sim.sawActive ? 'Çalışıyor' : 'Bekliyor'; else st = 'Çalışıyor';
-                setT(x.ln, lk ? st : r.area + ' · ' + st); setT(x.ln2, lk ? '' : '%' + Math.round(sim.eff(r.id) * 100) + ' verim · $' + fmt(r.wage * 3600 * Math.max(1, n)) + '/sa'); setT(x.cn, n + '/' + sim.slots(r.id));
+                var ef = Math.round(sim.eff(r.id) * 100); setT(x.ln, lk ? st : r.area); setT(x.ln2, lk ? '' : n < 1 ? 'Çalışan yok · kişi başı $' + fmt(r.wage * 3600) + '/sa' : st + ' · $' + fmt(r.wage * 3600 * n) + '/sa' + (ef !== 100 ? ' · %' + ef : '')); x.ln2.style.color = lk || n < 1 ? '' : st === 'Çalışıyor' ? 'var(--ok)' : '#8a5a06'; setT(x.cn, n + '/' + sim.slots(r.id));
                 setC(x.c, 'c-lk', lk); setC(x.mi, 'dis', n <= 0); setC(x.pl, 'dis', lk || sim.idleWorkers <= 0 || n >= sim.slots(r.id)); x.c.style.order = n > 0 ? 0 : lk ? 2 : 1;
             });
         }
@@ -4165,7 +4198,7 @@
         function openFacPanel(id) {
             var f = sim.D.fac[id], F = FAC[id]; facId = id; cur = null; menuOn = false; finOn = false; sheet.innerHTML = ''; FA = { id: id, key: f.st, r: {} };
             var x = el('button', 'x', sheet, ic('close', 22)); x.setAttribute('aria-label', 'Kapat'); x.addEventListener('click', closeModal);
-            var hero = el('div', 'hero', sheet); el('div', 'big', hero, ic(id === 'kiln' ? 'gear' : 'saw', 60)); var ht = el('div', '', hero); el('h3', '', ht, F.n); FA.sub = el('div', 'sub', ht); FA.tag = el('span', 'tag', ht);
+            var hero = el('div', 'hero', sheet); el('div', 'big', hero, thumb(id, f.st === 1 ? 'build' : 'on')); var ht = el('div', '', hero); el('h3', '', ht, F.n); FA.sub = el('div', 'sub', ht); FA.tag = el('span', 'tag', ht);
             el('div', 'desc', sheet, F.d);
             function frow(k, title, desc) { var r = mrow(sheet, title); r.dd.textContent = desc || ''; r.w.className = 'kv'; FA.r[k] = r; return r; }
             if (f.st === 0) {
