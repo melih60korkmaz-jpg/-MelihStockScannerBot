@@ -483,6 +483,52 @@ function buildLines(items, gapThr = 0.14, explicit = false) {
   return out;
 }
 
+// ---------------------------------------------------------------- yan yana duran metin: tablo / iki resim altyazisi
+// Sayfa genelinde sutun yoksa bile birkac ardisik satirda ayni yerde genis bosluk olabilir. Kisa hucreler -> gercek tablo; cumle ortasinda alt satira gecen iki metin -> once sol, sonra sag okunur.
+// Harflere dokunulmaz, yalniz sira/yapi degisir. Emin olunmayan duzen oldugu gibi (satir satir) kalir.
+function yanYana(lines, gapThr, explicit) {
+  const kel = t => (t.match(/[\p{L}\p{N}]+/gu) || []).length, metin = its => { const l = buildLines(its.map(i => ({ ...i })), gapThr, explicit).filter(x => x.kind === 't'); return l; };
+  const seg = l => { if (l.kind !== 't' || !l.items || l.dropcap) return []; const out = []; let e = -1e9;
+    for (const it of [...l.items].filter(i => i.s.trim()).sort((a, b) => a.x - b.x)) { if (!out.length || it.x - e > 1.5 * l.fs) out.push({ x: it.x, x1: it.x1, items: [it] }); else { const o = out[out.length - 1]; o.items.push(it); o.x1 = Math.max(o.x1, it.x1); } e = Math.max(e, it.x1); }
+    return out; };
+  const S = lines.map(seg), out = [];
+  for (let i = 0; i < lines.length;) {
+    if (S[i].length < 2) { out.push(lines[i++]); continue; }
+    let j = i + 1; while (j < lines.length && S[j].length >= 2 && Math.abs(lines[j].fs - lines[i].fs) < 1.6 && lines[j].base - lines[j - 1].base < 2.6 * lines[i].fs && lines[j].base > lines[j - 1].base) j++;
+    const L = lines.slice(i, j), G = S.slice(i, j), fs = lines[i].fs; let done = false;
+    // butun satirlarda bos kalan dikey seritler
+    const iv = G.flat().map(g => [g.x, g.x1]).sort((a, b) => a[0] - b[0]), gut = []; let e = iv[0][1];
+    for (const [a, b] of iv) { if (a - e >= 0.9 * fs) gut.push([e, a]); e = Math.max(e, b); }
+    const cell = (g, k) => { const lo = k ? gut[k - 1][1] - 0.5 : -1e9, hi = k < gut.length ? gut[k][0] + 0.5 : 1e9; return g.filter(q => q.x >= lo && q.x1 <= hi).flatMap(q => q.items); };
+    if (gut.length && L.length >= 2) {
+      const R = G.map(g => Array.from({ length: gut.length + 1 }, (_, k) => cell(g, k))), T = R.map(r => r.map(c => c.length ? metin(c).map(x => x.text).join(' ').trim() : ''));
+      const all = T.flat().filter(Boolean), avg = all.reduce((a, t) => a + kel(t), 0) / all.length;
+      if (gut.length === 1 && avg >= 2.5) {   // iki metin yan yana: kanit = satir cumle/kelime ortasinda bitip ALT satirda (yandakinde degil) devam ediyor
+        const dev = k => { let n = 0; for (let r = 1; r < T.length; r++) if (T[r - 1][k] && T[r][k] && !TERMINAL.test(T[r - 1][k]) && LOWER_START.test(T[r][k])) n++; return n; };
+        const tire = T.slice(0, -1).some((t, r) => /\p{L}[-\u00AD]$/u.test(t[0]) && T[r + 1][0]);
+        const need = Math.max(1, Math.ceil((T.length - 1) * 0.5));
+        if ((dev(0) >= need && dev(1) >= need) || (tire && (dev(1) >= 1 || dev(0) >= 1))) {
+          let q = j; const mid = (gut[0][0] + gut[0][1]) / 2;   // kisa kalan metnin yaninda tek basina suren satirlar
+          const yan = l => l.x0 >= gut[0][1] - 0.5 * fs ? 1 : l.x1 <= gut[0][0] + 0.5 * fs ? 0 : -1; let side = -2;
+          while (q < lines.length && lines[q].kind === 't' && S[q].length === 1 && Math.abs(lines[q].fs - fs) < 1 && lines[q].base - lines[q - 1].base < 1.7 * fs && yan(lines[q]) >= 0 && (side === -2 || yan(lines[q]) === side)) { side = yan(lines[q]); q++; }
+          const its = lines.slice(i, q).flatMap(l => l.items), sol = metin(its.filter(t => (t.x + t.x1) / 2 < mid)), sag = metin(its.filter(t => (t.x + t.x1) / 2 >= mid));
+          sol.forEach(l => { l.alt = 1; }); sag.forEach(l => { l.alt = 2; }); out.push(...sol, ...sag); i = q; done = true;
+        }
+      }
+      if (!done && L.length >= 3 && avg <= 4 && Math.max(...all.map(kel)) <= 9 && T.every(r => r.filter(Boolean).length >= 2) && !all.some(t => /…/.test(t))) {
+        const col = k => T.map(r => r[k]).filter(Boolean), son = col(gut.length), ilk = col(0);
+        const sayfaNo = son.filter(t => /^(\d{1,4}|[ivxlc]{1,6})$/i.test(t)).length >= 0.6 * son.length && !(T.length >= 3 && !/\d/.test(T[0][gut.length]) && T[0].every(Boolean));   // icindekiler sayfasi (baslik ... sayfa no) tablo degildir
+        const madde = ilk.every(t => t.length <= 3 && !/\p{L}{2}/u.test(t)) && gut.length === 1;   // "1.   metin", "•   metin"
+        const dolu = T.filter(r => r.every(Boolean)).length >= 0.6 * T.length;
+        if (!sayfaNo && !madde && dolu) { const rows = R.map(r => r.map(c => c.length ? metin(c).flatMap((x, n) => n ? [{ t: ' ' }, ...x.runs] : x.runs) : []));
+          out.push({ kind: 'tb', rows, text: T.map(r => r.filter(Boolean).join(' ')).join(' '), items: L.flatMap(l => l.items), top: L[0].top, bottom: L[L.length - 1].bottom, base: L[L.length - 1].base, fs: 0 }); i = j; done = true; }
+      }
+    }
+    if (!done) { out.push(...lines.slice(i, j)); i = j; }
+  }
+  return out;
+}
+
 // Satir basi buyuk harfi (drop cap) bulup ilk satirin basina yazi olarak ekler; boylece satir/paragraf bozulmaz.
 function liftDropCaps(els) {
   const T = els.filter(e => e.kind === 't' && !e.rot && e.s.trim());
@@ -500,7 +546,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
+export const _debug = { get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -585,6 +631,7 @@ function analyze(pages, ctx) {
     for (let li = 0; li < pg.lines.length; li++) {
       const l = pg.lines[li], m = colMs.get(l.group) || ms;
       if (l.kind === 'o') { flush(); for (const t of l.paras) pushBlock({ type: 'p', cls: '', runs: [{ t }], text: t, page: pg.n, nlines: 1 }); continue; }   // goruntuden okunan metin
+      if (l.kind === 'tb') { flush(); pushBlock({ type: 'table', rows: l.rows, text: l.text, page: pg.n }); continue; }
       if (l.kind !== 't') { flush(); pushBlock({ type: 'fig', fig: l.fig, page: pg.n }); continue; }
       const prev = li > 0 && pg.lines[li - 1].kind === 't' && pg.lines[li - 1].group === l.group ? pg.lines[li - 1] : null;
       const lvl = level(l.fs);
@@ -1090,6 +1137,25 @@ function fixBookTitle(blocks, title, dict, V, st) {
       b.text = b.runs.map(r => r.t).join(''); } }
   return n;
 }
+// Tarama metninde bilinen harf karismasi (goruntu gerekmez): "rı/tı" -> "n", "ın" -> "m" okunmus ("arkadaşlanndan", "çalışnğını", "olmalanna", "yaptığmı").
+// Yalniz su sartlarin HEPSI saglanirsa degisir: kelime ne sozlukte ne gecerli bir cekim; tek harflik geri cevirme TEK bir taninan kelime veriyor; bir harf eksik yazilmis olma ihtimali yok; -lan/-len turemis fiili degil. Aksi halde oldugu gibi kalir.
+const ISIM_EK = /^l[ae]r(?:[ıi]?m[ıi]z|[ıi]n[ıi]z|[ıi]m|[ıi])?(?:n[ıi]n|[ıi]n|nd[ae]n|nd[ae]ki|nd[ae]|d[ae]n|d[ae]|n[ıi]|n[ae]|yl[ae]|l[ae]|[ıi]|[ae])?$/;
+const HARF_IKIZ = { ı: 'i', u: 'ü', o: 'ö', s: 'ş', c: 'ç', g: 'ğ' };
+function karisanHarf(w, dict) {
+  if (w.length < 6 || dict.has(w) || !/[nm]/.test(w.slice(1)) || /s[ıiuü]n$/.test(w) || /l[ae]nm[ıi]$/.test(w) || gecerliCekim(w, dict) || morphKnown(w, dict, 2)) return null;
+  for (let k = 3; k <= w.length - 3; k++) if (dict.has(w.slice(0, k)) && /^l[ae]n(?:$|[^nm]|m[ae]|m[ıi]ş|m[ıi]y)/.test(w.slice(k))) return null;   // yararlanacak, sinirlendi; "hastalan" da gecerli olabilir
+  for (let k = 1; k <= w.length; k++) for (const c of 'aeıioöuü') if (dict.has(w.slice(0, k) + c + w.slice(k))) return null;   // "karnnı": "karnını" da olabilir
+  const gurultu = v => { const r = dict.get(v); for (let i = 0; i < v.length; i++) { const c = HARF_IKIZ[v[i]]; if (!c) continue; const q = dict.get(v.slice(0, i) + c + v.slice(i + 1)); if (q !== undefined && (q + 1) * 50 < r) return true; } return false; };
+  const hedef = v => { if (/[ıi]{2}/.test(v)) return false; if (dict.has(v)) return !noktasiz(v, dict) && !gurultu(v); for (let k = 3; k <= v.length - 4; k++) if (dict.has(v.slice(0, k)) && ISIM_EK.test(v.slice(k)) && uyumlu(v.slice(0, k), v.slice(k))) return true; return false; };
+  const cogul = w.search(/l[ae]r(?:[ıiae]|m|$|n[ıi]|d[ae])/), c = new Set();
+  for (let k = 1; k < w.length; k++) { if (cogul >= 2 && k < cogul) continue;   // cogul eki saglamsa kokteki n/m'ye dokunulmaz ("sanrılara", "yakınmalarından")
+    for (const r of w[k] === 'n' ? ['rı', 'ri', 'ru', 'rü', 'tı', 'ti', 'tu', 'tü'] : w[k] === 'm' ? ['ın', 'in', 'un', 'ün'] : []) { const v = w.slice(0, k) + r + w.slice(k + 1); if (hedef(v)) c.add(v); } }
+  return c.size === 1 ? [...c][0] : null;
+}
+function karisanHarfPass(str, dict, st, page, memo) {
+  return str.replace(/(?<![\p{L}\p{N}'’\-\u00AD\uFFFD])\p{Ll}{6,}(?![\p{L}\p{N}\-\u00AD\uFFFD])/gu, w => { if (!memo.has(w)) memo.set(w, karisanHarf(w, dict)); const v = memo.get(w); if (!v) return w;
+    st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page, from: w, to: v, act: 'karışan harf düzeltildi (rı/tı→n, ın→m; tek aday)', seviye: 'yüksek' }); return v; });
+}
 function repairBlocks(blocks, mode, dict, nfd, title) {
   const st = { merged: 0, corrected: 0, camel: 0, samples: [], report: [], nfd: !!nfd };
   repairOff(blocks, dict, st);
@@ -1107,7 +1173,7 @@ function repairBlocks(blocks, mode, dict, nfd, title) {
   let V = vocabOf(blocks);
   fixBookTitle(blocks, title, dict, V, st);
   apply(t => mergeSplits(t, V, st));
-  if (dict) { V = vocabOf(blocks); apply((t, pg) => dictMerge(t, V, dict, st, pg)); V = vocabOf(blocks); apply((t, pg) => dictFix(t, V, dict, st, pg)); }
+  if (dict) { V = vocabOf(blocks); apply((t, pg) => dictMerge(t, V, dict, st, pg)); V = vocabOf(blocks); apply((t, pg) => dictFix(t, V, dict, st, pg)); const memo = new Map(); apply((t, pg) => karisanHarfPass(t, dict, st, pg, memo)); }
   if (mode === 'full') { V = vocabOf(blocks); const fix = buildFixer(V); apply(t => correctChars(t, V, fix, st)); }
   for (const x of st.report) if (!x.seviye) x.seviye = /şüpheli/.test(x.act) ? 'şüpheli' : 'yüksek';
   return st;
@@ -1424,7 +1490,7 @@ p.c{text-align:center}
 @media (min-width:431px) and (max-width:700px){body{padding:0 3.5%;line-height:1.28}}
 @media (min-width:701px){body{padding:0 6%;line-height:1.31}}
 `;
-const CSS_TOC = 'p.toc{text-indent:-1.5em;margin:.15em 0 .15em 1.5em;text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}\n';
+const CSS_TOC = 'table.tb{border-collapse:collapse;margin:1em 0;font-size:.92em}table.tb td{border-bottom:1px solid #999;padding:.3em .7em .3em 0;text-align:left;vertical-align:top}\np.toc{text-indent:-1.5em;margin:.15em 0 .15em 1.5em;text-align:start;-webkit-hyphens:none;-epub-hyphens:none;hyphens:none}\n';
 // yogunluk: yalniz "Siki" duzende; normal = degisiklik yok (satir araligi ve paragraf yazisi daha dar/genis)
 const DENS = { yogun: ['p{font-size:.68em}p.q{font-size:.64em}p.fn{font-size:.56em}', 'html body{line-height:1.22}'], rahat: ['p{font-size:.84em}p.q{font-size:.8em}p.fn{font-size:.68em}', 'html body{line-height:1.38}'] };
 export const cssFor = (layout, density = 'normal') => {
@@ -1529,7 +1595,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
       const main = els.filter(e => !e.rot), rot = els.filter(e => e.rot);
       const groups = orderGroups(main, pg.W);
       pg.ngroups = groups.length;
-      const lines = []; groups.forEach((g, gi) => { for (const L of buildLines(g, spacing.gapThr, pexp)) { L.group = gi; lines.push(L); } });
+      const lines = []; groups.forEach((g, gi) => { for (const L of yanYana(buildLines(g, spacing.gapThr, pexp), spacing.gapThr, pexp)) { L.group = gi + (L.alt || 0) / 10; lines.push(L); } });
       for (const L of buildLines(rot.map(r => ({ ...r, rot: false })), spacing.gapThr, pexp)) { L.group = -1; lines.push(L); }
       // OCR'li sayfada tek basina kalan simge satirlari ("/'", "(", "••") dekoratif harflerin cop kalintisidir
       if (pg.ocr) pg.lines = lines.filter(l => l.kind !== 't' || !/^[^\p{L}\p{N}]{1,3}$/u.test(l.text.trim()) || /^(.)\1*$/u.test(l.text.trim()));
@@ -1592,6 +1658,33 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     return blocks.findIndex(b => b.type === 'anchor' && b.page === pageNo);
   };
   let starts = new Set([0]);
+  // Kitabin BASILI icindekiler sayfasi: "Baslik ... 85" girisi, bir sayfanin basindaki satirlarla birebir (en cok %10 harf farki) eslesirse o satir bolum basligidir (tahmin degil, kitabin kendi listesi)
+  const basili = []; let basiliTam = false;   // basiliTam: kitabin listesinin en az %80'i bulundu; degilse sezilen basliklar da icindekilerde kalir
+  if (!outline.length) {
+    const giris = new Map(); let ilkSay = 0;
+    for (const pg of pages.slice(0, Math.max(25, Math.ceil(pages.length * 0.08)))) { const E = [];
+      for (const l of pg.lines || []) { if (l.kind !== 't') continue; const m = l.text.trim().match(/^(.{3,120}?)[\s.…·]+(\d{1,4})$/u); if (m && /\p{L}{3}/u.test(m[1])) E.push([m[1].trim(), +m[2]]); }
+      if (ilkSay && pg.n - ilkSay > 2) break;   // icindekiler sayfalari ardisiktir
+      if (E.length >= 4 && E.filter((x, k) => !k || x[1] >= E[k - 1][1]).length >= 0.8 * E.length) { ilkSay = pg.n; for (const [t, p] of E) giris.set(t.replace(/\s*…[\s.,…·]*$/u, '').replace(/^(?:[IVXLC]{1,5}|\d{1,2})[.)]?\s+(?=\p{L}{2})/u, ''), p); } }
+    if (giris.size >= 4) { const n0 = x => trLower(x || '').replace(/[^\p{L}\p{N}]+/gu, '');
+      const bas = new Map(); let pgN = 0, k = 0; blocks.forEach((b, i) => { if (b.type === 'anchor') { pgN = b.page; k = 0; return; } if (b.type === 'fig') return; if (k++ < 5 && pgN > ilkSay && ['p', 'h'].includes(b.type) && b.text.trim().length <= 160) { if (!bas.has(pgN)) bas.set(pgN, []); bas.get(pgN).push(i); } });
+      const bul = [];
+      for (const [t, no] of giris) { const hedef = n0(t); if (hedef.length < 4) continue; const hits = [];
+        for (const [p, ids] of bas) for (let a = 0; a < ids.length; a++) { let w = ''; for (let z = a; z < Math.min(ids.length, a + 3) && ids[z] === ids[a] + z - a; z++) { w += n0(blocks[ids[z]].text); if (w === hedef || (hedef.length >= 10 && lev(w, hedef) <= Math.floor(hedef.length * 0.1))) { hits.push({ p, a: ids[a], z: ids[z] }); a = ids.length; break; } if (w.length > hedef.length + 3) break; } }
+        if (hits.length) bul.push({ t, no, hits }); }
+      // basili sayfa no ile PDF sayfasi arasindaki fark yavas degisir (numarasiz resim sayfalari): sayfasi artan ve farki en cok 3 oynayan EN UZUN zincir alinir; zincire uymayan eslesme (ust bilgi, yanlis okunmus sayfa no) birakilir
+      const ad = bul.flatMap(x => x.hits.map(h => ({ ...h, no: x.no, title: x.t }))).filter(h => h.p >= h.no - 2 && h.p - h.no <= 80).sort((a, b) => a.a - b.a || a.no - b.no);
+      const uz = ad.map(() => 1), on = ad.map(() => -1); let son = -1;
+      for (let v = 0; v < ad.length; v++) { for (let u = 0; u < v; u++) if (ad[u].z < ad[v].a && ad[v].no >= ad[u].no && Math.abs(ad[v].p - ad[v].no - ad[u].p + ad[u].no) <= 3 && uz[u] + 1 > uz[v]) { uz[v] = uz[u] + 1; on[v] = u; } if (son < 0 || uz[v] > uz[son]) son = v; }
+      if (son >= 0 && uz[son] >= 4) for (let v = son; v >= 0; v = on[v]) basili.push(ad[v]);
+      basili.sort((a, b) => a.a - b.a); basiliTam = basili.length >= 4 && basili.length >= 0.8 * giris.size;
+      for (const x of basili) { const b = blocks[x.a];
+        for (let q = x.a + 1; q <= x.z; q++) { b.runs.push({ t: ' ' }, ...blocks[q].runs); b.text += ' ' + blocks[q].text; blocks[q] = { type: 'bos', page: b.page }; }
+        if (b.verse && b.lines) { b.verse = false; } b.lvl0 = b.type === 'h' ? b.lvl : 9; if (b.type !== 'h') { b.type = 'h'; b.lvl = 2; b.cls = ''; } b.basili = true; b.navAd = n0(b.text).endsWith(n0(x.title)) ? x.title : '';
+        // sayfa basinda ise (oncesinde yalniz "I", "Birinci Kısım" gibi kisa satirlar / resim) yeni bolum dosyasi; sayfa ortasindaki alt baslik bolum bolmez
+        const ids = bas.get(x.p), k0 = ids.indexOf(x.a); if (ids.slice(0, k0).every(q => (blocks[q].text || '').trim().length <= 80)) { let q = ids[0]; while (q > 0 && blocks[q - 1].type === 'fig' && blocks[q - 1].page === x.p) q--; if (q > 0 && blocks[q - 1].type === 'anchor') q--; starts.add(q); } }
+    }
+  }
   const outlineTargets = [], outlineMiss = [];   // outlineMiss: PDF icindekiler kaydi var ama o sayfada eslesen baslik metni yok
   if (outline.length) {
     let lastBi = 0;
@@ -1606,9 +1699,9 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     for (let j = st[k] + 1; j < end; j++) if (blocks[j].type === 'anchor' && blocks[j].page - lastPage >= MAXP) { fin.push(j); lastPage = blocks[j].page; }
   }
   st = [...new Set(fin)].sort((a, b) => a - b);
-  if (st.length > 1 && st[0] === 0 && blocks.slice(0, st[1]).every(b => b.type === 'anchor')) st.splice(1, 1);   // yalniz sayfa isareti olan bos ilk bolum olusmasin
+  if (st.length > 1 && st[0] === 0 && blocks.slice(0, st[1]).every(b => b.type === 'anchor' || b.type === 'bos')) st.splice(1, 1);   // yalniz sayfa isareti olan bos ilk bolum olusmasin
   // icerigi olmayan (yalniz sayfa isareti) bolumler birlestirilir: PDF icindekiler kaydi bos sayfaya isaret ediyorsa bos bolum dosyasi olusmaz
-  for (let k = st.length - 1; k >= 0; k--) { const end = k + 1 < st.length ? st[k + 1] : blocks.length; if (st.length > 1 && blocks.slice(st[k], end).every(b => b.type === 'anchor')) st.splice(k, 1); }
+  for (let k = st.length - 1; k >= 0; k--) { const end = k + 1 < st.length ? st[k + 1] : blocks.length; if (st.length > 1 && blocks.slice(st[k], end).every(b => b.type === 'anchor' || b.type === 'bos')) st.splice(k, 1); }
   if (!st.length) st = [0];
   const chapterOf = i => { let c = 0; for (let k = 0; k < st.length; k++) if (st[k] <= i) c = k; return c; };
   const file = c => `c${pad4(c + 1)}.xhtml`;
@@ -1632,12 +1725,13 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const c = chapterOf(i); let h = '';
     if (b.type === 'anchor') h = `<span class="pg" id="pg${b.page}"></span>`;
     else if (b.type === 'fig') h = `<figure><img src="images/${b.fig}" alt="Şekil (sayfa ${b.page})"/></figure>`;
+    else if (b.type === 'table') h = `<table class="tb">${b.rows.map(r => `<tr>${r.map(c => `<td>${c.length ? runsHtml(c, hrefOfLink) : ''}</td>`).join('')}</tr>`).join('\n')}</table>`;
     else if (b.type === 'h') { const lv = Math.min(b.lvl, 4); h = `<h${lv} id="${b.id}">${runsHtml(b.runs.map(r => ({ ...r, b: false })), hrefOfLink)}</h${lv}>`; }
     else if (b.type === 'p' && b.verse) { const body = b.lines.map(l => runsHtml(l.runs.map(r => ({ ...r })), hrefOfLink)).filter(Boolean).map(x => `<span class="vl">${x}</span>`).join('\n'); if (!body) return; h = `<p class="v">${body}</p>`; }
     else if (b.type === 'p' && olInfo.has(i)) { const o = olInfo.get(i), body = runsHtml(b.runs, hrefOfLink); if (!body) return;   // numara metinde kalir (aranabilir/kopyalanir), liste isareti CSS ile gizlenir
       h = `${o.first ? `<ol class="nl"${o.start !== 1 ? ` start="${o.start}"` : ''}>` : ''}<li>${body}</li>${o.last ? '</ol>' : ''}`; }
     else if (b.type === 'p') { const body = runsHtml(b.runs, hrefOfLink); if (!body) return; h = `<p${b.cls ? ` class="${b.cls}"` : ''}>${body}</p>`; }
-    chapters[c].push(h);
+    if (h) chapters[c].push(h);
   });
   const chTitle = c => { const b = blocks.slice(st[c], c + 1 < st.length ? st[c + 1] : blocks.length).find(x => x.type === 'h'); return b ? clean(b.text).trim() : `Bölüm ${c + 1}`; };
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -1663,8 +1757,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     const minD = Math.min(...outlineTargets.map(o => o.depth)); navItems = build(outlineTargets.map(o => ({ ...o, depth: o.depth - minD })), 0);
   } else {
     // en ust 2 seviye yeterli kayit vermezse (baslik seviyeleri 3-4'ten basliyorsa) seviye genisletilir
-    let hs = [], maxL = 2; for (; maxL <= 4; maxL++) { hs = blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'h' && b.lvl <= maxL && (clean(b.text).match(/\p{L}/gu) || []).length >= 3); if (hs.length >= 4) break; }
-    navItems = hs.map(([b, i]) => `<li><a href="${file(chapterOf(i))}#${b.id}">${esc(clean(b.text).trim() || '-')}</a></li>`).join('');
+    let hs = [], maxL = 2; if (basiliTam) hs = basili.map(x => [blocks[x.a], x.a]); else for (; maxL <= 4; maxL++) { hs = blocks.map((b, i) => [b, i]).filter(([b]) => b.type === 'h' && (b.lvl <= maxL || b.basili) && (clean(b.text).match(/\p{L}/gu) || []).length >= 3); if (hs.filter(([b]) => !b.basili || b.lvl0 <= maxL).length >= 4) break; }
+    navItems = hs.map(([b, i]) => `<li><a href="${file(chapterOf(i))}#${b.id}">${esc(clean(b.navAd || b.text).trim() || '-')}</a></li>`).join('');
     if (!navItems) navItems = chapters.map((_, c) => `<li><a href="${file(c)}">${esc(chTitle(c))}</a></li>`).join('');
   }
   await addFile('OEBPS/nav.xhtml', `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="tr" xml:lang="tr"><head><meta charset="utf-8"/><title>İçindekiler</title></head><body><nav epub:type="toc" id="toc"><h1>İçindekiler</h1><ol>${navItems}</ol></nav></body></html>`);
@@ -1678,7 +1772,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     for (const x of rep) { if (!x.page) continue; const m = /şüpheli/.test(x.act) ? supBy : fixBy; m.set(x.page, (m.get(x.page) || 0) + 1); }
     const failedSet = new Set(failed || []), junkSet = new Set(junkPages || []), counts = { yuksek: 0, orta: 0, dusuk: 0, cok_dusuk: 0, resim: 0 }, review = [];
     // sayfa metni gercek sayfasina atfedilir (PDF metin katmani satirlari: bloklar sayfalar arasi surebildiginden blok.page baslangic sayfasidir)
-    const pageText = pg => pg.lines ? pg.lines.map(l => l.kind === 't' ? l.text : (l.kind === 'o' && l.paras ? l.paras.join(' ') : '')).join(' ') : '';
+    const pageText = pg => pg.lines ? pg.lines.map(l => l.kind === 't' || l.kind === 'tb' ? l.text : (l.kind === 'o' && l.paras ? l.paras.join(' ') : '')).join(' ') : '';
     const wordsBy = new Map(); for (const p of pages) wordsBy.set(p.n, (pageText(p).match(/\p{L}+/gu) || []).length);
     // 5 durumlu karar icin metin gostergeleri (sozluk orani tek olcut degil): kelime ici BuYuK harf, kelime ici rakam
     const sigBy = new Map();

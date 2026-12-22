@@ -190,5 +190,11 @@ Belirti: EPUB doğrulaması c0003/c0007/c0021'i boş bulup dosya vermedi. Neden 
 5. "ayakJar→ayak Jar", "şekÜde→şek Üde": tanınmayan kısa parça oluşuyorsa bölünmez, şüpheli yazılır.
 6. 180° ters sayfa satırları sondan başa diziyordu ve sayfa "güvenilir" sayılıyordu; artık çevrilerek okunur (yalnız sentetik PDF ile sınandı).
 Toplu metrik az değişti (Navarro OCR kapalı WER 0,0611→0,0608; Newport 0,0253→0,0250; Navarro OCR açık 0,0551→0,0552): bozulan kelime sayısı az ama anlam değiştiriyordu; toplu metrik bunu göstermez.
-Kayıp: "yaptığmı", "hayannızdaki" gibi ~10-15 kaynak hatası artık OCR kapalıyken düzelmiyor (eskiden parça üzerinden düzeliyordu).
-Açık kalanlar: yan yana iki resim altyazısı satır satır karışıyor (Navarro s.62, 64); bu satırlarda tire uzun çizgiye dönüyor ("kendimi – Şişirilmiş"); tablo sütunları; "Kural #1" başlıkları; iPhone ölçümü yok.
+Bu bölümün sonunda açık kalan maddeler §22'de ele alındı.
+
+## 22. Eksiklerin kapatılması
+1. **Yan yana iki altyazı** (`yanYana`): cümle/kelime ALT satırda devam ediyorsa önce sol, sonra sağ metin okunur. Navarro'da 12 sayfa düzeldi; Newport, Young, Greene'de hiçbir sayfa değişmedi. "kendimi – Şişirilmiş" türü araya giren uzun çizgi de bununla bitti.
+2. **Metin tablosu**: en az 3 satır, kısa hücreler, bütün satırlarda aynı yerde boşluk varsa gerçek HTML tablosu olur. Numaralı liste, içindekiler sayfası tabloya çevrilmez. Emin olunmayan düzen eskisi gibi satır satır kalır. Gerçek dört kitapta tablo bulunmadı; yalnız sentetik PDF'lerle sınandı.
+3. **Basılı içindekiler**: PDF'te içindekiler kaydı yoksa kitabın kendi içindekiler sayfası okunur, girişler sayfa başındaki satırlarla eşleştirilir (sayfa sırası artan en uzun zincir). Newport: 10 girişin 10'u ("Kural #1-4" dahil). Greene: 30 → 84 kayıt. Young: tarama hataları yüzünden liste eksik eşleşir, sezilen başlıklarla birlikte verilir; bozuk başlıklar orada durmaya devam eder. Navarro'da basılı liste eşleşmedi, değişmedi.
+4. **Görüntüsüz harf karışması** (`karisanHarf`): "arkadaşlanndan", "çalışnğını", "farkmdalık". Kelime tanınmıyor + tek harflik geri çevirme TEK aday veriyor + eksik harf ihtimali yok ise düzelir. İlk (gevşek) kural "yararlanacak→yararlarıacak" ürettiği için atıldı. Young ~160, Navarro ~20, Greene ~11 ayrı kelime; Newport 0. Liste gözle okundu; 8 örnek sayfa görüntüsüyle karşılaştırıldı, 8'i de doğru.
+Açık: Young'daki ğ→O/Q ("olduOunu") yalnız işaretlenir; iPhone'da süre/bellek ölçülmedi; 180° sayfa ve tablo gerçek kitapta sınanmadı.
