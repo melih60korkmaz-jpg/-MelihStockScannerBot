@@ -117,3 +117,5 @@ html[data-anim="hafif"] #page .pb.in,html[data-anim="kapali"] #page .pb.in{anima
 }
 /* Uzun kafe adı: üç nokta yerine iki satır */
 @media (min-width:700px){.brandw b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px;line-height:1.12}}
+/* Büyük iPhone (yatay): karo yazıları kenara değmesin */
+@media (min-width:900px) and (max-height:440px){.hq2 .h2k .st b,.hq2 .h2k .st b.para{font-size:15.5px}.hq2 .h2k .st small{font-size:9px}.hq2 .h2k .st{padding-top:3px;padding-bottom:3px}}
