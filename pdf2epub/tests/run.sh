@@ -112,6 +112,8 @@ python3 mkeskifont.py "$W/eski.pdf" && node reflow_node.mjs "$W/eski.pdf" "$W/es
 python3 mkbig.py "$W/big.pdf" && node reflow_node.mjs "$W/big.pdf" "$W/bigout" 2>"$W/bigperf.txt" >/dev/null; python3 buyuk_check.py "$W/bigout" "$W/bigperf.txt" || fail=1
 python3 bosluk_olcum_test.py || fail=1
 node bosluk_mod_test.mjs || fail=1
+echo "== sentetik altin set (bilinen metin: sutun, tablo, siir, dipnot, tire, donuk sayfa): harf dizisi"
+bash sentetik_set.sh || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1

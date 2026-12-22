@@ -129,3 +129,26 @@ Sınırlar (dürüst rapor):
 Sayfa kararları (OCR kapalı): Young 455 sayfa → güvenilir 204, şüpheli 191, OCR gerekli 59, manuel 1. Greene 705 sayfa → güvenilir 600, şüpheli 102, OCR gerekli 3 (2'si gerçekten metin katmanı olmayan resim sayfası, 1'i kelime-içi büyük harf oranı: muhtemelen kaynakça/dizin sayfası, doğrulanmadı).
 
 DÜZELTME (ölçüm hatası): bu bölümün ilk sürümünde (ve önceki raporda) Young'da "209 boş sayfa, OCR gerekli 11" gibi sayılar vardı. Sebep kod değil ölçüm ortamıydı: `NODE_PATH` yanlış klasöre (pdf2epub/node_modules) verilmişti; `@napi-rs/canvas` bulunamayınca ~200 sayfa işlenemedi. Doğru ortam `NODE_PATH=pdf2epub/tests/node_modules`. Bu hatadan şu iyileştirmeler çıktı: (1) sayfa kelime/işaret istatistikleri artık blok başlangıcına değil sayfanın kendi PDF satırlarına bağlı; (2) işlenemeyen (başarısız) sayfa artık "güvenilir" değil "manuel kontrol" sayılır ve kontrol listesine girer.
+
+## 15. Ayrıntılı denetim (sentetik altın set + gerçek kitaplar)
+Yöntem: Metni bilinen sentetik PDF'ler (`tests/sentetik_uret.py`, `sentetik_set.sh`) üretildi, dönüştürüldü, EPUB harf dizisi altın metinle karşılaştırıldı. EPUBCheck tüm çıktılarda hatasız. Gerçek kitaplar: Young (455 s.), Greene (705 s.).
+
+| Senaryo | Sonuç (harf dizisi) |
+|---|---|
+| Türkçe harfler (İ/ı/Ş/Ğ…, büyük/küçük) | eksik harf 0 |
+| İki sütun | eksik 0, sıra doğru |
+| Dipnot + üst bilgi + sayfa no | eksik 0 (üst bilgi/sayfa no bilerek atılır) |
+| Satır sonu tire ("üni-/versite") | birleştirildi, eksik 0 |
+| Şiir | satır ve dörtlük sınırları korunur, girinti kaybolur |
+| /Rotate=90 sayfa (içerik yan, görüntü dik) | doğru okunur |
+| Şifreli PDF | uygulama "Şifreli PDF'ler desteklenmiyor" der (masaüstü betiği hata verir; uygulama mesajı ayrı) |
+| Tarama (yalnız resim) | resim sayfa + "OCR gerekli"; metin yalnız cihazdaki OCR ile gelir (masaüstünde ölçülmedi) |
+
+Bulunan eksikler (dürüst liste):
+1. **Tablo**: hücreler düz paragrafa dönüşür; sütun sınırı kaybolur ("Ağrı 510.626 Doğu Anadolu"). Harf kaybı yok ama anlam/hizalama kaybı.
+2. **Harf aralıklı başlık** ("K İ T A P") olduğu gibi kalır (bilinçli ertelendi).
+3. **Metinsiz/boş PDF**: uyarı yoktu, "YÜKSEK KALİTE" görünebiliyordu → düzeltildi (toplam <20 kelime ise "DÜŞÜK KALİTE" + açıklama).
+4. **Boş sayfa**, 5 durumlu kararda "güvenilir" sayılır (gerçek ayraç sayfaları çoğunlukla meşru); kitap geneli uyarısı yukarıdaki kural.
+5. **Şiir girintisi** kaybolur.
+6. Ölçülmeyenler: iPhone'da OCR hızı/belleği, Apple Books görünümü, >1000 sayfalık PDF, ters (180°) sayfalar, gerçek eski font/tablo/şiir/tarama PDF'leri (dosya yok).
+Not: sentetik set gerçek kitapların yerini tutmaz; yalnız bilinen davranışları regresyondan korur. `run.sh` artık bu seti de koşar.
