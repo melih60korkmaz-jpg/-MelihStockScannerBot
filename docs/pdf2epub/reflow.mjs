@@ -1232,7 +1232,7 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
   const V = vocabOf(blocks), known = w => dict.has(w) || morphKnown(w, dict, 2) || (V.T.get(w) || 0) >= 3;
   const WORDS = /\p{L}+/gu, byPage = new Map(), cnt = new Map();
   for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
-    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && !dict.has(w) && !morphKnown(w, dict, 2)) sus.push(w); }
+    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && ((!dict.has(w) && !morphKnown(w, dict, 2)) || ((V.T.get(w) || 0) <= 3 && /l[ae]n$/.test(w) && [w.slice(0, -1) + (/a/.test(w.slice(-2)) ? 'rı' : 'ri')].some(c => (V.T.get(c) || 0) >= 2 && dict.has(c))))) sus.push(w); }   // 2. kosul: gercek sozcuk ama "ları/leri" -> "lan/len" ABBYY kalibi olabilir; yalniz DOGRULAMA adayi (degistirilmez)
     if (sus.length) { if (!byPage.has(b.page)) byPage.set(b.page, []); byPage.get(b.page).push(b); cnt.set(b.page, (cnt.get(b.page) || 0) + sus.length); } }
   const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
   let pk = 0;
