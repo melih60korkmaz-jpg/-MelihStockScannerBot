@@ -198,3 +198,14 @@ Bu bölümün sonunda açık kalan maddeler §22'de ele alındı.
 3. **Basılı içindekiler**: PDF'te içindekiler kaydı yoksa kitabın kendi içindekiler sayfası okunur, girişler sayfa başındaki satırlarla eşleştirilir (sayfa sırası artan en uzun zincir). Newport: 10 girişin 10'u ("Kural #1-4" dahil). Greene: 30 → 84 kayıt. Young: tarama hataları yüzünden liste eksik eşleşir, sezilen başlıklarla birlikte verilir; bozuk başlıklar orada durmaya devam eder. Navarro'da basılı liste eşleşmedi, değişmedi.
 4. **Görüntüsüz harf karışması** (`karisanHarf`): "arkadaşlanndan", "çalışnğını", "farkmdalık". Kelime tanınmıyor + tek harflik geri çevirme TEK aday veriyor + eksik harf ihtimali yok ise düzelir. İlk (gevşek) kural "yararlanacak→yararlarıacak" ürettiği için atıldı. Young ~160, Navarro ~20, Greene ~11 ayrı kelime; Newport 0. Liste gözle okundu; 8 örnek sayfa görüntüsüyle karşılaştırıldı, 8'i de doğru.
 Açık: Young'daki ğ→O/Q ("olduOunu") yalnız işaretlenir; iPhone'da süre/bellek ölçülmedi; 180° sayfa ve tablo gerçek kitapta sınanmadı.
+
+## 23. Schopenhauer (Acrobat ClearScan, 152 sayfa): telefondaki ekran görüntülerinden
+Basılı sayfa doğru; PDF'in gizli metni bozuk. Ama asıl göze batanlar bizdendi:
+1. Yer imleri sayfa başına dosya adıydı ("10-tartışma sanatı - 0001"): bölüm sanılıp kitap 139 parçaya bölünmüştü (yarım boş ekranlar, bölünen paragraflar, işe yaramaz içindekiler). Artık 8 bölüm.
+2. Onarım hiç çalışmamıştı ("off"): yazı görünür olduğu için tarama sayılmıyordu. Artık PDF üretici bilgisine de (Paper Capture, ClearScan, ABBYY...) bakılıyor; böyle dosya "güvenilir" sayılmıyor.
+3. Üst bilgi metne karışıyordu (42 sayfada tekrar ettiği halde satır aralığı eşiği 26,98'e karşı 26,4). Sayfa geçişindeki kelimeleri de bölüyordu ("şöh ... ret").
+4. Küçük yazılı tanıtım sayfası baştan sona alıntı biçimindeydi.
+5. Yeni kurallar: "l 8 l 3'te"→"1813'te", uirade"→"irade", "bunlann", "aynca", "gönnek", "kuwet", "hayabnızda". Önceki onarımın "çok ları", "fikrin deyim" bölmesi kapatıldı.
+Sayfa görüntüsüyle kontrol edilen 14 kelimeden 3'ü yanlış düzeltilmişti ("vermek", "etmesinin", Latince "animi"); kurallar sıkılaştırıldı, üçü de artık bozulmuyor.
+Referans OCR ile eşleşen kelime oranı %93,6→%94,0 (referans da hatalı; Yunanca/Latince dipnotlar iki tarafta da bozuk).
+Açık: Almanca/Latince adlar ("Dle Welt als wme"), "olanlan/haklan/yollan" gibi tek başına da kelime olabilenler, dipnot numaraları, italik ve şapka (hâlâ, zekâ: PDF metninde yok), "ı ı 836)" gibi rakamı tamamen kaybolmuş yerler.
