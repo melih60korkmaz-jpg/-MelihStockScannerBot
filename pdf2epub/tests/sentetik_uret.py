@@ -76,7 +76,9 @@ d=fitz.open(); [d.new_page() for _ in range(3)]; d.save('K_bos.pdf'); GOLD['K_bo
 src=fitz.open('A_tam.pdf'); out2=fitz.open()
 for pg in src:
     r=pg.rect; np=out2.new_page(width=r.height,height=r.width); np.show_pdf_page(np.rect,src,pg.number,rotate=90); np.set_rotation(90)
-out2.save('M_yan_icerik_dondurulmus.pdf'); GOLD['M_yan_icerik_dondurulmus.pdf']=GOLD['A_tam.pdf']
+out2.save('M_yan_icerik_dondurulmus.pdf')
+for pg in out2: pg.set_rotation(270)
+out2.save('L_bas_asagi.pdf'); GOLD['L_bas_asagi.pdf']=GOLD['A_tam.pdf']   # metin 180 derece ters; GOLD['M_yan_icerik_dondurulmus.pdf']=GOLD['A_tam.pdf']
 d=fitz.open()
 for _ in range(4): d.insert_pdf(fitz.open('A_tam.pdf'))
 for i in (2,6):

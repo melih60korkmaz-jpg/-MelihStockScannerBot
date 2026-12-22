@@ -150,7 +150,7 @@ Bulunan eksikler (dürüst liste):
 3. **Metinsiz/boş PDF**: uyarı yoktu, "YÜKSEK KALİTE" görünebiliyordu → düzeltildi (toplam <20 kelime ise "DÜŞÜK KALİTE" + açıklama).
 4. **Boş sayfa**, 5 durumlu kararda "güvenilir" sayılır (gerçek ayraç sayfaları çoğunlukla meşru); kitap geneli uyarısı yukarıdaki kural.
 5. **Şiir girintisi** kaybolur.
-6. Ölçülmeyenler: iPhone'da OCR hızı/belleği, Apple Books görünümü, >1000 sayfalık PDF, ters (180°) sayfalar, gerçek eski font/tablo/şiir/tarama PDF'leri (dosya yok).
+6. Ölçülmeyenler: iPhone'da OCR hızı/belleği, Apple Books görünümü, >1000 sayfalık PDF, gerçek eski font/tablo/şiir/tarama PDF'leri (dosya yok).
 Not: sentetik set gerçek kitapların yerini tutmaz; yalnız bilinen davranışları regresyondan korur. `run.sh` artık bu seti de koşar.
 
 ## 16. Cal Newport "Pür Dikkat" (225 s., Minion/Times/Calibri, PDF'te gömülü OCR katmanı)
@@ -159,12 +159,12 @@ Bulunanlar:
 1. **İçindekiler bozuktu (düzeltildi):** PDF'in kendi içindekiler kaydı yalnızca "Boş Sayfa" idi; nav tek satır oldu. Anlamsız kayıt (hepsi aynı/boş-sayfa benzeri başlık) artık yok sayılıyor, sezilen başlıklardan üretiliyor; üst 2 seviye <4 kayıt verirse seviye 4'e kadar genişliyor, 3 harften kısa başlıklar alınmıyor. Sonuç: 1 → 8 girdi. "Kural #1…" gibi düz paragraf olan bölüm başlıkları hâlâ içindekilerde yok.
 2. **Kaynak OCR katmanı hataları (düzeltilmedi, tahmin yok):** "Ailen" (Allen) ×5, "lsaacson" (Isaacson) ×5, "Cari" (Carl), "Bili" (Bill), "ournal" (Journal). PDF'in kendi metninde böyle; yalnız cihazdaki görüntü doğrulaması yakalayabilir.
 3. "fi" (s.222) PDF katmanında bağımsız kalın satır; olduğu gibi aktarıldı, içindekilere alınmıyor.
-4. Referanstaki farkların çoğu OCR'ın â/î şapkalarını düşürmesi ("imkân", "hâlâ"); PDF doğru, EPUB PDF'e sadık.
+4. (DÜZELTİLDİ, §21) Şapka farkı: PDF katmanı "imkan", "mekan", "hala" yazıyor (şapkasız; 33/14/9 kez, şapkalı 0), referans OCR sayfada "imkân", "mekân", "hâlâ" okuyor. Yani şapkayı düşüren PDF'in kendi metin katmanı; EPUB PDF'e sadık ama basılı sayfadan farklı.
 5. Notlar bölümünde URL'lerde PDF katmanı harfleri boşluklu ("fa stco m pa ny") ve bazı boşluklar otomatik modla kapandı, bazıları kaldı ("fastcom pany.com").
 
 ## 17. Van der Kolk "Beden Kayıt Tutar" (465 s.) ve Navarro "Beden Dili" (294 s.)
 **Kolk:** tamamı tarama (JBIG2, 144 dpi, metin katmanı yok): 465/465 sayfa resim. Dönüştürme 97-113 sn, tepe bellek ~850 MB (iPhone için risk, ölçülmedi). Bulunan: tarama sayfaları kaynaktan (983 px) büyük (1475 px) çiziliyordu → EPUB 306 MB. Düzeltildi: tarama sayfası kaynak çözünürlüğün %5 üstünden fazla büyütülmüyor → 198 MB. Hâlâ büyük; asıl çözüm cihazda OCR ile metne çevirmek (masaüstünde ölçülemez). Tesseract'ın bu taramada sayfa başına ~2 sn ile temiz Türkçe okuduğu 2 sayfada görüldü (örneklem küçük).
-**Navarro (ABBYY FineReader 11 katmanı):** 294 s.: 240 güvenilir, 49 şüpheli, 5 OCR gerekli. Referansa göre CER 0,0163, WER 0,0681 (Young'dan iyi, Newport'tan kötü). Kaynak katmandaki sistematik ABBYY hataları EPUB'a olduğu gibi geçiyor: "ları"→"lan" (kollan, duygulan, ayaklan, omuzlan, zamanlan), "ın"→"m" (bilinçaltmdan), "Hail"(Hall), "aşın"(aşırı), "gösleren". Bunların bir kısmı gerçek sözcük olduğu için ("alman", "yalan", "yanma") sözlükle tahminsiz düzeltilemez; yalnız görüntü doğrulaması (cihaz OCR) kanıt sağlar.
+**Navarro (ABBYY FineReader 11 katmanı):** 294 s.: 240 güvenilir, 49 şüpheli, 5 OCR gerekli. Referansa göre CER 0,0163, WER 0,0681 (Young'dan iyi, Newport'tan kötü). Kaynak katmandaki sistematik ABBYY hataları EPUB'a olduğu gibi geçiyor: "ları"→"lan" (kollan, duygulan, ayaklan, omuzlan, zamanlan), "ın"→"m" (bilinçaltmdan), "Hail"(Hall), "aşın"(aşırı). (Önceki sürümde yazan "gösleren" yanlıştı: PDF ve EPUB doğru, referans OCR yanlış okumuştu.) Bunların bir kısmı gerçek sözcük olduğu için ("alman", "yalan", "yanma") sözlükle tahminsiz düzeltilemez; yalnız görüntü doğrulaması (cihaz OCR) kanıt sağlar.
 Her iki PDF'te kelime-kaybı yok: "lost" listesi, kaynakta yapışık gelen satırların ("şekildegözlemlemekve") boşlukla ayrılmasından ibaret.
 
 ## 18. Harf karışması: nedenler ve yapılanlar
@@ -179,3 +179,16 @@ Kolk (465 s. tarama): çözünürlük sınırı (§17) + JPEG kalitesi 0,88→0,
 
 ## 20. Saha hatası: "bölüm boş (ne metin ne görsel var)" (Schopenhauer, iPhone)
 Belirti: EPUB doğrulaması c0003/c0007/c0021'i boş bulup dosya vermedi. Neden (sentetik olarak yeniden üretildi, gerçek PDF elde yok): PDF'in içindekiler kaydı boş/yalnız sayfa işareti olan sayfalara işaret edince o kayıt için boş bölüm dosyası oluşuyordu. Düzeltme: içeriği olmayan (yalnız sayfa işareti) bölümler birleştirilir; içindekiler girdileri korunur. `sentetik_set.sh` artık bunu da sınar. Gerçek Schopenhauer PDF'i bu düzeltmeyle denenmedi.
+
+## 21. Yeniden denetim: doğru kelimeyi bozan hatalar bizim onarımımızdaydı
+Önceki bölümlerdeki "hatalar PDF'ten geliyor" sonucu EKSİKTİ. Değiştirilen kelimeler sayfa görüntüsüne bakılarak tek tek kontrol edilince şunlar çıktı (hepsi yayındaki ba12af8'de var):
+1. **Bölünmüş kelime parçası kelime sanılıyordu** (OCR kapalıyken de). Satır sonunda bölünen kelime iki parça (run) halinde tutuluyor, onarım parçaya ayrı ayrı uygulanıyordu: "gelmi|yordu" → "geliniyordu" (Navarro s.106, anlam tersine dönüyor), "beklemiyor→bekleiniyor", "etmiyor→etiniyor", "alışkanlıklarını→alışkatılıklarını", "çeviriyordu→çeviri yordu", "kazanabilirdi→kazana bilirdi". Düzeltme: biçimi aynı parçalar birleştirilip kelime bütün değerlendirilir; biçim farklıysa parça korunur.
+   Boşlukla ayrılmış ek ("… siniz/yordu/bilirdi") sayısı: Greene 42→9, Young 26→8.
+2. **Görüntü doğrulaması geçerli çekimi bozuyordu**: sözlük fiil çekimlerini tanımıyor, OCR t'yi l okuyunca "bakıştı→bakışlı", "koyacaktı→koyacaklı", "anlatmadığını→anlamadığını", "burna→burma". Düzeltme: `gecerliCekim` (kök sözlükte + ek zinciri + ünlü uyumu) olan kelime değiştirilmez, kontrol listesine yazılır. Navarro'da 62 kelime korundu. Bedeli: PDF'te gerçekten yanlış ama geçerli görünen birkaç kelime de düzelmez.
+3. Hizalama karşılığı harflerin %40'ından fazla farklıysa alınmaz ("uhrle→tatarle").
+4. rı/ın kalıbı (§18) sayfanın herhangi bir yerindeki kelimeyi kanıt sayıyordu; artık komşu kelime de aynı olmalı.
+5. "ayakJar→ayak Jar", "şekÜde→şek Üde": tanınmayan kısa parça oluşuyorsa bölünmez, şüpheli yazılır.
+6. 180° ters sayfa satırları sondan başa diziyordu ve sayfa "güvenilir" sayılıyordu; artık çevrilerek okunur (yalnız sentetik PDF ile sınandı).
+Toplu metrik az değişti (Navarro OCR kapalı WER 0,0611→0,0608; Newport 0,0253→0,0250; Navarro OCR açık 0,0551→0,0552): bozulan kelime sayısı az ama anlam değiştiriyordu; toplu metrik bunu göstermez.
+Kayıp: "yaptığmı", "hayannızdaki" gibi ~10-15 kaynak hatası artık OCR kapalıyken düzelmiyor (eskiden parça üzerinden düzeliyordu).
+Açık kalanlar: yan yana iki resim altyazısı satır satır karışıyor (Navarro s.62, 64); bu satırlarda tire uzun çizgiye dönüyor ("kendimi – Şişirilmiş"); tablo sütunları; "Kural #1" başlıkları; iPhone ölçümü yok.

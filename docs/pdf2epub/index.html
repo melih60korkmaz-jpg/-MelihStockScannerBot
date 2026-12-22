@@ -583,7 +583,7 @@ function makeImageText(pdf, onStatus, key) {
     onStatus(`görüntü doğrulama: sayfa ${n} (${k || '?'}/${total || '?'})${k === 1 || !k ? ' — ilk sayfada okuma motoru hazırlanıyor' : ''}${eta}`);
     await loadOcr(); const slot = await acquire();
     try {
-      const page = await pdf.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1400 / v0.width)), vp = page.getViewport({ scale: sc });
+      const page = await pdf.getPage(n), rfm = await import(window.__REFLOW_URL__ || './reflow.mjs'), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1400 / v0.width)), vp = rfm.sayfaGorunumu(page, { scale: sc });
       const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
       try { await page.render({ canvasContext: cx, viewport: vp }).promise; const res = await slot.w.recognize(cv); done++; const tx = (res && res.data && res.data.text) || null; if (key && tx) { if (ocrCache.size > 800) ocrCache.delete(ocrCache.keys().next().value); ocrCache.set(ck(n), tx); } return tx; }
       finally { cv.width = cv.height = 0; try { page.cleanup(); } catch { /* yok say */ } }

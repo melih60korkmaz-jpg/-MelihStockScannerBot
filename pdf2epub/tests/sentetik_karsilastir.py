@@ -3,7 +3,7 @@
 Kabul: eksik harf YOK (altin metindeki her harf EPUB'da sirayla var) ve benzerlik >= esik. Bolum basligi gibi eklenen metin 'fazla' sayilir, hata degildir."""
 import json, re, glob, html, difflib, sys
 G = json.load(open('gold.json')); S = sys.argv[1]
-ESIK = {'A_tam': .99, 'B_iki_sutun': .99, 'C_tablo': .95, 'D_siir': .95, 'E_dipnot_baslik': .98, 'F_tire': .97, 'G_aralikli_baslik': .95, 'M_yan_icerik_dondurulmus': .99}
+ESIK = {'A_tam': .99, 'B_iki_sutun': .99, 'C_tablo': .95, 'D_siir': .95, 'E_dipnot_baslik': .98, 'F_tire': .97, 'G_aralikli_baslik': .95, 'M_yan_icerik_dondurulmus': .99, 'L_bas_asagi': .99}
 BILGI = {'I_sifreli', 'J_tarama', 'K_bos'}   # metin beklenmez (sifreli: uygulama mesaj verir; tarama: OCR cihazda; bos: metin yok)
 norm = lambda s: re.sub(r'\s+', '', s)
 def epub_text(d):

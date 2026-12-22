@@ -114,6 +114,8 @@ python3 bosluk_olcum_test.py || fail=1
 node bosluk_mod_test.mjs || fail=1
 echo "== sentetik altin set (bilinen metin: sutun, tablo, siir, dipnot, tire, donuk sayfa): harf dizisi"
 bash sentetik_set.sh || fail=1
+echo "== kelime koruma: dogru kelime (cekim, bolunmus kelime, goruntu yanilgisi) bozulmaz"
+node kelime_koruma_test.mjs || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1
