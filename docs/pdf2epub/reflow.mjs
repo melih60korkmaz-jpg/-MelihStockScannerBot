@@ -160,7 +160,7 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
     else if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (a && a[0]) ctm = mul(ctm, a[0]); }
     else if (fn === O.paintFormXObjectEnd) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
     else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintImageMaskXObject ||
-             fn === O.paintImageXObjectRepeat || fn === O.paintSolidColorImageMask) imgs.push(unit());
+             fn === O.paintImageXObjectRepeat || fn === O.paintSolidColorImageMask) { const bb = unit(); const pxw = fn === O.paintImageXObject || fn === O.paintImageXObjectRepeat ? (a && typeof a[1] === 'number' ? a[1] : 0) : (a && a[0] && typeof a[0].width === 'number' ? a[0].width : 0); if (pxw > 0) bb.px = pxw; imgs.push(bb); }
     else if (fn === O.constructPath) {
       const next = ol.fnArray[i + 1];
       if (next === O.clip || next === O.eoClip || next === O.endPath) continue; // yalniz kirpma yolu
@@ -244,7 +244,9 @@ async function extractPage(pdf, pdfjs, page, n, helpers) {
   }
   items.length = 0; items.push(...linked);
   const fonts = [...fontCache.values()].filter(f => f.chars > 0).map(f => ({ name: f.nm, embedded: !f.miss, chars: f.chars, weird: f.weird, digitMix: f.digitMix }));
-  return { n, W, H, items, imgs, paths, dmgBoxes, fonts, chars: rawChars, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, fffdFixed, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
+  // yerel cozunurluk (piksel/pt): tarama sayfasi kaynak cozunurlukten buyuk cizilmez (buyutmek bilgi eklemez, dosyayi sisirir)
+  let dens = 0; for (const r of imgs) if (r.px && r.x1 - r.x0 > 0.6 * W) dens = Math.max(dens, r.px / (r.x1 - r.x0));
+  return { n, W, H, dens, items, imgs, paths, dmgBoxes, fonts, chars: rawChars, weird: rawChars >= 30 ? weirdChars / rawChars : 0, damaged, fffdFixed, glyphTot, glyphBad, ocr: invGlyphs >= 30 && invGlyphs >= 0.8 * (invGlyphs + visGlyphs) };
 }
 
 // ---------------------------------------------------------------- resim / cizim bolgeleri
@@ -338,7 +340,7 @@ function buildRegions(pg) {
   const lossy = lossyOther || ((pg.damaged || 0) > 0 && !lineRegs);
   if (lossy) pg.lossy = true;
   if (lineRegs) pg.lineImg = lineRegs.length;
-  if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
+  if (lossy || reg.length > 40) return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', dens: pg.dens, inside: new Set(pg.items) }], scan: true };
   const kept = [];
   // zaten bir resim/cizim bolgesinin (tablo, sema) icinde kalan bozuk satirlar ayrica satir resmi olmaz: ayni icerigin dilim dilim tekrari olusur
   if (lineRegs) lineRegs = lineRegs.filter(l => !reg.some(r => r.kind !== 'scan' && (Math.min(l.y1, r.y1) - Math.max(l.y0, r.y0)) >= 0.8 * (l.y1 - l.y0) && l.bx0 >= r.x0 - 2 && l.bx1 <= r.x1 + 2));
@@ -356,7 +358,7 @@ function buildRegions(pg) {
   // sayfa neredeyse metinsiz ve buyuk bir resim/cizim kapliyorsa (tarama): tum sayfa tek gorsel
   const keptArea = kept.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
   if (textChars < 25 && (fullImg || keptArea > 0.45 * area)) {
-    return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', inside: new Set(pg.items) }], scan: true };
+    return { regions: [{ x0: 0, y0: 0, x1: W, y1: H, kind: 'scan', dens: pg.dens, inside: new Set(pg.items) }], scan: true };
   }
   kept.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
   return { regions: kept, scan: false };
@@ -1486,7 +1488,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   for (const pn of junkPages) {
     try {
       const pg = pages[pn - 1], page = await pdf.getPage(pn), name = `f${pad4(++figCount)}.jpg`;
-      const bytes = await cropRegion(page, pdfjs, { x0: 0, y0: 0, x1: pg.W, y1: pg.H, kind: 'scan' }, env, imgMaxW, jpegQ);
+      const bytes = await cropRegion(page, pdfjs, { x0: 0, y0: 0, x1: pg.W, y1: pg.H, kind: 'scan', dens: pg.dens }, env, imgMaxW, jpegQ);
       await addFile(`OEBPS/images/${name}`, bytes); figures.push({ name, mime: 'image/jpeg' });
       pg.lines = [{ kind: 'f', fig: name, items: [], top: 0, bottom: pg.H, base: pg.H, fs: 0, group: 0 }]; pg.junk = true; pg.scan = true; page.cleanup();
     } catch { /* goruntu alinamazsa metin kalir */ }
@@ -1693,7 +1695,8 @@ const MEM = { canvasPx: 0, canvasMax: 0, crops: 0 };   // bellek tanisi: toplam/
 async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
   const pad = r.kind === 'scan' ? 0 : 2;
   const x0 = Math.max(0, r.x0 - pad), y0 = Math.max(0, r.y0 - pad), w = r.x1 - x0 + pad, h = r.y1 - y0 + pad;
-  const scale = Math.min(3, maxW / w, Math.sqrt(9e6 / (w * h)));
+  let scale = Math.min(3, maxW / w, Math.sqrt(9e6 / (w * h)));
+  if (r.kind === 'scan' && r.dens > 0) scale = Math.min(scale, Math.max(1, r.dens * 1.05));   // kaynaktan fazla piksel uretme
   const cw = Math.max(1, Math.ceil(w * scale)), ch = Math.max(1, Math.ceil(h * scale));
   const { canvas, ctx } = env.makeCanvas(cw, ch);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);

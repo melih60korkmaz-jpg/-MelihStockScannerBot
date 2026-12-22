@@ -161,3 +161,8 @@ Bulunanlar:
 3. "fi" (s.222) PDF katmanında bağımsız kalın satır; olduğu gibi aktarıldı, içindekilere alınmıyor.
 4. Referanstaki farkların çoğu OCR'ın â/î şapkalarını düşürmesi ("imkân", "hâlâ"); PDF doğru, EPUB PDF'e sadık.
 5. Notlar bölümünde URL'lerde PDF katmanı harfleri boşluklu ("fa stco m pa ny") ve bazı boşluklar otomatik modla kapandı, bazıları kaldı ("fastcom pany.com").
+
+## 17. Van der Kolk "Beden Kayıt Tutar" (465 s.) ve Navarro "Beden Dili" (294 s.)
+**Kolk:** tamamı tarama (JBIG2, 144 dpi, metin katmanı yok): 465/465 sayfa resim. Dönüştürme 97-113 sn, tepe bellek ~850 MB (iPhone için risk, ölçülmedi). Bulunan: tarama sayfaları kaynaktan (983 px) büyük (1475 px) çiziliyordu → EPUB 306 MB. Düzeltildi: tarama sayfası kaynak çözünürlüğün %5 üstünden fazla büyütülmüyor → 198 MB. Hâlâ büyük; asıl çözüm cihazda OCR ile metne çevirmek (masaüstünde ölçülemez). Tesseract'ın bu taramada sayfa başına ~2 sn ile temiz Türkçe okuduğu 2 sayfada görüldü (örneklem küçük).
+**Navarro (ABBYY FineReader 11 katmanı):** 294 s.: 240 güvenilir, 49 şüpheli, 5 OCR gerekli. Referansa göre CER 0,0163, WER 0,0681 (Young'dan iyi, Newport'tan kötü). Kaynak katmandaki sistematik ABBYY hataları EPUB'a olduğu gibi geçiyor: "ları"→"lan" (kollan, duygulan, ayaklan, omuzlan, zamanlan), "ın"→"m" (bilinçaltmdan), "Hail"(Hall), "aşın"(aşırı), "gösleren". Bunların bir kısmı gerçek sözcük olduğu için ("alman", "yalan", "yanma") sözlükle tahminsiz düzeltilemez; yalnız görüntü doğrulaması (cihaz OCR) kanıt sağlar.
+Her iki PDF'te kelime-kaybı yok: "lost" listesi, kaynakta yapışık gelen satırların ("şekildegözlemlemekve") boşlukla ayrılmasından ibaret.
