@@ -77,5 +77,10 @@ src=fitz.open('A_tam.pdf'); out2=fitz.open()
 for pg in src:
     r=pg.rect; np=out2.new_page(width=r.height,height=r.width); np.show_pdf_page(np.rect,src,pg.number,rotate=90); np.set_rotation(90)
 out2.save('M_yan_icerik_dondurulmus.pdf'); GOLD['M_yan_icerik_dondurulmus.pdf']=GOLD['A_tam.pdf']
+d=fitz.open()
+for _ in range(4): d.insert_pdf(fitz.open('A_tam.pdf'))
+for i in (2,6):
+    p=d[i]; p.add_redact_annot(p.rect); p.apply_redactions()
+d.set_toc([[1,'Bölüm A',1],[1,'Bölüm B (bos)',3],[1,'Bölüm C',4],[1,'Bölüm D (bos)',7],[1,'Bölüm E',8]]); d.save('N_bos_bolum.pdf')   # icindekiler bos sayfaya isaret ediyor
 json.dump(GOLD,open('gold.json','w'),ensure_ascii=False)
 print(list(GOLD))

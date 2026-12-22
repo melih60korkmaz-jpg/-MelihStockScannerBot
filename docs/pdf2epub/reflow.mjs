@@ -1560,6 +1560,9 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   }
   st = [...new Set(fin)].sort((a, b) => a - b);
   if (st.length > 1 && st[0] === 0 && blocks.slice(0, st[1]).every(b => b.type === 'anchor')) st.splice(1, 1);   // yalniz sayfa isareti olan bos ilk bolum olusmasin
+  // icerigi olmayan (yalniz sayfa isareti) bolumler birlestirilir: PDF icindekiler kaydi bos sayfaya isaret ediyorsa bos bolum dosyasi olusmaz
+  for (let k = st.length - 1; k >= 0; k--) { const end = k + 1 < st.length ? st[k + 1] : blocks.length; if (st.length > 1 && blocks.slice(st[k], end).every(b => b.type === 'anchor')) st.splice(k, 1); }
+  if (!st.length) st = [0];
   const chapterOf = i => { let c = 0; for (let k = 0; k < st.length; k++) if (st[k] <= i) c = k; return c; };
   const file = c => `c${pad4(c + 1)}.xhtml`;
   // sayfa ve baslik hedefleri

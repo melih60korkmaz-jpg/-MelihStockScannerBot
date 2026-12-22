@@ -176,3 +176,6 @@ Yapılanlar:
 
 ## 19. Tarama sayfası boyutu
 Kolk (465 s. tarama): çözünürlük sınırı (§17) + JPEG kalitesi 0,88→0,72 (yalnız tarama sayfaları): 306 → 198 → 146 MB. 3 örnek sayfada kalite 0,70'te OCR çıktısı referansa %99,4-99,7 benzer (0,5 puana varan fark); bit-yoğunluğu iki seviyeli kaynakta JPEG az kazandırır, asıl çözüm cihazda OCR ile metne çevirmek.
+
+## 20. Saha hatası: "bölüm boş (ne metin ne görsel var)" (Schopenhauer, iPhone)
+Belirti: EPUB doğrulaması c0003/c0007/c0021'i boş bulup dosya vermedi. Neden (sentetik olarak yeniden üretildi, gerçek PDF elde yok): PDF'in içindekiler kaydı boş/yalnız sayfa işareti olan sayfalara işaret edince o kayıt için boş bölüm dosyası oluşuyordu. Düzeltme: içeriği olmayan (yalnız sayfa işareti) bölümler birleştirilir; içindekiler girdileri korunur. `sentetik_set.sh` artık bunu da sınar. Gerçek Schopenhauer PDF'i bu düzeltmeyle denenmedi.
