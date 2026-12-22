@@ -1226,13 +1226,26 @@ function alignedPartners(wordsA, toks, known, lev) {
     if (known(y) && (x.length >= 4 && y.length >= 4 ? (nb(k - 1) || nb(k + 1) || (k > 0 && k + 1 < steps.length && steps[k - 1][1] >= 0 && steps[k + 1][1] >= 0)) : both)) out.set(wordsA[a].off, y); }
   return out;
 }
+// Gomulu OCR katmaninda bilinen karisma: "rı/ri/ru/rü" -> "n", "ın/in/un/ün" -> "m" ("aşırı"->"aşın", "alınan"->"alman").
+// Kelime sozlukte VAR ama bu tek degisiklikle kitapta daha sik gecen baska bir sozluk kelimesine donusuyorsa dogrulama adayi olur (kelime degistirilmez).
+function abbyyVaryantlar(w, V, dict) {
+  const out = [];
+  if ((V.T.get(w) || 0) > 3) return out;
+  const tryV = v => { if ((V.T.get(v) || 0) >= 2 && (V.T.get(v) || 0) > (V.T.get(w) || 0) && dict.has(v)) out.push(v); };
+  for (let k = 0; k < w.length; k++) {
+    if (w[k] === 'n') { for (const r of ['rı', 'ri', 'ru', 'rü']) tryV(w.slice(0, k) + r + w.slice(k + 1)); }
+    else if (w[k] === 'm') { for (const r of ['ın', 'in', 'un', 'ün']) tryV(w.slice(0, k) + r + w.slice(k + 1)); }
+  }
+  return out;
+}
+const abbyySupheli = (w, V, dict) => abbyyVaryantlar(w, V, dict).length > 0;
 async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 0) {
   const T0v = Date.now(), overBudget = () => budgetMs > 0 && Date.now() - T0v > budgetMs;
   const info = st.imageVerify = { pages: 0, fixed: 0, differ: 0, unresolved: 0, failedPages: 0, log: [], open: [] };
   const V = vocabOf(blocks), known = w => dict.has(w) || morphKnown(w, dict, 2) || (V.T.get(w) || 0) >= 3;
   const WORDS = /\p{L}+/gu, byPage = new Map(), cnt = new Map();
   for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
-    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && ((!dict.has(w) && !morphKnown(w, dict, 2)) || ((V.T.get(w) || 0) <= 3 && /l[ae]n$/.test(w) && [w.slice(0, -1) + (/a/.test(w.slice(-2)) ? 'rı' : 'ri')].some(c => (V.T.get(c) || 0) >= 2 && dict.has(c))))) sus.push(w); }   // 2. kosul: gercek sozcuk ama "ları/leri" -> "lan/len" ABBYY kalibi olabilir; yalniz DOGRULAMA adayi (degistirilmez)
+    const sus = []; for (const m of b.text.matchAll(WORDS)) { const w = trLower(m[0]); if (w.length >= 4 && ((!dict.has(w) && !morphKnown(w, dict, 2)) || abbyySupheli(w, V, dict))) sus.push(w); }   // 2. kosul: gercek sozcuk ama bilinen OCR kaliplariyla (rı->n, ın->m) baska bir sozcuge benziyor; yalniz DOGRULAMA adayi (degistirilmez)   // 2. kosul: gercek sozcuk ama "ları/leri" -> "lan/len" ABBYY kalibi olabilir; yalniz DOGRULAMA adayi (degistirilmez)
     if (sus.length) { if (!byPage.has(b.page)) byPage.set(b.page, []); byPage.get(b.page).push(b); cnt.set(b.page, (cnt.get(b.page) || 0) + sus.length); } }
   const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
   let pk = 0;
@@ -1259,6 +1272,9 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
       const repl = (w0, off, whole) => {
         const w = trLower(w0);
         if (w.length === 3 && !dict.has(w) && !tw.has(w)) { const y = partner.get(off); if (y && y !== w && /^\p{L}+$/u.test(w0)) { const out = caseLike(w0, y); ch = true; info.fixed++; info.aligned = (info.aligned || 0) + 1; info.alignedShort = (info.alignedShort || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle sıra hizalı doğrulandı)', seviye: 'yüksek' }); return out; } return w0; }
+        if (w.length >= 4 && dict.has(w) && !tw.has(w)) {   // sozluk kelimesi ama bilinen OCR kalibi: sayfa goruntusu yalniz TEK kalip-varyantini okuyorsa (kaynak katman farkli, goruntu farkli) degisir
+          const vs = abbyyVaryantlar(w, V, dict).filter(v => tw.has(v));
+          if (vs.length === 1 && [...new Set(abbyyVaryantlar(w, V, dict))].length >= 1) { const out = caseLike(w0, vs[0]); ch = true; info.fixed++; info.kalip = (info.kalip || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle doğrulandı, rı/ın kalıbı)', seviye: 'yüksek' }); return out; } }
         if (w.length < 4 || dict.has(w) || morphKnown(w, dict, 2)) return w0;
         if (tw.has(w)) { info.same = (info.same || 0) + 1; return w0; }   // sayfa goruntusunde de ayni yaziliyor: kaynak PDF'te de boyle (ozel ad / kaynak hatasi olabilir), degistirilmez
         const open = () => { const y = partner.get(off); if (y && y !== w) { const out = caseLike(w0, y); ch = true; info.fixed++; info.aligned = (info.aligned || 0) + 1; if (info.log.length < 6000) info.log.push([pg, w0, out]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: w0, to: out, act: 'düzeltildi (sayfa görüntüsüyle sıra hizalı doğrulandı)', seviye: 'yüksek' }); return out; }
