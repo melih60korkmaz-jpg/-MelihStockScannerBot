@@ -173,3 +173,6 @@ Yapılanlar:
 - Gerçek sözcük görünümlü ama "rı→n / ın→m" kalıbıyla başka bir sözcüğe (kitapta daha sık geçen) dönüşebilen kelimeler görüntü doğrulama adayı olur. Değişiklik yalnızca sayfa görüntüsü TEK kalıp-varyantını okuyorsa yapılır ("uyan→uyarı", "ellen→elleri": Navarro'da 2). Aday sayısı kitap başına 2-14 (OCR yükü ihmal edilir).
 - Font eşleme onarımı (B) uygulanmadı: Young/Greene/Newport/Navarro'da tek bir harf çiftinin baskın olduğu sistematik eşleme hatası ölçülmedi (sözlük dışı kelimelerde tek-harf-tek-aday sayımı gürültü seviyesinde); kanıtsız eşleme onarımı kelime değiştirirdi.
 - ÖLÇÜM UYARISI: uygulamanın görüntü doğrulaması sayfayı ~1000 px genişlikte okuyordu. Navarro'da 9 örtüşen düzeltmeden 1'i ("yatıştı→yatışlı") 300 dpi OCR tarafından desteklenmedi. Çözünürlük 1400 px'e çıkarıldı (iPhone'da süre/bellek ölçülmedi). Tam doğruluk için 300 dpi'de 8 düzeltmenin 8'i doğru göründü (küçük örneklem).
+
+## 19. Tarama sayfası boyutu
+Kolk (465 s. tarama): çözünürlük sınırı (§17) + JPEG kalitesi 0,88→0,72 (yalnız tarama sayfaları): 306 → 198 → 146 MB. 3 örnek sayfada kalite 0,70'te OCR çıktısı referansa %99,4-99,7 benzer (0,5 puana varan fark); bit-yoğunluğu iki seviyeli kaynakta JPEG az kazandırır, asıl çözüm cihazda OCR ile metne çevirmek.

@@ -1719,7 +1719,7 @@ async function cropRegion(page, pdfjs, r, env, maxW = 1500, jq = 0.88) {
   const vp = page.getViewport({ scale, offsetX: -x0 * scale, offsetY: -y0 * scale });
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   const png = r.kind === 'vec';
-  const out = await env.encode(canvas, png ? 'png' : 'jpeg', jq);
+  const out = await env.encode(canvas, png ? 'png' : 'jpeg', r.kind === 'scan' && r.dens > 0 ? Math.min(jq, 0.72) : jq);   // tarama sayfasi: kalite 0.72 (metin okunur kalir, dosya ~%30 kuculur)
   MEM.canvasPx += cw * ch; MEM.canvasMax = Math.max(MEM.canvasMax, cw * ch); MEM.crops++;
   try { canvas.width = 0; canvas.height = 0; } catch { /* yerel canvas belleğini hemen bırak */ }
   return out;
