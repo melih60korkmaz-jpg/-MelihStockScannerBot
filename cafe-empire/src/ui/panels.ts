@@ -201,7 +201,7 @@ function pHarita(): string {
   const metricRow = (z === null ? METRICS : ZMETRICS).map(([m, n]) => `<button class="cx ${ctx.mapm === m ? 'on' : ''}" data-a="metric" data-m="${m}">${n}</button>`).join('');
   const map = `<div class="mapbox ${z !== null ? 'zoomed' : ''}">${regionMap(s, { metric: z !== null && !ZMETRICS.some(([m]) => m === ctx.mapm) ? 'erisim' : ctx.mapm, sel: ctx.mapsel, zoomIl: z, selIlce: ctx.selIlce, vb: ctx.vb, fx: ctx.fx, now, lv })}</div>`;
   const wideBtn = `<button class="btn sm" data-a="mapwide" style="margin-left:auto">${ctx.mapWide ? '⤡ Dar' : '⛶ Geniş'}</button>`;
-  const legend = '<div class="tiny muted legend"><i style="background:#A9875E"></i>açık <i style="background:#2f6b6f"></i>satın alınabilir <i style="background:#34404d"></i>kilitli <i style="background:var(--am)" class="pinl"></i>şube</div>';
+  const legend = '<div class="tiny muted legend"><i style="background:#C6A477"></i>açık <i style="background:#783D4A"></i>satın alınabilir <i style="background:#35353B"></i>kilitli <i style="background:var(--am)" class="pinl"></i>şube</div>';
   const head = `<div class="card"><div class="row small"><span>Açık pazar</span><b>${ilSayisi(s)} il · ${ilceSayisi(s)} ilçe</b></div><div class="row small"><span>Şubelerin</span><b>${s.subeler.length}</b></div><div class="row small"><span>Kafe seviyesi</span><b>${lv}${lv < 5 ? ' · yeni iller yalnızca sınırdaş açılır' : ' · ulusal zincir: her ili açabilirsin'}</b></div></div>`;
   if (z === null) {
     const c = cityById(ctx.mapsel), st = ilDurum(s, c.id, lv), mine = s.subeler.filter((x) => x.city === c.id), rv = s.rakipler[c.id] ?? [];

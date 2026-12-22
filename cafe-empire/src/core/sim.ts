@@ -226,7 +226,8 @@ function dailyClose(s: GameState, ev: SimEvent[]): void {
     dailyHr(s, b, { log: (m) => s.log.unshift(m) }); if (!b.staff.length && s.bekleyen.length < 3) s.bekleyen.push({ id: s.en++, tip: 'istifa', baslik: 'Şubede çalışan kalmadı', metin: `${b.ad} şubesinde personel kalmadı; yeni ilan ver.`, ikon: '🚪', secenek: [{ ad: 'Tamam', ac: 'İlan ver ve işe al.' }], branch: b.id });
     b.reklam = b.reklam.filter((a) => a.bit > now);
     makeReviews(s, b, sat, gun);
-    const us = usageOf(b, (id) => PRODUCT[id as ProductId].recete); for (const ing of INGREDIENTS) if (ing.id !== 'clean') b.kullanim[ing.id] = (b.kullanim[ing.id] ?? 0) * 0.7 + (us[ing.id] ?? 0) * 0.3;
+    const us = usageOf(b, (id) => PRODUCT[id as ProductId].recete); for (const ing of INGREDIENTS) if (ing.id !== 'clean') { const e = b.kullanim[ing.id] ?? 0, u = us[ing.id] ?? 0; b.kullanim[ing.id] = (b.stok[ing.id] ?? 0) <= 0 && u < e ? e : e * 0.7 + u * 0.3; }   // stoksuz gün gerçek talebi göstermez: ortalamayı düşürme
+   
     b.bugun = emptyAcc();
     if (b.otoSiparis) autoOrder(s, b);   // alım ertesi günün nakit akışına yazılır
   }

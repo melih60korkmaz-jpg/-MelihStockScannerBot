@@ -115,3 +115,5 @@ html[data-anim="hafif"] #page .pb.in,html[data-anim="kapali"] #page .pb.in{anima
   .hq2 .h2k .st{padding-top:4px;padding-bottom:4px}
   .hq2 .h2k .st small,.hq2 .h2k .st b,.hq2 .h2k .st em{flex:0 0 auto;line-height:1.22;overflow:visible}
 }
+/* Uzun kafe adı: üç nokta yerine iki satır */
+@media (min-width:700px){.brandw b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:13px;line-height:1.12}}

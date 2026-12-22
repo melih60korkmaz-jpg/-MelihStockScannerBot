@@ -12,7 +12,7 @@ const cent = new Map<number, [number, number]>();
 export function centroid(c: City): [number, number] {
   let r = cent.get(c.id); if (r) return r; const n = c.path.match(/-?\d+(\.\d+)?/g) ?? []; let sx = 0, sy = 0, k = 0; for (let i = 0; i + 1 < n.length; i += 2) { sx += +n[i]!; sy += +n[i + 1]!; k++; } r = [sx / Math.max(1, k), sy / Math.max(1, k)]; cent.set(c.id, r); return r;
 }
-const ramp = (t: number): string => { t = Math.max(0, Math.min(1, t)); const a = [48, 78, 98], b = [244, 182, 96]; return `rgb(${Math.round(a[0]! + (b[0]! - a[0]!) * t)},${Math.round(a[1]! + (b[1]! - a[1]!) * t)},${Math.round(a[2]! + (b[2]! - a[2]!) * t)})`; };
+const ramp = (t: number): string => { t = Math.max(0, Math.min(1, t)); const a = [70, 45, 54], b = [230, 194, 142]; return `rgb(${Math.round(a[0]! + (b[0]! - a[0]!) * t)},${Math.round(a[1]! + (b[1]! - a[1]!) * t)},${Math.round(a[2]! + (b[2]! - a[2]!) * t)})`; };
 export function metricValue(c: City, m: Metric): number {
   switch (m) { case 'talep': return Math.min(1, Math.log(1 + c.talep * 1.2) / 3.9); case 'kira': return Math.min(1, (c.kira - 0.5) / 2.9); case 'rekabet': return c.rekabet; case 'turizm': return c.turizm; case 'ogrenci': return c.ogrenci; case 'gelir': return (c.gelir - 0.6) / 1.0; default: return 0; }
 }
@@ -37,7 +37,7 @@ export function zoomVb(il: number): VB {
   const [x0, y0, x1, y1] = pathBox(cityById(il)), r = MAP_W / MAP_H; let w = (x1 - x0) * 1.18, h = (y1 - y0) * 1.18; if (w / h < r) w = h * r; else h = w / r; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; return [cx - w / 2, cy - h / 2, w, h];
 }
 export interface RegOpts { metric: Metric; sel: number; zoomIl: number | null; selIlce: number | null; vb: VB; fx: Fx[]; now: number; lv: number; start?: boolean }
-const STATE_FILL = { acik: '#C6A477', satilik: '#6499C5', kilitli: '#35353B' } as const;
+const STATE_FILL = { acik: '#C6A477', satilik: '#783D4A', kilitli: '#35353B' } as const;
 export const SINIF_RENK: Record<Sinif, string> = { Seçkin: '#B97C89', Canlı: '#C6A477', Mahalle: '#43A77B', Ekonomik: '#6499C5' };
 export function regionMap(s: GameState, o: RegOpts): string {
   const recent = (k: Fx['k'], id: string): boolean => o.fx.some((f) => f.k === k && f.id === id && o.now - f.t < 1600);
@@ -63,7 +63,7 @@ export function regionMap(s: GameState, o: RegOpts): string {
   const pins: string[] = [], fxs: string[] = [];
   if (z === null) { for (const id of Object.keys(by)) { const c = CITIES[+id - 1]!, [x, y] = centroid(c); pins.push(`<g class="pin${recent('sube', id) ? ' drop' : ''}"><circle cx="${x}" cy="${y}" r="${(vbw / 110).toFixed(1)}"/><text x="${x}" y="${y}" font-size="${(vbw / 95).toFixed(1)}">${by[+id]! > 1 ? by[+id] : '☕'}</text></g>`); } }
   else for (const k of Object.keys(byI)) { const d = ilceOf(k); if (!d || d.il !== z) continue; pins.push(`<g class="pin${recent('sube', k) ? ' drop' : ''}"><circle cx="${d.c[0]}" cy="${d.c[1] - vbw / 80}" r="${(vbw / 70).toFixed(2)}"/><text x="${d.c[0]}" y="${d.c[1] - vbw / 80}" font-size="${(vbw / 60).toFixed(2)}">${byI[k]! > 1 ? byI[k] : '☕'}</text></g>`); }
-  if (z !== null) for (const f of s.franchise ?? []) { const d = ilceOf(f.ilce); if (!d || d.il !== z) continue; pins.push(`<g class="pin"><circle cx="${d.c[0]}" cy="${d.c[1] + vbw / 90}" r="${(vbw / 80).toFixed(2)}" style="fill:#4aa3e8"/><text x="${d.c[0]}" y="${d.c[1] + vbw / 90}" font-size="${(vbw / 70).toFixed(2)}">🤝</text></g>`); }
+  if (z !== null) for (const f of s.franchise ?? []) { const d = ilceOf(f.ilce); if (!d || d.il !== z) continue; pins.push(`<g class="pin"><circle cx="${d.c[0]}" cy="${d.c[1] + vbw / 90}" r="${(vbw / 80).toFixed(2)}" style="fill:#955B66"/><text x="${d.c[0]}" y="${d.c[1] + vbw / 90}" font-size="${(vbw / 70).toFixed(2)}">🤝</text></g>`); }
   for (const f of o.fx) { if (o.now - f.t > 1600) continue; let x = 0, y = 0; if (f.k === 'il') { [x, y] = centroid(cityById(+f.id)); } else { const d = ilceOf(f.id); if (!d) continue; [x, y] = d.c; } fxs.push(`<circle class="ripple" cx="${x}" cy="${y}" r="${(z === null ? vbw / 45 : vbw / 30).toFixed(1)}"/><circle class="ripple r2" cx="${x}" cy="${y}" r="${(z === null ? vbw / 45 : vbw / 30).toFixed(1)}"/>`); }
   return `<svg id="mapsvg" viewBox="${o.vb.map((v) => v.toFixed(2)).join(' ')}" role="img" aria-label="Türkiye haritası">${paths}${ilceLayer}${labels}${pins.join('')}${fxs.join('')}</svg>`;
 }

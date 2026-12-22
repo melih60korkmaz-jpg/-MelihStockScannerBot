@@ -58,7 +58,7 @@ export function spoilage(s: GameState, b: Branch): number {
 export function stockValue(s: GameState, b: Branch): number { const c = cityById(b.city); return INGREDIENTS.reduce((a, d) => a + (b.stok[d.id] ?? 0) / d.paket * ingPrice(s, d.id, c), 0); }
 export const holdingCost = (s: GameState, b: Branch): number => { const c = cityById(b.city); return INGREDIENTS.reduce((a, d) => a + (b.stok[d.id] ?? 0) / d.paket * ingPrice(s, d.id, c) * (['milk', 'raw', 'bakery'].includes(d.id) ? 0.0016 : 0.0005), 0); };
 export function nearestExpiry(b: Branch, id: IngId, now: number): number | null { const l = b.partiler[id]; if (!l || !l.length || !ING[id].omur) return null; return Math.max(0, Math.min(...l.filter((x) => x.q > 0).map((x) => x.son)) - now); }
-export function minLevel(b: Branch, id: IngId): number { const d = ING[id], k = Math.max(b.kullanim[id] ?? 0, d.paket * 0.03); return b.minStok[id] ?? k * (d.teslim + 1.2); }
+export function minLevel(b: Branch, id: IngId): number { const d = ING[id], k = Math.max(b.kullanim[id] ?? 0, d.paket * 0.03); return b.minStok[id] ?? k * (d.teslim + 2); }
 export function autoOrder(s: GameState, b: Branch): void {
   for (const d of INGREDIENTS) {
     const gelen = b.siparisler.filter((o) => o.ing === d.id).reduce((a, o) => a + o.paket * d.paket, 0), k = Math.max(b.kullanim[d.id] ?? 0, d.paket * 0.03), mevcut = (b.stok[d.id] ?? 0) + gelen;

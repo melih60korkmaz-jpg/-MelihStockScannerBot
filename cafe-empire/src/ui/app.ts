@@ -175,12 +175,22 @@ function gameOver(): void { if (modalOpen) return; modalOpen = true; S!.hiz = 0;
 
 /* ===================== Sayfa ===================== */
 const FIT = new Set(['harita']);
+const YATAY = '.subtabs,.innertabs,.chiprow,.hqshops'; let sayfaGrup = '';
+/** Yatay şeritlerin kaydırma yerini korur; yeni sayfada seçili sekmeyi görünür alana getirir. */
+function yatayKoru(el: HTMLElement, eski: number[], keep: boolean, ayniGrup: boolean): void {
+  el.querySelectorAll<HTMLElement>(YATAY).forEach((x, i) => {
+    if (x.scrollWidth <= x.clientWidth + 1) return; if (keep || (i === 0 && ayniGrup)) x.scrollLeft = eski[i] ?? 0; if (keep) return;
+    const on = x.querySelector<HTMLElement>('.on'); if (!on) return; const a = x.getBoundingClientRect(), b = on.getBoundingClientRect(), pay = 36;
+    if (b.left < a.left + pay) x.scrollLeft += b.left - a.left - pay; else if (b.right > a.right - pay) x.scrollLeft += b.right - a.right + pay;
+  });
+}
 let sayfaZ = 0;   // son sayfa girişi (canlı yenileme, giriş animasyonu bitmeden sayfayı yeniden çizmesin)
 function page(keep: boolean): void {
   if (!S) return; if (!keep) sayfaZ = performance.now(); const el = $('#page'); const sc = keep ? el.querySelector<HTMLElement>('.pb')?.scrollTop ?? 0 : 0, nm = NAV.find((n) => n[0] === TAB)!; ctx.S = S;
   const body = isBranchTab(TAB) && !S.subeler.length ? BOS_UYARI(TAB) : (ALL[TAB] ?? ALL.ana!)(); const wasAnim = ctx.anim; ctx.anim = false;
   const gr = grupOf(TAB), alt = altSekmeler(S, gr, TAB);
-  el.innerHTML = `${alt}<div class="pb ${FIT.has(TAB) ? 'fit' : 'cols'}${keep ? '' : ' in'}" data-tab="${TAB}">${body}</div>`; isoYuva(S, el); el.querySelectorAll<HTMLElement>('.subtabs [data-n]').forEach((b) => { b.onclick = () => sekmeAc(b.dataset.n!); }); el.querySelectorAll<HTMLElement>('.subtabs [data-lock]').forEach((b) => { b.onclick = () => act('kilit', { id: b.dataset.lock! }); }); el.querySelectorAll<HTMLElement>('.subtabs [data-mn]').forEach((b) => { b.onclick = () => document.getElementById('tMenu')?.click(); }); const pb = el.querySelector<HTMLElement>('.pb')!; pb.scrollTop = sc; bind(pb); if (wasAnim) animateCounters(pb); void nm;
+  const yatay = [...el.querySelectorAll<HTMLElement>(YATAY)].map((x) => x.scrollLeft), ayniGrup = sayfaGrup === gr.id; sayfaGrup = gr.id;
+  el.innerHTML = `${alt}<div class="pb ${FIT.has(TAB) ? 'fit' : 'cols'}${keep ? '' : ' in'}" data-tab="${TAB}">${body}</div>`; isoYuva(S, el); el.querySelectorAll<HTMLElement>('.subtabs [data-n]').forEach((b) => { b.onclick = () => sekmeAc(b.dataset.n!); }); el.querySelectorAll<HTMLElement>('.subtabs [data-lock]').forEach((b) => { b.onclick = () => act('kilit', { id: b.dataset.lock! }); }); el.querySelectorAll<HTMLElement>('.subtabs [data-mn]').forEach((b) => { b.onclick = () => document.getElementById('tMenu')?.click(); }); const pb = el.querySelector<HTMLElement>('.pb')!; pb.scrollTop = sc; yatayKoru(el, yatay, keep, ayniGrup); bind(pb); if (wasAnim) animateCounters(pb); void nm;
 }
 function animateCounters(pb: HTMLElement): void {
   const els = [...pb.querySelectorAll<HTMLElement>('.cnt')]; if (!els.length) return; if (animEtkin() === 'kapali') { for (const e of els) e.textContent = fmt(+e.dataset.v!); return; } const t0 = performance.now(), ease = (t: number): number => 1 - Math.pow(1 - t, 3), sure = animEtkin() === 'hafif' ? 500 : 900;

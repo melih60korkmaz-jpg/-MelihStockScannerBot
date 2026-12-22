@@ -67,7 +67,7 @@ html,body{background:var(--bg);color:var(--tx)}
 .hqhero{background:linear-gradient(135deg,var(--bo),var(--bo-d));border:1px solid var(--sel-line);border-radius:var(--r-l)}
 .eyebrow2,.eyebrow{color:var(--gold);letter-spacing:.9px}
 .pill,.chip2{background:rgba(198,164,119,.14);color:var(--sh);border:1px solid rgba(198,164,119,.28);border-radius:var(--r-pill)}
-.para,.para.sm{color:var(--sh);font-variant-numeric:tabular-nums}
+.para,.para.sm{font-family:inherit;letter-spacing:0;color:var(--sh);font-variant-numeric:tabular-nums}
 .good{color:var(--ok)}.badc,.bad{color:var(--bad)}
 .hqt:active,.pk:active,.sc:active{background:var(--p2)}
 .sc.sel{border-color:var(--sel-line);background:linear-gradient(180deg,var(--p2),var(--p))}

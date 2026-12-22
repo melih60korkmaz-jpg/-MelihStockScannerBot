@@ -37,8 +37,8 @@ button{font:inherit;color:inherit;border:0;background:var(--p2);cursor:pointer}i
 /* ===== bölge haritası ===== */
 .mapbox svg{touch-action:manipulation}.mapbox.zoomed{background:radial-gradient(circle at 50% 40%,var(--p3),var(--p))}
 .il,.ilce{vector-effect:non-scaling-stroke;stroke:var(--bg2);stroke-width:.6px;transition:fill .5s,opacity .5s,filter .2s}.il.lock{stroke:var(--bg2)}.il.open{stroke:var(--sh);stroke-width:1px}.il.sel{stroke:var(--tx);stroke-width:2px}.il.zin{fill-opacity:.08}
-.il.buy{animation:buyPulse 2.2s ease-in-out infinite}.ilce.buy{animation:buyPulse 2.2s ease-in-out infinite}
-@keyframes buyPulse{0%,100%{stroke:var(--ok);stroke-width:1px;filter:none}50%{stroke:var(--ok);stroke-width:2.4px;filter:brightness(1.35)}}
+.il.buy{stroke:#955B66;stroke-width:.8px}.ilce.buy{animation:buyPulse 2.2s ease-in-out infinite}
+@keyframes buyPulse{0%,100%{stroke:var(--gold);stroke-width:.8px}50%{stroke:var(--sh-l);stroke-width:2px}}
 .ilce{stroke:var(--bg2);stroke-width:.8px;cursor:pointer;animation:ilceIn .6s ease both}.ilce.open{stroke:var(--sh-l)}.ilce.lock{stroke:var(--bg2);cursor:pointer}.ilce.sel{stroke:var(--tx);stroke-width:2.4px;filter:brightness(1.25)}
 @keyframes ilceIn{from{opacity:0;transform:scale(.985)}to{opacity:1}}
 .ilad{fill:var(--tx);fill-opacity:.9;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:.35px;font-weight:700;animation:ilceIn .8s ease both}
