@@ -109,3 +109,9 @@ html[data-anim="hafif"] #page .pb.in,html[data-anim="kapali"] #page .pb.in{anima
   .page .subtabs button{padding:4px 11px;font-size:12px;min-height:30px}
   .page .pb{padding-top:6px}
 }
+
+/* Merkez karoları: alt satırın harf kuyrukları kesilmesin */
+@media (min-width:541px) and (min-aspect-ratio:1/1){
+  .hq2 .h2k .st{padding-top:4px;padding-bottom:4px}
+  .hq2 .h2k .st small,.hq2 .h2k .st b,.hq2 .h2k .st em{flex:0 0 auto;line-height:1.22;overflow:visible}
+}
