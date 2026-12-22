@@ -546,7 +546,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
+export const _debug = { get kalanKalip() { return kalanKalip; }, get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -1163,6 +1163,29 @@ function karisanHarf(w, dict) {
   if (c.size > 1) { const [x, y] = [...c].map(v => [dict.get(v) ?? 1e6, v]).sort((a, b) => a[0] - b[0]); return x[0] < 15000 && y[0] > 20 * x[0] + 5000 ? x[1] : null; }   // "bunlann": "bunların" cok sik, oteki aday yok denecek kadar seyrek
   return c.size === 1 ? [...c][0] : null;
 }
+// Belgede "rı -> n" karismasi kanitlanmissa (en az 8 kelime duzeldi) kalan kaliplar: "haklan" -> "hakları", "dogrudan" -> "doğrudan", "başansızlıklannı" (iki hata) -> "başarısızlıklarını".
+function kalanKalip(w, dict) {
+  if (w.length < 4) return null;
+  const r = v => dict.get(v) ?? Infinity, taninan = v => { if (/[ıi]{2}/.test(v)) return false; if (dict.has(v)) return !noktasiz(v, dict); for (let k = 3; k <= v.length - 4; k++) if (r(v.slice(0, k)) < 20000 && ISIM_EK.test(v.slice(k)) && uyumlu(v.slice(0, k), v.slice(k))) return true; return false; };
+  // ğ yerine g: ğ'li yazim sozlukte olmali; g'li yazim da sozlukteyse (internetten gelen aksansiz yazim) ğ'li en az 20 kat sik olmali
+  if (/g/.test(w.slice(1))) { const pos = []; for (let k = 1; k < w.length; k++) if (w[k] === 'g' && /[aeıioöuülrnyâ]/.test(w[k - 1])) pos.push(k); const c = new Set();
+    for (let m = 1; m < (1 << Math.min(pos.length, 4)); m++) { const a = [...w]; pos.slice(0, 4).forEach((p, i) => { if (m >> i & 1) a[p] = 'ğ'; }); const v = a.join(''); if (dict.has(v) || gecerliCekim(v, dict)) c.add(v); }
+    if (c.size === 1) { const v = [...c][0]; if (dict.has(w) ? (r(v) + 5) * 20 < r(w) : r(v) < 20000 || (!ekliKelime(w, dict) && !morphKnown(w, dict, 2))) return v; } }
+  if (dict.has(w) || w.length < 6 || morphKnown(w, dict, 2)) return null;
+  const m = w.match(/^(.{2,}l)(an|en)$/); if (m) { const v = m[1] + (m[2] === 'an' ? 'arı' : 'eri'), g = m[1] + m[2]; const fiil = Math.min(...['dı', 'di', 'ma', 'me', 'mak', 'mek', 'mış', 'miş', 'an', 'en', 'ır', 'ir', 'ıyor', 'iyor', 'mıştır', 'miştir', 'acak', 'ecek'].map(x => r(g + x))); 
+    for (let k = 1; k < w.length - 3; k++) if (w[k] === 'n') for (const x of ['rı', 'ri', 'tı', 'ti']) { const y = w.slice(0, k) + x + w.slice(k + 1); if (dict.has(y)) return r(y) * 3 < r(v) ? y : null; }   // "çıkanlan" = "çıkarılan"
+    return r(v) < 40000 && r(v) < fiil ? v : null; }   // "yayınlan": "yayınlandı" da var ama "yayınları" daha sik
+  if (ekliKelime(w, dict) || w.length < 8 || /mm$/.test(w) || /.{3}l[ae]n(?:$|[^nm]|m[ae]|m[ıi]ş|m[ıi]y)/.test(w)) return null;   // "esinlenme": -len turemis fiil
+  // iki hata birden: iki degisiklik sonunda TEK taninan kelime
+  const adim = v => { const o = []; for (let k = 1; k < v.length; k++) { const y = x => o.push(v.slice(0, k) + x + v.slice(k + 1)); if (v[k] === 'n') { ['rı', 'ri', 'tı', 'ti', 'ru', 'rü'].forEach(y); if (v[k + 1] === 'n') o.push(v.slice(0, k) + 'rm' + v.slice(k + 2)); } else if (v[k] === 'm') ['ın', 'in'].forEach(y); else if (v[k] === 'b' && k > 2) y('tı'); else if (v[k] === 'g') y('ğ'); } return o; };
+  const c = new Set(); for (const a of adim(w)) for (const b of adim(a)) if (b !== w && taninan(b)) c.add(b);
+  return c.size === 1 ? [...c][0] : null;
+}
+function kalanKalipPass(str, dict, st, page, memo) {
+  str = str.replace(/(?<!\p{L})(\p{L}{4,}) (l[ae])(?!\p{L})/gu, (m, a, b) => { const v = trLower(a + b); if (!dict.has(v) || trLower(a) === 'ya') return m; st.merged++; if (st.report && st.report.length < 6000) st.report.push({ page, from: m, to: a + b, act: 'birleştirildi (ek tek başına yazılmaz)', seviye: 'yüksek' }); return a + b; });
+  return str.replace(/(?<![\p{L}\p{N}'’\-\u00AD\uFFFD])\p{L}\p{Ll}{3,}(?![\p{L}\p{N}\-\u00AD\uFFFD])/gu, w => { if (!memo.has(w)) { const lw = trLower(w); let v = kalanKalip(lw, dict); if (v && lw[0] !== w[0]) v = v[0].toLocaleUpperCase('tr') + v.slice(1); memo.set(w, v); } const v = memo.get(w); if (!v) return w;
+    st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page, from: w, to: v, act: 'karışan harf düzeltildi (belgede kanıtlı kalıp)', seviye: 'yüksek' }); return v; });
+}
 function karisanHarfPass(str, dict, st, page, memo) {
   return str.replace(/(?<![\p{L}\p{N}'’\-\u00AD\uFFFD])\p{L}\p{Ll}{3,}(?![\p{L}\p{N}\-\u00AD\uFFFD])/gu, w => { if (!memo.has(w)) { const lw = trLower(w); let v = karisanHarf(lw, dict); if (v && lw[0] !== w[0]) v = v[0].toLocaleUpperCase('tr') + v.slice(1); memo.set(w, v); } const v = memo.get(w); if (!v) return w;
     st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page, from: w, to: v, act: 'karışan harf düzeltildi (rı/tı→n, ın→m; tek aday)', seviye: 'yüksek' }); return v; });
@@ -1184,7 +1207,7 @@ function repairBlocks(blocks, mode, dict, nfd, title) {
   let V = vocabOf(blocks);
   fixBookTitle(blocks, title, dict, V, st);
   apply(t => mergeSplits(t, V, st));
-  if (dict) { V = vocabOf(blocks); apply((t, pg) => dictMerge(t, V, dict, st, pg)); V = vocabOf(blocks); apply((t, pg) => dictFix(t, V, dict, st, pg)); const memo = new Map(); apply((t, pg) => karisanHarfPass(t, dict, st, pg, memo)); tirnakU(blocks, dict, st); }
+  if (dict) { V = vocabOf(blocks); apply((t, pg) => dictMerge(t, V, dict, st, pg)); V = vocabOf(blocks); apply((t, pg) => dictFix(t, V, dict, st, pg)); const memo = new Map(); apply((t, pg) => karisanHarfPass(t, dict, st, pg, memo)); if ([...memo].filter(([w, v]) => v && /n/.test(w) && /[rt][ıiuü]/.test(v)).length >= 8) { const m2 = new Map(); apply((t, pg) => kalanKalipPass(t, dict, st, pg, m2)); } tirnakU(blocks, dict, st); }
   if (mode === 'full') { V = vocabOf(blocks); const fix = buildFixer(V); apply(t => correctChars(t, V, fix, st)); }
   for (const x of st.report) if (!x.seviye) x.seviye = /şüpheli/.test(x.act) ? 'şüpheli' : 'yüksek';
   return st;
@@ -1256,7 +1279,7 @@ function fixConfusableClass(blocks, dict, st) {
   for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs) continue;
     const joined = b.runs.map(r => r.t).join(''), edits = [];
     joined.replace(/[\p{L}\d|]+/gu, (w0, off) => { if (!/\p{L}/u.test(w0) || /^\d+$/.test(w0)) return w0; const t = solve(w0); if (!t) return w0;
-      if (/^\p{L}+$/u.test(w0) && [...trLower(w0)].filter((c, i) => c !== t[i]).length >= 2) { const on = (joined.slice(0, off).match(/(\p{L}+)\s*$/u) || [])[1]; if (on && !dict.has(trLower(on)) && !ekliKelime(trLower(on), dict) && !morphKnown(trLower(on), dict, 2)) return w0; }   // "Omnis animi": yabanci dilde alinti, Turkcelestirilmez
+      if (/^\p{L}+$/u.test(w0) && [...trLower(w0)].filter((c, i) => c !== t[i]).length >= 2) { const on = (joined.slice(0, off).match(/(\p{L}+)\s*$/u) || [])[1]; const ar = (joined.slice(off + w0.length).match(/^\s*(\p{L}+)/u) || [])[1], yab = x => !dict.has(trLower(x)) && !ekliKelime(trLower(x), dict) && !morphKnown(trLower(x), dict, 2); if (on && yab(on) && (!ar || yab(ar))) return w0; }   // "Omnis animi": yabanci dilde alinti, Turkcelestirilmez
       const up = w0.length > 1 && w0.replace(/[\d|]/g, '') === w0.replace(/[\d|]/g, '').toLocaleUpperCase('tr'), o = up ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t; edits.push([off, off + w0.length, o]); n++; st.corrected = (st.corrected || 0) + 1; if (st.report && st.report.length < 6000) st.report.push({ page: b.page, from: w0, to: o, act: 'düzeltildi (karışan harf sınıfı, tek sözlük karşılığı)', seviye: 'yüksek' }); return w0; });
     if (edits.length) { applyEdits(b.runs, edits); b.text = b.runs.map(r => r.t).join(''); } }
   return n;

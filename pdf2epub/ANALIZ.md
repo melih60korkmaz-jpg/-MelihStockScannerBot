@@ -209,3 +209,8 @@ Basılı sayfa doğru; PDF'in gizli metni bozuk. Ama asıl göze batanlar bizden
 Sayfa görüntüsüyle kontrol edilen 14 kelimeden 3'ü yanlış düzeltilmişti ("vermek", "etmesinin", Latince "animi"); kurallar sıkılaştırıldı, üçü de artık bozulmuyor.
 Referans OCR ile eşleşen kelime oranı %93,6→%94,0 (referans da hatalı; Yunanca/Latince dipnotlar iki tarafta da bozuk).
 Açık: Almanca/Latince adlar ("Dle Welt als wme"), "olanlan/haklan/yollan" gibi tek başına da kelime olabilenler, dipnot numaraları, italik ve şapka (hâlâ, zekâ: PDF metninde yok), "ı ı 836)" gibi rakamı tamamen kaybolmuş yerler.
+
+## 24. Kalan kalıplar (yalnız "rı→n" karışması en az 8 kelimede kanıtlanmış belgede)
+"insanlan"→"insanları", "degil"→"değil", "dogrudan", iki hatalı kelimeler ("başansızlıklannı", "kannaşıknr"→"karmaşıktır"), "özellik le". Young ~100, Schopenhauer ~35, Navarro ~30, Greene ~9 yer; Newport 0.
+16 örnek sayfa görüntüsüyle karşılaştırıldı: 14 doğru; 2 yanlış kalıp ("çıkanlan" = "çıkarılan", "hesaplanmm" = "hesaplarımızı") kapatıldı.
+Düzelemeyen: gerçek kelime gibi duran yanlışlar ("oldukları" yerine "olduktan"), yabancı dilde dipnotlar, şapkalar.
