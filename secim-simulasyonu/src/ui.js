@@ -453,7 +453,7 @@ function bagla() {
     else if (ey === 'dl') { if (!b.classList.contains('onay')) { b.classList.add('onay'); b.textContent = 'Silinsin mi? Tekrar dokun'; return; } kayitSil(sl); toast('Kayıt silindi'); render(); }
   }; });
   var ok_ = $('#ogrk'); if (ok_) ok_.onclick = function () { S.ogrKapat = 1; kayit(); render(); };
-  document.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { aksiyonTikla(b.dataset.a); }; });
+  root.querySelectorAll('button[data-a]:not(.ad-b)').forEach(function (b) { b.onclick = function () { aksiyonTikla(b.dataset.a); }; });
   document.querySelectorAll('.kk').forEach(function (c) { c.onclick = function () { kisiSheet(c.dataset.kk); }; });
   document.querySelectorAll('.ycard').forEach(function (c) { c.onclick = function () { yasaSheet(c.dataset.y); }; });
   var gvB = $('#gvo'); if (gvB) gvB.onclick = guvenSheet; var gsB = $('#gso'); if (gsB) gsB.onclick = gensoruSheet; document.querySelectorAll('.bld').forEach(function (b) { b.onclick = function () { kararOnay(b.dataset.ac, +b.dataset.bil); }; }); var erB = $('#ero'); if (erB) erB.onclick = erkenSheet; var ebB = $('#ebo'); if (ebB) ebB.onclick = function () { sonucGoster(aksiyonYap(S, 'erkenbaski')); };

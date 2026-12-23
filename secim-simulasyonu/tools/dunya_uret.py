@@ -35,6 +35,7 @@ def yol(g):
             c=np.round(np.array(r.coords)[:-1]*10).astype(int);d=np.diff(c,axis=0);s='M%g,%gl'%(c[0][0]/10,c[0][1]/10)
             for a,b in d:
                 if a or b: s+=('' if s[-1]=='l' else ' ')+('%g,%g'%(a/10,b/10)).replace('0.','.')
+            if s[-1]=='l': s+='.3,0 0,.3 -.3,0'  # yuvarlamada noktaya dönen minik ada/ülke
             o+=s+'z' if len(c)>2 else ''
     return o
 U={};DIG='';geo={}

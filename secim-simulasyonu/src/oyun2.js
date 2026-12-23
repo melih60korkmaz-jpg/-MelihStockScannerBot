@@ -103,8 +103,8 @@ function tvSahne(r) {
 }
 /* ---- karar kartları ---- */
 function kart(it) {
-  var k = kartBul(it.id), kk = KAT[kartKat(it.id)] || KAT.siyaset, onem = kartOnemli(it.id);
-  var o = sheet('<div class="kh"><span class="ki' + (onem ? ' ki-p' : '') + '">' + kk.ikon + '</span><div class="lab" style="color:' + kk.renk + '">' + kk.ad + (onem ? ' · ÖNEMLİ OLAY' : ' · KARAR KARTI') + '</div></div>' + (kartKat(it.id) === 'kriz' ? krizHero(it.id, k.baslik) : KRIZ_SAHNE[it.id] ? sahneHtml(KRIZ_SAHNE[it.id]) : '') + '<h2>' + esc(k.baslik) + '</h2><p>' + esc(kartMetni(it)) + '</p>' + k.sec.map(function (x, i) { return '<button class="opt" data-i="' + i + '" style="animation-delay:' + (i * 90 + 100) + 'ms"><b>' + 'ABC'[i] + ') ' + esc(x.t) + '</b>' + fxHtml(chipler(onizleme(x.fx))) + '</button>'; }).join(''), 'kat' + (onem ? ' imp' : ''), false);
+  var k = kartBul(it.id), kk = it.du ? DIS_KAT : KAT[kartKat(it.id)] || KAT.siyaset, onem = kartOnemli(it.id);
+  var o = sheet('<div class="kh"><span class="ki' + (onem ? ' ki-p' : '') + '">' + kk.ikon + '</span><div class="lab" style="color:' + kk.renk + '">' + kk.ad + (onem ? ' · ÖNEMLİ OLAY' : ' · KARAR KARTI') + '</div></div>' + (kartKat(it.id) === 'kriz' ? krizHero(it.id, k.baslik) : KRIZ_SAHNE[it.id] ? sahneHtml(KRIZ_SAHNE[it.id]) : '') + '<h2>' + esc(k.baslik) + '</h2><p>' + esc(kartMetni(it)) + '</p>' + k.sec.map(function (x, i) { return '<button class="opt" data-i="' + i + '" style="animation-delay:' + (i * 90 + 100) + 'ms"><b>' + 'ABC'[i] + ') ' + esc(x.t) + '</b>' + fxHtml(chipler(onizleme(x.fx)).concat(it.du ? disCip(it.id, i) : [])) + '</button>'; }).join(''), 'kat' + (onem ? ' imp' : ''), false);
   ses(kartKat(it.id) === 'kriz' ? 'kriz' : 'kart'); var sh = $('.sh', o); sh.style.borderTopColor = kk.renk; sh.classList.add('kc-' + kartKat(it.id)); if (onem) { sh.classList.add('kc-onem'); o.classList.add('onem'); }
   document.querySelectorAll('.opt').forEach(function (b) { b.onclick = function () { kartKarar(it, +b.dataset.i, kk, k); }; });
 }
