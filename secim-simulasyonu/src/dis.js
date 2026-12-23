@@ -1,13 +1,13 @@
-/* ===== DIŞ POLİTİKA (motor): kurgusal ülkeler, diplomasi, sınır krizleri, tezkere ve savaş =====
-   Ülkelerin tamamı uydurmadır. Kendi rastgele akışını (S.dis.rs) kullanır; ana oyunun akışını değiştirmez. */
-var ULKE = [
-  {id: 'valdora', ad: 'Valdora', renk: '#4f86d9', sim: '⚙️', guc: 62, tic: 1.4, il: 18, not: 'Zengin sanayi ülkesi. En büyük ticaret fırsatı.'},
-  {id: 'karvanya', ad: 'Karvanya', renk: '#b8485a', sim: '🦅', guc: 82, tic: 1.1, il: -8, not: 'Bölgenin en büyük ordusu. Sertliğe sertlikle karşılık verir.'},
-  {id: 'solmira', ad: 'Solmira', renk: '#d9a441', sim: '☀️', guc: 44, tic: 1.2, il: 6, not: 'Enerji ihraç eder. İyi ilişki enflasyonu yumuşatır.'},
-  {id: 'tarven', ad: 'Tarven', renk: '#4fa87a', sim: '🌲', guc: 38, tic: .7, il: 34, not: 'Eski dost. Kriz anında ilk arayan ülke.'},
-  {id: 'belmora', ad: 'Belmora', renk: '#8a6fd1', sim: '⚓', guc: 50, tic: .9, il: -4, not: 'Ada ülkesi. Deniz sınırı yıllardır tartışmalı.'},
-  {id: 'korsena', ad: 'Korsena', renk: '#c97a4a', sim: '⛰️', guc: 56, tic: .6, il: -20, not: 'Sınırda sık sık gerilim yaşanan komşu.'}
-];
+/* ===== DIŞ POLİTİKA (motor): dünya ülkeleri, diplomasi, krizler, tezkere ve savaş =====
+   Harita ve ülke adları gerçektir (src/dunya.js); ilişkiler ve olaylar kurgudur. Başlangıç ilişkileri her oyunda
+   rastgele dağıtılır, hiçbir ülke önceden dost ya da düşman sayılmaz. Güç, ekonomi ve nüfus büyüklüğünden hesaplanır.
+   Kendi rastgele akışını (S.dis.rs) kullanır; ana oyunun akışını değiştirmez. */
+function ulkeBayrak(f) { return f ? String.fromCodePoint(127397 + f.charCodeAt(0), 127397 + f.charCodeAt(1)) : '★'; }
+var ULKE = Object.keys(DUNYA.u).filter(function (k) { return k !== 'TUR'; }).map(function (k) {
+  var q = DUNYA.u[k], e = DUNYA.u.TUR.m, uz = Math.hypot(q.m[0] - e[0], q.m[1] - e[1]), kom = !!q.c;
+  return {id: k, ad: q.ad, sim: ulkeBayrak(q.f), guc: q.g, tic: q.t, kom: kom, yakin: kom || uz < 60, uz: kom ? 0 : Math.round(Math.min(14, uz / 25)), not: q.k + ' · Nüfus ' + (q.n >= 1 ? String(q.n).replace('.', ',') + ' milyon' : '1 milyonun altında') + (kom ? ' · Kara komşusu' : '')};
+}).sort(function (a, b) { return a.ad.localeCompare(b.ad, 'tr'); });
+var ULKE_ID = {}; ULKE.forEach(function (u) { ULKE_ID[u.id] = u; });
 var TAKTIK = {
   savunma: ['🛡️', 'Savunma', 'Hattı tut. Yavaş ilerler, az yorar.', 2, 7],
   denge: ['⚖️', 'Dengeli', 'Ölçülü baskı.', 8, 10],
@@ -22,11 +22,13 @@ var DIS_AKS = {
   yapkaldir: ['🕊️', 'Yaptırımı kaldır', 'İlişkide yumuşama başlatır.'],
   tezkere: ['🏛️', 'Savaş tezkeresi', 'Meclis onaylarsa savaş başlar. Gerilim 60 ve üzeri gerekir.']
 };
-function ulkeBul(id) { for (var i = 0; i < ULKE.length; i++) if (ULKE[i].id === id) return ULKE[i]; return null; }
+function ulkeBul(id) { return ULKE_ID[id] || null; }
 function disInit(S) {
   if (!S.dis || !S.dis.u) S.dis = {u: {}, savas: null, hazir: 40, son: {}, gecmis: [], krizSon: -99, savasSon: -99, sayac: {zirve: 0, savas: 0, zafer: 0, baris: 0}, rs: ((S.rs || 1) ^ 0x51ab37) | 0};
-  ULKE.forEach(function (u) { if (!S.dis.u[u.id]) S.dis.u[u.id] = {il: u.il, ger: u.il < -10 ? 24 : 8, tic: 0, yap: 0, ort: 0}; });
-  return S.dis;
+  var d = S.dis; if (d.v === 2) return d;
+  d.v = 2; if (d.savas && !ULKE_ID[d.savas.u]) d.savas = null; Object.keys(d.u).forEach(function (k) { if (!ULKE_ID[k]) delete d.u[k]; });
+  ULKE.forEach(function (u) { if (d.u[u.id]) return; var il = Math.round(-24 + rnd(d) * 50), kk = u.id === 'CYN'; d.u[u.id] = {il: kk ? 82 : il, b: kk ? 82 : il, ger: kk ? 0 : Math.round(4 + rnd(d) * (u.yakin ? 20 : 8)), tic: kk ? 1 : 0, yap: 0, ort: kk ? 1 : 0}; });
+  return d;
 }
 function drnd(S) { return rnd(disInit(S)); }
 function drn(S, a, b) { return a + (b - a) * drnd(S); }
@@ -35,7 +37,7 @@ function ilDegis(x, v) { x.il = clamp(x.il + v, -100, 100); }
 function gerDegis(x, v) { x.ger = clamp(x.ger + v, 0, 100); }
 function ilSoz(v) { return v >= 60 ? 'Müttefik' : v >= 25 ? 'Dost' : v >= -10 ? 'Mesafeli' : v >= -45 ? 'Soğuk' : 'Düşmanca'; }
 function disKayit(S, i, m) { var d = disInit(S); d.gecmis.unshift({t: tarihYaz(S.tarih), i: i, m: m}); if (d.gecmis.length > 14) d.gecmis.pop(); tarihceEkle(S, i, m); sonDakika(S, m); }
-function savasHalk(S, uid) { var x = disInit(S).u[uid]; return clamp(.22 + x.ger / 260 + (S.grup.milliyetciler - 50) / 250 + (S.stat.itibar - 50) / 300 - Math.max(0, S.makro.enf - 35) / 220, .05, .9); }
+function savasHalk(S, uid) { var x = disInit(S).u[uid]; return clamp(.22 + x.ger / 260 + (S.grup.milliyetciler - 50) / 250 + (S.stat.itibar - 50) / 300 - Math.max(0, 40 - ulkeBul(uid).guc) / 220 - Math.max(0, S.makro.enf - 35) / 220, .05, .9); }
 
 /* Eylem yapılabilir mi? Engel varsa nedeni döner. */
 function disEngel(S, tip, uid) {
@@ -62,7 +64,7 @@ function disYap(S, tip, uid) {
     ilDegis(x, iyi ? 15 : 4); gerDegis(x, iyi ? -14 : -4); fxUygula(S, iyi ? {itibar: 1.5, stres: 2} : {stres: 2}, 'Dış politika');
     m = u.ad + ' ile liderler zirvesi ' + (iyi ? 'olumlu geçti; ortak açıklama yapıldı.' : 'sınırlı bir ilerlemeyle bitti.');
   } else if (tip === 'ticaret') { x.tic = 1; ilDegis(x, 8); M.yatirim = clamp(M.yatirim + 2 * u.tic, 5, 95); fxUygula(S, {itibar: 1, drift: .04, grup: {esnaf: 2}}, 'Dış politika'); m = u.ad + ' ile ticaret anlaşması imzalandı.'; }
-  else if (tip === 'ortak') { x.ort = 1; ilDegis(x, 10); fxUygula(S, {itibar: 1.5, grup: {milliyetciler: 2}}, 'Dış politika'); ULKE.forEach(function (o) { if (o.id !== uid && d.u[o.id].il < 0) ilDegis(d.u[o.id], -5); }); m = u.ad + ' ile savunma ortaklığı kuruldu.'; }
+  else if (tip === 'ortak') { x.ort = 1; ilDegis(x, 10); fxUygula(S, {itibar: 1.5, grup: {milliyetciler: 2}}, 'Dış politika'); ULKE.forEach(function (o) { if (o.id !== uid && d.u[o.id].il < -10) ilDegis(d.u[o.id], -2); }); m = u.ad + ' ile savunma ortaklığı kuruldu.'; }
   else if (tip === 'nota') { ilDegis(x, -12); gerDegis(x, 17); fxUygula(S, {drift: .05, stres: 1, grup: {milliyetciler: 3}}, 'Dış politika'); m = u.ad + ' hükümetine nota verildi.'; }
   else if (tip === 'yaptirim') { x.yap = 1; x.tic = 0; x.ort = 0; ilDegis(x, -20); gerDegis(x, 14); M.enf = clamp(M.enf + .4 * u.tic, 8, 90); fxUygula(S, {drift: .04, grup: {milliyetciler: 3, esnaf: -2}}, 'Dış politika'); m = u.ad + ' için yaptırım kararı alındı.'; }
   else { x.yap = 0; ilDegis(x, 9); gerDegis(x, -8); fxUygula(S, {grup: {esnaf: 1.5, milliyetciler: -1.5}}, 'Dış politika'); m = u.ad + ' yaptırımları kaldırıldı.'; }
@@ -71,7 +73,7 @@ function disYap(S, tip, uid) {
 /* Savunma hazırlığı: ülkeye bağlı değildir. */
 function hazirlikYap(S) {
   var d = disInit(S); if (!disYetki(S)) return {ok: false, msg: 'Dış politikayı yalnızca iktidar yürütür.'}; if (S.aksiyon.kalan <= 0) return {ok: false, msg: 'Bu ay aksiyon hakkın bitti.'}; if (d.hazir >= 95) return {ok: false, msg: 'Hazırlık en üst düzeyde.'};
-  S.aksiyon.kalan--; d.hazir = clamp(d.hazir + 14, 0, 100); S.makro.borc = clamp(S.makro.borc + .6, 10, 150); ULKE.forEach(function (u) { if (d.u[u.id].il < 0) gerDegis(d.u[u.id], 3); });
+  S.aksiyon.kalan--; d.hazir = clamp(d.hazir + 14, 0, 100); S.makro.borc = clamp(S.makro.borc + .6, 10, 150); ULKE.forEach(function (u) { if (u.yakin && d.u[u.id].il < 0) gerDegis(d.u[u.id], 3); });
   fxUygula(S, {grup: {milliyetciler: 2}}, 'Dış politika'); var m = 'Savunma hazırlığı artırıldı; kamu borcu yükseldi.'; disKayit(S, '🛡️', m); return {ok: true, msg: m};
 }
 
@@ -91,10 +93,12 @@ function tezkereOyla(S, uid, ben) {
 function savasBaslat(S, uid) {
   var d = disInit(S), x = d.u[uid]; x.tic = 0; x.ort = 0; x.il = Math.min(x.il, -60); x.ger = 100;
   d.savas = {u: uid, ay: 0, cep: 0, yor: 0, tak: 'denge', ciz: [0], ben: disYetki(S) ? 1 : 0, bas: tarihYaz(S.tarih), gor: -9, yardim: -9, rapor: 'Birlikler sınırda mevzilendi.'}; d.sayac.savas++;
-  ULKE.forEach(function (u) { if (u.id !== uid && !d.u[u.id].ort) ilDegis(d.u[u.id], -6); });
+  var zay = ulkeBul(uid).guc < 40; ULKE.forEach(function (u) { if (u.id !== uid && !d.u[u.id].ort) ilDegis(d.u[u.id], zay ? -9 : -4); });
+  if (zay && d.savas.ben) { fxUygula(S, {itibar: -5, drift: -.08}, 'Dünya tepkisi'); disKayit(S, '🌍', 'Dünya, çok daha zayıf bir ülkeye açılan savaşa tepki gösterdi.'); }
   if (d.savas.ben) fxUygula(S, {drift: .15, stres: 6, grup: {milliyetciler: 5, gencler: -2}}, 'Savaş kararı');
 }
-function savasGuc(S) { var d = disInit(S), w = d.savas; if (!w) return 0; var ort = ULKE.filter(function (u) { return d.u[u.id].ort; }).length; return 60 + (d.hazir - 40) * .4 + ort * 5 - w.yor * .15 - ulkeBul(w.u).guc; }
+function disTemel(S) { var d = disInit(S); return 60 + (d.hazir - 40) * .4 + Math.min(20, ULKE.filter(function (u) { return d.u[u.id].ort; }).length * 5); }
+function savasGuc(S) { var d = disInit(S), w = d.savas; if (!w) return 0; var u = ulkeBul(w.u); return disTemel(S) + 0 - w.yor * .15 - u.guc - u.uz; }
 function taktikSec(S, t) { var w = disInit(S).savas; if (!w || !w.ben || !disYetki(S) || !TAKTIK[t]) return false; w.tak = t; return true; }
 /* Ateşkes ihtimali: karşı taraf geriliyorsa ve savaş uzadıysa artar. */
 function ateskesOlasilik(S) { var w = disInit(S).savas; return w ? clamp(.22 + w.ay * .05 + Math.max(0, w.cep) / 130 + (bakanPerf(S, 'dis') - 50) / 250 - Math.max(0, -w.cep) / 220, .1, .92) : 0; }
@@ -111,6 +115,7 @@ function savasBitir(S, neden) {
   var d = disInit(S), w = d.savas; if (!w) return ''; var u = ulkeBul(w.u), x = d.u[w.u], c = w.cep, ben = w.ben && disYetki(S), M = S.makro;
   var s = c >= 60 ? 'zafer' : c >= 22 ? 'ustun' : c > -22 ? 'denge' : c > -60 ? 'zayif' : 'yenilgi';
   var A = {zafer: ['🏅', 'Zaferle gelen barış', 'Anlaşma senin şartlarına yakın imzalandı.', {itibar: 8, drift: .35, grup: {milliyetciler: 6}}], ustun: ['🕊️', 'Avantajlı barış', 'Masadan güçlü kalktın.', {itibar: 5, drift: .18, grup: {milliyetciler: 2}}], denge: ['🤝', 'Karşılıklı ateşkes', 'Sınır eski hâline döndü. Kazanan yok.', {itibar: 1, drift: -.05, grup: {gencler: 2}}], zayif: ['📉', 'Tavizli barış', 'Barış geldi ama bedeli tartışılıyor.', {itibar: -5, drift: -.3, birlik: -4, grup: {milliyetciler: -5}}], yenilgi: ['⚠️', 'Ağır yenilgi', 'Hükümet hesap vermekle yüzleşiyor.', {itibar: -11, drift: -.6, birlik: -9, stres: 8, grup: {milliyetciler: -9}}]}[s];
+  if (c >= 22) { var od = clamp(u.guc / 55, .15, 1.3); ['itibar', 'drift'].forEach(function (k) { A[3][k] *= od; }); } // zayıf rakibe karşı kazanmak az şey kazandırır
   if (ben) fxUygula(S, A[3], 'Barış anlaşması'); else if (!disYetki(S)) S.gov.forEach(function (id) { var j = partiIdx(id); if (j >= 0) S.mods[j] = clamp(S.mods[j] + {zafer: .03, ustun: .015, denge: -.005, zayif: -.03, yenilgi: -.06}[s], .6, 1.5); });
   if (c >= 60) M.yatirim = clamp(M.yatirim + 4, 5, 95); x.ger = 22; x.il = clamp(-35 + (neden === 'gorusme' ? 12 : 0), -100, 100); x.yap = 0; d.savasSon = S.ay; d.hazir = clamp(d.hazir - 8, 10, 100); d.savas = null; d.sayac.baris++; if (s === 'zafer') d.sayac.zafer++;
   var m = u.ad + ' ile savaş ' + Math.max(1, w.ay) + ' ay sonra bitti: ' + A[1].toLowerCase() + '.'; disKayit(S, A[0], m);
@@ -131,7 +136,7 @@ function savasTick(S) {
   return out;
 }
 /* Sınır krizi ve karar kartları. İktidarda sen yönetirsin; muhalefette tavır alırsın. */
-function krizUlke(S) { var d = disInit(S), L = ULKE.filter(function (u) { return !d.u[u.id].ort; }).map(function (u) { return {id: u.id, w: Math.max(3, 34 - d.u[u.id].il * .5 + d.u[u.id].ger * .3)}; }), t = L.reduce(function (a, x) { return a + x.w; }, 0), r = drnd(S) * t; for (var i = 0; i < L.length; i++) { r -= L[i].w; if (r <= 0) return L[i].id; } return L[L.length - 1].id; }
+function krizUlke(S) { var d = disInit(S), L = ULKE.filter(function (u) { return !d.u[u.id].ort; }).map(function (u) { return {id: u.id, w: Math.max(3, 34 - d.u[u.id].il * .5 + d.u[u.id].ger * .3) * (u.kom ? 7 : u.yakin ? 4 : .35)}; }), t = L.reduce(function (a, x) { return a + x.w; }, 0), r = drnd(S) * t; for (var i = 0; i < L.length; i++) { r -= L[i].w; if (r <= 0) return L[i].id; } return L[L.length - 1].id; }
 var DIS_KRIZ = ['xd_sinir', 'xd_gemi', 'xd_tutuklu'];
 function disKart(S, id, uid) { var u = ulkeBul(uid); S.kuyruk.push({t: 'kart', id: id, k: '', s: u.ad, du: uid}); }
 var HC = function () { return false; };
@@ -156,12 +161,13 @@ var _kartSecDis = kartSec; kartSec = function (S, item, i) {
 function disTick(S) {
   var d = disInit(S), out = [], gov = disYetki(S), M = S.makro;
   if (d.savas) { out = savasTick(S); if (d.savas && !gov && !muhalifMu(S) && d.savas.ay === 4) disKart(S, 'xd_baris_m', d.savas.u); }
-  ULKE.forEach(function (u) {
+  var ti = 0; ULKE.forEach(function (u) {
     var x = d.u[u.id]; if (d.savas && d.savas.u === u.id) return;
-    x.il += (u.il * .5 - x.il) * .012; gerDegis(x, x.yap ? .5 : x.il > 0 ? -2.2 : -1.1);
-    if (x.tic) { M.buyume = clamp(M.buyume + .012 * u.tic, -5, 7); M.cari = clamp(M.cari + .02 * u.tic, -10, 4); if (u.id === 'solmira') M.enf = clamp(M.enf - .06, 8, 90); if (x.il < -5) { x.tic = 0; x.ort = 0; out.push(u.ad + ' ticaret anlaşmasını askıya aldı.'); disKayit(S, '📦', u.ad + ' ticaret anlaşmasını askıya aldı.'); } }
+    x.il += ((x.b || 0) * .5 - x.il) * .012; gerDegis(x, x.yap ? .5 : x.il > 0 ? -2.2 : -1.1);
+    if (x.tic) { ti += u.tic; if (x.il < -5) { x.tic = 0; x.ort = 0; out.push(u.ad + ' ticaret anlaşmasını askıya aldı.'); disKayit(S, '📦', u.ad + ' ticaret anlaşmasını askıya aldı.'); } }
     if (x.yap) M.enf = clamp(M.enf + .03 * u.tic, 8, 90);
   });
+  ti = Math.min(8, ti); M.buyume = clamp(M.buyume + .012 * ti, -5, 7); M.cari = clamp(M.cari + .02 * ti, -10, 4); M.enf = clamp(M.enf - .012 * ti, 8, 90);
   if (!d.savas) d.hazir += (40 - d.hazir) * .03;
   if (S.bitti || S.ay < 4 || d.savas || secimeAy(S).ay <= 1) return out;
   if (!gov) { // hükümetin kendi adımları: ara sıra yumuşama, nadiren tezkere
