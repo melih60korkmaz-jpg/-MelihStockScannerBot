@@ -306,7 +306,7 @@
         this.D = d; this.sawActive = false; this.bottleneck = '';
         if (!d.res) d.res = {}; RES.forEach(function (r) { d.res[r.id] = d.res[r.id] | 0; }); if (!d.resQ || typeof d.resQ.t !== 'number') d.resQ = { id: '', t: 0, tot: 0 };
         if (!d.veh) d.veh = {}; VEH.forEach(function (v) { d.veh[v.id] = d.veh[v.id] | 0; });
-        if (!d.roles) d.roles = {}; if (!d.xp) d.xp = {};
+        if (!d.roles || typeof d.roles !== 'object') d.roles = {}; if (!d.xp || typeof d.xp !== 'object') d.xp = {};
         ROLES.forEach(function (r) { d.roles[r.id] = d.roles[r.id] | 0; d.xp[r.id] = d.xp[r.id] || 0; });
         if (d.forestLogs === undefined) d.forestLogs = 0; if (!d.hireRole) d.hireRole = 'forester';
         if (!d.fac) d.fac = {}; FAC_IDS.forEach(function (id) { d.fac[id] = Object.assign(facNew(), d.fac[id] || {}); if (d.fac[id].st > 0) d.fac[id].land = 1; ['rate', 'vrate', 'load', 'rt'].forEach(function (k) { if (!isFinite(d.fac[id][k])) d.fac[id][k] = 0; }); if (!isFinite(d.fac[id].cond)) d.fac[id].cond = 100; }); d.dry = d.dry || 0; d.planed = d.planed || 0; d.shav = d.shav || 0; d.ply = d.ply || 0; d.mdf = d.mdf || 0; d.furn = d.furn || 0; d.door = d.door || 0;
@@ -1124,7 +1124,7 @@ var o = this.orderFor(d.ordersDone + d.readyQ.length); d.orderNeed = o.need; d.o
             metal: mkTex(dev, 128, 128, PAINT.metal, 17), corr: mkTex(dev, 128, 64, PAINT.corr, 18), shingle: mkTex(dev, 128, 128, PAINT.shingle, 19),
             brick: mkTex(dev, 64, 64, PAINT.brick, 20), foliage: mkTex(dev, 128, 128, PAINT.foliage, 21), belt: mkTex(dev, 128, 64, PAINT.belt, 22), puff: mkTex(dev, 64, 64, PAINT.puff, 33, true),
             sign: mkTex(dev, 512, 128, PAINT.sign, 23, true), birch: mkTex(dev, 64, 128, PAINT.birch, 24), hazard: mkTex(dev, 64, 64, PAINT.hazard, 25),
-            signNew: mkTex(dev, 512, 128, PAINT.signMaker('YENİ TESİS · YAKINDA', '#5a3a12', '#ffd36b'), 26, true),
+            signNew: mkTex(dev, 512, 128, PAINT.signMaker('GENİŞLEME SAHASI', '#5a3a12', '#ffd36b'), 26, true),
             signKiln: mkTex(dev, 512, 128, PAINT.signMaker('KURUTMA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
             signPlaner: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ · ARSA', '#5a3a12', '#ffd36b'), 25, true),
             signDoor: mkTex(dev, 512, 128, PAINT.signMaker('KAPI-PANEL FABRİKASI · ARSA', '#5a3a12', '#ffd36b'), 25, true),
@@ -1143,7 +1143,7 @@ var o = this.orderFor(d.ordersDone + d.readyQ.length); d.orderNeed = o.need; d.o
             signMdfB: mkTex(dev, 512, 128, PAINT.signMaker('MDF VE YONGA TESİSİ', '#3c2a18', '#f3e3c8'), 27, true),
             signPlane: mkTex(dev, 512, 128, PAINT.signMaker('PLANYA TESİSİ', '#16324a', '#e8f1f8'), 27, true),
             signDepo: mkTex(dev, 512, 128, PAINT.signMaker('KERESTE DEPO', '#16324a', '#e8f1f8'), 27, true),
-            signForest: mkTex(dev, 512, 128, PAINT.signMaker('YENİ ORMAN · YAKINDA', '#2d4a1c', '#d7f2b0'), 28, true),
+            signForest: mkTex(dev, 512, 128, PAINT.signMaker('YENİ ORMAN SAHASI', '#2d4a1c', '#d7f2b0'), 28, true),
             signCut: mkTex(dev, 512, 128, PAINT.signMaker('KESİM ALANI', '#6a2a14', '#ffe3b0'), 29, true),
             signSale: mkTex(dev, 512, 128, PAINT.signMaker('SATILIK ARSA', '#5a3a12', '#ffd36b'), 41, true)
         };

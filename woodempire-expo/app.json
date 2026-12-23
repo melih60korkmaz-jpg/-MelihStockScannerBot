@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#12301c",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "app.woodempire.tycoon",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -32,6 +32,7 @@
     },
     "updates": {
       "url": "https://u.expo.dev/01cdbadd-e1bf-4b62-baff-be33bbdd9ad5"
-    }
+    },
+    "description": "Ağaçtan mobilyaya uzanan kereste imparatorluğu oyunu"
   }
 }
