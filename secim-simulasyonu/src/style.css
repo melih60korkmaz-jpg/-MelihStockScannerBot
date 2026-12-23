@@ -574,3 +574,15 @@ details.dt[open] summary::after{content:'－'}details.dt p{margin:8px 0 0}
 .dsc i{position:absolute;top:-4px;width:8px;height:20px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);transition:left .6s ease}
 .dst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dst .cx{min-height:44px;padding:8px 4px;text-align:center}
 @media (prefers-reduced-motion:reduce){.dm *,.dm-v{animation:none!important}.dsc i{transition:none}}
+
+/* Sahne görselleri (dış politika, Meclis oylaması) */
+.shn{position:relative;height:158px;margin:0 0 12px;border-radius:16px;overflow:hidden;background:#0d1322;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.shn>i{position:absolute;inset:-4%;background-size:cover;background-position:50% 42%;animation:shnk 16s ease-in-out infinite alternate}
+.shn::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,20,.05) 35%,rgba(8,10,20,.88))}
+.shn>div{position:absolute;left:14px;right:14px;bottom:11px;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.shn small{display:block;font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--gold)}.shn b{font-size:22px;line-height:1.15;color:#fff}
+.shn-k .shn{height:112px}
+@keyframes shnk{from{transform:scale(1)}to{transform:scale(1.09) translateY(-2%)}}
+.sp-g{position:absolute;inset:0 0 38%;background-size:cover;background-position:50% 40%;opacity:.85;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.sp-gor .sp-c{justify-content:flex-end}.sp-gor .sp-i{font-size:54px}
+@media (prefers-reduced-motion:reduce){.shn>i{animation:none!important}}
