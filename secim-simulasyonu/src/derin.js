@@ -197,7 +197,7 @@ function kampanyaBagla() {
 
 /* ---------- Aylık kanca (genisleTick'e eklenir) ---------- */
 function derinTick(S) {
-  var out = []; try { out = out.concat(butceUygula(S)); out = out.concat(zincirTick(S)); out = out.concat(disOlay(S));
+  var out = []; try { out = out.concat(butceUygula(S)); out = out.concat(zincirTick(S)); out = out.concat(disOlay(S)); if (typeof disTick === 'function') out = out.concat(disTick(S));
     xpEkle(1); var y = S.sonSecim && S.sonSecim.tip === 'genel' ? S.sonSecim.y + '-' + S.sonSecim.m : null; if (y && S.xpSec !== y) { S.xpSec = y; xpEkle(25); } } catch (e) { /* oyunu durdurma */ }
   return out;
 }

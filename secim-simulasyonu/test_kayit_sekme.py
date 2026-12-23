@@ -4,7 +4,7 @@ import sys
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'],headless=True)
     pg=br.new_page(viewport={'width':390,'height':780});e=[];pg.on('pageerror',lambda x:e.append(str(x)[:120]))
-    pg.goto('file:///home/claude/game/dist/index.html');pg.wait_for_timeout(300)
+    pg.add_init_script("localStorage.setItem('ss_uyari','1')");    pg.goto('file:///home/claude/game/dist/index.html');pg.wait_for_timeout(300)
     pg.evaluate("()=>document.querySelectorAll('.in-skip,.gec').forEach(b=>b.click())");pg.wait_for_timeout(400)
     pg.add_style_tag(content='*{animation:none!important;transition:none!important}')
     pg.evaluate("()=>{document.querySelectorAll('.ov,.in,.intro,.splash').forEach(x=>x.remove());S=newGame({mod:'mevcut',partiId:'CHP',partiAd:'T',renk:'#fff',ideo:'sd',liderAd:'A',dogum:1980,zorluk:'orta',stil:'katilimci',seed:5});kadroInit(S);asama2Init(S);ilisInit(S);TAB='kayit';render()}")
