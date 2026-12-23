@@ -134,7 +134,7 @@ function render() {
   var ct = $('.tab[aria-current=true]'); if (ct) ct.scrollIntoView({inline: 'center', block: 'nearest'});
   if (sc && $('#sc') && !enter) $('#sc').scrollTop = y; else if ($('#sc')) { $('#sc').scrollTop = 0; requestAnimationFrame(function () { var z = $('#sc'); if (z && LASTTAB === TAB) z.scrollTop = 0; }); }
   var a = $('#ay'); if (a) a.onclick = ayBitirTikla;
-  $('#ayar').onclick = ayarlar; bagla(); if (TAB === 'hakkinda') hakkindaBagla(); if (TAB === 'hedef') hedefBagla(); if (TAB === 'notlar') notBagla(); if (TAB === 'grafik') grafikBagla(); if (TAB === 'kampanya') kampanyaBagla(); if (TAB === 'yetenek') yetenekBagla(); if (TAB === 'ittifak') ittifakBagla(); if (TAB === 'dis') disBagla(); if (typeof yardimBagla === 'function') yardimBagla(); if (YENI_TAB.length) setTimeout(function () { YENI_TAB = []; }, 1300);
+  $('#ayar').onclick = ayarlar; bagla(); if (TAB === 'hakkinda') hakkindaBagla(); if (TAB === 'hedef') hedefBagla(); if (TAB === 'notlar') notBagla(); if (TAB === 'grafik') grafikBagla(); if (TAB === 'kampanya') kampanyaBagla(); if (TAB === 'yetenek') yetenekBagla(); if (TAB === 'ittifak') ittifakBagla(); if (TAB === 'dis') disBagla(); if (TAB === 'parti') partiBagla(); if (typeof yardimBagla === 'function') yardimBagla(); if (YENI_TAB.length) setTimeout(function () { YENI_TAB = []; }, 1300);
   if (S.sd && S.sd.length) sdGoster(S.sd.splice(0, 3));
   rozetKontrol(); kariyerBagla(); rehberGuncelle();
   var bars = [].slice.call(document.querySelectorAll('#sc .bar i,#sc .pbar i'));
@@ -398,6 +398,7 @@ function kisiSheet(ref) {
 function tParti() {
   var st = S.stat;
   var h = '<div class="card"><h3>Durum</h3>' + [['İtibar', st.itibar], ['Parti birliği', st.birlik], ['Stres', st.stres], ['Sağlık', st.saglik]].map(function (x) { return '<div style="margin-bottom:8px"><div class="row" style="border:0;padding:0"><span class="k">' + x[0] + '</span><b class="num">' + Math.round(x[1]) + '</b></div>' + bar(x[1], x[0] === 'Stres' ? 'var(--gold)' : '') + '</div>'; }).join('') + '</div>';
+  if (!muhalifMu(S)) h += partiEk();
   h += '<div class="eyebrow">Seçmen grupları</div>' + GRUPLAR.map(function (g) {
     var d = grupDurum(g.id, S.makro), v = S.grup[g.id];
     return '<div class="card" style="padding:11px 14px"><h3>' + g.ad + '<small class="' + (d[1] === 'bad' ? 'badc' : d[1] === 'ok' ? 'good' : 'warnc') + '">' + d[0] + '</small></h3>' + bar(v) + '<div class="tiny muted" style="margin-top:6px">' + g.kaygi + '</div></div>';

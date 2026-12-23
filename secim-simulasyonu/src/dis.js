@@ -54,11 +54,11 @@ function disEngel(S, tip, uid) {
   if (S.aksiyon.kalan <= 0) return 'Bu ay aksiyon hakkın bitti.';
   return null;
 }
-function disYap(S, tip, uid) {
+function disYap(S, tip, uid, hdf) {
   var e = disEngel(S, tip, uid); if (e) return {ok: false, msg: e};
   var d = disInit(S), x = d.u[uid], u = ulkeBul(uid), M = S.makro, bp = bakanPerf(S, 'dis'), m;
   S.aksiyon.kalan--; d.son[tip + uid] = S.ay;
-  if (tip === 'tezkere') return tezkereOyla(S, uid);
+  if (tip === 'tezkere') return tezkereOyla(S, uid, undefined, hdf);
   if (tip === 'zirve') {
     var iyi = drnd(S) < clamp(.62 + (bp - 50) / 150 + x.il / 400, .3, .92); d.sayac.zirve++;
     ilDegis(x, iyi ? 15 : 4); gerDegis(x, iyi ? -14 : -4); fxUygula(S, iyi ? {itibar: 1.5, stres: 2} : {stres: 2}, 'Dış politika');
@@ -78,21 +78,21 @@ function hazirlikYap(S) {
 }
 
 /* Tezkere oylaması. ben: muhalefetteki oyuncunun oyu (1 evet, 0 hayır). */
-function tezkereSay(S, uid, ben) {
-  var h = savasHalk(S, uid), T = 600, evet = 0, def = [], gorulen = 0, ek = function (id, n, f, neden) { var ay = Math.round(n * f); gorulen += n; evet += n - ay; if (ay > 0) def.push({ad: id, n: ay, neden: neden}); };
+function tezkereSay(S, uid, ben, hdf) {
+  var h = clamp(savasHalk(S, uid) + (hdf === 'sinirli' ? .07 : 0), .05, .92), T = 600, evet = 0, def = [], gorulen = 0, ek = function (id, n, f, neden) { var ay = Math.round(n * f); gorulen += n; evet += n - ay; if (ay > 0) def.push({ad: id, n: ay, neden: neden}); };
   S.gov.forEach(function (id) { var n = S.meclis[id] || 0; if (!n) return; if (id === S.pid) ek(partiAdi(S, id), n, clamp((62 - S.stat.birlik) / 130 + (.45 - h) * .35, 0, .45), 'Grup içinde itiraz'); else ek(partiAdi(S, id), n, clamp((8 - (S.yk[id] || 0)) / 200 + (.45 - h) * .4, 0, .5), 'Ortak: çekince'); });
   Object.keys(S.meclis).forEach(function (id) { if (S.gov.indexOf(id) >= 0) return; var n = S.meclis[id] || 0; if (!n) return; if (id === S.pid) evet += ben ? n : 0; else evet += n * clamp((h - .42) * 1.1, 0, .6); });
   evet = Math.round(clamp(evet, 0, T)); var hayir = Math.round((T - evet) * .93); return {evet: evet, hayir: hayir, cekimser: T - evet - hayir, kabul: evet > hayir, defect: def, halk: h, kapsam: 1};
 }
-function tezkereOyla(S, uid, ben) {
-  var u = ulkeBul(uid), ov = tezkereSay(S, uid, ben), gov = disYetki(S), m; ov.evet = Math.round(clamp(ov.evet + drn(S, -9, 9), 0, 600)); ov.hayir = Math.round((600 - ov.evet) * .93); ov.cekimser = 600 - ov.evet - ov.hayir; ov.kabul = ov.evet > ov.hayir;
-  if (ov.kabul) { m = u.ad + ' tezkeresi Meclis\'te kabul edildi (' + ov.evet + ' – ' + ov.hayir + '). Savaş başladı.'; savasBaslat(S, uid); }
+function tezkereOyla(S, uid, ben, hdf) {
+  var u = ulkeBul(uid), ov = tezkereSay(S, uid, ben, hdf), gov = disYetki(S), m; ov.evet = Math.round(clamp(ov.evet + drn(S, -9, 9), 0, 600)); ov.hayir = Math.round((600 - ov.evet) * .93); ov.cekimser = 600 - ov.evet - ov.hayir; ov.kabul = ov.evet > ov.hayir;
+  if (ov.kabul) { m = u.ad + ' tezkeresi Meclis\'te kabul edildi (' + ov.evet + ' – ' + ov.hayir + '). Savaş başladı.'; savasBaslat(S, uid, hdf); }
   else { m = u.ad + ' tezkeresi Meclis\'te reddedildi (' + ov.evet + ' – ' + ov.hayir + ').'; gerDegis(disInit(S).u[uid], -12); if (gov) fxUygula(S, {itibar: -4, birlik: -3, drift: -.1}, 'Tezkere'); }
   disKayit(S, ov.kabul ? '⚔️' : '❌', m); return {ok: true, msg: m, ov: ov, ad: u.ad + ' tezkeresi'};
 }
-function savasBaslat(S, uid) {
+function savasBaslat(S, uid, hdf) {
   var d = disInit(S), x = d.u[uid]; x.tic = 0; x.ort = 0; x.il = Math.min(x.il, -60); x.ger = 100;
-  d.savas = {u: uid, ay: 0, cep: 0, yor: 0, tak: 'denge', ciz: [0], ben: disYetki(S) ? 1 : 0, bas: tarihYaz(S.tarih), gor: -9, yardim: -9, rapor: 'Birlikler sınırda mevzilendi.'}; d.sayac.savas++;
+  d.savas = {u: uid, ay: 0, cep: 0, yor: 0, tak: 'denge', ciz: [0], ben: disYetki(S) ? 1 : 0, bas: tarihYaz(S.tarih), gor: -9, yardim: -9, rapor: 'Birlikler sınırda mevzilendi.'}; d.sayac.savas++; if (d.savas.ben) { d.savas.hdf = hdf || 'tam'; savasVar(S); }
   var zay = ulkeBul(uid).guc < 40; ULKE.forEach(function (u) { if (u.id !== uid && !d.u[u.id].ort) ilDegis(d.u[u.id], zay ? -9 : -4); });
   if (zay && d.savas.ben) { fxUygula(S, {itibar: -5, drift: -.08}, 'Dünya tepkisi'); disKayit(S, '🌍', 'Dünya, çok daha zayıf bir ülkeye açılan savaşa tepki gösterdi.'); }
   if (d.savas.ben) fxUygula(S, {drift: .15, stres: 6, grup: {milliyetciler: 5, gencler: -2}}, 'Savaş kararı');
@@ -113,11 +113,11 @@ function sivilYardim(S) {
 }
 function savasBitir(S, neden) {
   var d = disInit(S), w = d.savas; if (!w) return ''; var u = ulkeBul(w.u), x = d.u[w.u], c = w.cep, ben = w.ben && disYetki(S), M = S.makro;
-  var s = c >= 60 ? 'zafer' : c >= 22 ? 'ustun' : c > -22 ? 'denge' : c > -60 ? 'zayif' : 'yenilgi';
+  var s = w.ben && w.hdf === 'sinirli' && c >= 22 ? 'ustun' : c >= 60 ? 'zafer' : c >= 22 ? 'ustun' : c > -22 ? 'denge' : c > -60 ? 'zayif' : 'yenilgi';
   var A = {zafer: ['🏅', 'Zaferle gelen barış', 'Anlaşma senin şartlarına yakın imzalandı.', {itibar: 8, drift: .35, grup: {milliyetciler: 6}}], ustun: ['🕊️', 'Avantajlı barış', 'Masadan güçlü kalktın.', {itibar: 5, drift: .18, grup: {milliyetciler: 2}}], denge: ['🤝', 'Karşılıklı ateşkes', 'Sınır eski hâline döndü. Kazanan yok.', {itibar: 1, drift: -.05, grup: {gencler: 2}}], zayif: ['📉', 'Tavizli barış', 'Barış geldi ama bedeli tartışılıyor.', {itibar: -5, drift: -.3, birlik: -4, grup: {milliyetciler: -5}}], yenilgi: ['⚠️', 'Ağır yenilgi', 'Hükümet hesap vermekle yüzleşiyor.', {itibar: -11, drift: -.6, birlik: -9, stres: 8, grup: {milliyetciler: -9}}]}[s];
   if (c >= 22) { var od = clamp(u.guc / 55, .15, 1.3); ['itibar', 'drift'].forEach(function (k) { A[3][k] *= od; }); } // zayıf rakibe karşı kazanmak az şey kazandırır
   if (ben) fxUygula(S, A[3], 'Barış anlaşması'); else if (!disYetki(S) && neden !== 'iktidar') S.gov.forEach(function (id) { var j = partiIdx(id); if (j >= 0) S.mods[j] = clamp(S.mods[j] + {zafer: .03, ustun: .015, denge: -.005, zayif: -.03, yenilgi: -.06}[s], .6, 1.5); });
-  if (c >= 60) M.yatirim = clamp(M.yatirim + 4, 5, 95); x.ger = 22; x.il = clamp(-35 + (neden === 'gorusme' ? 12 : 0), -100, 100); x.yap = 0; d.savasSon = S.ay; d.onar = w.u; d.hazir = clamp(d.hazir - 8, 10, 100); d.savas = null; d.sayac.baris++; if (s === 'zafer') d.sayac.zafer++;
+  if (c >= 60) M.yatirim = clamp(M.yatirim + 4, 5, 95); x.ger = 22; x.il = clamp(-35 + (neden === 'gorusme' ? 12 : 0), -100, 100); x.yap = 0; d.savasSon = S.ay; d.onar = w.u; d.hazir = clamp(d.hazir - 8, 10, 100); d.savas = null; d.sayac.baris++; if (s === 'zafer') d.sayac.zafer++; if (ben && w.hdf === 'sinirli' && c >= 45) d.sinirli = 1;
   var m = u.ad + ' ile savaş ' + Math.max(1, w.ay) + ' ay sonra bitti: ' + A[1].toLowerCase() + '.'; disKayit(S, A[0], m);
   var sahne = {t: 'olay', gor: c > -22 ? 'baris' : 'komuta', ikon: A[0], ust: 'SAVAŞ SONA ERDİ', baslik: A[1], alt: u.ad + ' · ' + Math.max(1, w.ay) + ' ay', ses: c >= 22 ? 'onay' : 'kriz', satirlar: [ben ? A[2] : {zafer: 'Hükümet anlaşmayı zafer olarak duyurdu.', ustun: 'Hükümet masadan güçlü kalktı.', denge: 'Sınır eski hâline döndü. Kazanan yok.', zayif: 'Hükümetin verdiği tavizler tartışılıyor.', yenilgi: 'Hükümet hesap vermekle yüzleşiyor.'}[s], neden === 'yorgun' ? 'Uzayan savaş iki ülkeyi de masaya oturttu.' : neden === 'iktidar' ? 'Yeni hükümet ateşkes ilan etti.' : neden === 'cephe' ? 'Cephede sonuç belli oldu.' : 'Barış, görüşme masasında kuruldu.', {k: 'Cephe', v: c >= 0 ? '+' + Math.round(c) : '−' + Math.round(-c), c: c >= 0 ? 'good' : 'badc'}, {k: 'Yorgunluk', v: Math.round(w.yor) + '/100'}]};
   (S.kz = S.kz || []).push(sahne); return m;
@@ -127,12 +127,14 @@ function savasTick(S) {
   if (!!w.ben !== !!disYetki(S)) { savasBitir(S, 'iktidar'); return [u.ad + ' ile ateşkes ilan edildi.']; }
   if (!w.ben) w.tak = w.cep < -25 ? 'savunma' : w.yor > 55 ? 'denge' : drnd(S) < .4 ? 'taarruz' : 'denge';
   var T = TAKTIK[w.tak], f = savasGuc(S), dc = f * .32 * (w.tak === 'savunma' ? .55 : 1) + T[3] * (f >= -8 ? .75 : .15) + drn(S, -11, 11) * (w.tak === 'savunma' ? .6 : w.tak === 'taarruz' ? 1.5 : 1);
-  w.ay++; w.cep = clamp(w.cep + dc, -100, 100); w.yor = clamp(w.yor + T[4] * (1 + w.ay * .04), 0, 100); w.ciz.push(Math.round(w.cep)); d.hazir = clamp(d.hazir - (w.tak === 'taarruz' ? 5 : 3), 5, 100);
+  if (w.ben) dc += savasEk(S, w, dc);
+  w.ay++; w.cep = clamp(w.cep + dc, -100, 100); w.yor = clamp(w.yor + T[4] * (1 + w.ay * .04) * savasYor(w) + (w.ben && w.tak === 'savunma' && w.niy === 'yipratma' ? 3 : 0), 0, 100); w.ciz.push(Math.round(w.cep)); d.hazir = clamp(d.hazir - (w.tak === 'taarruz' ? 5 : 3), 5, 100);
   var k = w.tak === 'taarruz' ? 1.4 : w.tak === 'savunma' ? .7 : 1;
   M.enf = clamp(M.enf + .7 * k, 8, 90); M.borc = clamp(M.borc + .9 * k, 10, 150); M.buyume = clamp(M.buyume - .14 * k, -5, 7); M.yatirim = clamp(M.yatirim - 1.6 * k, 5, 95);
   if (w.ben) { S.stat.stres = clamp(S.stat.stres + 3, 0, 100); var dv = w.ay <= 2 ? .1 : -.05 - w.yor / 100 * .22 + w.cep / 1000; S.stat.drift += dv; S.ayEtki.push({ad: 'Savaş', v: dv}); S.grup.gencler = clamp(S.grup.gencler - .8, 0, 100); S.grup.emekliler = clamp(S.grup.emekliler - .5, 0, 100); S.grup.milliyetciler = clamp(S.grup.milliyetciler + (w.cep > 0 ? .6 : -.8), 0, 100); }
   w.rapor = dc > 9 ? 'Cephede belirgin ilerleme var.' : dc > 2 ? 'Yavaş ama düzenli ilerleme.' : dc > -3 ? 'Hatlar yerinde duruyor.' : dc > -10 ? 'Karşı taraf baskıyı artırdı.' : 'Birlikler geri çekildi; komuta planı yeniliyor.';
-  if (Math.abs(w.cep) >= 80) savasBitir(S, 'cephe'); else if (w.yor >= 100) savasBitir(S, 'yorgun'); else out.push(u.ad + ' cephesi: ' + w.rapor);
+  if (w.ben) svNiyet(S, w);
+  if (w.cep >= svEsik(w) || w.cep <= -80) savasBitir(S, 'cephe'); else if (w.yor >= 100) savasBitir(S, 'yorgun'); else out.push(u.ad + ' cephesi: ' + w.rapor);
   return out;
 }
 /* Sınır krizi ve karar kartları. İktidarda sen yönetirsin; muhalefette tavır alırsın. */
