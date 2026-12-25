@@ -54,4 +54,20 @@ for (const [p0, o0, b0] of [
   let a = kur('Bunu duyunca onu konudan uzak', 'lştırıp başka konulara geçti ve bir şeye teş', 'vik etti.'); a.forEach(b => { b.page = 1; });
   let c = await dene(a, 'Bunu duyunca onu konudan uzak-\nlaştırıp başka konulara geçti ve bir şeye teş-\nvik etti.'); ok(c === 'Bunu duyunca onu konudan uzaklaştırıp başka konulara geçti ve bir şeye teşvik etti.', '12 satir: ' + c);
   a = kur('Bu kelime eskiden', 'gelen A.oyEff ve karşılıklı konuşmak için', 'kullanılırdı.'); a.forEach(b => { b.page = 1; }); c = await dene(a, 'Bu kelime eskiden\ngelen Aoyifeodat ve karşılıklı konuşmak için\nkullanılırdı.'); ok(c.includes('[RESIM]'), '12 yunanca resim kalmali: ' + c); }
+// 13) Yunanca: ikinci okuma yalniz komsu kelimeler tutarsa ve guven yuksekse yazilir
+{ const S = (c, ...l) => l.map(x => x.split(' ').map(t => ({ t, c: /[\u0370-\u1FFF]/.test(t) ? c : 95 })));
+  const dene = (text, s) => { const b = mk(text), info = { log: [], fixed: 0 }, st = { corrected: 0, report: [] }; _debug.yunancaYaz([b], s, dict, info, st, 1); return { t: b.text, st, info }; };
+  let r = dene("insan bilgelerin kanaatine (Evavtiwç of 7toA.A.oi t0iç crocjıotç) ya da çoğu", S(93, 'insan bilgelerin kanaatine (ἐναντίως οἱ πολλοὶ', 'τοῖς σοφοῖς) ya da çoğu')); ok(r.t === 'insan bilgelerin kanaatine (ἐναντίως οἱ πολλοὶ τοῖς σοφοῖς) ya da çoğu', '13 yunanca: ' + r.t); ok(r.st.report[0] && r.st.report[0].guven === 93 && r.st.report[0].from.startsWith('(Evav'), '13 kayit');
+  const ayni = (ad, text, s) => { const q = dene(text, s); ok(q.t === text, '13 ' + ad + ': ' + q.t); };
+  ayni('dusuk guven', 'bu kelime anlamına gelen ôtaAf:yEcr bir sözdür', S(60, 'bu kelime anlamına gelen διαλέγεσθαι bir sözdür'));
+  ayni('komsu tutmuyor', 'bu kelime anlamına gelen ôtaAf:yEcr bir sözdür', S(95, 'şu cümle içinde geçen διαλέγεσθαι başka yerdedir'));
+  ayni('turkce kelime silinmez', 'bu kelime anlamına gelen düşünce bir sözdür', S(95, 'bu kelime anlamına gelen διαλέγεσθαι bir sözdür'));
+  ayni('kisa tek kelime', 'bu kelime anlamına gelen ğe bir sözdür', S(95, 'bu kelime anlamına gelen ἄς bir sözdür'));
+  ayni('saglam yunanca', 'bu kelime anlamına gelen λόγος bir sözdür', S(95, 'bu kelime anlamına gelen λόγου bir sözdür'));
+  ayni('iki yerde', 'anlamına gelen A.6yoç bir sözdür ve anlamına gelen A.6yoç bir sözdür', S(95, 'anlamına gelen λόγος bir sözdür')); }
+// 14) Yunanca satir baslik/paragraf sanilmissa cumle birlestirilir; gercek baslik ve paragraf ayrimi korunur
+{ const B = (type, text) => Object.assign(mk(text), { type, page: 1, verse: false }), dene = a => { _debug.yabanciSatirBirlestir(a); return a.map(b => b.text); };
+  let r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine'), B('h', '(Evavtiwç of 7toA.A.oi t0iç crocjıotç) ya da bilgelerin çoğu'), B('p', 'kimsenin kanaatine karşıt bir kanaat benimser.')]); ok(r.length === 1 && / kanaatine \(Evav.* çoğu kimsenin /.test(r[0]), '14 birlesmeli: ' + r.join('|'));
+  r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine uyar.'), B('h', 'Eristik DiyA.ektik'), B('p', 'Yeni bölümün ilk paragrafı burada başlar.')]); ok(r.length === 3, '14 baslik korunmali');
+  r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine'), B('p', 'uyar ve böylece konu kapanır.')]); ok(r.length === 2, '14 belirtisiz birlesmez'); }
 console.log(fail ? 'GORUNTU DOGRULAMA: BASARISIZ' : 'GORUNTU DOGRULAMA: TAMAM (bagimsiz goruntu okumasiyla dogrulama, tahmin yok, ozel isim/buyuk harf/yapisik kelime/tire isareti)'); process.exit(fail);

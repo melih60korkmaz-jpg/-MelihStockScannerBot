@@ -1,6 +1,6 @@
 // Akan metin dönüştürücüyü Node'da çalıştırır (tarayıcıdakiyle aynı kod): node reflow_node.mjs kitap.pdf cikti_klasoru
 import * as pdfjs from '../../docs/pdf2epub/lib/pdf.min.mjs';
-import { convertReflowable } from '../../docs/pdf2epub/reflow.mjs';
+import { convertReflowable, tsvSatirlari } from '../../docs/pdf2epub/reflow.mjs';
 import { loadTrDict } from '../../docs/pdf2epub/trdict.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
@@ -16,6 +16,7 @@ const env = { makeCanvas: (w, h) => { const canvas = createCanvas(w, h); return 
 const addFile = async (p, d) => { const f = path.join(outDir, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, d); };
 const meta = await pdf.getMetadata().catch(() => ({}));
 const imageText = process.env.IMGTEXT_DIR ? async n => { const f = path.join(process.env.IMGTEXT_DIR, 'p-' + String(n).padStart(3, '0') + '.txt'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; } : null;   // sayfa goruntusunden bagimsiz OCR (tesseract) ciktilari
+if (imageText && process.env.GRCTSV_DIR) imageText.yunanca = async n => { const f = path.join(process.env.GRCTSV_DIR, 'p-' + String(n).padStart(3, '0') + '.tsv'); return fs.existsSync(f) ? tsvSatirlari(fs.readFileSync(f, 'utf8')) : null; };
 const r = await convertReflowable({ pdf, pdfjs, env, addFile, imageText, repair: process.env.REPAIR || 'auto', dict: process.env.NODICT ? null : await loadTrDict(), layout: process.env.LAYOUT || 'siki', spaceMode: process.env.SPACEMODE || undefined, title: (meta.info && meta.info.Title) || path.basename(pdfPath, '.pdf'), author: meta.info && meta.info.Author });
 console.log(JSON.stringify({ pages: r.n, chapters: r.chapters, figures: r.figures, scanPages: r.scanPages, droppedLines: r.droppedLines, failed: r.failed, errors: r.errors, repair: { mode: r.repair.mode, merged: r.repair.merged, corrected: r.repair.corrected, nfd: r.repair.nfdMarks } }));
 

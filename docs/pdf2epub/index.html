@@ -546,25 +546,27 @@ $('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () 
 
 // ---- Goruntu dogrulama (tesseract.js, tamamen cihazda; ag gerekmez): yalniz sozlukte taninmayan kelime iceren sayfalar okunur
 let ocrWorker = null, ocrFail = '', ocrUrls = [], ocrPool = [], ocrLoading = null;
-async function loadOcr() {
-  if (ocrWorker) return ocrWorker; if (ocrFail) throw new Error(ocrFail);
-  if (ocrLoading) return ocrLoading;
-  return ocrLoading = loadOcr1().finally(() => { ocrLoading = null; });
+let ocrDil = 'tur';
+async function loadOcr(dil = 'tur') {
+  if (ocrLoading) await ocrLoading.catch(() => {});
+  if (ocrWorker && ocrDil === dil) return ocrWorker; if (ocrFail) throw new Error(ocrFail);
+  if (ocrLoading) return loadOcr(dil);
+  return ocrLoading = (async () => { if (ocrWorker) await closeOcr(); ocrDil = dil; return loadOcr1(dil); })().finally(() => { ocrLoading = null; });
 }
-async function loadOcr1() {
+async function loadOcr1(dil) {
   try {
     const dec = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-    const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', coresimd: 'core-simd.wasm.js', lang: 'tur.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
+    const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', coresimd: 'core-simd.wasm.js', lang: 'tur.traineddata.gz', grc: 'grc.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
     // WebAssembly SIMD destekleniyorsa (yeni iPhone/Safari dahil) iki kat hizli cekirdek; yoksa standart cekirdek
     let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { simd = false; }
-    const [lib, wk, core, lang] = await Promise.all(['lib', 'worker', simd ? 'coresimd' : 'core', 'lang'].map(get));
+    const [lib, wk, core, lang, grc] = await Promise.all(['lib', 'worker', simd ? 'coresimd' : 'core', 'lang', ...(dil === 'tur' ? [] : ['grc'])].map(get));
     const txt = u => new TextDecoder().decode(u), url = (u, t) => { const x = URL.createObjectURL(new Blob([u], { type: t || 'text/javascript' })); ocrUrls.push(x); return x; };
     if (!window.Tesseract) (0, eval)(txt(lib));
-    let b64 = ''; for (let i = 0; i < lang.length; i += 0x8000) b64 += String.fromCharCode.apply(null, lang.subarray(i, i + 0x8000)); b64 = btoa(b64);
+    const enc = u => { let x = ''; for (let i = 0; i < u.length; i += 0x8000) x += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(x); }, dosya = { tur: enc(lang), ...(grc ? { grc: enc(grc) } : {}) };
     const coreUrl = url(core);
     // calisan isciye: dil dosyasi ve cekirdek ag yerine bellekten verilir
-    const wsrc = `const __CORE=${JSON.stringify(coreUrl)};self.importScripts=(f=>function(u){if(/tesseract-core/.test(String(u)))u=__CORE;return f.call(self,u);})(self.importScripts);const __LB=${JSON.stringify(b64)};self.fetch=(f=>function(u){if(String(u).indexOf('tur.traineddata')>=0){const bin=atob(__LB),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return Promise.resolve(new Response(a,{status:200}));}return f.apply(self,arguments);})(self.fetch);\n` + txt(wk);
-    const mk = () => window.Tesseract.createWorker('tur', 1, { workerPath: url(wsrc), corePath: 'https://ocr.local/core', langPath: 'https://ocr.local/', gzip: true, cacheMethod: 'none', workerBlobURL: false, logger: () => {} });
+    const wsrc = `const __CORE=${JSON.stringify(coreUrl)};self.importScripts=(f=>function(u){if(/tesseract-core/.test(String(u)))u=__CORE;return f.call(self,u);})(self.importScripts);const __LB=${JSON.stringify(dosya)};self.fetch=(f=>function(u){const d=(/(tur|grc)\\.traineddata/.exec(String(u))||[])[1];if(d&&__LB[d]){const bin=atob(__LB[d]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return Promise.resolve(new Response(a,{status:200}));}return f.apply(self,arguments);})(self.fetch);\n` + txt(wk);
+    const mk = () => window.Tesseract.createWorker(dil, 1, { workerPath: url(wsrc), corePath: 'https://ocr.local/core', langPath: 'https://ocr.local/', gzip: true, cacheMethod: 'none', workerBlobURL: false, logger: () => {} });
     ocrWorker = await mk(); ocrPool = [{ w: ocrWorker, busy: false }];
     try { const w2 = await mk(); ocrPool.push({ w: w2, busy: false }); } catch { /* tek isciyle devam */ }   // iki isci: iki sayfa ayni anda okunur
     return ocrWorker;
@@ -575,20 +577,22 @@ const ocrCache = new Map();   // ayni PDF yeniden cevrilirse sayfa okumalari yen
 function makeImageText(pdf, onStatus, key) {
   let t0 = 0, done = 0; const ck = n => key + ':' + n;
   const acquire = async () => { for (;;) { const p = ocrPool.find(x => !x.busy); if (p) { p.busy = true; return p; } await new Promise(r => setTimeout(r, 30)); } };
-  const fn = async (n, k, total) => {
-    if (ocrFail) return null;
-    if (key && ocrCache.has(ck(n))) return ocrCache.get(ck(n));
+  const oku = async (n, k, total, yun) => {
+    const kk = ck(n) + (yun ? ':yun' : ''); if (ocrFail) return null;
+    if (key && ocrCache.has(kk)) return ocrCache.get(kk);
     if (!t0) t0 = Date.now();
     const eta = done >= 3 && total ? ` — kalan yaklaşık ${Math.max(1, Math.round(((Date.now() - t0) / done) * (total - done) / 60000))} dk` : '';
-    onStatus(`görüntü doğrulama: sayfa ${n} (${k || '?'}/${total || '?'})${k === 1 || !k ? ' — ilk sayfada okuma motoru hazırlanıyor' : ''}${eta}`);
-    await loadOcr(); const slot = await acquire();
+    onStatus(`${yun ? 'Yunanca kelimeler' : 'görüntü doğrulama'}: sayfa ${n} (${k || '?'}/${total || '?'})${k === 1 || !k ? ' — ilk sayfada okuma motoru hazırlanıyor' : ''}${eta}`);
+    await loadOcr(yun ? 'tur+grc' : 'tur'); const slot = await acquire();
     try {
       const page = await pdf.getPage(n), rfm = await import(window.__REFLOW_URL__ || './reflow.mjs'), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1400 / v0.width)), vp = rfm.sayfaGorunumu(page, { scale: sc });
       const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-      try { await page.render({ canvasContext: cx, viewport: vp }).promise; const res = await slot.w.recognize(cv); done++; const tx = (res && res.data && res.data.text) || null; if (key && tx) { if (ocrCache.size > 800) ocrCache.delete(ocrCache.keys().next().value); ocrCache.set(ck(n), tx); } return tx; }
+      try { await page.render({ canvasContext: cx, viewport: vp }).promise; const res = await slot.w.recognize(cv, {}, yun ? { text: false, tsv: true } : undefined); done++; const tx = (res && res.data && (yun ? res.data.tsv && rfm.tsvSatirlari(res.data.tsv) : res.data.text)) || null; if (key && tx) { if (ocrCache.size > 800) ocrCache.delete(ocrCache.keys().next().value); ocrCache.set(kk, tx); } return tx; }
       finally { cv.width = cv.height = 0; try { page.cleanup(); } catch { /* yok say */ } }
     } finally { slot.busy = false; }
   };
+  const fn = (n, k, total) => oku(n, k, total, false); let yunBasladi = false;
+  fn.yunanca = (n, k, total) => { if (!yunBasladi) { yunBasladi = true; t0 = 0; done = 0; } return oku(n, k, total, true); };   // Yunanca icin ikinci okuma; yalniz reflow'un sectigi sayfalarda
   fn.cached = n => !!key && ocrCache.has(ck(n));
   return fn;
 }
@@ -770,6 +774,7 @@ async function runItem(it, k, total, cfg) {
     { const sp = (rp && rp.report || []).filter(x => /şüpheli/.test(x.act)), sd = q('.suspd'); if (mode === 'reflow' && sp.length) { sd.classList.remove('hide'); q('.suspn').textContent = `Şüpheli kelimeler (${sp.length}) — değiştirilmedi, kontrol et`; const ul = document.createElement('ul'); sp.slice(0, 25).forEach(x => { const li = document.createElement('li'); li.textContent = `s.${x.page}: “${x.from}” → belki “${x.to}”`; ul.appendChild(li); }); const box = q('.susp'); box.textContent = ''; box.appendChild(ul); } else sd.classList.add('hide'); }
     const detail = (() => { const L = [], ivr = rp && rp.imageVerify, sc = r.srcCompare, pqs = (pq.stats || []);
       L.push('', '== KALİTE ÖLÇÜTÜ (durum nasıl belirlenir) ==', 'YÜKSEK KALİTE: şüpheli kelime, bozuk-harfli sayfa, OCR sayfası ve kırpma şüphesi yok; kontrol gereken sayfa yok.', 'KONTROL GEREKLİ: en az bir şüpheli kelime/sayfa, OCR sayfası veya kırpma şüphesi var.', 'DÜŞÜK KALİTE: çizilemeyen sayfa, atılan karakter, sayfaların ≥%10\'u bozuk-harfli ya da ≥%5\'i düşük güvenli.', 'Hiç hata bulunmaması kitabın hatasız olduğunu göstermez: yalnızca sözlük, görüntü doğrulama ve yapı denetimiyle bulunabilenler sayılır.');
+      if (ivr && ivr.sayfaOlcum && ivr.sayfaOlcum.length) { const o = [...ivr.sayfaOlcum].sort((a, b) => (b.fark || 0) - (a.fark || 0)); L.push('', '== SAYFA ÖLÇÜMÜ (PDF metni ile sayfa görüntüsü, düzeltmeden önce; en farklı 40 sayfa) ==', ...o.slice(0, 40).map(x => `s.${x.s}: PDF ${x.pdf} harf, görüntü ${x.ocr} harf, uyuşmayan kelime %${x.fark}, şüpheli kelime %${x.supheli}`)); if (ivr.yunancaSayfa) L.push(`Yunanca için ikinci kez okunan sayfa: ${ivr.yunancaSayfa}, yazılan Yunanca kelime: ${ivr.yunanca || 0}, emin olunamayıp bırakılan yer: ${ivr.yunancaAtlanan || 0}`); }
       if (pq.kararCounts) { const kc = pq.kararCounts, ke = pq.kararEsik || {}, nm = { guvenilir: 'güvenilir', supheli: 'şüpheli', ocr_gerekli: 'OCR gerekli', ocr_guvenilmez: 'OCR de güvenilmez', manuel: 'manuel kontrol' };
         L.push('', '== SAYFA KARARLARI (5 durum) ==', Object.keys(nm).map(k => `${nm[k]}=${kc[k] || 0}`).join(', '), `Eşikler: şüpheli kelime ≥${ke.supheliKelime} → şüpheli, ≥${ke.ocrGerekliKelime} → OCR gerekli; kelime içi büyük harf oranı ≥${ke.ortaBuyuk} veya kelime içi rakam oranı ≥${ke.kelimeIciRakam} (en az ${ke.minKelime} kelimeli sayfada) → OCR gerekli. Eşikler yalnızca iki kitapla (Young, Greene) ayarlandı; sözlük oranı tek ölçüt değildir.`);
         const sp = pqs.filter(x => x.karar && x.karar !== 'guvenilir'); const grp = k => sp.filter(x => x.karar === k).map(x => x.n);

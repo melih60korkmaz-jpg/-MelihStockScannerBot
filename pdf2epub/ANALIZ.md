@@ -228,3 +228,21 @@ Açık: Yunanca, çok bozuk Latince/Almanca, şapkalar, dipnot numaraları. Okun
 ## 26. Resim olarak konan satırlar yazıya
 Okunamayan harf içeren satır resim konuyordu: yazıyla büyümez, renkli temada beyaz kutu gibi durur. Görüntü doğrulama açıkken satır, görüntüden okunan satırla örtüşüyor ve bütün kelimeleri tanınıyorsa yazıya çevrilip paragrafa katılır (`satirYaziya`); yoksa resim kalır (Yunanca vb.). Schopenhauer 6, Young (90 sayfa) ~12 satır. Şiir satırından sonra gelen bölünmüş kelime birleşmez ("Ka ranlıkta").
 Yazar adı dosya adından ayrılır (`adYazarAyir`).
+
+## 27. Yunanca (Eski Yunanca) desteği ve sayfa ölçümü
+- Ölçüm (Schopenhauer s.68/72/142): `tur` Yunancayı okuyamaz ("Aoyifeodat"), `tur+grc` okur ("λογίζεσϑαι"). `tur+lat+deu+grc` Türkçeyi BOZAR ("lamina", "arastirma") -> ana okuma yalnız `tur`; Almanca/Latince ana okumaya eklenmedi.
+- İkinci okuma (`tur+grc`) yalnız harf karmaşası belirtisi olan sayfalarda; ilk 4 adayda Yunanca yoksa durur. Türkçe metin bu okumadan alınmaz.
+- Yazma koşulu: güven >= 80, 3+ harfli kelime, komşu kelimeler tek yerde tutuyor, arada tanınan Türkçe kelime yok. `tur+grc` ile yalnız `grc` okumasının uyuşması kanıt DEĞİLDİR (180/180, aynı model).
+- Yunanca satır başlık/paragraf sanılıp cümleyi bölüyordu: `yabanciSatirBirlestir`.
+- Rapor kaydı: eski, yeni, sayfa, kural; Yunancada ayrıca kaynak ve güven. Sayfa ölçümü ayrıntılı rapordadır (`sayfaOlcum`).
+
+| Dil dosyası (4.0.0_best_int, .gz) | İndirme | Açık boyut | Paket lisansı | Durum |
+|---|---|---|---|---|
+| tur | 2,14 MB | 4,68 MB | MIT | var |
+| grc | 1,09 MB | 2,25 MB | MIT | eklendi |
+| ell | 1,32 MB | 2,12 MB | MIT | eklenmedi (grc yeterli) |
+| lat | 1,74 MB | 3,19 MB | MIT | eklenmedi |
+| deu | 1,33 MB | 2,07 MB | MIT | eklenmedi |
+
+Lisans sütunu npm paketinin bildirimidir; tesseract eğitim verisinin kendi lisansı ayrıca doğrulanmadı. Hunspell: `dictionary-tr` MIT, ama `dictionary-de`/`-la`/`-el-polyton` GPL -> uygulamaya gömülmedi.
+Süre (sunucu, tek iş parçacığı): sayfa başına tur 1,7-3,2 sn, tur+grc 3,1-5,6 sn. iPhone süresi ve belleği ÖLÇÜLMEDİ.

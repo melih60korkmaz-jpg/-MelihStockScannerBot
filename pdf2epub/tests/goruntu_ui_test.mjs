@@ -18,6 +18,10 @@ const run = async iv => {
   await pg.close(); return r;
 };
 const textOf = b64 => { const buf = Buffer.from(b64, 'base64'); let out = ''; let p = 0; while (p < buf.length - 30) { if (buf.readUInt32LE(p) === 0x04034b50) { const m = buf.readUInt16LE(p + 8), cs = buf.readUInt32LE(p + 18), nl = buf.readUInt16LE(p + 26), xl = buf.readUInt16LE(p + 28), name = buf.toString('utf8', p + 30, p + 30 + nl), ds = p + 30 + nl + xl; if (/\.xhtml$/.test(name) && cs) { const d = buf.subarray(ds, ds + cs); out += (m === 8 ? zlib.inflateRawSync(d) : d).toString('utf8'); } p = ds + cs; } else p++; } return out; };
+if (process.env.YUNANCA) {   // mkyunanca.py: goruntude Yunanca, katmanda harf karmasasi
+  const q = await run('on'), t = textOf(q.b64), iyi = /anlamına gelen (λόγος|AqE7w) kelimesi/.test(t) && /kullanılan διαλεκτική sözcüğü eskidir/.test(t) && /Bu yüzden onların yaptıklarından bile utanmayın\./.test(t) && !errs.length;
+  await br.close(); srv.close(); console.log(iyi ? 'YUNANCA (UI): TAMAM (cihaz ici ikinci okuma, Turkce metin degismedi)' : 'YUNANCA (UI): BASARISIZ ' + errs[0] + ' ' + t.slice(0, 900)); process.exit(iyi ? 0 : 1);
+}
 const off = await run('off'), on = await run('on');
 const tOff = textOf(off.b64), tOn = textOf(on.b64);
 const chk = (c, m) => { if (!c) { console.log('HATA:', m); fail = 1; } };
