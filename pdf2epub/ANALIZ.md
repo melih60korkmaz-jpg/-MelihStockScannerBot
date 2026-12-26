@@ -308,3 +308,11 @@ Kaynak: Apple Books ekran görüntüleri (PDF elimizde yok; boşlukların PDF'te
 
 Dokunulmayan: "olduğımu" (olduğumu/olduğunu, ikisi de geçerli; görüntü kanıtı ister).
 Dört gerçek kitapta her değişiklik tek tek okundu. İlk sürüm geçerli çekimleri bölüyordu ("geliştire bilir"); kök+ek denetimi bu yüzden eklendi. Test: `bosluk_harf_test.mjs`.
+
+## 33. "%100'de 10-15 saniye bekliyor" (Aralık 2026)
+
+Yüzde yalnız okunan sayfaları sayıyordu; paragraf kurma, düzeltme, italik işaretleme, bölümleme ve denetim %100'den sonra çalışıyordu.
+En yavaş adım `italikYaz` içindeki `siraEsle`: her kelime çifti için metin anahtarı ve yazım uzaklığı üretiyordu.
+Hızlandırma: kelimeler sayıya çevrilir, alt sınırı yetmeyen çift ölçülmez. Sonuç eskisiyle birebir aynı (`esleme_hiz_test.mjs`; iki kitabın bütün bölüm dosyaları aynı).
+Bilgisayarda son sayfadan bitişe: 152 sayfalık kitap 25,2 → 8,2 sn, 455 sayfalık kitap 22,5 → 15,3 sn. iPhone'da ölçülmedi.
+Gösterge: sayfalar %0-90, bitiş adımları adlarıyla %90-99.

@@ -652,7 +652,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get buyukBaslikBirlestir() { return buyukBaslikBirlestir; }, get parcaBirlestir() { return parcaBirlestir; }, get yapisikAyir() { return yapisikAyir; }, get buyukFi() { return buyukFi; }, get romaDizi() { return romaDizi; }, get diziBitir() { return diziBitir; }, get dipnotBasNo() { return dipnotBasNo; }, get dipnotBolge() { return dipnotBolge; }, get romaEsszet() { return romaEsszet; }, get noktaLeke() { return noktaLeke; }, get dipnotNo() { return dipnotNo; }, get italikYaz() { return italikYaz; }, get harfTipleri() { return harfTipleri; }, get egimAcisi() { return egimAcisi; }, get egimKarari() { return egimKarari; }, get yabanciSatirBirlestir() { return yabanciSatirBirlestir; }, get yunancaYaz() { return yunancaYaz; }, get yunancaDiziler() { return yunancaDiziler; }, get yunancaGec() { return yunancaGec; }, get satirYaziya() { return satirYaziya; }, get siirEsitle() { return siirEsitle; }, get siraDuzelt() { return siraDuzelt; }, get kalanKalip() { return kalanKalip; }, get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
+export const _debug = { get siraEsle() { return siraEsle; }, get lev() { return lev; }, get buyukBaslikBirlestir() { return buyukBaslikBirlestir; }, get parcaBirlestir() { return parcaBirlestir; }, get yapisikAyir() { return yapisikAyir; }, get buyukFi() { return buyukFi; }, get romaDizi() { return romaDizi; }, get diziBitir() { return diziBitir; }, get dipnotBasNo() { return dipnotBasNo; }, get dipnotBolge() { return dipnotBolge; }, get romaEsszet() { return romaEsszet; }, get noktaLeke() { return noktaLeke; }, get dipnotNo() { return dipnotNo; }, get italikYaz() { return italikYaz; }, get harfTipleri() { return harfTipleri; }, get egimAcisi() { return egimAcisi; }, get egimKarari() { return egimKarari; }, get yabanciSatirBirlestir() { return yabanciSatirBirlestir; }, get yunancaYaz() { return yunancaYaz; }, get yunancaDiziler() { return yunancaDiziler; }, get yunancaGec() { return yunancaGec; }, get satirYaziya() { return satirYaziya; }, get siirEsitle() { return siirEsitle; }, get siraDuzelt() { return siraDuzelt; }, get kalanKalip() { return kalanKalip; }, get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -1223,7 +1223,10 @@ function fixMidCaps(blocks, dict, st, dry) {
   }
   return n;
 }
-const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+let _lp = new Uint16Array(64), _lc = new Uint16Array(64);
+const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; if (n >= _lp.length) { _lp = new Uint16Array(2 * n + 2); _lc = new Uint16Array(2 * n + 2); }
+  let p = _lp, c = _lc; for (let j = 0; j <= n; j++) p[j] = j;
+  for (let i = 1; i <= m; i++) { const x = a.charCodeAt(i - 1); c[0] = i; for (let j = 1; j <= n; j++) { const s = p[j - 1] + (x === b.charCodeAt(j - 1) ? 0 : 1), q = (p[j] < c[j - 1] ? p[j] : c[j - 1]) + 1; c[j] = s < q ? s : q; } const t = p; p = c; c = t; } return p[n]; };
 // onarim 'kapali' kararinda bile calisan guvenli adimlar: once kanitli font eslemesi duzeltmesi, sonra (korumali) yutulmus bosluk ekleme
 function spacePunct(blocks, st, dict) {
   // "mu- hatta", "geleceğinden- basit": kelimeye bitisik tire + bosluk, satir sonu degil (satir sonlari zaten birlestirildi) = cumle ici tire isareti. Asili tire ("sosyo- ve") korunur.
@@ -1591,15 +1594,23 @@ const abbyySupheli = (w, V, dict) => abbyyVaryantlar(w, V, dict).length > 0;
 // PDF kelimeleri ile sayfa goruntusunden okunan kelimeler sayfadaki SIRAYA gore eslenir (1:1, bolunmus kelime 2:1, yapisik kelime 1:2). Komsulari birebir ayni olan ciftler "capali" sayilir.
 function siraEsle(A, B) {
   const n = A.length, m = B.length; if (!n || !m || n * m > 1500000) return [];
+  // Hiz: kelimeler sayiya cevrilir, ayni cift bir kez olculur; ortak harfi yetersiz ciftte uzaklik hesaplanmaz (alt sinir zaten esigi asar). Sonuc duz hesapla birebir aynidir.
   const W = m + 1, D = new Float32Array((n + 1) * W), T = new Uint8Array((n + 1) * W), memo = new Map();
-  const ben = (x, y) => { if (x === y) return 0; const L = Math.max(x.length, y.length); if (Math.abs(x.length - y.length) > 3 || L < 3) return 9; const k = x + '|' + y; let v = memo.get(k); if (v === undefined) { const d = lev(x, y); v = d <= Math.ceil(L * 0.5) && d < L ? 0.35 + d / L : 9; memo.set(k, v); } return v; };
+  const maske = w => { let r = 0; for (let k = 0; k < w.length; k++) r |= 1 << (w.charCodeAt(k) & 31); return r; }, bit = v => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+  const kimlik = L => { const M = new Map(), id = new Int32Array(L.length), S = []; for (let k = 0; k < L.length; k++) { let q = M.get(L[k]); if (q === undefined) { q = S.length; M.set(L[k], q); S.push(L[k]); } id[k] = q; } return { id, S }; };
+  const ka = kimlik(A), kb = kimlik(B), ub = kb.S.length, bel = new Float64Array(ka.S.length * ub).fill(-1), la = A.map(w => w.length), lb = B.map(w => w.length), ma = A.map(maske), mb = B.map(maske);
+  const olc = (x, y, mx, my) => { if (x === y) return 0; const L = Math.max(x.length, y.length); if (Math.abs(x.length - y.length) > 3 || L < 3) return 9; const es = Math.ceil(L * 0.5); if (bit(mx & ~my) > es || bit(my & ~mx) > es) return 9; const d = lev(x, y); return d <= es && d < L ? 0.35 + d / L : 9; };
+  const alt = (mx, my, p, q) => { const f = Math.max(1, Math.abs(p - q), bit(mx & ~my), bit(my & ~mx)); return 0.349999 + f / Math.max(p, q); };   // farkli iki kelimenin bedeli bundan kucuk olamaz
+  const benB = (x, y, mx, my) => { const k = x + '|' + y; let v = memo.get(k); if (v === undefined) memo.set(k, v = olc(x, y, mx, my)); return v; };
   for (let i = 1; i <= n; i++) { D[i * W] = i; T[i * W] = 2; }
-  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
-    const x = A[i - 1], y = B[j - 1]; let b = D[(i - 1) * W + j] + 1, t = 2; const l = D[i * W + j - 1] + 1; if (l < b) { b = l; t = 3; }
-    const d = D[(i - 1) * W + j - 1] + ben(x, y); if (d <= b) { b = d; t = 1; }
-    if (i > 1 && y.length > A[i - 2].length && y.length >= x.length + A[i - 2].length - 1 && y.length <= x.length + A[i - 2].length + 2) { const d2 = D[(i - 2) * W + j - 1] + 0.2 + ben(A[i - 2] + x, y); if (d2 < b) { b = d2; t = 4; } }
-    if (j > 1 && x.length > B[j - 2].length + 1 && Math.abs(x.length - y.length - B[j - 2].length) <= 1) { const d3 = D[(i - 1) * W + j - 2] + 0.2 + ben(x, B[j - 2] + y); if (d3 < b) { b = d3; t = 5; } }
-    D[i * W + j] = b; T[i * W + j] = t; }
+  for (let i = 1; i <= n; i++) { const xl = la[i - 1], pl = i > 1 ? la[i - 2] : 0, r = i * W, r1 = r - W, r2 = r1 - W, bs = ka.id[i - 1] * ub;
+    for (let j = 1; j <= m; j++) { const yl = lb[j - 1]; let b = D[r1 + j] + 1, t = 2; const l = D[r + j - 1] + 1; if (l < b) { b = l; t = 3; }
+      const q = bs + kb.id[j - 1]; let v = bel[q]; const c1 = D[r1 + j - 1];
+      if (v < 0 && ((c1 + 0.35 <= b && c1 + alt(ma[i - 1], mb[j - 1], xl, yl) <= b) || (xl === yl && ma[i - 1] === mb[j - 1]))) bel[q] = v = olc(A[i - 1], B[j - 1], ma[i - 1], mb[j - 1]);   // farkli kelimenin bedeli en az 0.35: kazanamayacak cift olculmez
+      if (v >= 0) { const d = c1 + v; if (d <= b) { b = d; t = 1; } }
+      if (i > 1 && yl > pl && yl >= xl + pl - 1 && yl <= xl + pl + 2 && D[r2 + j - 1] + 0.2 < b && ((D[r2 + j - 1] + 0.55 < b && D[r2 + j - 1] + 0.2 + alt(ma[i - 2] | ma[i - 1], mb[j - 1], xl + pl, yl) < b) || (yl === xl + pl && B[j - 1].endsWith(A[i - 1])))) { const d2 = D[r2 + j - 1] + 0.2 + benB(A[i - 2] + A[i - 1], B[j - 1], ma[i - 2] | ma[i - 1], mb[j - 1]); if (d2 < b) { b = d2; t = 4; } }
+      if (j > 1 && xl > lb[j - 2] + 1 && Math.abs(xl - yl - lb[j - 2]) <= 1 && D[r1 + j - 2] + 0.2 < b && ((D[r1 + j - 2] + 0.55 < b && D[r1 + j - 2] + 0.2 + alt(ma[i - 1], mb[j - 2] | mb[j - 1], xl, yl + lb[j - 2]) < b) || (xl === yl + lb[j - 2] && A[i - 1].endsWith(B[j - 1])))) { const d3 = D[r1 + j - 2] + 0.2 + benB(A[i - 1], B[j - 2] + B[j - 1], ma[i - 1], mb[j - 2] | mb[j - 1]); if (d3 < b) { b = d3; t = 5; } }
+      D[r + j] = b; T[r + j] = t; } }
   let bj = 0; for (let j = 1; j <= m; j++) if (D[n * W + j] < D[n * W + bj]) bj = j;
   const st = []; let i = n, j = bj;
   while (i > 0) { const t = j === 0 ? 2 : T[i * W + j]; if (t === 1) { st.push({ i: i - 1, n: 1, j: j - 1, m: 1 }); i--; j--; } else if (t === 2) { st.push({ i: i - 1, n: 1, j: -1, m: 0 }); i--; } else if (t === 3) { st.push({ i: -1, n: 0, j: j - 1, m: 1 }); j--; } else if (t === 4) { st.push({ i: i - 2, n: 2, j: j - 1, m: 1 }); i -= 2; j--; } else { st.push({ i: i - 1, n: 1, j: j - 2, m: 2 }); i--; j -= 2; } }
@@ -2036,6 +2047,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     page.cleanup();
     onProgress(i, n);
   }
+  // Sayfalar bitti, kitap bitmedi: sonraki adimlar adiyla bildirilir (k: 0-1, bitis asamasindaki pay). Kisa ara, arayuzun cizilmesi ve "İptal"in duyulmasi icindir
+  const asama = async (ad, k) => { onProgress(n, n, ad, k); await new Promise(r => setTimeout(r, 20)); if (isCancelled()) throw new Error('İptal edildi'); };
   // OCR'li kitap: metin katmani guvenilmez sayfalar (kapak, baslik, suslu sayfalar) sayfa goruntusu olarak eklenir
   const ocrPages0 = pages.filter(p => p.ocr).length, ocrDoc0 = ocrPages0 >= Math.max(1, 0.3 * n);
   const junkPages = ocrDoc0 ? findJunkPages(pages) : [];
@@ -2050,7 +2063,8 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   // Uretici bilgisi: metin katmani bir OCR programindan mi (Acrobat Paper Capture/ClearScan, ABBYY...)? Boyle dosyada metin gorunur yazi gibi durur ama taramadan okunmustur: onarim acilir, "guvenilir" denmez
   let ocrMeta = false; try { const inf = (await pdf.getMetadata()).info || {}; ocrMeta = /paper capture|clearscan|abbyy|finereader|tesseract|ocrmypdf|omnipage|readiris/i.test((inf.Producer || '') + ' ' + (inf.Creator || '')); } catch { /* bilgi yok */ }
   if (ocrMeta || ocrDoc0) for (const pg of pages) for (const l of pg.lines || []) if (l.kind === 't') { let ch = false; for (const r of l.runs) { const t = rakamL(r.t); if (t !== r.t) { r.t = t; ch = true; } } if (ch) l.text = l.runs.map(r => r.t).join(''); }
-  let egim = null; if (egimOrnek.length && !isCancelled()) { onProgress(n, n, 'italik yazılar ölçülüyor'); try { egim = await egimOlc(pdf, egimOrnek, env, isCancelled); } catch { egim = null; } }
+  let egim = null; if (egimOrnek.length && !isCancelled()) { await asama('İtalik yazılar aranıyor', 0.05); try { egim = await egimOlc(pdf, egimOrnek, env, isCancelled); } catch { egim = null; } }
+  await asama('Paragraflar kuruluyor', 0.25);
   const { blocks, dropped, justified } = analyze(pages, { ocr: ocrDoc0, ocrMeta });
   const nfdMarks = NFD_COUNT, nfdDoc = nfdMarks >= 8;   // ayrisik (NFD) metin: ayri harf+isaret
   const srcLetters = pages.reduce((a, pg) => a + pg.lines.reduce((b, l) => b + (l.kind === 't' ? (l.text.match(/\p{L}/gu) || []).length : 0), 0), 0);
@@ -2065,6 +2079,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
     repairInfo.probe = probe;
     repairMode = (ocrDoc || ocrMeta || nfdDoc || c.n >= Math.max(25, 0.002 * c.total) || probe >= 15) ? 'safe' : 'off';
   }
+  await asama('Kelimeler düzeltiliyor', 0.35);
   buyukBaslikBirlestir(blocks);
   if (repair === 'auto' && repairMode === 'off') { const st0 = { merged: 0, corrected: 0, camel: 0, samples: [], report: [] }; repairOff(blocks, dict, st0); repairInfo = { ...repairInfo, camel: st0.camel, corrected: st0.corrected, midcap: st0.midcap || 0, samples: st0.samples, report: st0.report }; }
   if (repairMode === 'safe' || repairMode === 'full') { const st = repairBlocks(blocks, repairMode, dict, nfdDoc, title); repairInfo = { ...repairInfo, mode: repairMode, ...st };
@@ -2074,6 +2089,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (dict) { const n = yabanciSatirBirlestir(blocks); if (n) repairInfo.yabanciBirlesen = n; }
   if (ocrDoc || ocrMeta) try { if (dict) noktaLeke(blocks, dict, repairInfo); romaEsszet(blocks, repairInfo); } catch { /* metin aynen kalir */ }
   if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, () => isCancelled() || isImageSkipped(), imageBudgetMs, new Map(pages.map(p => [p.n, (p.lines || []).filter(l => l.dn && l.dn !== 'resim').slice(0, 8).flatMap(l => [...l.text.matchAll(/\p{L}+/gu)].map(m => trLower(m[0]))).slice(0, 48)]).filter(x => x[1].length))); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; repairInfo.report = stI.report; }
+  await asama('Dipnotlar ve italikler işleniyor', 0.6);
   siirEsitle(blocks);
   let dizi = []; if (ocrDoc || ocrMeta) try { dipnotBasNo(blocks, repairInfo); dizi = romaDizi(blocks, repairInfo); } catch { /* metin aynen kalir */ }
   try { const d = dipnotNo(blocks, repairInfo); if (d.say) repairInfo.dipnot = d; } catch { /* dipnot isareti konamazsa metin aynen kalir */ }
@@ -2082,6 +2098,7 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (dict && repairMode !== 'off') { const stC = { corrected: 0, report: repairInfo.report || [] }; const nc = fixConfusableClass(blocks, dict, stC); if (nc) { repairInfo.corrected = (repairInfo.corrected || 0) + stC.corrected; repairInfo.report = stC.report; repairInfo.classFixed = nc; } }
   if (dict && repairMode !== 'off') { const stH = { corrected: 0, report: repairInfo.report || [] }; const nh = fixCapsHeadings(blocks, dict, stH); if (nh) { repairInfo.corrected = (repairInfo.corrected || 0) + stH.corrected; repairInfo.report = stH.report; repairInfo.headFixed = nh; } }
   const headSuspect = dict ? suspectHeadings(blocks, dict) : [];
+  await asama('Bölümler hazırlanıyor', 0.8);
   // ----- bolumlere ayir
   let outline = await getOutline(pdf, destPage);
   const norm = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');

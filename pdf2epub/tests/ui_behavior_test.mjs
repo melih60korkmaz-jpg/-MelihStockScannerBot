@@ -33,6 +33,7 @@ for (let k = 0; k < 600; k++) {
 const nums = pcts.map(x => +x.t.replace('%', ''));
 if (!nums.every((v, i) => i === 0 || v >= nums[i - 1])) bad.push('yuzde geri gidiyor: ' + nums.join(','));
 if (!pcts.every(x => Math.abs(+x.t.replace('%', '') - Math.round(100 * x.p)) <= 1)) bad.push('gosterilen yuzde ilerleme cubuguyla ayni degil');
+if (nums.some(x => +String(x).replace('%', '') >= 100)) bad.push('is bitmeden %100 gosterildi');
 if (new Set(nums).size < 3) bad.push('ilerleme adimlari gozlenemedi: ' + nums.join(','));
 const fr = await pg.evaluate(() => window.__fr.slice(5)); info.push(`ilerleme ${nums.slice(0, 4).join(',')}...${nums.slice(-2).join(',')}; kare ${fr.length}, ort ${(fr.reduce((a, b) => a + b, 0) / fr.length).toFixed(1)} ms, 100 ms ustu: ${fr.filter(x => x > 100).length}; animasyon ozellikleri: ${[...animProps].join(',')}`);
 await pg.waitForFunction(() => document.querySelector('.item.done'), null, { timeout: 200000 }); await pg.waitForTimeout(500);
