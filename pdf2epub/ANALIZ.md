@@ -257,3 +257,20 @@ Kural (`siraDuzelt`): görüntüde aynı yerdeki kelime şapkalı, diğer harfle
 - Kaçanlar: 8 harften az geçen yazı tipi ("fas"), ClearScan'in düz tipe koyduğu italik kelime.
 - Dipnot (`dipnotNo`): sayfada o numarayla başlayan dipnot varsa üst simge. Yanlış okunan numara yalnız sıra ve benzerlik tek aday bırakıyorsa düzelir (4B -> 48, so -> 50). Schopenhauer'da 33 numara; kalanlar olduğu gibi durur.
 - Altı çizili yazı aktarılmıyor.
+
+## 30. Motor V2: şüpheli satır, fast/best, çözünürlük, işçi sayısı, kaldığı yerden devam
+**Şüpheli satır okuma: ölçüldü, eklenmedi.** Satırların %55-68'inde şüpheli kelime var (Schopenhauer 64, Navarro 55, Newport 57, Young 68); komşu satırlarla %88-94. Satır seçimi bugünkü düzeltmelerin Schopenhauer'da 37/283'ünü, Navarro'da 10/343'ünü kaçırırdı (şüpheli görünmeyen yanlış: "mekan"/"mekân"). Ölçütü daraltmak (kitapta ≥3 kez geçen kelimeyi temiz saymak) satırı %40-53'e indirir, kaçırılan 53/283 ve 33/343 olur. Bu ölçüm satır seçimiyle yapıldı; satır kırpıp okuma yapılmadı.
+
+**fast / best_int** (Newport 8 sayfa, tesseract CLI, tek çekirdek; referans PDF metni, sıra farkları CER/WER'e dahil):
+| | CER | WER | sn/sayfa |
+|---|---|---|---|
+| best_int temiz 1000-1600 px | 0,41-0,45 | 3,7-4,1 | 1,5-2,0 |
+| fast temiz 1000-1600 px | 0,46-0,49 | 4,1-4,3 | 0,7-0,9 |
+| best_int tarama taklidi | 0,44-0,46 | 3,7-3,9 | 1,3-1,6 |
+| fast tarama taklidi | 0,46-0,51 | 4,0-4,1 | 0,9-1,1 |
+
+Harf karışması toplam: best_int 1 (ı/i), fast 5 (ğ/g). Bütün motorla: Navarro 90 sayfada fark yok; Schopenhauer'da fast ile 42 yer farklı, çoğu kötüleşme ("ayrı/ayn", "saldırı/saldın", "barış/banş"). Bu yüzden fast kullanılmıyor. 1400 px'i düşürmek ölçülebilir hız kazandırmadı; aynı kaldı.
+
+**İşçi:** tek işçiyle başlar; ≥30 sayfalık işte 8 sayfa tek, 8 sayfa iki işçiyle ölçülür, ikinci en az %15 hızlandırmazsa kapanır. Bellek yüzünden kapanmış işte ikinci işçi açılmaz. Chromium, 45 sayfa: tek 3,6, iki 2,1 sn/sayfa; sayfa süreci 460-715 MB, sayfa sayısıyla büyümedi. iPhone'da ölçülmedi; tanı raporuna "OKUMA HIZI" bölümü eklendi. iOS WebView bellek değeri vermez, bu yüzden 50 sayfada bir yalnız süre yazılır.
+
+**Devam:** `pdf2epub-expo/src/islem.ts`, tablolar `islem` ve `sayfa` (birincil anahtar işlem+sayfa+dil). Okunan sayfa hemen yazılır. Kaynak PDF belgeler klasöründe durur, iş bitince kopya silinir; okumalar son 20 kitap için kalır. PDF metni ve düzeltilmiş metin sayfa sayfa SAKLANMAZ: onarım kitabın bütününe bakar (kelime sıklığı, sayfa aşan paragraf), devamda yeniden hesaplanır. Arka planda yeni sayfa başlatılmaz. expo-sqlite yüklenemezse uygulama kayıtsız çalışır. `devam_test.mjs`: okuma ortasında öldürülen sayfa, devamda birebir aynı metin. Expo Go'da cihaz üstünde denenmedi.

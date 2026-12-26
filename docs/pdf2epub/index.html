@@ -341,6 +341,7 @@ button.big{min-height:58px;font-size:1.05rem;box-shadow:0 8px 18px color-mix(in 
         <button id="skipiv" class="sec hide">Görüntü doğrulamayı bitir (şimdiye kadarkini kullan)</button>
         <p id="st" role="status"></p>
       </div>
+      <div id="yarim"></div>
       <div id="list"></div>
       <div class="card flow rise" id="flow" style="--d:.24s" aria-hidden="true">
         <div class="st"><svg class="ill" viewBox="0 0 64 80"><use href="#ill-pdf"/></svg>PDF seç</div>
@@ -514,8 +515,9 @@ function buildItem(it, i) {
   el.querySelector('.cx').onclick = () => $('cancel').click();
   it.el = el; setItemState(it, 'wait'); return el;
 }
-$('file').onchange = e => {
-  const fs = [...e.target.files]; if (!fs.length) return;
+$('file').onchange = e => dosyalariAl([...e.target.files]);
+function dosyalariAl(fs) {
+  if (!fs.length) return;
   items = fs.slice(0, MAX).map(file => ({ file, title: tidyT(file.name.replace(/\.pdf$/i, '')), state: 'wait', blob: null, name: file.name.replace(/\.pdf$/i, '') + '.epub' }));
   $('fname').textContent = items.length === 1 ? items[0].file.name : `${items.length} PDF seçildi`;
   $('fhint').textContent = items.length === 1 ? fmtMB(items[0].file.size) : fmtMB(items.reduce((a, x) => a + x.file.size, 0)) + ' toplam';
@@ -546,7 +548,10 @@ $('q').onchange = () => { savePrefs(); invalidate(); }; $('mode').onchange = () 
 
 // ---- Goruntu dogrulama (tesseract.js, tamamen cihazda; ag gerekmez): yalniz sozlukte taninmayan kelime iceren sayfalar okunur
 let ocrWorker = null, ocrFail = '', ocrUrls = [], ocrPool = [], ocrLoading = null;
-let ocrDil = 'tur';
+let ocrDil = 'tur', ocrMk = null, ocrIki = '';   // ocrIki: '' olculmedi, 'evet' / 'hayir' bu donusum icin karar
+async function isciEkle() { try { if (ocrPool.length === 1) { const mk = ocrMk, w2 = await mk(); if (ocrPool.length === 1 && ocrMk === mk) ocrPool.push({ w: w2, busy: false }); else await w2.terminate(); } } catch { ocrIki = 'hayir'; } }
+async function isciAzalt() { const p = ocrPool[1]; if (!p) return; ocrPool.splice(1, 1); while (p.busy) await new Promise(r => setTimeout(r, 100)); try { await p.w.terminate(); } catch { /* yok say */ } }
+let arkaplan = false; window.__arkaplan = v => { arkaplan = !!v; if (!v && !$('cancel').classList.contains('hide')) keepAwake(); };
 async function loadOcr(dil = 'tur') {
   if (ocrLoading) await ocrLoading.catch(() => {});
   if (ocrWorker && ocrDil === dil) return ocrWorker; if (ocrFail) throw new Error(ocrFail);
@@ -568,18 +573,29 @@ async function loadOcr1(dil) {
     const wsrc = `const __CORE=${JSON.stringify(coreUrl)};self.importScripts=(f=>function(u){if(/tesseract-core/.test(String(u)))u=__CORE;return f.call(self,u);})(self.importScripts);const __LB=${JSON.stringify(dosya)};self.fetch=(f=>function(u){const d=(/(tur|grc)\\.traineddata/.exec(String(u))||[])[1];if(d&&__LB[d]){const bin=atob(__LB[d]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return Promise.resolve(new Response(a,{status:200}));}return f.apply(self,arguments);})(self.fetch);\n` + txt(wk);
     const mk = () => window.Tesseract.createWorker(dil, 1, { workerPath: url(wsrc), corePath: 'https://ocr.local/core', langPath: 'https://ocr.local/', gzip: true, cacheMethod: 'none', workerBlobURL: false, logger: () => {} });
     ocrWorker = await mk(); ocrPool = [{ w: ocrWorker, busy: false }];
-    try { const w2 = await mk(); ocrPool.push({ w: w2, busy: false }); } catch { /* tek isciyle devam */ }   // iki isci: iki sayfa ayni anda okunur
+    ocrMk = mk; if (ocrIki === 'evet') await isciEkle();   // once tek isci; ikincisi ancak bu cihazda olculup daha hizli cikarsa kalir (makeImageText)
     return ocrWorker;
   } catch (e) { ocrFail = 'Görüntü doğrulama başlatılamadı: ' + String((e && e.message) || e); throw new Error(ocrFail); }
 }
 async function closeOcr() { for (let k = 0; k < 40 && ocrPool.some(p => p.busy); k++) await new Promise(r => setTimeout(r, 200)); const ws = ocrPool.splice(0).map(p => p.w); ocrWorker = null; for (const w of ws) { try { await w.terminate(); } catch { /* yok say */ } } for (const u of ocrUrls.splice(0)) { try { URL.revokeObjectURL(u); } catch { /* yok say */ } } }
 const ocrCache = new Map();   // ayni PDF yeniden cevrilirse sayfa okumalari yeniden yapilmaz (sure sinirli dogrulamada her seferinde daha cok sayfa kapsanir)
-function makeImageText(pdf, onStatus, key) {
+const OLCUM_SAYFA = 8;
+function makeImageText(pdf, onStatus, key, depo = null) {
+  // Cihazda olcum: ilk sayfadan sonra 8 sayfa tek isciyle, 8 sayfa iki isciyle okunur; ikinci isci en az %15 hizlandirmiyorsa kapatilir. Bellek yuzunden kapanmis bir iste ikinci isci hic acilmaz.
+  const hiz = { okunan: 0, kayittan: 0, ms: 0, tek: 0, iki: 0, karar: '', dilim: [] }; let faz = 0, fazT = 0, fazN = 0, dilimT = 0; ocrIki = depo && depo.cokme ? 'hayir' : ''; if (ocrIki) hiz.karar = 'tek işçi (önceki denemede bellek yetmemişti)';
+  const olc = total => { const t = Date.now(); hiz.okunan++; if (hiz.okunan === 1) dilimT = t; else if (hiz.okunan % 50 === 1) { hiz.dilim.push(Math.round((t - dilimT) / 50)); dilimT = t; }
+    if (ocrIki || (total && total < 30)) return; if (faz === 0) { faz = 1; fazT = t; fazN = 0; return; }
+    if (faz === 1 && ++fazN === OLCUM_SAYFA) { hiz.tek = (t - fazT) / fazN; faz = 2; isciEkle().then(() => { if (ocrPool.length > 1 && !ocrIki) faz = 3; }); }
+    else if (faz === 3) { faz = 4; fazT = t; fazN = 0; }
+    else if (faz === 4 && ++fazN === OLCUM_SAYFA) { hiz.iki = (t - fazT) / fazN; faz = 5; ocrIki = hiz.iki < hiz.tek * 0.85 ? 'evet' : 'hayir'; hiz.karar = ocrIki === 'evet' ? 'iki işçi daha hızlı' : 'ikinci işçi hızlandırmadı, kapatıldı'; if (ocrIki === 'hayir') isciAzalt(); } };
   let t0 = 0, done = 0; const ck = n => key + ':' + n;
   const acquire = async () => { for (;;) { const p = ocrPool.find(x => !x.busy); if (p) { p.busy = true; return p; } await new Promise(r => setTimeout(r, 30)); } };
   const oku = async (n, k, total, yun) => {
     const kk = ck(n) + (yun ? ':yun' : ''); if (ocrFail) return null;
     if (key && ocrCache.has(kk)) return ocrCache.get(kk);
+    if (depo) { const v = await depo.al(n, yun ? 'yun' : 'tur'); if (v) { hiz.kayittan++; if (key) ocrCache.set(kk, v); onStatus(`görüntü doğrulama: sayfa ${n} kayıttan alındı (${k || '?'}/${total || '?'})`); return v; } }
+    while (arkaplan && !cancelled) await new Promise(r => setTimeout(r, 300));   // arka planda yeni sayfa baslatilmaz
+    if (cancelled) return null;
     if (!t0) t0 = Date.now();
     const eta = done >= 3 && total ? ` — kalan yaklaşık ${Math.max(1, Math.round(((Date.now() - t0) / done) * (total - done) / 60000))} dk` : '';
     onStatus(`${yun ? 'Yunanca kelimeler' : 'görüntü doğrulama'}: sayfa ${n} (${k || '?'}/${total || '?'})${k === 1 || !k ? ' — ilk sayfada okuma motoru hazırlanıyor' : ''}${eta}`);
@@ -587,17 +603,34 @@ function makeImageText(pdf, onStatus, key) {
     try {
       const page = await pdf.getPage(n), rfm = await import(window.__REFLOW_URL__ || './reflow.mjs'), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, Math.max(1, 1400 / v0.width)), vp = rfm.sayfaGorunumu(page, { scale: sc });
       const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-      try { await page.render({ canvasContext: cx, viewport: vp }).promise; const res = await slot.w.recognize(cv, {}, yun ? { text: false, tsv: true } : undefined); done++; const tx = (res && res.data && (yun ? res.data.tsv && rfm.tsvSatirlari(res.data.tsv) : res.data.text)) || null; if (key && tx) { if (ocrCache.size > 800) ocrCache.delete(ocrCache.keys().next().value); ocrCache.set(kk, tx); } return tx; }
+      try { await page.render({ canvasContext: cx, viewport: vp }).promise; const tb = Date.now(), res = await slot.w.recognize(cv, {}, yun ? { text: false, tsv: true } : undefined); done++; if (!yun) hiz.ms += Date.now() - tb; const tx = (res && res.data && (yun ? res.data.tsv && rfm.tsvSatirlari(res.data.tsv) : res.data.text)) || null; if (key && tx) { if (ocrCache.size > 800) ocrCache.delete(ocrCache.keys().next().value); ocrCache.set(kk, tx); } if (depo && tx) await depo.koy(n, yun ? 'yun' : 'tur', tx, res.data.confidence, Date.now() - tb); if (!yun) olc(total); return tx; }
       finally { cv.width = cv.height = 0; try { page.cleanup(); } catch { /* yok say */ } }
     } finally { slot.busy = false; }
   };
   const fn = (n, k, total) => oku(n, k, total, false); let yunBasladi = false;
   fn.yunanca = (n, k, total) => { if (!yunBasladi) { yunBasladi = true; t0 = 0; done = 0; } return oku(n, k, total, true); };   // Yunanca icin ikinci okuma; yalniz reflow'un sectigi sayfalarda
-  fn.cached = n => !!key && ocrCache.has(ck(n));
+  fn.cached = n => (!!key && ocrCache.has(ck(n))) || !!(depo && depo.var_.has(n + ':tur'));
+  fn.hiz = hiz;
   return fn;
+}
+// ---- Kaldigi yerden devam (yalniz telefon uygulamasinda): okunan her sayfa aninda kabuktaki SQLite'a yazilir, kaynak PDF'in bir kopyasi is bitene kadar durur ----
+const OKUMA_SURUM = '1';   // okuma ayari (cozunurluk, dil dosyasi) degisirse artirilir: eski okumalar kullanilmaz
+function dosyaKimligi(u8) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < u8.length; i++) { a = Math.imul(a ^ u8[i], 2654435761); b = Math.imul(b ^ u8[i], 1597334677); } return `s${OKUMA_SURUM}-${u8.length.toString(36)}-${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}`; }
+async function depoAc(u8, dosya, ayar) {
+  if (!NATIVE) return null;
+  try {
+    const is = dosyaKimligi(u8), ad = dosya.name, boy = u8.length, b = await ncall({ t: 'is-basla', is, ad, boyut: boy, ayar: JSON.stringify(ayar) }), L = await ncall({ t: 'is-sayfalar', is }), var_ = new Set(L.map(x => x.n + ':' + x.dil));
+    // PDF kopyasi arkada yazilir; yazilamazsa donusum surer (kullanici ayni dosyayi yeniden secerse okunan sayfalar yine kullanilir)
+    const kopya = b.pdf ? Promise.resolve(true) : (async () => { try { await ncall({ t: 'is-pdf-basla', is, boyut: boy }); const CH = 3 * 128 * 1024; for (let o = 0; o < boy; o += CH) await ncall({ t: 'is-pdf-parca', is, b64: await b64(dosya.slice(o, o + CH)) }); await ncall({ t: 'is-pdf-bitir', is }); return true; } catch { return false; } })();
+    return { is, cokme: b.cokme, var_, kayitli: L.length, kopya,
+      al: async (n, dil) => { if (!var_.has(n + ':' + dil)) return null; try { return JSON.parse(await ncall({ t: 'is-sayfa-al', is, n, dil })); } catch { return null; } },
+      koy: async (n, dil, v, guven, ms) => { try { await ncall({ t: 'is-sayfa', is, n, dil, metin: JSON.stringify(v), guven: Number.isFinite(guven) ? guven : null, ms: Math.round(ms) }); var_.add(n + ':' + dil); } catch { /* kaydedilemezse donusum surer */ } },
+      durum: async (durum, hata, toplam) => { try { await kopya; await ncall({ t: 'is-durum', is, durum, hata, toplam }); } catch { /* yok say */ } } };
+  } catch { return null; }   // kayit yoksa (eski Expo Go) eskisi gibi
 }
 async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   const data = new Uint8Array(await file.arrayBuffer());
+  const depo = opts.imgVerify && mode === 'reflow' ? await depoAc(data, file, opts.ayar || {}) : null; if (opts.depoVer) opts.depoVer(depo);
   const pdf = await pdfjs.getDocument({
     data, cMapUrl: './lib/cmaps/', cMapPacked: true, isEvalSupported: false,
     ...(SF ? { StandardFontDataFactory: SF, useWorkerFetch: false } : { standardFontDataUrl: './lib/standard_fonts/' }),
@@ -613,6 +646,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
   };
   const n = pdf.numPages;
   if (!n) throw new Error('PDF\'de sayfa yok');
+  if (depo) await ncall({ t: 'is-durum', is: depo.is, durum: 'suruyor', toplam: n }).catch(() => {});
   const meta = await pdf.getMetadata().catch(() => ({}));
   const tidy = t => clean(t).replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const rawTitle = tidy(meta.info && meta.info.Title);
@@ -632,11 +666,12 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled, isImageSkipped: () => skipIv, imageText: opts.imgVerify ? makeImageText(pdf, opts.status || (() => {}), opts.cacheKey) : null, imageBudgetMs: 0 });
+    const okuyucu = opts.imgVerify ? makeImageText(pdf, opts.status || (() => {}), opts.cacheKey, depo) : null;
+    const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled, isImageSkipped: () => skipIv, imageText: okuyucu, imageBudgetMs: 0 });
     if (opts.imgVerify) await closeOcr();
     await pdf.destroy();
     const blob = zip.finish(), qa = await reflow.verifyEpub(blob, { DOMParser: window.DOMParser });
-    return { blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, ocrTextPages: r.ocrTextPages || 0, cropSuspectPages: r.cropSuspectPages || [], vecRegions: r.vecRegions || 0, chapters0: r.chapters, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, pageQuality: r.pageQuality, fontReport: r.fontReport || [], srcCompare: r.srcCompare || null, perf: r.perf || null };
+    return { hiz: okuyucu && okuyucu.hiz, blob, coverBytes, qa, src: { l: r.srcLetters, o: r.outLetters }, failed: r.failed, n: r.n, scanPages: r.scanPages, ocrTextPages: r.ocrTextPages || 0, cropSuspectPages: r.cropSuspectPages || [], vecRegions: r.vecRegions || 0, chapters0: r.chapters, lossyPages: r.lossyPages || [], junkPages: r.junkPages || [], figures: r.figures, chapters: r.chapters, repair: r.repair, ocrPages: r.ocrPages, spacing: r.spacing, sanitized: r.sanitizedChars || 0, pageQuality: r.pageQuality, fontReport: r.fontReport || [], srcCompare: r.srcCompare || null, perf: r.perf || null };
   }
   await zip.add('OEBPS/style.css', 'html,body{margin:0;padding:0}body{position:relative;overflow:hidden}img.bg{position:absolute;left:0;top:0}.t{position:absolute;left:0;top:0}.t span{position:absolute;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;line-height:1;overflow:hidden;transform-origin:0 100%}.l{position:absolute;left:0;top:0}.l a{position:absolute;display:block;background:transparent;text-decoration:none;color:transparent;-webkit-tap-highlight-color:transparent}');
   const manifest = ['<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="css" href="style.css" media-type="text/css"/>'];
@@ -725,8 +760,9 @@ async function runItem(it, k, total, cfg) {
   const q = s => it.el.querySelector(s), pr = q('.pr'); pr.value = 0; setItemState(it, 'run');
   try { it.el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); } catch { /* eski tarayici */ }
   const tag = total > 1 ? `Kitap ${k + 1}/${total} · ` : '';
+  let depo = null;
   try {
-    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.stage').style.setProperty('--p', (i / n).toFixed(3)); q('.pcount').textContent = `Sayfa ${i} / ${n}`; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, cacheKey: it.file.name + ':' + it.file.size, repair: cfg.rep, layout: cfg.lay, density: cfg.dens, imgVerify: cfg.iv, status: t => { setSt(`${tag}${t}`); if (cfg.iv && !skipIv && /görüntü doğrulama/.test(t)) $('skipiv').classList.remove('hide'); } });
+    const r = await convert(it.file, cfg.px, cfg.q, cfg.mode, (i, n) => { pr.value = i / n; q('.pct').textContent = '%' + Math.round(100 * i / n); q('.stage').style.setProperty('--p', (i / n).toFixed(3)); q('.pcount').textContent = `Sayfa ${i} / ${n}`; setSt(`${tag}sayfa ${i}/${n}`); }, { title: it.title, ayar: { title: it.title || '', q: $('q').value, rep: cfg.rep, lay: cfg.lay, dens: cfg.dens }, depoVer: d => { depo = d; }, cacheKey: it.file.name + ':' + it.file.size, repair: cfg.rep, layout: cfg.lay, density: cfg.dens, imgVerify: cfg.iv, status: t => { setSt(`${tag}${t}`); if (cfg.iv && !skipIv && /görüntü doğrulama/.test(t)) $('skipiv').classList.remove('hide'); } });
     // kalite kapisi: paket bozuksa ya da metin kaybi varsa basarili deme
     const qa = r.qa || { ok: true, errors: [], warnings: [] }, problems = [...qa.errors];
     if (r.src && r.src.l > 800 && r.src.o < 0.7 * r.src.l) problems.push(`Metin kaybı olabilir: PDF'te ${r.src.l} harf var, EPUB'da ${r.src.o} harf var.`);
@@ -788,6 +824,7 @@ async function runItem(it, k, total, cfg) {
           'Kelime eşleşme oranı: EPUB\'taki 4+ harfli kelimelerin, sayfa görüntüsünden bağımsız okunan metinde (±1 sayfa) de geçme oranıdır; kesin doğruluk değildir (okumanın kendi hatası etkiler). Görüntü doğrulama kapalıysa hesaplanmaz.');
         const un = pqs.filter(x => x.suspect > 0).sort((a, b) => b.suspect - a.suspect).slice(0, 30); if (un.length) L.push(`doğrulanamayan (şüpheli kelimeli) sayfalar, en çok olan 30: ` + un.map(x => x.n + '(' + x.suspect + ')').join(', '));
       } }
+      if (r.hiz) { const h = r.hiz, sn = x => (x / 1000).toFixed(1).replace('.', ','); L.push('', `== OKUMA HIZI (bu cihazda ölçüldü) == yeni okunan sayfa=${h.okunan}, kayıttan alınan=${h.kayittan}${h.okunan ? `, sayfa başına okuma=${sn(h.ms / h.okunan)} sn` : ''}`, h.iki ? `tek işçi: ${sn(h.tek)} sn/sayfa, iki işçi: ${sn(h.iki)} sn/sayfa → ${h.karar}` : `işçi karşılaştırması: ${h.karar || 'yapılmadı (az sayfa)'}`, h.dilim.length ? `her 50 sayfada sayfa başına süre: ${h.dilim.map(sn).join(' / ')} sn` : ''); }
       if (ivr && !ivr.error) L.push('', `== GÖRÜNTÜ DOĞRULAMA == okunan sayfa=${ivr.pages}, görüntüyle düzeltilen=${ivr.fixed}, görüntüde de aynı yazılan (kaynak hatası/özel ad olabilir, değiştirilmedi)=${ivr.same || 0}, doğrulanamayan=${ivr.unresolved}${ivr.unclear ? ` (okuma belirsiz=${ivr.unclear})` : ''}${ivr.skipped ? `, atlanan sayfa=${ivr.skipped}` : ''}`);
       const bad = pqs.filter(x => x.level !== 'yuksek').slice(0, 150);
       if (bad.length) { L.push('', `== SAYFA BAZLI KALİTE (temiz olmayan ${bad.length} sayfa) == sayfa | durum | karakter | kelime | şüpheli | düzeltme | harf-sorunu | OCR | not`); bad.forEach(x => L.push(`  ${x.n} | ${x.level} | ${x.chars} | ${x.words} | ${x.suspect} | ${x.fixed} | ${x.trProblem} | ${x.ocr ? 'evet' : 'hayır'} | ${x.why}`)); }
@@ -798,16 +835,16 @@ async function runItem(it, k, total, cfg) {
     if (r.failed.length) { w.style.color = 'var(--err)'; w.textContent = `Uyarı: ${r.failed.length} sayfa çizilemedi, boş bırakıldı (sayfa ${r.failed.slice(0, 20).join(', ')}).`; w.classList.remove('hide'); }
     else if (notes.length) { w.textContent = notes.join(' '); w.classList.remove('hide'); } else w.classList.add('hide');
     setItemState(it, 'done');
-    await finishItem(it, r).catch(() => {});
+    await finishItem(it, r).catch(() => {}); if (depo) await depo.durum(skipIv ? 'yarim' : 'bitti', skipIv ? 'Görüntü doğrulama erken bitirildi' : '', r.n);
   } catch (e) {
-    it.blob = null;
+    it.blob = null; if (depo) await depo.durum(cancelled ? 'yarim' : 'hata', cancelled ? 'İptal edildi' : explain(e));
     if (cancelled) setItemState(it, 'cancel'); else setItemState(it, 'err', 'Hata: ' + explain(e));
   } finally { await closeOcr(); }   // hata/iptalde de okuma motoru ve gecici baglantilar serbest birakilir
 }
 $('cancel').onclick = () => { cancelled = true; };
 $('skipiv').onclick = () => { skipIv = true; $('skipiv').classList.add('hide'); };
 $('go').onclick = async () => {
-  cancelled = false; skipIv = false; lockUi(true); await keepAwake();
+  cancelled = false; skipIv = false; $('yarim').textContent = ''; lockUi(true); await keepAwake();
   const [px, qv] = $('q').value.split('|'), cfg = { px: +px, q: +qv, mode: $('mode').value, rep: $('rep').value, lay: $('lay').value, dens: $('dens').value, iv: $('iv').value === 'on', qLabel: $('q').options[$('q').selectedIndex].text };
   const todo = items.filter(it => it.state !== 'done');
   setSt('Başlıyor… (ekranı kapatma, bu sayfada kal)');
@@ -815,13 +852,13 @@ $('go').onclick = async () => {
     if (cancelled) { for (let j = k; j < todo.length; j++) setItemState(todo[j], 'cancel'); break; }
     await runItem(todo[k], k, todo.length, cfg);
   }
-  stopAwake(); lockUi(false);
+  stopAwake(); lockUi(false); yarimListe();
   const ok = items.filter(it => it.state === 'done').length;
   setSt(cancelled ? `İptal edildi. ${ok}/${items.length} kitap hazır.` : ok === items.length ? (items.length > 1 ? `${ok} kitabın hepsi hazır ✓` : 'Hazır ✓') : `${ok}/${items.length} kitap hazır; hata alanlar kartlarında yazıyor.`, !cancelled && ok < items.length);
 };
 // ---- Expo kabugu koprusu: EPUB parca parca yerel dosyaya yazilir, sonra paylasim menusu acilir ----
 let seq = 0; const pend = new Map();
-window.__nativeAck = (id, ok, msg) => { const r = pend.get(id); if (!r) return; pend.delete(id); ok ? r.res() : r.rej(new Error(msg || 'Kaydedilemedi')); };
+window.__nativeAck = (id, ok, msg, veri) => { const r = pend.get(id); if (!r) return; pend.delete(id); ok ? r.res(veri) : r.rej(new Error(msg || 'Kaydedilemedi')); };
 const ncall = m => new Promise((res, rej) => { const id = ++seq; pend.set(id, { res, rej }); NATIVE.postMessage(JSON.stringify({ ...m, id })); });
 const b64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1] || ''); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
 async function nativeSave(blob, name) {
@@ -948,6 +985,28 @@ async function finishItem(it, r) {
 }
 setTimeout(() => { const sp = $('splash'); sp && sp.remove(); }, 2000);
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---- Yarim kalan donusumler (telefon uygulamasi) ----
+async function yarimListe() {
+  const kutu = $('yarim'); if (!NATIVE) return; let L = []; try { L = await ncall({ t: 'is-liste' }) || []; } catch { return; }
+  kutu.textContent = ''; if (!$('cancel').classList.contains('hide')) return;
+  for (const x of L.slice(0, 5)) {
+    const k = document.createElement('div'); k.className = 'card'; const b = document.createElement('b'); b.textContent = 'Yarım kalan: ' + x.ad;
+    const p = document.createElement('p'); p.style.cssText = 'color:var(--mut-t);font-size:.85rem;margin:6px 0 10px'; p.textContent = `${x.okunan} sayfa okunmuş${x.toplam ? ` (kitap ${x.toplam} sayfa)` : ''}. ` + (x.pdf ? 'Okunan sayfalar yeniden okunmaz.' : 'PDF kopyası tamamlanmamış: aynı PDF\'i yeniden seçersen okunan sayfalar yine kullanılır.');
+    const a = document.createElement('div'); a.className = 'acts'; const d = document.createElement('button'), s = document.createElement('button'); d.className = 'devam'; d.textContent = 'Devam et'; s.className = 'sec'; s.textContent = 'Kaydı sil';
+    d.onclick = () => yarimDevam(x, d).catch(e => { d.disabled = false; setSt('Devam edilemedi: ' + (e && e.message || e), true); }); s.onclick = async () => { s.disabled = true; try { await ncall({ t: 'is-sil', is: x.id }); } catch { /* yok say */ } yarimListe(); };
+    if (x.pdf) a.append(d); a.append(s); if (!x.pdf) a.classList.add('one'); k.append(b, p, a); kutu.append(k);
+  }
+}
+async function yarimDevam(x, dugme) {
+  dugme.disabled = true; setSt('PDF açılıyor…'); const CH = 3 * 128 * 1024, P = [];
+  for (let o = 0; o < x.boyut; o += CH) { const bin = atob(await ncall({ t: 'is-pdf-oku', is: x.id, off: o, len: CH })), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); P.push(new Blob([u])); }
+  const f = new File(P, x.ad, { type: 'application/pdf' }); if (f.size !== x.boyut) throw new Error('PDF kopyası eksik');
+  let ay = {}; try { ay = JSON.parse(x.ayar || '{}'); } catch { /* varsayilan */ }
+  for (const id of ['q', 'rep', 'lay', 'dens']) if (ay[id] && [...$(id).options].some(o => o.value === ay[id])) $(id).value = ay[id]; $('mode').value = 'reflow'; $('iv').value = 'on';
+  dosyalariAl([f]); if (ay.title && items[0]) { items[0].title = ay.title; const ti = items[0].el && items[0].el.querySelector('.ti'); if (ti) ti.value = ay.title; }
+  $('yarim').textContent = ''; $('go').click();
+}
+yarimListe();
 window.__ready = true;
 </script>
 </body>

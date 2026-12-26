@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { ActivityIndicator, Appearance, Platform, SafeAreaView, StatusBar as RNStatusBar, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Appearance, AppState, Platform, SafeAreaView, StatusBar as RNStatusBar, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { Asset } from 'expo-asset';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Sharing from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
-import { SaveSession, type Msg, type Sink } from './src/bridge';
+import { decodeBase64, SaveSession, type Msg, type Sink } from './src/bridge';
+import { IslemDeposu, type Db, type IslemMsg, type Kaynak } from './src/islem';
 
 /**
  * PDF → EPUB — Expo sarmalayıcı.
@@ -51,6 +52,30 @@ function makeSink(): Sink {
   };
 }
 
+// Yarida kalan donusumler: kaynak PDF kopyasi kalici belgeler klasorunde (onbellek degil), okunan sayfalar SQLite'ta.
+function makeKaynak(): Kaynak {
+  const dir = new Directory(Paths.document, 'pdf2epub-kaynak'), dosya = (id: string) => new File(dir, id + '.pdf'), gecici = (id: string) => new File(dir, id + '.part');
+  let yaz: ReturnType<File['open']> | null = null, oku: { id: string; h: ReturnType<File['open']> } | null = null;
+  const kapat = () => { try { yaz?.close(); } catch { /* zaten kapali */ } yaz = null; try { oku?.h.close(); } catch { /* zaten kapali */ } oku = null; };
+  return {
+    async basla(id) { kapat(); dir.create({ idempotent: true, intermediates: true }); const f = gecici(id); f.create({ overwrite: true }); yaz = f.open(FileMode.Truncate); },
+    async yaz(b) { if (!yaz) throw new Error('Dosya acik degil'); await yaz.writeBytes(b); },
+    async bitir(id) { kapat(); const h = dosya(id); if (h.exists) h.delete(); gecici(id).rename(id + '.pdf'); return dosya(id).uri; },
+    async boyut(id) { const f = dosya(id); return f.exists ? f.size ?? -1 : -1; },
+    async oku(id, off, len) { if (oku?.id !== id) { kapat(); oku = { id, h: dosya(id).open(FileMode.ReadOnly) }; } oku.h.offset = off; return oku.h.readBytes(len); },
+    async sil(id) { kapat(); for (const f of [dosya(id), gecici(id)]) if (f.exists) f.delete(); },
+  };
+}
+// expo-sqlite bu Expo Go surumunde yoksa uygulama eskisi gibi calisir, yalniz kaldigi yerden devam olmaz.
+let depoSozu: Promise<IslemDeposu | null> | null = null;
+const depoAl = () => depoSozu ??= (async () => {
+  try {
+    const sql = require('expo-sqlite') as typeof import('expo-sqlite');
+    const d = new IslemDeposu(await sql.openDatabaseAsync('pdf2epub-islem.db') as unknown as Db, makeKaynak(), decodeBase64);
+    await d.kur(); return d;
+  } catch { return null; }
+})();
+
 export default function App() {
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,9 +97,9 @@ export default function App() {
     })();
   }, []);
 
-  const ack = useCallback((id: number | undefined, ok: boolean, msg?: string) => {
+  const ack = useCallback((id: number | undefined, ok: boolean, msg?: string, veri?: unknown) => {
     if (id === undefined) return;
-    web.current?.injectJavaScript(`window.__nativeAck && window.__nativeAck(${id}, ${ok}, ${JSON.stringify(msg ?? '')}); true;`);
+    web.current?.injectJavaScript(`window.__nativeAck && window.__nativeAck(${id}, ${ok}, ${JSON.stringify(msg ?? '')}, ${JSON.stringify(veri ?? null).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}); true;`);
   }, []);
 
   const session = useMemo(() => new SaveSession(makeSink(), async (uri, name) => {
@@ -93,16 +118,30 @@ export default function App() {
       return;
     }
     queue.current = queue.current.then(async () => {
-      try { await session.handle(m); ack(m.id, true); }
+      try {
+        if (m.t.startsWith('is-')) { const d = await depoAl(); if (!d) throw new Error('Kayit yok'); ack(m.id, true, '', await d.handle(m as IslemMsg)); }
+        else { await session.handle(m); ack(m.id, true); }
+      }
       catch (err) { ack(m.id, false, String((err as Error)?.message ?? err)); }
     });
   }, [ack, session]);
 
+  // Arka plan: yeni sayfa okumasi baslatilmaz, geri gelince surer. iOS arka planda calismayi garanti etmez; o ana kadar okunan sayfalar zaten kayitlidir.
+  useEffect(() => {
+    let once = false;
+    const s = AppState.addEventListener('change', st => {
+      const v = st === 'background'; if (st === 'inactive' || v === once) return; once = v;
+      web.current?.injectJavaScript(`window.__arkaplan && window.__arkaplan(${v}); true;`);
+      queue.current = queue.current.then(async () => { await (await depoAl())?.arkaplan(v); }).catch(() => {});
+    });
+    return () => s.remove();
+  }, []);
+
   // Bellek yetmeyip WebView surecu olurse (ozellikle buyuk PDF'lerde) uygulama bos ekranda kalmasin.
   const crashed = useCallback(() => {
     deactivateKeepAwake('convert').catch(() => {});
-    setNotice('Bellek yetmedi, dönüştürücü yeniden başlatıldı. Kaliteyi "Küçük dosya" yapıp tekrar dene.');
-    setKey(k => k + 1);
+    setNotice('Bellek yetmedi, dönüştürücü yeniden başlatıldı. Aşağıda "Yarım kalan" görünüyorsa oradan devam et; görünmüyorsa kaliteyi "Küçük dosya" yapıp tekrar dene.');
+    queue.current = queue.current.then(async () => { await (await depoAl())?.coktu(); }).catch(() => {}).then(() => setKey(k => k + 1));
   }, []);
 
   const bg = dark ? '#0B1713' : '#FAF9F5';
