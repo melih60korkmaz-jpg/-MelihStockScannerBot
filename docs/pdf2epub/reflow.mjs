@@ -1414,13 +1414,24 @@ const kalipIskelet = w => w.replace(/m/g, 'ın').replace(/r[ıi]/g, 'n').replace
 const okunamaz = w => /[bcçdfgğhjklmnprsştvyzqwx]{4}|^[bcçdfgğhjklmnprsştvyz]{3}|[bcçdfgğhjkmpsştvyz]{2}$|[qxw]|(.)\1\1/.test(w) && !/(?:rt|rk|lk|lt|nk|nt|st|nç|rs|rç|lp|rp|ft|şk|sk)$/.test(w) || /[aeıioöuü]{3}/.test(w);
 const yeniYigilma = (x, v) => (v.match(/[aeıioöuü]{2}/g) || []).length > (x.match(/[aeıioöuü]{2}/g) || []).length;
 const kanitli = (x, v, dict, V) => dict.has(v) || ((V && (V.T.get(v) || 0) >= 2) || kalipIskelet(x.replace(/t/g, 'T')) === kalipIskelet(v.replace(/t/g, 'T')) || okunamaz(x) || (gorunus(x) === gorunus(v) && !yeniYigilma(x, v)) || (ekliKelime(v, dict) && !(v.length < x.length && /(.)\1/.test(x))));
+// Sapkali harf (â î û): yalniz sayfa goruntusunde AYNI yerdeki kelime sapkali okunuyorsa, diger butun harfler PDF ile birebir ayniysa ve kelime Turkce ise geri konur; sozlukten tahminle eklenmez ("hala" / "hâlâ" ayri kelimelerdir).
+// Olcum: motor Almanca "ä"yi de "â" okuyor (Gespräch), bu yuzden sapkali kok sozlukte olmali ya da sapka k/g/l'den sonra gelmeli ve kelime taninmali.
+const sapkasiz = w => w.replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
+function sapkaliTurkce(y, dict, taninan) {
+  const son = Math.max(y.lastIndexOf('â'), y.lastIndexOf('î'), y.lastIndexOf('û')); if (son < 0) return false; if (dict.has(y)) return true;
+  for (let k = y.length - 1; k > son && k >= 4; k--) if (dict.has(y.slice(0, k)) && SFX.some(x => y.slice(k).startsWith(x))) return true;
+  if (!(taninan(sapkasiz(y)) || taninan(y))) { if (!/(kâr|gâr|gâh|gân)(?=$|[^âîû])/.test(y)) return false; }
+  for (let k = y.length - 1; k > son && k >= 3; k--) if (dict.has(y.slice(0, k))) return true;
+  return [...y.matchAll(/[âîû]/g)].every(m => m[0] === 'â' && /[kgl]/.test(y[m.index - 1] || ''));
+}
+let _sapkaMap = null; function sapkaAdayi(w, dict) { if (!_sapkaMap || _sapkaMap.d !== dict) { const m = new Set(); for (const k of dict.keys()) if (/[âîû]/.test(k) && k.length >= 3) m.add(sapkasiz(k)); _sapkaMap = { d: dict, m }; } return _sapkaMap.m.has(w); }
 function siraDuzelt(b, hamToks, dict, V) {
   const text = b.runs.map(r => r.t).join(''), wa = [...text.matchAll(/\p{L}+/gu)].map(m => ({ r: m[0], o: m.index, w: trLower(m[0]) })), tk = hamToks.map(trLower);
   const taninan = w => !noktasiz(w, dict) && (dict.has(w) || gecerliCekim(w, dict) || morphKnown(w, dict, 3, 0, true)), norm = y => { if (taninan(y)) return y; const a = karisanHarf(y, dict) || kalanKalip(y, dict); return a && taninan(a) ? a : null; };
   const buyuk = x => /^\p{Lu}/u.test(x), hepBuyuk = x => x.length > 1 && x === x.toLocaleUpperCase('tr') && x !== x.toLocaleLowerCase('tr');
   const kapital = x => { const h = x.replace(/[iıİIl1\P{L}]/gu, ''); return h.length >= 2 && h === h.toLocaleUpperCase('tr'); };   // "SINYALLERi": karisan i/l disinda hepsi buyuk
   const yaz = (v, x, y) => kapital(x) ? (kapital(y) ? v.toLocaleUpperCase('tr') : null) : hepBuyuk(y) ? null : (buyuk(y) ? v[0].toLocaleUpperCase('tr') + v.slice(1) : v), edits = [], karar = new Map();
-  for (const e of siraEsle(wa.map(x => x.w), tk)) {
+  for (const e of siraEsle(wa.map(x => sapkasiz(x.w)), tk.map(sapkasiz))) {
     const X = wa[e.i], son = wa[e.i + e.n - 1], end = son.o + son.r.length;
     if (e.n === 1 && e.m === 1) { if (e.capa) karar.set(X.o, tk[e.j]); } if (!e.capa) continue;
     if (e.n === 2) { const ara = text.slice(X.o + X.r.length, son.o); const y = tk[e.j], x = X.w + son.w, v = norm(y) || (x === y && !dict.has(X.w) && !dict.has(son.w) ? y : null);
@@ -1428,7 +1439,8 @@ function siraDuzelt(b, hamToks, dict, V) {
       if (v && v !== son.w && v !== X.w && v.length >= 4 && (x === v || !dict.has(X.w) || kanitli(x, v, dict, V)) && lev(x, v) <= (v.length >= 7 ? 2 : 1) && v.length >= x.length - (dict.has(X.w) ? 0 : 1) && !(dict.has(X.w) && dict.has(son.w) && son.w.length > 3 && X.w.length > 3)) { const o = yaz(v, X.r, hamToks[e.j]); if (o) { edits.push([X.o, end, o, X.r + ara + son.r]); karar.set(X.o, y); karar.set(son.o, y); } } continue; }
     if (e.m === 2) { const p = tk[e.j], q = tk[e.j + 1]; if (p + q === X.w && !taninan(X.w) && taninan(p) && taninan(q) && !SUFFIX_ONLY.has(q)) { edits.push([X.o, end, X.r.slice(0, p.length) + ' ' + X.r.slice(p.length), X.r]); karar.set(X.o, X.w); } continue; }
     const x = X.w, y = tk[e.j]; if (x === y || x.length < 3) continue;
-    if (/[âîû]/.test(y) && x === y.replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u')) continue;
+    if (/[âîû]/.test(y) && !/[âîû]/.test(x) && x === sapkasiz(y)) { if (sapkaliTurkce(y, dict, taninan)) { const o = yaz(y, X.r, hamToks[e.j]); if (o) edits.push([X.o, end, o, X.r]); } continue; }
+    if (/[âîû]/.test(y) && !/[âîû]/.test(x) && y.length >= 4 && x.length === y.length && dict.has(y) && lev(x, sapkasiz(y)) === 1) { const o = yaz(y, X.r, hamToks[e.j]); if (o) edits.push([X.o, end, o, X.r]); continue; }   // "bala", "hata" / goruntude "hâlâ": sapkali okuma guclu kanittir (olcum: Turkce kelimede yanlis sapka yok)
     if (/^[IVXl]+$/.test(X.r)) { const rm = X.r.replace(/l/g, 'I'); karar.set(X.o, x); if (rm !== X.r && /^[IVXl1ıi]+$/i.test(hamToks[e.j]) && /[VX]|II/.test(rm)) edits.push([X.o, end, rm, X.r]); continue; }
     const xT = taninan(x), v = norm(y);
     if (v && v !== x && !xT) { if (kanitli(x, v, dict, V) && v.length >= x.length - 1 && lev(x, v) <= Math.max(2, Math.floor(v.length * 0.4)) && (x.length > 3 || lev(x, v) === 1)) { const o = yaz(v, X.r, hamToks[e.j]); if (o) edits.push([X.o, end, o, X.r]); } continue; }
@@ -1461,7 +1473,7 @@ function satirYaziya(blocks, metin, dict, info, yun = null) {
     if (ham.some(w => w.length >= 5 && !(yVar && !iyi(w)) && !kel(y).some(q => q === w || q.includes(w) || lev(q, w) <= Math.ceil(q.length * 0.45)))) continue;   // PDF satirindaki bir kelimenin goruntu satirinda karsiligi yoksa kelime kaybolmasin: resim kalir
     const oncekiS = y0 > 0 ? son(satirlar[y0 - 1]) : null, oncekiK = once && /(\p{L}+)\s*$/u.exec(once.text), ps = once && (son(once.text) || (oncekiS && oncekiK && trLower(oncekiS[1]) === trLower(oncekiK[1]) ? oncekiK : null)), K = [...y.matchAll(/\p{L}+/gu)], kb = K.length ? trLower(K[0][0]) : ''; if (tire && !(sonra && bas(sonra.text))) continue;
     const sb = tire ? trLower(bas(sonra.text)[1]) : '', tamam = tire && !iyi(trLower(tire[1]) + sb) && sb.length > tire[1].length + 1 && sb.startsWith(trLower(tire[1])) && iyi(sb), ek = tamam ? sb.slice(tire[1].length) : sb;   // sonraki satirin basi daha once tamamlanmissa ("sa-" + "sadakat") parca iki kez yazilmaz
-    const tam = K.every((m, k) => { let w = trLower(m[0]); if (k === 0 && ps) w = trLower(ps[1]) + w; if (k === K.length - 1 && tire) w += ek; return iyi(w) || (YK && YK.has(w)) || (k === 0 && !ps && !f.satir.bas && H.has(kb)) || (m[0].length >= 3 && !(k === 0 && ps) && !(k === K.length - 1 && tire) && f.satir.t.replace(/\s/g, '').includes(m[0])) || (m[0].length === 1 && /^[oO]$/.test(m[0])); }); if (!tam) continue;
+    const tam = K.every((m, k) => { let w = trLower(m[0]); if (k === 0 && ps) w = trLower(ps[1]) + w; if (k === K.length - 1 && tire) w += ek; if (/[iı]{2}/.test(w) && !dict.has(w)) return false; return iyi(w) || (YK && YK.has(w)) || (k === 0 && !ps && !f.satir.bas && H.has(kb)) || (m[0].length >= 3 && !(k === 0 && ps) && !(k === K.length - 1 && tire) && f.satir.t.replace(/\s/g, '').includes(m[0])) || (m[0].length === 1 && /^[oO]$/.test(m[0])); }); if (!tam) continue;
     const ekle = (b, t) => { b.runs.push({ t }); b.text = b.runs.map(r => r.t).join(''); }, birlesOnce = once && !f.satir.bas && (ps || !/[.!?…:]["”'’)]*\s*$/.test(once.text) || !once.satirSonu); let hedef;
     if (birlesOnce) { hedef = once; if (ps) { const r = [...once.runs].reverse().find(q => q.t.trim()); r.t = r.t.replace(/[-\u00AD]\s*$/, ''); ekle(once, y); } else ekle(once, ' ' + y); blocks.splice(i, 1); i--; }
     else { hedef = blocks[i] = { type: 'p', cls: once ? once.cls : '', runs: [{ t: y }], text: y, page: f.page, nlines: 1 }; }
@@ -1533,7 +1545,7 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
   const sim = (a, b, tol) => { if (Math.abs(a.length - b.length) > tol) return false; return lev(a, b) <= tol; };
   let pk = 0;
   // iki sayfa ayni anda okunur (ilk sayfa islenirken sonraki cihazda okunmaya baslar)
-  const cached = pg => !!(imageText.cached && imageText.cached(pg)), entries = [...byPage].sort((a, b) => (cached(b[0]) - cached(a[0])) || (cnt.get(b[0]) - cnt.get(a[0]))), jobs = new Map(), launch = i => { if (i < entries.length && !jobs.has(i) && !isCancelled() && !overBudget()) jobs.set(i, (async () => { try { return await imageText(entries[i][0], i + 1, byPage.size); } catch { return null; } })()); };
+  const cached = pg => !!(imageText.cached && imageText.cached(pg)), entries = [...byPage].sort((a, b) => (cached(b[0]) - cached(a[0])) || (cnt.get(b[0]) - cnt.get(a[0]))), jobs = new Map(), launch = i => { if (i < entries.length && !jobs.has(i) && !isCancelled() && !overBudget()) jobs.set(i, (async () => { try { return await imageText(entries[i][0], i + 1, entries.length); } catch { return null; } })()); };
   const okunan = [];   // once sayfalar okunur, sonra eslenir: sayfa sonunda bolunen paragrafin devami sonraki sayfanin okumasinda aranir
   launch(0); launch(1);
   for (let ei = 0; ei < entries.length; ei++) {
@@ -1546,6 +1558,9 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
       if (txt === undefined) { info.skipped = entries.length - ei; info.timeLimit = true; break; } } catch { txt = null; } jobs.delete(ei); pk++;
     if (txt == null) { info.failedPages++; continue; }
     info.pages++; okunan.push([pg, hepsi.get(pg) || bl, txt]);
+    if (ei === entries.length - 1 && !info.sapkaEk) { info.sapkaEk = -1;   // okunan sayfalarda sapkalar kayipsa, henuz okunmayan ve sapka alabilecek kelime iceren sayfalar da okunur
+      const say = t => [...String(t).matchAll(WORDS)].filter(m => /[âîû]/.test(trLower(m[0])) && dict.has(trLower(m[0]))).length; let g = 0, p = 0; for (const [, bs, t] of okunan) { g += say(t); p += bs.reduce((q, b) => q + say(b.text || ''), 0); }
+      if (g >= 3 && p < g * 0.5) { const var_ = new Set(entries.map(x => x[0])), ek = [...hepsi].filter(([q, bs]) => !var_.has(q) && bs.some(b => [...b.text.matchAll(WORDS)].some(m => sapkaAdayi(trLower(m[0]), dict)))); entries.push(...ek); info.sapkaEk = ek.length; launch(ei + 1); launch(ei + 2); } }
   }
   const metin = new Map(okunan.map(([pg, , t]) => [pg, t])), hamTok = t => [...String(t).replace(/(\p{L})[-\u00AD]\s*\n\s*(\p{L})/gu, '$1$2').matchAll(WORDS)].map(m => m[0]);
   // sayfa olcumu (duzeltmeden ONCE): PDF ve goruntu metni ne kadar ayri, kac kelime supheli
@@ -1560,7 +1575,7 @@ async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 
     const caseLike = (w0, t) => (w0.length > 1 && w0.replace(/[lI1iı]/g, 'X') === w0.replace(/[lI1iı]/g, 'X').toLocaleUpperCase('tr') && (w0.match(/\p{Lu}/gu) || []).length >= 2 ? t.toLocaleUpperCase('tr') : /^\p{Lu}/u.test(w0) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : t);
     for (const b of bl) {
       let ch = false, partner = new Map();
-      const sd = siraDuzelt(b, hamlar, dict, V); if (sd.edits.length) { applyEdits(b.runs, sd.edits); ch = true; for (const [, , y, x] of sd.edits) { info.fixed++; info.sira = (info.sira || 0) + 1; if (info.log.length < 6000) info.log.push([pg, x, y]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: x, to: y, act: 'düzeltildi (sayfa görüntüsünde aynı yerdeki kelime)', seviye: 'yüksek' }); } }
+      const sd = siraDuzelt(b, hamlar, dict, V); if (sd.edits.length) { applyEdits(b.runs, sd.edits); ch = true; for (const [, , y, x] of sd.edits) { info.fixed++; info.sira = (info.sira || 0) + 1; if (/[âîû]/.test(trLower(y)) && !/[âîû]/.test(trLower(x))) info.sapka = (info.sapka || 0) + 1; if (info.log.length < 6000) info.log.push([pg, x, y]); st.corrected++; if (st.report && st.report.length < 6000) st.report.push({ page: pg, from: x, to: y, act: 'düzeltildi (sayfa görüntüsünde aynı yerdeki kelime)', seviye: 'yüksek' }); } }
       const kay = o => { let d = 0; for (const [s0, e0, y] of sd.edits) if (s0 <= o) d += y.length - (e0 - s0); return o + d; }, karar = new Map(); for (const [o, y] of sd.karar) if (!sd.edits.some(([s0, e0]) => o >= s0 && o < e0)) karar.set(kay(o), y); const degisti = new Set(sd.edits.map(([s0, e0, y]) => kay(s0) - (y.length - (e0 - s0))));
       const repl = (w0, off, whole) => {
         const w = trLower(w0);

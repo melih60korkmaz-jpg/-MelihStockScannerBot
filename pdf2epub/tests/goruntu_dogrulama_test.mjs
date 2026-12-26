@@ -70,4 +70,14 @@ for (const [p0, o0, b0] of [
   let r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine'), B('h', '(Evavtiwç of 7toA.A.oi t0iç crocjıotç) ya da bilgelerin çoğu'), B('p', 'kimsenin kanaatine karşıt bir kanaat benimser.')]); ok(r.length === 1 && / kanaatine \(Evav.* çoğu kimsenin /.test(r[0]), '14 birlesmeli: ' + r.join('|'));
   r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine uyar.'), B('h', 'Eristik DiyA.ektik'), B('p', 'Yeni bölümün ilk paragrafı burada başlar.')]); ok(r.length === 3, '14 baslik korunmali');
   r = dene([B('p', 'Bu durumda herhangi bir kimse çoğu zaman bilgelerin kanaatine'), B('p', 'uyar ve böylece konu kapanır.')]); ok(r.length === 2, '14 belirtisiz birlesmez'); }
+// 15) sapkali harf: yalniz goruntude ayni yerde sapkaliysa geri konur
+{ const dene = (p, g) => { const b = mk(p), r = _debug.siraDuzelt(b, [...g.matchAll(/\p{L}+/gu)].map(m => m[0]), dict, { T: new Map(), BG: new Map() }); let t = b.text; for (const [s, e, y] of [...r.edits].sort((a, c) => c[0] - a[0])) t = t.slice(0, s) + y + t.slice(e); return t; };
+  const tut = (ad, p, g, bek) => { const r = dene(p, g); ok(r === bek, '15 ' + ad + ': ' + r); };
+  tut('geri konur', 'adamın zekası hala aynı yerde ve imkanı yoktu', 'adamın zekâsı hâlâ aynı yerde ve imkânı yoktu', 'adamın zekâsı hâlâ aynı yerde ve imkânı yoktu');
+  tut('sayfada sapka yoksa', 'babamın kız kardeşi olan hala bize geldi ve kar yağdı', 'babamın kız kardeşi olan hala bize geldi ve kar yağdı', 'babamın kız kardeşi olan hala bize geldi ve kar yağdı');
+  tut('almanca', 'karşılıklı konuşmak (Gesprach) sözcüğü ile anlatılır', 'karşılıklı konuşmak (Gesprâch) sözcüğü ile anlatılır', 'karşılıklı konuşmak (Gesprach) sözcüğü ile anlatılır');
+  tut('ö yanlis okunmus', 'bunu ona söylemekten başka çare yoktu', 'bunu ona sâylemekten başka çare yoktu', 'bunu ona söylemekten başka çare yoktu');
+  tut('PDF sapkasi silinmez', 'bu imkân ona hiç verilmedi', 'bu imkan ona hiç verilmedi', 'bu imkân ona hiç verilmedi');
+  tut('bozuk hâlâ', 'kendisini bala boyun eğmiş ve öfkeli', 'kendisini hâlâ boyun eğmiş ve öfkeli', 'kendisini hâlâ boyun eğmiş ve öfkeli');
+  tut('buyuk harf', 'BU KIZ HALA ÇOK MUTLU', 'BU KIZ HÂLÂ ÇOK MUTLU', 'BU KIZ HÂLÂ ÇOK MUTLU'); }
 console.log(fail ? 'GORUNTU DOGRULAMA: BASARISIZ' : 'GORUNTU DOGRULAMA: TAMAM (bagimsiz goruntu okumasiyla dogrulama, tahmin yok, ozel isim/buyuk harf/yapisik kelime/tire isareti)'); process.exit(fail);

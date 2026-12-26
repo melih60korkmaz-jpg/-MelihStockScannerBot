@@ -246,3 +246,7 @@ Yazar adı dosya adından ayrılır (`adYazarAyir`).
 
 Lisans sütunu npm paketinin bildirimidir; tesseract eğitim verisinin kendi lisansı ayrıca doğrulanmadı. Hunspell: `dictionary-tr` MIT, ama `dictionary-de`/`-la`/`-el-polyton` GPL -> uygulamaya gömülmedi.
 Süre (sunucu, tek iş parçacığı): sayfa başına tur 1,7-3,2 sn, tur+grc 3,1-5,6 sn. iPhone süresi ve belleği ÖLÇÜLMEDİ.
+
+## 28. Şapkalı harfler (â î û)
+Ölçüm: `tur` okumasının şapkalı okuduğu 177 kelime sayfa kesitleriyle karşılaştırıldı; Türkçe olanların hepsinde sayfada şapka var ("sâylemekten" dışında: ö). Yanlış okuma Almanca ä ve Yunancada. î çoğu zaman i okunuyor (Sînâ -> Sinâ), geri gelmez.
+Kural (`siraDuzelt`): görüntüde aynı yerdeki kelime şapkalı, diğer harfler PDF ile birebir aynı, kelime Türkçe.  Ek: şapkalı sözlük kelimesi tek harf farkla bozulmuşsa ("bala" -> "hâlâ") o da düzelir. Sözlükten tahminle şapka EKLENMEZ. PDF'teki şapka silinmez. Okunan sayfalarda şapkalar kayıpsa, okunmamış aday sayfalar da okunur (`sapkaEk`).
