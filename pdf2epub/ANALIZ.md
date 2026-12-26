@@ -316,3 +316,10 @@ En yavaş adım `italikYaz` içindeki `siraEsle`: her kelime çifti için metin 
 Hızlandırma: kelimeler sayıya çevrilir, alt sınırı yetmeyen çift ölçülmez. Sonuç eskisiyle birebir aynı (`esleme_hiz_test.mjs`; iki kitabın bütün bölüm dosyaları aynı).
 Bilgisayarda son sayfadan bitişe: 152 sayfalık kitap 25,2 → 8,2 sn, 455 sayfalık kitap 22,5 → 15,3 sn. iPhone'da ölçülmedi.
 Gösterge: sayfalar %0-90, bitiş adımları adlarıyla %90-99.
+
+## 34. Kalan harf kalıpları ve dipnot numaraları (Aralık 2026)
+
+- `kalanHarf`: tekrar eden OCR kalıpları ("Içinde", "olduOunu", "aldıQınız", "habrlamak", "bağımh", "vak.it", "sıfir", dipnot sonunda `]` yerine J/l/ı). Yalnız tanınmayan kelime, tek tanınan karşılık ve Türkçe komşu varsa değişir. "çabşmaların" gibi iki karşılıklı (çalışma/çatışma) kelime kalır.
+- `dipnotKalan`: numaralar kitap boyunca artıyorsa, yeri bulunamayan numara iki komşu numaranın yeri arasında aranır; tek aday varsa yazılır. Schopenhauer'da 36 numara (hepsi okundu, yanlış görülmedi); diğer üç kitapta 0 değişiklik.
+- Ölçüm: sözlükten çıkarılan 5489 geçerli kelimeden 17'si değişti; çoğu sözlükteki noktasız yazım gürültüsü ("yardim"→"yardım").
+- Kalan: metinde izi olmayan dipnot işaretleri, metin katmanındaki bozuk Yunanca, silik künye satırları (resim).

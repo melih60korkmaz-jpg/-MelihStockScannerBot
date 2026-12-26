@@ -1,0 +1,13 @@
+// Tekrar eden OCR harf kaliplari ve kitap boyu dipnot sirasi: tek karsilik varsa duzelir, yoksa dokunulmaz.
+import { _debug as D } from '../../docs/pdf2epub/reflow.mjs'; import { loadTrDict } from '../../docs/pdf2epub/trdict.mjs';
+const d = await loadTrDict(); let hata = 0; const esit = (g, w, a) => { if (g !== w) { hata++; console.log('  HATA', a || '', JSON.stringify(g), 'beklenen', JSON.stringify(w)); } };
+const P = (t, x = {}) => ({ type: 'p', cls: '', page: 1, runs: [{ t }], text: t, ...x }), run = (t, x) => { const b = [P(t, x)]; D.kalanHarf(b, d, D.vocabOf(b), { corrected: 0, report: [] }); return b[0].text; };
+for (const [g, w] of [['bunun Içinde ve Istemeyen kişi', 'bunun İçinde ve İstemeyen kişi'], ['böyle olduOunu ve aldıQınız şeyi', 'böyle olduğunu ve aldığınız şeyi'], ['hiç vak.it kaybetmeden ak.la yakın', 'hiç vakit kaybetmeden akla yakın'],
+  ['bunu bu\\unur sanıp', 'bunu bulunur sanıp'], ['onu habrlamak ve bağımh olmak', 'onu hatırlamak ve bağımlı olmak'], ['böyle arkadaşlarımiz var', 'böyle arkadaşlarımız var'], ['yeni sıfir noktası', 'yeni sıfır noktası']]) esit(run(g), w);
+for (const t of ['hayati bir saati ve kasti iş', 'bunu kontroldm sonra', 'ketlenme ve gözlemlenebilen durum', 'Bir şey oldu.Sonra gitti', 'web sayyayincilik.com adresi', 'dictum simpliciter argumenta sophistry', 'iPhone ve YouTube ile', 'çabşmaların sonu']) esit(run(t), t);
+esit(run('19 [: Osteologie, kemikbilim.l', { cls: 'fn' }), '19 [: Osteologie, kemikbilim.]'); esit(run('83 (: Tief, Hoch.J', { cls: 'fn' }), '83 [: Tief, Hoch.]');
+{ const fn = (n, p) => P(n + ' Açıklama metni burada.', { cls: 'fn', page: p }), S = n => ({ t: String(n), sup: true }), B = [];
+  for (let n = 120; n < 130; n++) { const p = n - 119, R = n === 122 ? [{ t: 'Bu cümle burada biter. ı22 Yeni cümle başlar.' }] : n === 125 ? [{ t: 'Böyle yazar "pavebo".ı2s Belediye zabıtası.' }] : n === 127 ? [{ t: 'İlk aday burada.127 ve ikinci aday.127 vardır.' }] : [{ t: 'Metin sürer.' }, S(n), { t: ' Devamı gelir.' }]; B.push({ ...P(R.map(r => r.t).join(''), { page: p }), runs: R }, fn(n, p)); }
+  D.dipnotKalan(B, d, { report: [] }); const f = k => B[(k - 120) * 2].runs.filter(r => r.sup).map(r => r.t).join(); esit(f(122), '122', 'dipnot'); esit(f(125), '125', 'dipnot'); esit(f(127), '', 'iki aday'); esit(B[4].text, 'Bu cümle burada biter.122 Yeni cümle başlar.', 'metin');
+  const C = []; for (let p = 1; p < 8; p++) for (const n of [1, 2]) C.push(P('Yazı.ı' + n + ' devam', { page: p }), fn(n, p)); if (D.dipnotKalan(C, d, { report: [] })) { hata++; console.log('  HATA: her sayfada yeniden baslayan numara'); } }
+console.log('KALAN HARF/DIPNOT SIRASI: ' + (hata ? 'FARK VAR' : 'TAMAM')); process.exit(hata ? 1 : 0);
