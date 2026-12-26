@@ -15,6 +15,7 @@ const inject =
   `<script>window.__PDFJS_B64__="${b64(new URL('lib/pdf.min.mjs', root))}";` +
   `window.__REFLOW_B64__="${b64(new URL('reflow.mjs', root))}";` +
   `window.__TRDICT_B64__="${b64(new URL('trdict.mjs', root))}";` +
+  `window.__TRGENIS_B64__="${b64(new URL('trgenis.mjs', root))}";` +
   `window.__WORKER_B64__="${b64(new URL('lib/pdf.worker.min.mjs', root))}";` +
   `window.__SF__=${JSON.stringify(fonts)};` +
   `window.__OCR_B64__=${JSON.stringify({ lib: b64(new URL('lib/ocr/tesseract.min.js', root)), worker: b64(new URL('lib/ocr/worker.min.js', root)), core: b64(new URL('lib/ocr/core.wasm.js', root)), coresimd: b64(new URL('lib/ocr/core-simd.wasm.js', root)), lang: b64(new URL('lib/ocr/tur.traineddata.gz', root)), grc: b64(new URL('lib/ocr/grc.traineddata.gz', root)) })};</script>\n`;

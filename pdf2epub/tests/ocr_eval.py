@@ -35,11 +35,15 @@ def main(truth, epub, base=None):
     if base:   # base = onarimsiz EPUB: onarimin BOZDUGU (base'de dogru, burada yanlis) kelimeleri say
         mb = matched(T, [w for pg in epub_pages(base) for w in pg]); bad = mb - m
         # Sentetik dogru metindeki sozlukte olmayan unlu uyumu bozuk kelimeler ("toplanmiş", "verdı") duzeltilirse bozma sayilmaz: yalniz i/ı farki
-        fold = lambda w: w.replace('ı', 'i').replace('I', 'i').replace('İ', 'i')
+        # ("düşündu", "değerlendirdu": ince govdeye kalin ek) ayni turden: u/ü yalniz dogru metindeki kelimenin ince/kalin uyumu bozuksa ve duzeltme kirigi azaltiyorsa esit sayilir
+        fold0 = lambda w: w.replace('ı', 'i').replace('I', 'i').replace('İ', 'i')
+        kirik = lambda w: (lambda u: sum((x in 'eiöü') != (y in 'eiöü') for x, y in zip(u, u[1:])))([c for c in w.replace('I', 'ı').replace('İ', 'i').lower() if c in 'aeıioöuü'])
+        ayni = lambda t, e: fold0(t) == fold0(e) or (kirik(e) < kirik(t) and fold0(t).replace('ü', 'u') == fold0(e).replace('ü', 'u'))
         sm = difflib.SequenceMatcher(None, T, E, autojunk=False); benign = set()
         for t, i1, i2, j1, j2 in sm.get_opcodes():
-            if t == 'replace' and i2 - i1 == j2 - j1 and all(fold(T[i1 + k]) == fold(E[j1 + k]) for k in range(i2 - i1)): benign.update(range(i1, i2))
+            if t == 'replace' and i2 - i1 == j2 - j1: benign.update(i1 + k for k in range(i2 - i1) if ayni(T[i1 + k], E[j1 + k]))   # kelime kelime: yanindaki baska hata bunu bozulmus gostermesin
         bad -= benign
+        if len(sys.argv) > 4: print('BOZULAN:', [T[k] for k in sorted(bad)])
         msg += f"   duzelttigi: {len(m - mb)}   BOZDUGU: {len(bad)}"
     print(msg); return ok, tot
 if __name__ == '__main__': main(*sys.argv[1:4])

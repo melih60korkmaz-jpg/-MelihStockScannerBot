@@ -21,6 +21,11 @@ cases = {
  'nav_yok': lambda n,d: None if n.endswith('nav.xhtml') else d,
  'kirik_nav_baglanti': lambda n,d: (d.replace(b'href="c0001.xhtml',b'href="c9999.xhtml',1) if n.endswith('nav.xhtml') else d),
  'gorsel_yok': lambda n,d: None if n.startswith('OEBPS/images/') else d,
+ 'cift_bolum': lambda n,d: (re.sub(rb'(<itemref [^>]*/>)',rb'\1\1',d,count=1) if n.endswith('.opf') else d),
+ 'cift_kimlik': lambda n,d: (re.sub(rb'(<item [^>]*/>)',rb'\1\1',d,count=1) if n.endswith('.opf') else d),
+ 'kimlik_yok': lambda n,d: (re.sub(rb'<dc:identifier.*?</dc:identifier>',b'',d) if n.endswith('.opf') else d),
+ 'denetim_karakteri': lambda n,d: (d.replace(b'<body>',b'<body><p>a\x02b</p>',1) if n.endswith('c0001.xhtml') else d),
+ 'bicim_yok': lambda n,d: (d.replace(b'style.css',b'yok.css') if n.endswith('c0001.xhtml') else d),
  'container_yok': lambda n,d: None if n.endswith('container.xml') else d,
 }
 bad=0

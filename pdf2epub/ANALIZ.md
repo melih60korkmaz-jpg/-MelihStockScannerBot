@@ -323,3 +323,17 @@ Gösterge: sayfalar %0-90, bitiş adımları adlarıyla %90-99.
 - `dipnotKalan`: numaralar kitap boyunca artıyorsa, yeri bulunamayan numara iki komşu numaranın yeri arasında aranır; tek aday varsa yazılır. Schopenhauer'da 36 numara (hepsi okundu, yanlış görülmedi); diğer üç kitapta 0 değişiklik.
 - Ölçüm: sözlükten çıkarılan 5489 geçerli kelimeden 17'si değişti; çoğu sözlükteki noktasız yazım gürültüsü ("yardim"→"yardım").
 - Kalan: metinde izi olmayan dipnot işaretleri, metin katmanındaki bozuk Yunanca, silik künye satırları (resim).
+
+## 35. Geniş Türkçe sözlük, son denetim, EPUB son kontrolü (Aralık 2026)
+
+**Geniş sözlük.** `trgenis.mjs`: Hunspell Türkçe (MIT, © Harun Reşit Zafer) ekleriyle açıldı; 1.339.849 kelime, 2,84 MB, tamamı cihazda. Bilgisayarda 0,23 sn'de açılıyor. 61 bin kelimelik sıklık sözlüğü duruyor; içindeki 460 noktasız yazım ("oldugu", "icin") kullanım sırasında ayıklanıyor. Dosya açılamazsa eski davranış sürer.
+İlk deneme (geniş sözlükteki her kelimeyi "doğru" saymak) kötüleştirdi: "aynca", "sorunlan" gibi hatalar sözlükte bulunduğu için düzeltilmedi, kelimeler bölündü. Bu yüzden geniş sözlük yalnız kelime bölmeyi engeller, parça birleştirmeyi ve son geçişteki tek karşılığı kanıtlar.
+Son geçişe eklenen kalıplar: rn→m, i/ı/l, e→c, ii→ü, h/li, q→g/ğ, düşmüş noktalar ("görmedigini").
+
+**Son denetim.** `duzeltmeDenetle`: geçerli yazımı tanınmayan bir şeye çeviren düzeltme geri alınır. Dört kitabın 4.254 kaydında iki yanlış buldu ("açısın dan"→"açınından", "bir yatkınlığınız"→"biryatkınlığınız"). Her kayıtta yöntem ve sonucun bulunduğu sözlük yazılır (`duzeltmeKaynak`).
+
+**EPUB son kontrolü.** Yeni maddeler: çift dosya/kimlik/bölüm, eksik kitap kimliği, denetim karakteri, eksik biçim dosyası, türü içeriğiyle uyuşmayan görsel (hata); listede olmayan dosya, bölüm içinde çift kimlik, bölüm içi kırık bağlantı (uyarı). Bozuk paket denemeleri `qa_negative.py`; dört gerçek kitap hatasız ve uyarısız geçti.
+
+**Bilinen.** 4.984 geçerli kelime iki sözlükten de çıkarılınca 60'ı yanlış değişti (%1,2; "çalışma"→"çalışına" türü). Yani iki sözlükte de olmayan geçerli bir kelime nadiren bozulabilir. iPhone'da süre ve bellek ölçülmedi. Test: `genis_sozluk_test.mjs`.
+
+**Ölçüm aracı değişikliği.** `ocr_eval.py` uydurma metinle çalışır; metindeki "düşündu", "farkiniz" gibi uyumu bozuk kelimelerin düzeltilmesi "bozma" sayılıyordu (ilk koşu: 15). ı/i için var olan kural u/ü'ye genişletildi ve kelime kelime uygulanıyor; 3 kelimelik sınır aynı. Aynı incelemede çıkan gerçek kusurlar ("acemii"→"acemli", "düşüncei"→"düşüncel") motorda düzeltildi. Yeni sonuç: 0 bozulan.

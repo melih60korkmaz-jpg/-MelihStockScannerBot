@@ -127,6 +127,7 @@ node dipnot_bolge_test.mjs || fail=1
 node bosluk_harf_test.mjs || fail=1
 node esleme_hiz_test.mjs || fail=1
 node kalan_harf_test.mjs || fail=1
+node genis_sozluk_test.mjs || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1
