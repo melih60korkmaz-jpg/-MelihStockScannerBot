@@ -337,3 +337,9 @@ Son geçişe eklenen kalıplar: rn→m, i/ı/l, e→c, ii→ü, h/li, q→g/ğ, 
 **Bilinen.** 4.984 geçerli kelime iki sözlükten de çıkarılınca 60'ı yanlış değişti (%1,2; "çalışma"→"çalışına" türü). Yani iki sözlükte de olmayan geçerli bir kelime nadiren bozulabilir. iPhone'da süre ve bellek ölçülmedi. Test: `genis_sozluk_test.mjs`.
 
 **Ölçüm aracı değişikliği.** `ocr_eval.py` uydurma metinle çalışır; metindeki "düşündu", "farkiniz" gibi uyumu bozuk kelimelerin düzeltilmesi "bozma" sayılıyordu (ilk koşu: 15). ı/i için var olan kural u/ü'ye genişletildi ve kelime kelime uygulanıyor; 3 kelimelik sınır aynı. Aynı incelemede çıkan gerçek kusurlar ("acemii"→"acemli", "düşüncei"→"düşüncel") motorda düzeltildi. Yeni sonuç: 0 bozulan.
+
+## 36. "Açılış uzun sürüyor" (Aralık 2026)
+
+Uygulama her açılışta 22,2 MB'lık tek HTML'i okuyup WebView'e veriyordu; 18 MB'ı açılışta gerekmeyen OCR dosyaları ve geniş sözlüktü. Tek dosya olduğu için her güncellemede tamamı yeniden iniyordu.
+Bu parçalar `assets/parca/*.b64` oldu; sayfa gerektiğinde köprüden 1 MB'lık dilimlerle ister (`src/parca.ts`). Açılış dosyası 4,2 MB. İçeriği değişmeyen parça güncellemede yeniden inmez.
+Bilgisayarda, işlemci 4 kat yavaşlatılarak sayfanın hazır olması: 3,3-4,6 sn → 1,3-1,6 sn. iPhone'da ölçülmedi. Test: `parca_test.mjs`, uygulama kipindeki arayüz testleri (ağ kapalı).

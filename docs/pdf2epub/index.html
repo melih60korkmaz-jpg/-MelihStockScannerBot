@@ -424,13 +424,12 @@ const $ = id => document.getElementById(id);
 const b2u = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u], { type })); };
 if (window.__REFLOW_B64__) window.__REFLOW_URL__ = b2u(window.__REFLOW_B64__, 'text/javascript');
 if (window.__TRDICT_B64__) window.__TRDICT_URL__ = b2u(window.__TRDICT_B64__, 'text/javascript');
-if (window.__TRGENIS_B64__) window.__TRGENIS_URL__ = b2u(window.__TRGENIS_B64__, 'text/javascript');
 if (window.__PDFJS_B64__) { window.__PDFJS_URL__ = b2u(window.__PDFJS_B64__, 'text/javascript'); window.__WORKER_URL__ = b2u(window.__WORKER_B64__, 'text/javascript'); }
 const pdfjs = await import(window.__PDFJS_URL__ || './lib/pdf.min.mjs');
 pdfjs.GlobalWorkerOptions.workerSrc = window.__WORKER_URL__ || './lib/pdf.worker.min.mjs';
 // Gomulu standart fontlar (uygulama): pdf.js'e ozel yukleyici ver
 const SF = window.__SF__ ? class { constructor() {} async fetch({ filename }) { const b = window.__SF__[filename]; if (!b) throw new Error('font yok: ' + filename); const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } } : null;
-const NATIVE = window.ReactNativeWebView || null;
+const NATIVE = window.ReactNativeWebView || null, PARCA = !!(window.__PARCA__ && NATIVE);
 if (NATIVE) document.body.classList.add('native');
 const enc = new TextEncoder();
 // XML 1.0'da gecersiz karakterleri (kontrol, yalniz vekil vb.) temizle
@@ -562,7 +561,7 @@ async function loadOcr(dil = 'tur') {
 async function loadOcr1(dil) {
   try {
     const dec = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-    const get = async k => { const P = window.__OCR_B64__; if (P && P[k]) return dec(P[k]); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', coresimd: 'core-simd.wasm.js', lang: 'tur.traineddata.gz', grc: 'grc.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
+    const get = async k => { if (PARCA) return dec(await parcaAl(k)); const f = { lib: 'tesseract.min.js', worker: 'worker.min.js', core: 'core.wasm.js', coresimd: 'core-simd.wasm.js', lang: 'tur.traineddata.gz', grc: 'grc.traineddata.gz' }[k]; const r = await fetch('./lib/ocr/' + f); if (!r.ok) throw new Error('OCR dosyası yok: ' + f); return new Uint8Array(await r.arrayBuffer()); };
     // WebAssembly SIMD destekleniyorsa (yeni iPhone/Safari dahil) iki kat hizli cekirdek; yoksa standart cekirdek
     let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { simd = false; }
     const [lib, wk, core, lang, grc] = await Promise.all(['lib', 'worker', simd ? 'coresimd' : 'core', 'lang', ...(dil === 'tur' ? [] : ['grc'])].map(get));
@@ -667,7 +666,7 @@ async function convert(file, maxPx, jq, mode, onProg, opts = {}) {
       uuid: () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
     };
     let dict = null; try { dict = await (await import(window.__TRDICT_URL__ || './trdict.mjs')).loadTrDict(); } catch { /* sozluk olmadan da calisir */ }
-    if (dict) try { reflow.sozlukBirlestir(dict, await (await import(window.__TRGENIS_URL__ || './trgenis.mjs')).loadTrGenis()); } catch { /* genis sozluk acilamazsa siklik listesiyle devam */ }
+    if (dict) try { if (PARCA && !window.__TRGENIS_URL__) window.__TRGENIS_URL__ = b2u(await parcaAl('trgenis'), 'text/javascript'); reflow.sozlukBirlestir(dict, await (await import(window.__TRGENIS_URL__ || './trgenis.mjs')).loadTrGenis()); } catch { /* genis sozluk acilamazsa siklik listesiyle devam */ }
     const okuyucu = opts.imgVerify ? makeImageText(pdf, opts.status || (() => {}), opts.cacheKey, depo) : null;
     const r = await reflow.convertReflowable({ pdf, pdfjs, env, addFile: (p, d) => { if (p === 'OEBPS/images/cover.jpg' && d) coverBytes = d; return zip.add(p, d); }, title, author, imgMaxW: Math.round(maxPx * 0.75), jpegQ: jq, repair: opts.repair || 'auto', dict, layout: opts.layout || 'siki', density: opts.density || 'normal', onProgress: onProg, isCancelled: () => cancelled, isImageSkipped: () => skipIv, imageText: okuyucu, imageBudgetMs: 0 });
     if (opts.imgVerify) await closeOcr();
@@ -863,6 +862,8 @@ $('go').onclick = async () => {
 let seq = 0; const pend = new Map();
 window.__nativeAck = (id, ok, msg, veri) => { const r = pend.get(id); if (!r) return; pend.delete(id); ok ? r.res(veri) : r.rej(new Error(msg || 'Kaydedilemedi')); };
 const ncall = m => new Promise((res, rej) => { const id = ++seq; pend.set(id, { res, rej }); NATIVE.postMessage(JSON.stringify({ ...m, id })); });
+// Uygulamada buyuk parcalar (OCR, genis sozluk) ayri dosyadadir; gerekince dilim dilim istenir
+const parcaAl = async ad => { const L = []; for (let off = 0, n = 1; off < n;) { const r = await ncall({ t: 'parca', ad, off }); if (!r || !r.p) throw new Error('Parça okunamadı: ' + ad); L.push(r.p); off += r.p.length; n = r.n; } return L.join(''); };
 const b64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1] || ''); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
 async function nativeSave(blob, name) {
   await ncall({ t: 'save-begin', name });

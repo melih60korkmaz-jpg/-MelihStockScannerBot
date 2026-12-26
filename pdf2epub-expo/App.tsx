@@ -7,6 +7,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Sharing from 'expo-sharing';
 import { StatusBar } from 'expo-status-bar';
 import { decodeBase64, SaveSession, type Msg, type Sink } from './src/bridge';
+import { ParcaDeposu, type ParcaMsg } from './src/parca';
 import { IslemDeposu, type Db, type IslemMsg, type Kaynak } from './src/islem';
 
 /**
@@ -15,6 +16,15 @@ import { IslemDeposu, type Db, type IslemMsg, type Kaynak } from './src/islem';
  * Sayfa EPUB'u parça parça buraya yollar, burada dosyaya yazılır ve paylaşım menüsü (Kitaplar / Dosyalar) açılır.
  */
 const CONVERTER = require('./assets/converter.html');
+const PARCALAR: Record<string, number> = {
+  trgenis: require('./assets/parca/trgenis.b64'), lib: require('./assets/parca/lib.b64'), worker: require('./assets/parca/worker.b64'),
+  core: require('./assets/parca/core.b64'), coresimd: require('./assets/parca/coresimd.b64'), lang: require('./assets/parca/lang.b64'), grc: require('./assets/parca/grc.b64'),
+};
+const parcaDosya = async (ad: string) => {
+  const m = PARCALAR[ad]; if (m === undefined) throw new Error('Parça yok: ' + ad);
+  const a = Asset.fromModule(m); await a.downloadAsync(); return new File(a.localUri ?? a.uri);
+};
+const parcalar = new ParcaDeposu(async ad => (await parcaDosya(ad)).text());
 // react-native-webview 14'ün birleşik prop tipi bu TypeScript sürümünde `never`e çöküyor; çalışma zamanı etkilenmez.
 const Web = WebView as unknown as ComponentType<Record<string, unknown>>;
 
@@ -97,6 +107,13 @@ export default function App() {
     })();
   }, []);
 
+  // Arayuz acildiktan sonra ayri parcalar telefona alinir (varsa hemen biter); internet kesilse de donusum calissin.
+  useEffect(() => {
+    if (!html) return;
+    const t = setTimeout(() => { (async () => { for (const ad of Object.keys(PARCALAR)) await parcaDosya(ad).catch(() => {}); })(); }, 3000);
+    return () => clearTimeout(t);
+  }, [html]);
+
   const ack = useCallback((id: number | undefined, ok: boolean, msg?: string, veri?: unknown) => {
     if (id === undefined) return;
     web.current?.injectJavaScript(`window.__nativeAck && window.__nativeAck(${id}, ${ok}, ${JSON.stringify(msg ?? '')}, ${JSON.stringify(veri ?? null).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}); true;`);
@@ -120,6 +137,7 @@ export default function App() {
     queue.current = queue.current.then(async () => {
       try {
         if (m.t.startsWith('is-')) { const d = await depoAl(); if (!d) throw new Error('Kayit yok'); ack(m.id, true, '', await d.handle(m as IslemMsg)); }
+        else if (m.t === 'parca') ack(m.id, true, '', await parcalar.handle(m as ParcaMsg));
         else { await session.handle(m); ack(m.id, true); }
       }
       catch (err) { ack(m.id, false, String((err as Error)?.message ?? err)); }

@@ -2,8 +2,9 @@
 // Beklenen: okunmus sayfalar yeniden okunmaz, sonuc hic kesilmemis donusumle birebir ayni. node --experimental-strip-types devam_test.mjs kitap.pdf [kac_sayfada_kes]
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib'; import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite'; import { IslemDeposu } from '../../pdf2epub-expo/src/islem.ts'; import { decodeBase64 } from '../../pdf2epub-expo/src/bridge.ts';
+import { parcaDeposu, parcaKabuk } from './parca_kabuk.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), here = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(here, '../../pdf2epub-expo/assets/converter.html'), pdf = process.argv[2], KES = +(process.argv[3] || 2);
-const srv = http.createServer((q, s) => { s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(APP).pipe(s); }).listen(0); await new Promise(r => srv.on('listening', r));
+const srv = http.createServer((q, s) => { if (/ocr\/|trgenis/.test(q.url)) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); fs.createReadStream(APP).pipe(s); }).listen(0); await new Promise(r => srv.on('listening', r));
 const url = `http://localhost:${srv.address().port}/`, W = fs.mkdtempSync(path.join(os.tmpdir(), 'devam-')), br = await chromium.launch(), errs = [];
 function kabuk() {   // App.tsx'teki makeKaynak / depoAl karsiligi
   const d = new DatabaseSync(path.join(W, 'is.db')), db = { async execAsync(s) { d.exec(s); }, async runAsync(s, ...p) { return d.prepare(s).run(...p); }, async getFirstAsync(s, ...p) { return d.prepare(s).get(...p) ?? null; }, async getAllAsync(s, ...p) { return d.prepare(s).all(...p); } }, f = id => path.join(W, id + '.pdf');
@@ -12,7 +13,8 @@ function kabuk() {   // App.tsx'teki makeKaynak / depoAl karsiligi
 }
 async function sayfaAc(K, say) {
   const pg = await br.newPage(); pg.on('pageerror', e => errs.push(String(e))); let q = Promise.resolve();
-  if (K) { await pg.exposeFunction('__gonder', s => { const m = JSON.parse(s); if (!m.t.startsWith('is-')) return; q = q.then(async () => { let ok = true, v = null, h = ''; try { v = await K.depo.handle(m); if (m.t === 'is-sayfa') say.n++; } catch (e) { ok = false; h = String(e.message); } await pg.evaluate(a => window.__nativeAck(...a), [m.id, ok, h, v]).catch(() => {}); }); });
+  if (!K) await parcaKabuk(pg); const PD = parcaDeposu();
+  if (K) { await pg.exposeFunction('__gonder', s => { const m = JSON.parse(s); if (!m.t.startsWith('is-') && m.t !== 'parca') return; q = q.then(async () => { let ok = true, v = null, h = ''; try { v = m.t === 'parca' ? await PD.handle(m) : await K.depo.handle(m); if (m.t === 'is-sayfa') say.n++; } catch (e) { ok = false; h = String(e.message); } await pg.evaluate(a => window.__nativeAck(...a), [m.id, ok, h, v]).catch(() => {}); }); });
     await pg.addInitScript(() => { window.ReactNativeWebView = { postMessage: s => window.__gonder(s) }; }); }
   await pg.goto(url); await pg.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }); return pg;
 }

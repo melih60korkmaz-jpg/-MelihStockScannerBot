@@ -102,12 +102,12 @@ if x.count("gövde metnidir")!=230: bad.append("govde satirlari %d (230 olmali)"
 print("BOZUK UST BILGI: "+("FARK VAR "+str(bad) if bad else "TAMAM (OCR hatali 'Gl ri ş' dahil tum ust bilgiler silindi, govde 230/230 satir)")); sys.exit(1 if bad else 0)
 PY
 python3 mkyapi.py "$W/yapi.pdf" && LAYOUT=siki node reflow_node.mjs "$W/yapi.pdf" "$W/yapiout" >/dev/null 2>&1 && python3 yapi_check.py "$W/yapiout" || fail=1
-python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
+python3 mkgoruntu.py "$W/gor.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node --no-warnings --experimental-strip-types goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 NODE_PATH="$(npm root -g):$NODE_PATH" node atla_ui_test.mjs "$W/ocr/ocr.pdf" || fail=1
-APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
+APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node --no-warnings --experimental-strip-types goruntu_ui_test.mjs "$W/gor.pdf" || fail=1
 python3 -c "import sys; from pypdf import PdfReader, PdfWriter; r = PdfReader(sys.argv[1]); w = PdfWriter(); [w.add_page(r.pages[0]) for _ in range(5)]; w.write(sys.argv[2])" "$W/gor.pdf" "$W/gor5.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node --no-warnings --experimental-strip-types devam_test.mjs "$W/gor5.pdf" 2 || fail=1
 (cd ../../pdf2epub-expo && node --no-warnings --experimental-strip-types --test src/*.test.ts > "$W/kabuk.txt" 2>&1 && echo "KABUK (kayit, SQLite): TAMAM" || { cat "$W/kabuk.txt"; exit 1; }) || fail=1
-python3 mkyunanca.py "$W/yun.pdf" && YUNANCA=1 APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node goruntu_ui_test.mjs "$W/yun.pdf" || fail=1
+python3 mkyunanca.py "$W/yun.pdf" && YUNANCA=1 APP_HTML=1 NODE_PATH="$(npm root -g):$NODE_PATH" node --no-warnings --experimental-strip-types goruntu_ui_test.mjs "$W/yun.pdf" || fail=1
 python3 mktarama.py "$W/tar.pdf" && NODE_PATH="$(npm root -g):$NODE_PATH" node tarama_ui_test.mjs "$W/tar.pdf" || fail=1
 python3 mktablo.py "$W/tablo.pdf" && LAYOUT=siki node reflow_node.mjs "$W/tablo.pdf" "$W/tabloout" >/dev/null 2>&1 && python3 tablo_check.py "$W/tabloout" || fail=1
 python3 mkduzen.py "$W/duzen.pdf" && node reflow_node.mjs "$W/duzen.pdf" "$W/duzenout" >/dev/null 2>&1 && python3 duzen_check.py "$W/duzenout" || fail=1
@@ -128,6 +128,7 @@ node bosluk_harf_test.mjs || fail=1
 node esleme_hiz_test.mjs || fail=1
 node kalan_harf_test.mjs || fail=1
 node genis_sozluk_test.mjs || fail=1
+node --no-warnings --experimental-strip-types parca_test.mjs || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1
