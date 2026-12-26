@@ -292,3 +292,19 @@ Harf karışması toplam: best_int 1 (ı/i), fast 5 (ğ/g). Bütün motorla: Nav
 **Başlık dizisi (`romaDizi`, `diziBitir`):** aynı sözcükle en az 5 kez, sırayla artan kısa başlık ("Hile xıvıo1"): Roma rakamı diziden düzeltilir; yapışık dipnot işareti yalnız sayfanın işaretlenmemiş dipnotlarından TEK biriyle uyuşuyorsa yazılır. "Hile XIXı ıı" (basılıda 112) belirsiz olduğu için bırakıldı.
 
 **Kalan:** künye sayfasında baskısı silinmiş iki satır. iPhone'da denenmedi.
+
+## 32. Bitişik/parçalı kelime, "fı", büyük harfte Ğ/İ/I, büyük punto liste (Aralık 2026)
+
+Kaynak: Apple Books ekran görüntüleri (PDF elimizde yok; boşlukların PDF'te nerede kaybolduğu **doğrulanmadı**).
+
+| Belirti | Neden (kodda) | Düzeltme |
+|---|---|---|
+| Numaralı liste gövdeden büyük | `p` .74em, `ol.nl li` için boyut yoktu (1em) | `ol.nl{font-size:.74em}` |
+| "tepkigöstermeliyiz" | iki parçalı bölmede yalnız çok sık kelimeler ya da ≥13 harf kabul ediliyordu | `yapisikAyir`: kök+ek olarak okunamayan kelime, tek geçerli bölünme ve hâl eki/bağlaç/çekimli fiil kanıtı |
+| "ka rışı mı", "olabilirsi n iz", "n e", "da ha" | yalnız iki parça birleştiriliyordu; tek harf ve üç parça yoktu | `parcaBirlestir`: en uzun sözlük kelimesi, stil sınırını aşar |
+| "fıkri" | fi birleşik harfi | `buyukFi`: yalnız "fi" biçimi sözlükteyse |
+| "ÖGRENMEKLE", "AKiLLi" | başlık onarımı yalnız `h` bloklarında ve yalnız tam sözlük kelimesinde | `buyukFi`: büyük harfli satırın tamamı |
+| Başlık iki paragraf | satırlar farklı hizalı | `buyukBaslikBirlestir`: "?" ile biten büyük harfli ikinci satır |
+
+Dokunulmayan: "olduğımu" (olduğumu/olduğunu, ikisi de geçerli; görüntü kanıtı ister).
+Dört gerçek kitapta her değişiklik tek tek okundu. İlk sürüm geçerli çekimleri bölüyordu ("geliştire bilir"); kök+ek denetimi bu yüzden eklendi. Test: `bosluk_harf_test.mjs`.
