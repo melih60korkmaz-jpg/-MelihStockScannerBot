@@ -183,10 +183,32 @@ function noktaLeke(blocks, dict, st) {
 }
 // Dipnotun basindaki bozuk numara, yalniz bir onceki dipnotun numarasindan bir sonraki sayiysa yazilir ("1 0 1" -> "101")
 function dipnotBasNo(blocks, st) {
-  let onceki = 0, say = 0; for (const b of blocks) { if (b.type !== 'p' || b.cls !== 'fn' || !b.runs) continue; const t = b.runs.map(r => r.t).join(''), m = /^\s*(\d{1,3})(?=\s*[\p{L}(\["“])/u.exec(t), z = m ? null : DN_BOZUK.exec(t);
-    if (z) { const no = dnNo(z[1]), eski = z[0]; if (onceki && no === onceki + 1) { applyEdits(b.runs, [[0, eski.length, no + ' ']]); b.text = b.runs.map(r => r.t).join(''); say++; onceki = no; if (st.report && st.report.length < 6000) st.report.push({ page: b.page, from: eski.trim(), to: String(no), act: 'düzeltildi (dipnotun kendi numarası, dipnot sırasından)', seviye: 'yüksek' }); } else onceki = onceki ? onceki + 1 : 0; }
-    else if (m) onceki = +m[1]; }
+  let say = 0; const N = []; for (const b of blocks) { if (b.type !== 'p' || b.cls !== 'fn' || !b.runs) continue; const t = b.runs.map(r => r.t).join(''), z = DN_BOZUK.exec(t), duz = z && /^\s*\d{1,3}\s*$/.test(z[1]), m = z && !duz ? null : /^\s*(\d{1,3})(?=\s*[\p{L}(\["“])/u.exec(t); if (m) N.push({ no: +m[1], ok: true }); else if (z) N.push({ b, no: dnNo(z[1]), eski: z[0], ok: false }); }
+  N.forEach((x, k) => { if (x.ok || !x.no) return; const a = N[k - 1], son = N.findIndex((y, q) => q > k && y.ok), c = N[son]; if (!a || !a.ok || !(x.no > a.no)) return;
+    const zincir = c && x.no < c.no && c.no - a.no <= 12 && N.slice(k, son).every((y, q, Z) => !q || y.no > Z[q - 1].no) && x.no + (son - k) <= c.no; if (x.no !== a.no + 1 && !zincir) return;   // siradaki sayi, ya da iki saglam numaranin arasinda artarak giden dizi
+    applyEdits(x.b.runs, [[0, x.eski.length, x.no + ' ']]); x.b.text = x.b.runs.map(r => r.t).join(''); x.ok = true; say++; if (st.report && st.report.length < 6000) st.report.push({ page: x.b.page, from: x.eski.trim(), to: String(x.no), act: 'düzeltildi (dipnotun kendi numarası, dipnot sırasından)', seviye: 'yüksek' }); });
   return say;
+}
+// Numarali kisa baslik dizisi ("Hile I", "Hile xıı", "Hile XXX.V"): ayni sozcukle en az 5 kez, sirayla artan Roma rakami. Kalan parca (dipnot numarasi) aynen kalir
+function romaDizi(blocks, st) {
+  const G = new Map(), dizi = []; let say = 0; for (const b of blocks) { if ((b.type !== 'p' && b.type !== 'h') || !b.runs || b.cls === 'fn' || b.verse) continue; const t = b.runs.map(r => r.t).join(''), m = /^\s*(\p{Lu}\p{Ll}{2,}) ([ıIlivxVXLn.]{1,10}[\doOasSB lıI1]{0,6}\.?)\s*$/u.exec(t); if (m) (G.get(m[1]) || G.set(m[1], []).get(m[1])).push({ b, t, o: t.indexOf(m[2], m[1].length), w: m[2] }); }
+  const roma = n => { let r = ''; for (const [v, x] of [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += x; n -= v; } return r; }, fn = new Set(blocks.filter(b => b.cls === 'fn').map(b => { const m = /^\s*(\d{1,3})\s/.exec(b.text || ''); return m ? b.page + ':' + +m[1] : ''; }));
+  for (const L of G.values()) { if (L.length < 5) continue; let k = 0; const P = [];
+    for (const x of L) { const harf = []; for (let i = 0; i < x.w.length; i++) { const c = x.w[i]; if (/[ .]/.test(c)) continue; const y = c === 'n' ? 'II' : /[lıiI1]/.test(c) ? 'I' : c.toUpperCase(); for (const q of y) harf.push([q, i + 1]); }
+      const S = harf.map(h => h[0]).join(''); let sec = 0, uz = 0; for (let n = k + 1; n <= k + 3 && !sec; n++) { const r = roma(n); if (!S.startsWith(r)) continue; const z = harf[r.length - 1][1], kal = x.w.slice(z).replace(/[\s.]/g, ''); if (harf[r.length] && harf[r.length][1] === z) continue; const no = dnNo(kal || '0'); if (!kal || (kal.length >= 2 && (/[2-9oOasSB]/.test(kal) || [0, 1].some(d => fn.has((x.b.page + d) + ':' + no))))) { sec = n; uz = z; } }
+      if (sec) { P.push({ x, r: roma(sec), z: uz }); k = sec; } }
+    if (P.length < 5 || P.length < L.length * 0.8) continue; const h = L.find(x => x.b.type === 'h');
+    for (const { x, r, z } of P) { const eski = x.w.slice(0, z); if (eski !== r) { applyEdits(x.b.runs, [[x.o, x.o + z, r]]); x.b.text = x.b.runs.map(q => q.t).join(''); say++; if (st.report && st.report.length < 6000) st.report.push({ page: x.b.page, from: eski, to: r, act: 'düzeltildi (Roma rakamı, başlık dizisinden)', seviye: 'yüksek' }); }
+      dizi.push({ b: x.b, r, on: x.o, lvl: h ? h.b.lvl : 0 }); } }
+  return dizi;
+}
+// romaDizi'nin ardindan (dipnotNo'dan sonra): basliga yapisik dipnot isareti, o sayfanin henuz isaretlenmemis dipnotlarindan TEK biriyle uyusuyorsa yazilir; dizi ayni duzeyde baslik olur
+function diziBitir(blocks, dizi, st) {
+  const fn = new Map(), var_ = new Set(), T = { ı: '17', l: '17', I: '17', i: '17', 1: '17', o: '0', O: '0', a: '8', B: '8', s: '58', S: '58' }; for (const b of blocks) { const m = b.cls === 'fn' && /^\s*(\d{1,3})\s/.exec(b.text || ''); if (m) (fn.get(b.page) || fn.set(b.page, []).get(b.page)).push(+m[1]); for (const r of b.runs || []) if (r.sup && /^\d+$/.test(r.t)) var_.add(b.page + ':' + r.t); }
+  for (const { b, r, on, lvl } of dizi) { const t = b.runs.map(q => q.t).join(''), z = on + r.length, kal = t.slice(z), h = kal.replace(/[\s.]/g, '');
+    if (h.length >= 2 && !/^\d+$/.test(b.runs[b.runs.length - 1].sup ? b.runs[b.runs.length - 1].t : 'x')) { const A = [b.page, b.page + 1].flatMap(p => (fn.get(p) || []).filter(n => !var_.has(b.page + ':' + n))), U = A.filter(n => { const d = String(n); return d.length === h.length && [...h].every((c, i) => (T[c] || c).includes(d[i])); });
+      if (U.length === 1 && !(/[ılIi]$/.test(h) && A.includes(U[0] + 1))) { const bas = { ...b.runs[0], t: t.slice(0, z) }; delete bas.sup; b.runs = [bas, { ...bas, t: String(U[0]), sup: true }]; b.text = b.runs.map(q => q.t).join(''); if (h !== String(U[0]) && st.report && st.report.length < 6000) st.report.push({ page: b.page, from: kal.trim(), to: String(U[0]), act: 'düzeltildi (dipnot numarası, sayfadaki dipnotlardan)', seviye: 'yüksek' }); } }
+    if (lvl && b.type === 'p') { b.type = 'h'; b.lvl = lvl; b.cls = ''; } }
 }
 function dipnotNo(blocks, st) {
   dipnotBasNo(blocks, st);
@@ -630,7 +652,7 @@ function liftDropCaps(els) {
   return n;
 }
 
-export const _debug = { get dipnotBasNo() { return dipnotBasNo; }, get dipnotBolge() { return dipnotBolge; }, get romaEsszet() { return romaEsszet; }, get noktaLeke() { return noktaLeke; }, get dipnotNo() { return dipnotNo; }, get italikYaz() { return italikYaz; }, get harfTipleri() { return harfTipleri; }, get egimAcisi() { return egimAcisi; }, get egimKarari() { return egimKarari; }, get yabanciSatirBirlestir() { return yabanciSatirBirlestir; }, get yunancaYaz() { return yunancaYaz; }, get yunancaDiziler() { return yunancaDiziler; }, get yunancaGec() { return yunancaGec; }, get satirYaziya() { return satirYaziya; }, get siirEsitle() { return siirEsitle; }, get siraDuzelt() { return siraDuzelt; }, get kalanKalip() { return kalanKalip; }, get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
+export const _debug = { get romaDizi() { return romaDizi; }, get diziBitir() { return diziBitir; }, get dipnotBasNo() { return dipnotBasNo; }, get dipnotBolge() { return dipnotBolge; }, get romaEsszet() { return romaEsszet; }, get noktaLeke() { return noktaLeke; }, get dipnotNo() { return dipnotNo; }, get italikYaz() { return italikYaz; }, get harfTipleri() { return harfTipleri; }, get egimAcisi() { return egimAcisi; }, get egimKarari() { return egimKarari; }, get yabanciSatirBirlestir() { return yabanciSatirBirlestir; }, get yunancaYaz() { return yunancaYaz; }, get yunancaDiziler() { return yunancaDiziler; }, get yunancaGec() { return yunancaGec; }, get satirYaziya() { return satirYaziya; }, get siirEsitle() { return siirEsitle; }, get siraDuzelt() { return siraDuzelt; }, get kalanKalip() { return kalanKalip; }, get karisanHarf() { return karisanHarf; }, get imageVerify() { return imageVerify; }, get makeFffdResolver() { return makeFffdResolver; }, get repairOff() { return repairOff; }, get repairBlocks() { return repairBlocks; },  get aiApply() { return aiApply; }, get aiValid() { return aiValid; }, get fixMidCaps() { return fixMidCaps; }, get extractPage() { return extractPage; }, get buildRegions() { return buildRegions; }, get dictFix() { return dictFix; }, get dictMerge() { return dictMerge; }, get morphKnown() { return morphKnown; }, get fixDigitInWord() { return fixDigitInWord; }, get fixConfusableClass() { return fixConfusableClass; } };
 
 
 // OCR'li kitapta kapak/baslik gibi sureli harflerle yazilmis sayfalarin metin katmani anlamsiz cikar ("HIZ't"l E YAVAŞ"). Bu sayfalari tespit eder.
@@ -655,17 +677,21 @@ function findJunkPages(pages) {
 // ---------------------------------------------------------------- belge duzeyi cozumleme
 // Dipnot bolgesi: sayfanin ALTINDAKI kesintisiz kucuk yazi (<= govdenin %90'i), ustunde govde satiri var ve numara/yildiz ya da "../." (onceki sayfadan devam) ile basliyor; ya da onceki sayfanin dipnotu bitmemis.
 // Kucuk yazili alinti da sayfa altinda olabilir: isaret yoksa dipnot sayilmaz. Satirlara dn = 'yeni' / 'devam' yazilir; metin degismez.
-const DN_BAS = /^\s*(\d{1,3})(?:\s+\p{L}|\s*[(\["“'‘«])|^\s*[*†‡§]\s*\S/u, DN_DEVAM_BAS = /^\s*(?:\.{1,2}\s*\/\s*\.{1,2}|\/\s*\.{2})\s*/, DN_DEVAM_SON = /\s*\.\s?\/\s?\.{1,2}\s*$/;
+const DN_BAS = /^\s*(\d{1,3})(?:\s+\p{L}|\s*[(\["“'‘«])|^\s*[*†‡§]\s*\S/u, DN_DEVAM_BAS = /^\s*(?:\.{1,2}\s*\/\s*\.(?:\s?\.)?|\/\s*\.{2})\s*/, DN_DEVAM_SON = /\s*\.\s?\/\s?\.{1,2}\s*$/;
 // Numarasi bozuk okunmus dipnot: "BO (:", "1 0 1 (Ya", "ı 02 (:", ".36 [:". Ayrac sart; ya rakam ya da iki buyuk harf (B/O) icermeli
-const DN_BOZUK = /^\s*(?=[^(\[]*\d|[BO]{2}\s)((?:[\dlıIBOoSs.]{1,3}\s?){1,3})\s*(?=[(\[])/u, dnBas = t => DN_BAS.exec(t) || (DN_BOZUK.test(t) ? [t] : null);
-const dnNo = h => +h.replace(/[\s.]/g, '').replace(/[lıI]/g, '1').replace(/[Oo]/g, '0').replace(/B/g, '8').replace(/[Ss]/g, '5');
+const DN_BOZUK = /^\s*(?=[^(\[]*\d|[BO]{2}\s|a ?[lıI] ?[(\[])((?:[\dlıIBOoSsa.]{1,3}\s?){1,3})\s*(?=[(\[])/u, dnBas = t => DN_BAS.exec(t) || (DN_BOZUK.test(t) ? [t] : null);
+const dnNo = h => +h.replace(/[\s.]/g, '').replace(/[lıI]/g, '1').replace(/[Oo]/g, '0').replace(/[Ba]/g, '8').replace(/[Ss]/g, '5');
 function dipnotBolge(pages, body) {
   let sonNo = 0, acik = 0, say = 0;   // acik: bitmemis dipnotun sayfasi
+  const aralik = L => { const d = []; for (let i = 1; i < L.length; i++) { const x = L[i].base - L[i - 1].base; if (x > 0) d.push(x); } return d.length >= 3 ? median(d) : 0; };
   for (const pg of pages) {
     let L = pg.lines || []; if (L.length && L[L.length - 1].kind === 't' && /^\s*\d{1,4}\s*$/.test(L[L.length - 1].text)) L = L.slice(0, -1); let k = L.length; const kucukResim = l => l.kind !== 't' && l.kind !== 'tb' && l.bottom - l.top < 5 * body; while (k > 0 && (kucukResim(L[k - 1]) || (L[k - 1].kind === 't' && L[k - 1].fs <= body * 0.9)) && L[k - 1].group === L[L.length - 1].group) k--; while (k < L.length && L[k].kind !== 't') k++;   // okunamayan tek satir (Yunanca) resim olarak dipnotun icinde durabilir
-    const bekle = acik === pg.n - 1 && acik > 0 && k < L.length && (DN_DEVAM_BAS.test(L[k].text) || LOWER_START.test(L[k].text)); if (k === 0 || k === L.length || L[k - 1].kind === 't' && L[k - 1].fs < body * 0.93) continue;
-    let s = -1; for (let i = k; i < L.length && s < 0; i++) if (L[i].kind === 't' && (dnBas(L[i].text) || DN_DEVAM_BAS.test(L[i].text))) s = i;
-    if (bekle) s = k; if (s < 0 || L[s].top < pg.H * 0.3) continue;
+    const bekle = acik === pg.n - 1 && acik > 0 && k < L.length && (DN_DEVAM_BAS.test(L[k].text) || LOWER_START.test(L[k].text)); let s = -1;
+    if (!(k === 0 || k === L.length || L[k - 1].kind === 't' && L[k - 1].fs < body * 0.93)) { for (let i = k; i < L.length && s < 0; i++) if (L[i].kind === 't' && (dnBas(L[i].text) || DN_DEVAM_BAS.test(L[i].text))) s = i; if (bekle) s = k; }
+    if (s < 0 && L.length >= 10) {   // OCR butun sayfayi ayni boyda kaydetmis: dipnotun satir araligi govdenin %80'inden dar ve numara siradaki numara
+      const T = L.filter(l => l.kind === 't'), a = T.findIndex((l, i) => { const m = i > 2 && DN_BAS.exec(l.text), no = m && m[1] ? +m[1] : 0; if (!(sonNo > 0 && no > sonNo && no <= sonNo + 3)) return false; const alt = aralik(T.slice(i)); return alt > 0 && alt <= 0.8 * aralik(T.slice(0, i)) && l.base - T[i - 1].base > 1.2 * alt; });
+      if (a >= 0) s = L.indexOf(T[a]); }
+    if (s < 0 || L[s].top < pg.H * 0.3) continue;
     { const N = L.slice(s).filter(l => l.kind === 't').map(l => DN_BAS.exec(l.text)).filter(m => m && m[1]).map(m => +m[1]); if (N.length >= 3 && N.filter((n, i) => i && n === N[i - 1] + 1).length < (N.length - 1) / 2) continue; }   // "2 Hafifçe zor / 4 Kısmen zor": olcek ya da liste
     const X = L.slice(s).filter(l => l.kind === 't').map(l => l.x0).sort((a, b) => a - b), orta = X[X.length >> 1];
     for (let i = s; i < L.length; i++) { const l = L[i]; if (l.kind !== 't') { l.dn = 'resim'; continue; } const m = dnBas(l.text), no = m && m[1] ? +m[1] : 0;
@@ -698,7 +724,7 @@ function analyze(pages, ctx) {
   const isPageNo = l => l.boluNo || (/^[\s\-–—•·.()]*(\d{1,4}|[ivxlcdm]{1,7})[\s\-–—•·.()]*$/i.test(l.text) && l.text.trim().length <= 12);
   // OCR'li belgede bolunmus sayfa numarasi ("1 0 1", "1 43", "l 05"): yalniz birlesik sayi, diger sayfalarda kanitlanan (en az 8 sayfa) PDF sayfasi - basili sayfa farkina birebir uyuyorsa
   if (ctx.ocr || ctx.ocrMeta) { const fark = new Map(); for (const pg of pages) for (const l of pg.lines) { const m = margin(l, pg) && l.text.match(/^\s*(\d{1,4})\s*$/); if (m) fark.set(pg.n - +m[1], (fark.get(pg.n - +m[1]) || 0) + 1); }
-    const en = [...fark].sort((a, b) => b[1] - a[1])[0]; if (en && en[1] >= 8) for (const pg of pages) for (const l of pg.lines) if (margin(l, pg) && /^\s*[\dlıI](?: ?[\dlıI]){1,3}\s*$/.test(l.text) && +l.text.replace(/\s/g, '').replace(/[lıI]/g, '1') === pg.n - en[0]) l.boluNo = true; }
+    const en = [...fark].sort((a, b) => b[1] - a[1])[0]; if (en && en[1] >= 8) for (const pg of pages) for (const l of pg.lines) if (margin(l, pg) && /^\s*[\dlıI](?:[ .]{0,2}[\dlıI]){1,3}\s*$/.test(l.text) && +l.text.replace(/[\s.]/g, '').replace(/[lıI]/g, '1') === pg.n - en[0]) l.boluNo = true; }
   const isolated = (l, pg, idx) => {
     const top = l.bottom < 0.5 * pg.H; const nb = top ? pg.lines.slice(idx + 1).find(x => x.kind === 't' && x.group === l.group) : [...pg.lines.slice(0, idx)].reverse().find(x => x.kind === 't' && x.group === l.group);
     if (!nb) return true;
@@ -1646,8 +1672,11 @@ function yabanciSatirBirlestir(blocks) {
   let n = 0; const duz = b => b && b.runs && !b.verse && !['c', 'li', 'fn'].includes(b.cls) && (b.type === 'p' || b.type === 'h'), son = t => t.slice(-22), bas = t => t.slice(0, 22);
   for (let i = 1; i < blocks.length; i++) { const a = blocks[i - 1], b = blocks[i]; if (!duz(a) || !duz(b) || a.type !== 'p' || a.page !== b.page || a.text.length < 40) continue;
     if (/([.!?…:;]["”'’)\]]*|\d)\s*$/.test(a.text) || /^\s*["“]*(\p{Lu}\p{Ll}|\d|[-–—•])/u.test(b.text) || !(a.yabanci || yunancaBelirti(b.type === 'h' ? b.text : bas(b.text)) || yunancaBelirti(son(a.text)))) continue;
-    if (b.type === 'h' && !(blocks[i + 1] && duz(blocks[i + 1]) && blocks[i + 1].page === b.page && !/^\s*\p{Lu}/u.test(blocks[i + 1].text))) continue;
-    const r = a.runs[a.runs.length - 1]; if (/\u00AD\s*$/.test(a.text)) r.t = r.t.replace(/\u00AD\s*$/, ''); else if (!/\s$/.test(a.text)) a.runs.push({ t: ' ' }); a.runs.push(...b.runs.map(q => b.type === 'h' ? { ...q, b: false } : q)); a.text = a.runs.map(q => q.t).join(''); a.nlines = (a.nlines || 1) + (b.nlines || 1); if (a.lines) a.lines = b.lines ? [...a.lines, ...b.lines] : undefined; a.yabanci = b.type === 'h'; blocks.splice(i, 1); i--; n++; }
+    let s = i + 1; while (blocks[s] && (blocks[s].type === 'anchor' || blocks[s].cls === 'fn')) s++; const c = blocks[s], asan = b.type === 'h' && c && duz(c) && c.type === 'p' && s > i + 1 && (c.page === b.page || (c.page === b.page + 1 && /\u00AD\s*$/.test(b.text))) && /^\s*\p{Ll}/u.test(c.text);   // arada sayfa isareti ya da dipnot var: devam paragrafi da birlesir
+    if (b.type === 'h' && !asan && !(blocks[i + 1] && duz(blocks[i + 1]) && blocks[i + 1].page === b.page && !/^\s*\p{Lu}/u.test(blocks[i + 1].text))) continue;
+    const r = a.runs[a.runs.length - 1]; if (/\u00AD\s*$/.test(a.text)) r.t = r.t.replace(/\u00AD\s*$/, ''); else if (!/\s$/.test(a.text)) a.runs.push({ t: ' ' }); a.runs.push(...b.runs.map(q => b.type === 'h' ? { ...q, b: false } : q)); a.text = a.runs.map(q => q.t).join(''); a.nlines = (a.nlines || 1) + (b.nlines || 1); if (a.lines) a.lines = b.lines ? [...a.lines, ...b.lines] : undefined; a.yabanci = b.type === 'h';
+    if (asan) { const q = a.runs[a.runs.length - 1]; if (/\u00AD\s*$/.test(q.t)) q.t = q.t.replace(/\u00AD\s*$/, ''); else if (!/\s$/.test(q.t)) a.runs.push({ t: ' ' }); a.runs.push(...c.runs); a.text = a.runs.map(x => x.t).join(''); a.nlines += c.nlines || 1; a.sonSayfa = c.sonSayfa || c.page; blocks.splice(s, 1); }
+    blocks.splice(i, 1); i--; n++; }
   return n;
 }
 async function imageVerify(blocks, dict, imageText, st, isCancelled, budgetMs = 0, info0 = null) {   // info0: sayfa -> dipnot bolgesinin ilk kelimeleri
@@ -1988,7 +2017,9 @@ export async function convertReflowable({ pdf, pdfjs, env, addFile, title, autho
   if (ocrDoc || ocrMeta) try { if (dict) noktaLeke(blocks, dict, repairInfo); romaEsszet(blocks, repairInfo); } catch { /* metin aynen kalir */ }
   if (imageText && dict && !isCancelled()) { const stI = { corrected: 0, report: repairInfo.report || [] }; try { await imageVerify(blocks, dict, imageText, stI, () => isCancelled() || isImageSkipped(), imageBudgetMs, new Map(pages.map(p => [p.n, (p.lines || []).filter(l => l.dn && l.dn !== 'resim').slice(0, 8).flatMap(l => [...l.text.matchAll(/\p{L}+/gu)].map(m => trLower(m[0]))).slice(0, 48)]).filter(x => x[1].length))); } catch (e) { stI.imageVerify = { error: String((e && e.message) || e) }; } repairInfo.imageVerify = stI.imageVerify; repairInfo.corrected = (repairInfo.corrected || 0) + stI.corrected; repairInfo.report = stI.report; }
   siirEsitle(blocks);
+  let dizi = []; if (ocrDoc || ocrMeta) try { dipnotBasNo(blocks, repairInfo); dizi = romaDizi(blocks, repairInfo); } catch { /* metin aynen kalir */ }
   try { const d = dipnotNo(blocks, repairInfo); if (d.say) repairInfo.dipnot = d; } catch { /* dipnot isareti konamazsa metin aynen kalir */ }
+  if (dizi.length) try { diziBitir(blocks, dizi, repairInfo); } catch { /* metin aynen kalir */ }
   if (egim && egim.italik.size) { let kelime = 0; try { kelime = italikYaz(blocks, pages, egim.italik); } catch { /* italik yazilamazsa metin duz kalir */ } repairInfo.italik = { tip: egim.tip, italikTip: egim.italik.size, sayfa: egim.sayfa, kelime }; }
   if (dict && repairMode !== 'off') { const stC = { corrected: 0, report: repairInfo.report || [] }; const nc = fixConfusableClass(blocks, dict, stC); if (nc) { repairInfo.corrected = (repairInfo.corrected || 0) + stC.corrected; repairInfo.report = stC.report; repairInfo.classFixed = nc; } }
   if (dict && repairMode !== 'off') { const stH = { corrected: 0, report: repairInfo.report || [] }; const nh = fixCapsHeadings(blocks, dict, stH); if (nh) { repairInfo.corrected = (repairInfo.corrected || 0) + stH.corrected; repairInfo.report = stH.report; repairInfo.headFixed = nh; } }

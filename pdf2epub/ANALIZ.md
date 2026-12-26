@@ -285,6 +285,10 @@ Harf karışması toplam: best_int 1 (ı/i), fast 5 (ğ/g). Bütün motorla: Nav
 
 **Diğer:** Roma rakamı yalnız kesin bağlamda (Bd./Cilt/Bölüm + il, ya da I-V dizisi); "J3"→ß; kelime içindeki leke noktası ("yaptı.ğına"); tek harfi lekeli resim satırı ancak TEK geçerli kelime varsa yazıya döner; "Ayrıntılarıyla/Aynntılanyla" aynı üst bilgi sayılır.
 
-**Ölçüm (önce → sonra):** Schopenhauer dipnot paragrafı 28 → 132, başlık 18 = 18; Young başlık 72 = 72, 33 kelimede leke noktası silindi, kelime farkı yalnız bir üst bilgi; Navarro aynı; Newport dipnot 2 → 12, başlık 24 = 24.
+**Ölçüm (önce → sonra):** Schopenhauer dipnot paragrafı 28 → 139, başlık 18 → 51 (33 "Hile" başlığı); Young başlık 72 = 72, 33 kelimede leke noktası silindi, kelime farkı yalnız bir üst bilgi; Navarro aynı; Newport dipnot 2 → 12, başlık 24 = 24.
 
-**Kalan:** 72. ve 88. sayfalarda gövde ile dipnot aynı yazı boyunda kayıtlı, dipnot orada ayrılmıyor. iPhone'da denenmedi.
+**Aynı boyda kayıtlı dipnot:** OCR bütün sayfayı aynı boyda kaydettiyse (72. sayfa) satır aralığına bakılır: dipnotun aralığı gövdenin en çok %80'i ve numara sıradaki numara olmalı. Bozuk dipnot numarası, iki sağlam numara arasında artarak gidiyorsa da yazılır (97 … "1 0 1", "ı 02" … 104).
+
+**Başlık dizisi (`romaDizi`, `diziBitir`):** aynı sözcükle en az 5 kez, sırayla artan kısa başlık ("Hile xıvıo1"): Roma rakamı diziden düzeltilir; yapışık dipnot işareti yalnız sayfanın işaretlenmemiş dipnotlarından TEK biriyle uyuşuyorsa yazılır. "Hile XIXı ıı" (basılıda 112) belirsiz olduğu için bırakıldı.
+
+**Kalan:** künye sayfasında baskısı silinmiş iki satır. iPhone'da denenmedi.
