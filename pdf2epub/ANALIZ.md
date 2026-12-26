@@ -250,3 +250,10 @@ Süre (sunucu, tek iş parçacığı): sayfa başına tur 1,7-3,2 sn, tur+grc 3,
 ## 28. Şapkalı harfler (â î û)
 Ölçüm: `tur` okumasının şapkalı okuduğu 177 kelime sayfa kesitleriyle karşılaştırıldı; Türkçe olanların hepsinde sayfada şapka var ("sâylemekten" dışında: ö). Yanlış okuma Almanca ä ve Yunancada. î çoğu zaman i okunuyor (Sînâ -> Sinâ), geri gelmez.
 Kural (`siraDuzelt`): görüntüde aynı yerdeki kelime şapkalı, diğer harfler PDF ile birebir aynı, kelime Türkçe.  Ek: şapkalı sözlük kelimesi tek harf farkla bozulmuşsa ("bala" -> "hâlâ") o da düzelir. Sözlükten tahminle şapka EKLENMEZ. PDF'teki şapka silinmez. Okunan sayfalarda şapkalar kayıpsa, okunmamış aday sayfalar da okunur (`sapkaEk`).
+
+## 29. İtalik ve dipnot numaraları
+- ClearScan yazı tipi adları anlamsız ("Fd291083"). Eğim sayfa görüntüsünden ölçülür, karar yazı tipi başınadır (`egimOlc`, `egimKarari`). Ölçüm: düz -5..1°, italik 9..12°, arada yok; Navarro'nun adı "Italic" olan tipi 12°. 72 italik örneğin 71'i görüntüde italik (biri Yunanca, elendi).
+- Yalnız adsız yazı tiplerinde çalışır, en çok 40 sayfa çizilir. İtalik işareti metin bittikten sonra kelime sırasıyla eşlenir (`italikYaz`): metin değişmez. Başlıklara uygulanmaz.
+- Kaçanlar: 8 harften az geçen yazı tipi ("fas"), ClearScan'in düz tipe koyduğu italik kelime.
+- Dipnot (`dipnotNo`): sayfada o numarayla başlayan dipnot varsa üst simge. Yanlış okunan numara yalnız sıra ve benzerlik tek aday bırakıyorsa düzelir (4B -> 48, so -> 50). Schopenhauer'da 33 numara; kalanlar olduğu gibi durur.
+- Altı çizili yazı aktarılmıyor.

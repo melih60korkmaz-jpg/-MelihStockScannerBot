@@ -120,6 +120,7 @@ bash sentetik_set.sh || fail=1
 echo "== kelime koruma: dogru kelime (cekim, bolunmus kelime, goruntu yanilgisi) bozulmaz"
 node kelime_koruma_test.mjs || fail=1
 node yazar_test.mjs || fail=1
+node italik_dipnot_test.mjs || fail=1
 node font_eslesme_test.mjs || fail=1
 node gercek_hatalar_test.mjs || fail=1
 node kalan_test.mjs || fail=1
