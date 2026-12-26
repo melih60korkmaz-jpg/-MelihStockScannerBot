@@ -274,3 +274,17 @@ Harf karışması toplam: best_int 1 (ı/i), fast 5 (ğ/g). Bütün motorla: Nav
 **İşçi:** tek işçiyle başlar; ≥30 sayfalık işte 8 sayfa tek, 8 sayfa iki işçiyle ölçülür, ikinci en az %15 hızlandırmazsa kapanır. Bellek yüzünden kapanmış işte ikinci işçi açılmaz. Chromium, 45 sayfa: tek 3,6, iki 2,1 sn/sayfa; sayfa süreci 460-715 MB, sayfa sayısıyla büyümedi. iPhone'da ölçülmedi; tanı raporuna "OKUMA HIZI" bölümü eklendi. iOS WebView bellek değeri vermez, bu yüzden 50 sayfada bir yalnız süre yazılır.
 
 **Devam:** `pdf2epub-expo/src/islem.ts`, tablolar `islem` ve `sayfa` (birincil anahtar işlem+sayfa+dil). Okunan sayfa hemen yazılır. Kaynak PDF belgeler klasöründe durur, iş bitince kopya silinir; okumalar son 20 kitap için kalır. PDF metni ve düzeltilmiş metin sayfa sayfa SAKLANMAZ: onarım kitabın bütününe bakar (kelime sıklığı, sayfa aşan paragraf), devamda yeniden hesaplanır. Arka planda yeni sayfa başlatılmaz. expo-sqlite yüklenemezse uygulama kayıtsız çalışır. `devam_test.mjs`: okuma ortasında öldürülen sayfa, devamda birebir aynı metin. Expo Go'da cihaz üstünde denenmedi.
+
+## 31. Dipnotlar metni kesmez, bozuk satır ve Roma rakamları
+
+**Neden:** sayfa altındaki dipnot, sayfa aşan cümlenin ortasına giriyordu ("bölü- / ../. … / münde") ve dipnot satırları tek tek duruyordu.
+
+**Dipnot bölgesi (`dipnotBolge`):** sayfanın altındaki kesintisiz küçük yazı (gövdenin en çok %90'ı), numara, yıldız ya da "../." ile başlıyorsa dipnottur. Numarasız küçük yazı (alıntı) ve sırası tutmayan numaralar (ölçek listesi) dipnot sayılmaz. Gövde paragrafı açık kalır, sonraki sayfada sürer; dipnotun devamı da kendi dipnotuna eklenir, "../.." işareti ancak o zaman silinir. Bozuk okunmuş numara ("BO (", "1 0 1 (") ayraç varsa dipnot başıdır; numarası yalnız bir önceki dipnotun bir fazlasıysa düzeltilir.
+
+**Üç sayfaya yayılan paragraf:** görüntü karşılaştırması iki sayfaya bakıyordu; dipnotlar metni kesmeyince üçüncü sayfadaki düzeltmeler kayboldu ("e9ecek" yanlışlıkla "eğecek" oldu). `sonSayfa` eklendi; gövde ve dipnot kelimeleri ayrı akışlarda karşılaştırılır.
+
+**Diğer:** Roma rakamı yalnız kesin bağlamda (Bd./Cilt/Bölüm + il, ya da I-V dizisi); "J3"→ß; kelime içindeki leke noktası ("yaptı.ğına"); tek harfi lekeli resim satırı ancak TEK geçerli kelime varsa yazıya döner; "Ayrıntılarıyla/Aynntılanyla" aynı üst bilgi sayılır.
+
+**Ölçüm (önce → sonra):** Schopenhauer dipnot paragrafı 28 → 132, başlık 18 = 18; Young başlık 72 = 72, 33 kelimede leke noktası silindi, kelime farkı yalnız bir üst bilgi; Navarro aynı; Newport dipnot 2 → 12, başlık 24 = 24.
+
+**Kalan:** 72. ve 88. sayfalarda gövde ile dipnot aynı yazı boyunda kayıtlı, dipnot orada ayrılmıyor. iPhone'da denenmedi.
