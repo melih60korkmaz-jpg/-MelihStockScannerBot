@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pageTransition: 'curl',
   pageFit: 'width',
   twoPages: false,
+  paperEffect: true,
   brightness: 1,
   keepAwake: true,
   speechRate: 1,

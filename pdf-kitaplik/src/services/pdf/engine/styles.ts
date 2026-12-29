@@ -15,6 +15,21 @@ body.sepia { background: #e6dcc4; }
 .page canvas { display: block; width: 100%; height: 100%; }
 body.sepia .holder, body.sepia .page { background: #f6ecd6; }
 body.sepia .page canvas { mix-blend-mode: multiply; }
+/* Doğal kâğıt: krem zemin, lif dokusu, cilt gölgesi ve kenardaki sayfa yığını. */
+body.paper .holder, body.paper .page { background: #fbf7ee; }
+body.sepia .holder, body.sepia .page { background: #f6ecd6; }
+body.paper .page canvas { mix-blend-mode: multiply; }
+body.paper .holder::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  mix-blend-mode: multiply; background-image: var(--grain); }
+body.paper .paged-page::after { background-image: linear-gradient(to right, rgba(70,48,20,.17), rgba(70,48,20,.05) 4%, transparent 11%), var(--grain); }
+body.paper.rtl .paged-page::after, body.paper .spread .paged-page:first-child:nth-last-child(2)::after {
+  background-image: linear-gradient(to left, rgba(70,48,20,.17), rgba(70,48,20,.05) 4%, transparent 11%), var(--grain); }
+body.paper.rtl .spread .paged-page:first-child:nth-last-child(2)::after {
+  background-image: linear-gradient(to right, rgba(70,48,20,.17), rgba(70,48,20,.05) 4%, transparent 11%), var(--grain); }
+body.paper .paged-page { border-radius: 1px 3px 3px 1px;
+  box-shadow: 1px 0 0 #d9cfba, 3px 0 0 #f4eddd, 4px 0 0 #d2c6ac, 6px 0 0 #efe7d5, 7px 0 0 #c9bc9f, 4px 6px 16px rgba(50,32,10,.28); }
+body.paper.rtl .paged-page { border-radius: 3px 1px 1px 3px;
+  box-shadow: -1px 0 0 #d9cfba, -3px 0 0 #f4eddd, -4px 0 0 #d2c6ac, -6px 0 0 #efe7d5, -7px 0 0 #c9bc9f, -4px 6px 16px rgba(50,32,10,.28); }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 .mark { position: absolute; mix-blend-mode: multiply; border-radius: 2px; }
 .mark.yellow { background: rgba(255, 221, 51, .55); }

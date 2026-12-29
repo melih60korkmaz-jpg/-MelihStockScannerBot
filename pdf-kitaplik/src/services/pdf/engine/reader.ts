@@ -31,7 +31,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 function pageWidth(page: number, paged: boolean): number {
   const ratio = aspects.get(page) ?? aspect;
   const spread = paged && options.spread ? 2 : 1;
-  const available = (window.innerWidth - (paged ? 0 : 12)) / spread;
+  // Kâğıt görünümünde sayfa kenarları görünsün diye yanlarda pay bırakılır.
+  const margin = paged ? (options.paper ? 18 : 0) : 12;
+  const available = (window.innerWidth - margin) / spread;
   const fit = options.fit === 'page' ? Math.min(available, (window.innerHeight - 16) / ratio) : available;
   return Math.floor(fit * options.zoom);
 }
@@ -165,7 +167,7 @@ function buildSlide(start: number, offset: number) {
   if (options.direction === 'rtl') spread.style.flexDirection = 'row-reverse';
   for (let page = start; page < start + step() && page >= 1 && page <= pdf.numPages; page++) {
     const holder = document.createElement('div');
-    holder.className = 'holder';
+    holder.className = 'holder paged-page';
     const item = view(page);
     sizeHolder(holder, page, pageWidth(page, true));
     holder.appendChild(item.element);
@@ -224,8 +226,9 @@ function startCurl(delta: 1 | -1, lift: number): boolean {
   slide.style.transform = transform;
   if (!image) return false;
 
-  const tint: [number, number, number] = options.theme === 'sepia' ? [0.965, 0.925, 0.84] : [1, 1, 1];
-  curl.start({ image, left: box.left, top: box.top, width: box.width, height: box.height }, options.direction === 'rtl', tint);
+  const tint: [number, number, number] =
+    options.theme === 'sepia' ? [0.965, 0.925, 0.84] : options.paper ? [0.984, 0.969, 0.933] : [1, 1, 1];
+  curl.start({ image, left: box.left, top: box.top, width: box.width, height: box.height }, options.direction === 'rtl', tint, options.paper);
   curling = { delta, amount: delta === 1 ? 0 : 1, lift, frame: 0, hidden: null };
   curl.draw(curling.amount, lift);
   stage.appendChild(curl.canvas);
@@ -333,7 +336,7 @@ function build() {
 }
 
 function applyLook() {
-  document.body.className = options.theme;
+  document.body.className = [options.theme, options.paper ? 'paper' : '', options.direction === 'rtl' ? 'rtl' : ''].join(' ').trim();
   stage.style.filter = options.brightness < 1 ? `brightness(${options.brightness})` : '';
 }
 
@@ -534,6 +537,22 @@ async function textLines(page: number): Promise<string[]> {
   return lines;
 }
 
+/** Kâğıt lifi için küçük, yinelenen bir gürültü karosu. */
+function grainTile(): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 160;
+  const context = canvas.getContext('2d')!;
+  const image = context.createImageData(160, 160);
+  let seed = 7;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const value = 255 - (seed % 16);
+    image.data.set([value, value - 2, value - 5, 255], i);
+  }
+  context.putImageData(image, 0, 0);
+  return `url(${canvas.toDataURL()})`;
+}
+
 // ---- React Native'den çağrılanlar ----
 
 export const readerCommands = {
@@ -543,6 +562,7 @@ export const readerCommands = {
       const style = document.createElement('style');
       style.textContent = STYLES;
       document.head.appendChild(style);
+      document.documentElement.style.setProperty('--grain', grainTile());
       stage.id = 'stage';
       document.body.appendChild(stage);
       applyLook();
@@ -573,7 +593,7 @@ export const readerCommands = {
   previous: () => (options.mode === 'paged' ? turn(-1) : readerCommands.goTo(current - 1)),
   update(changes: Partial<ReaderOptions>) {
     if (!options) return;
-    const layout = (['mode', 'fit', 'spread', 'direction'] as const).some(
+    const layout = (['mode', 'fit', 'spread', 'direction', 'paper'] as const).some(
       (key) => changes[key] !== undefined && changes[key] !== options[key],
     );
     // Sayfa sığdırma biçimi değişince yakınlaştırma sıfırlanır.

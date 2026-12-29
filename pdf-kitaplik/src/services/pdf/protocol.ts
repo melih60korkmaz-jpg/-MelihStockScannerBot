@@ -24,6 +24,8 @@ export interface ReaderOptions {
   spread: boolean;
   theme: 'light' | 'dark' | 'sepia';
   brightness: number;
+  /** Doğal kâğıt görünümü. */
+  paper: boolean;
 }
 
 export interface SearchMatch {

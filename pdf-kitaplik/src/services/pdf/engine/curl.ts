@@ -19,16 +19,20 @@ uniform float fold;    // silindir ekseninin dir boyunca konumu
 uniform float radius;
 uniform float mirror;  // sağdan sola okuma
 uniform vec3 tint;
+uniform float grain;   // 1: kâğıt dokusu ve cilt gölgesi
 const float PI = 3.14159265;
 
 bool inside(vec2 p) { return p.x >= 0.0 && p.y >= 0.0 && p.x <= page.z && p.y <= page.w; }
 vec3 paper(vec2 p) {
   vec2 uv = p / page.zw;
   if (mirror > 0.5) uv.x = 1.0 - uv.x;
-  return texture2D(sheet, uv).rgb * tint;
+  // Kâğıt lifi ve cilde doğru koyulaşma; düz sayfadaki CSS katmanıyla aynı görünüm.
+  float noise = fract(sin(dot(floor(p * 1.5), vec2(12.9898, 78.233))) * 43758.5453);
+  float spine = pow(1.0 - clamp(p.x / (page.z * 0.11), 0.0, 1.0), 2.0);
+  return texture2D(sheet, uv).rgb * tint * (1.0 - grain * (0.035 * noise + 0.17 * spine));
 }
 // Arka yüzde yazı soluk ve ters görünür.
-vec3 back(vec2 p, float light) { return mix(paper(p), tint, 0.86) * light; }
+vec3 back(vec2 p, float light) { return mix(paper(p), tint, 0.9) * light; }
 
 void main() {
   vec2 at = vec2(gl_FragCoord.x / ratio, screen.y - gl_FragCoord.y / ratio);
@@ -37,25 +41,31 @@ void main() {
   vec2 x = at - vec2(left, page.y);
   float s = dot(x, dir) - fold;
 
+  vec3 shadow = vec3(0.16, 0.11, 0.05);
   if (s > radius) {
-    float shade = inside(x) ? 0.28 * clamp(1.0 - (s - radius) / (radius * 1.6), 0.0, 1.0) : 0.0;
-    gl_FragColor = vec4(0.0, 0.0, 0.0, shade);
+    float reach = 1.0 - smoothstep(0.0, radius * 2.2, s - radius);
+    gl_FragColor = vec4(shadow, inside(x) ? 0.2 * reach * reach : 0.0);
   } else if (s > 0.0) {
     float angle = asin(s / radius);
     vec2 over = x + dir * (radius * (PI - angle) - s);
     vec2 under = x + dir * (radius * angle - s);
-    if (inside(over)) gl_FragColor = vec4(back(over, 0.82 + 0.18 * cos(angle)), 1.0);
-    else if (inside(under)) gl_FragColor = vec4(paper(under) * (1.0 - 0.35 * pow(s / radius, 2.0)), 1.0);
-    else gl_FragColor = vec4(0.0, 0.0, 0.0, inside(x) ? 0.28 : 0.0);
+    if (inside(over)) {
+      // Kıvrımın sırtında yumuşak bir ışık çizgisi.
+      float light = 0.86 + 0.12 * cos(angle) + 0.05 * exp(-pow((s / radius - 0.55) * 4.0, 2.0));
+      gl_FragColor = vec4(min(back(over, light), vec3(1.0)), 1.0);
+    } else if (inside(under)) gl_FragColor = vec4(paper(under) * (1.0 - 0.28 * pow(s / radius, 3.0)), 1.0);
+    else gl_FragColor = vec4(shadow, inside(x) ? 0.2 : 0.0);
   } else {
     vec2 flap = x + dir * (PI * radius - 2.0 * s);
     if (inside(flap)) {
-      gl_FragColor = vec4(back(flap, 0.97 + 0.03 * clamp(-s / radius, 0.0, 1.0)), 1.0);
-    } else if (inside(x)) {
-      // Katlanan kısmın düz sayfaya düşürdüğü gölge.
-      float near = clamp(1.0 - length(max(max(-flap, flap - page.zw), 0.0)) / 28.0, 0.0, 1.0);
-      gl_FragColor = vec4(paper(x) * (1.0 - 0.18 * near), 1.0);
-    } else gl_FragColor = vec4(0.0);
+      float bend = 1.0 - smoothstep(0.0, radius * 2.5, -s);
+      gl_FragColor = vec4(back(flap, 0.985 - 0.035 * bend), 1.0);
+    } else {
+      // Kalkan yaprağın altındaki sayfaya düşen yumuşak gölge.
+      float near = 1.0 - smoothstep(0.0, 36.0, length(max(max(-flap, flap - page.zw), 0.0)));
+      if (inside(x)) gl_FragColor = vec4(paper(x) * (1.0 - 0.16 * near), 1.0);
+      else gl_FragColor = vec4(shadow, 0.14 * near);
+    }
   }
   gl_FragColor.rgb *= gl_FragColor.a;
 }
@@ -103,7 +113,7 @@ export class Curl {
       [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
       [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
     ]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint']) {
+    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint', 'grain']) {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     }
   }
@@ -113,7 +123,7 @@ export class Curl {
     return !!this.gl && !this.gl.isContextLost();
   }
 
-  start(sheet: Sheet, mirror: boolean, tint: [number, number, number]) {
+  start(sheet: Sheet, mirror: boolean, tint: [number, number, number], grain: boolean) {
     const gl = this.gl!;
     this.sheet = sheet;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -126,6 +136,7 @@ export class Curl {
     gl.uniform4f(this.uniforms.page, sheet.left, sheet.top, sheet.width, sheet.height);
     gl.uniform1f(this.uniforms.mirror, mirror ? 1 : 0);
     gl.uniform3f(this.uniforms.tint, ...tint);
+    gl.uniform1f(this.uniforms.grain, grain ? 1 : 0);
   }
 
   /**
@@ -134,14 +145,15 @@ export class Curl {
   draw(amount: number, lift: number) {
     const { gl, sheet } = this;
     if (!gl || !sheet) return;
-    const radius = Math.max(24, sheet.width * 0.11);
+    // Kâğıt kalkarken geniş bükülür, başta ve sonda düze yaklaşır.
+    const radius = sheet.width * (0.07 + 0.11 * Math.sin(Math.PI * amount));
     // Sayfa çevrildikçe kıvrım dikleşir ve eğim kaybolur.
     const tilt = lift * 0.45 * (1 - amount);
     const length = Math.hypot(1, tilt);
     const dx = 1 / length;
     const dy = tilt / length;
     const start = dx * sheet.width + Math.max(0, dy * sheet.height);
-    const end = -radius * 1.2 + Math.min(0, dy * sheet.height);
+    const end = -sheet.width * 0.14 + Math.min(0, dy * sheet.height);
     gl.uniform2f(this.uniforms.dir, dx, dy);
     gl.uniform1f(this.uniforms.fold, start + (end - start) * amount);
     gl.uniform1f(this.uniforms.radius, radius);

@@ -82,6 +82,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
     spread: settings.twoPages && settings.pageMode === 'paged',
     theme,
     brightness: settings.brightness,
+    paper: settings.paperEffect,
   };
   // İlk açılış seçenekleri sabit kalır; sonraki değişiklikler `update` ile gönderilir.
   const [initial] = useState(options);
@@ -100,7 +101,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
     if (!opened) return;
     const { page: _, zoom: __, ...rest } = options;
     call('update', rest);
-  }, [opened, options.mode, options.direction, options.transition, options.fit, options.spread, options.theme, options.brightness]);
+  }, [opened, options.mode, options.direction, options.transition, options.fit, options.spread, options.theme, options.brightness, options.paper]);
 
   useEffect(() => {
     if (!opened) return;

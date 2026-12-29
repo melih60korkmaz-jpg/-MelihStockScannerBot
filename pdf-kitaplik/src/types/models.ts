@@ -87,6 +87,7 @@ export interface Settings {
   pageTransition: 'curl' | 'slide' | 'none';
   pageFit: 'width' | 'page';
   twoPages: boolean;
+  paperEffect: boolean;
   /** 0.5–1 arası görüntü parlaklığı. */
   brightness: number;
   keepAwake: boolean;

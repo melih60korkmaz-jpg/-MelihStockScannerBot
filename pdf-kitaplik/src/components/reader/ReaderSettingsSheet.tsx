@@ -29,7 +29,7 @@ function Choice<K extends ChoiceKey>({ label, setting, options }: { label: strin
 export function ReaderPreferences() {
   const { settings, updateSetting } = useSettings();
   const { colors } = useTheme();
-  const toggle = (key: 'twoPages' | 'keepAwake', label: string) => (
+  const toggle = (key: 'twoPages' | 'keepAwake' | 'paperEffect', label: string) => (
     <View style={styles.toggle}>
       <Text style={styles.flex}>{label}</Text>
       <Switch value={settings[key]} onValueChange={(value) => updateSetting(key, value)} trackColor={{ true: colors.accent }} accessibilityLabel={label} />
@@ -41,6 +41,7 @@ export function ReaderPreferences() {
   return (
     <View style={styles.all}>
       <Choice label="Okuma teması" setting="readerTheme" options={[['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu'], ['sepia', 'Sepya']]} />
+      {toggle('paperEffect', 'Doğal kâğıt görünümü')}
       <Choice label="Geçiş biçimi" setting="pageMode" options={[['paged', 'Sayfa sayfa'], ['scroll', 'Dikey kaydırma']]} />
       <Choice label="Sayfaya sığdırma" setting="pageFit" options={[['width', 'Genişliğe'], ['page', 'Tam sayfa']]} />
       {settings.pageMode === 'paged' && (
@@ -64,7 +65,7 @@ export function ReaderPreferences() {
       {toggle('keepAwake', 'Okurken ekran kilitlenmesin')}
       <Button variant="secondary" icon="sunny-outline" label="Sistem ayarlarını aç" onPress={() => Linking.openSettings()} />
       <Text variant="small" tone="secondary">
-        Koyu tema PDF içeriğinin renklerini değiştirmez. Sepya, sayfaya sıcak bir ton verir. İki parmakla veya çift
+        Koyu tema PDF içeriğinin renklerini değiştirmez; PDF’i özgün renkleriyle görmek için kâğıt görünümünü kapat. Sepya, sayfaya sıcak bir ton verir. İki parmakla veya çift
         dokunarak yakınlaştırabilirsin.
       </Text>
     </View>
