@@ -54,7 +54,7 @@ export function ReaderPreferences() {
           {toggle('pageHaptic', 'Çevirirken hafif titreşim')}
           {settings.pageTransition === 'curl' && (
             <Text variant="small" tone="secondary">
-              Yakınlaştırılmış sayfada kıvrılma yerine kaydırma kullanılır. Ses, telefon sessizdeyken çalmaz.
+              Yakınlaştırınca kenara dokunarak veya sayfanın kenarına gelip kaydırarak çevirebilirsin. Ses, telefon sessizdeyken çalmaz.
             </Text>
           )}
         </>

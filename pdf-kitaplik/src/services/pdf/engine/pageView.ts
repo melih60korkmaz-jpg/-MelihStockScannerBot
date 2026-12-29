@@ -80,22 +80,32 @@ export class PageView {
   }
 
   /** Kıvırma efekti için sayfanın işaretleriyle birlikte düz bir görüntüsü. */
-  snapshot(): HTMLCanvasElement | null {
+  snapshot(): { image: HTMLCanvasElement; box: DOMRect; area: DOMRect } | null {
     if (!this.canvas?.width || !this.element.isConnected) return null;
     const box = this.element.getBoundingClientRect();
+    // Yakınlaştırılmış sayfanın yalnızca ekranda görünen kısmı alınır; bellek sınırlı kalır.
+    const left = Math.max(box.left, 0);
+    const top = Math.max(box.top, 0);
+    const area = new DOMRect(left, top, Math.min(box.right, window.innerWidth) - left, Math.min(box.bottom, window.innerHeight) - top);
+    if (area.width < 1 || area.height < 1) return null;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const image = document.createElement('canvas');
-    image.width = Math.round(box.width * ratio);
-    image.height = Math.round(box.height * ratio);
+    image.width = Math.round(area.width * ratio);
+    image.height = Math.round(area.height * ratio);
     const context = image.getContext('2d')!;
-    context.drawImage(this.canvas, 0, 0, image.width, image.height);
+    const scale = this.canvas.width / box.width;
+    context.drawImage(
+      this.canvas,
+      (area.x - box.left) * scale, (area.y - box.top) * scale, area.width * scale, area.height * scale,
+      0, 0, image.width, image.height,
+    );
     context.globalCompositeOperation = 'multiply';
     for (const mark of this.markLayer.children) {
       const rect = mark.getBoundingClientRect();
       context.fillStyle = getComputedStyle(mark).backgroundColor;
-      context.fillRect((rect.left - box.left) * ratio, (rect.top - box.top) * ratio, rect.width * ratio, rect.height * ratio);
+      context.fillRect((rect.left - area.x) * ratio, (rect.top - area.y) * ratio, rect.width * ratio, rect.height * ratio);
     }
-    return image;
+    return { image, box, area };
   }
 
   drawMarks(marks: Marks) {

@@ -214,6 +214,8 @@ function buildPaged() {
   const previous = previousStart ? buildSlide(previousStart, -1) : null;
   track.replaceChildren(...[previous, middle, next].filter((s): s is HTMLDivElement => !!s));
   stage.replaceChildren(track);
+  // Yakınlaştırılmış sayfa okumaya başlanan köşeden açılır.
+  if (options.direction === 'rtl') for (const slide of track.children) slide.scrollLeft = slide.scrollWidth;
   trim(
     new Set(
       [start, nextStart, previousStart].flatMap((s) => (s ? spreadPages(s, options.spread, pdf.numPages) : [])),
@@ -257,7 +259,8 @@ const halfOf = (slide: HTMLElement, half: number) =>
  * Açık kitapta: yaprak her iki yönde ciltten döner; arkasında gerçek sayfa vardır.
  */
 function startCurl(delta: 1 | -1, lift: number): boolean {
-  if (options.transition !== 'curl' || options.zoom > 1.01 || turning) return false;
+  // Yakınlaştırılmış açık kitapta yaprak ekrana sığmadığı için kaydırma kullanılır.
+  if (options.transition !== 'curl' || (options.spread && options.zoom > 1.01) || turning) return false;
   const target = neighbor(delta);
   if (target === null) return false;
   curl ??= new Curl();
@@ -284,11 +287,10 @@ function startCurl(delta: 1 | -1, lift: number): boolean {
   // Ekran dışındaki açılım, ölçülebilmek için geçici olarak yerine getirilir.
   const transform = sheetSlide.style.transform;
   sheetSlide.style.transform = 'translateX(0%)';
-  const image = front.snapshot();
-  const box = front.element.getBoundingClientRect();
+  const shot = front.snapshot();
   sheetSlide.style.transform = transform;
-  const backImage = behind?.snapshot() ?? null;
-  if (!image || (book && !backImage)) return false;
+  const backImage = behind?.snapshot()?.image ?? null;
+  if (!shot || (book && !backImage)) return false;
 
   // Duran sayfanın CSS rengiyle aynı ton; aksi halde çevirme başlarken renk sıçrar.
   const sepia = options.theme === 'sepia';
@@ -298,7 +300,15 @@ function startCurl(delta: 1 | -1, lift: number): boolean {
   // Açık kitapta soldaki yaprak sağdakinin aynası gibi döner.
   const mirror = book ? (half === 0) !== rtl : rtl;
   curl.start(
-    { image, left: box.left, top: box.top, width: box.width, height: box.height },
+    {
+      image: shot.image,
+      left: shot.area.x,
+      top: shot.area.y,
+      width: shot.area.width,
+      height: shot.area.height,
+      fromSpine: mirror ? shot.box.right - shot.area.right : shot.area.x - shot.box.left,
+      pageWidth: shot.box.width,
+    },
     mirror,
     tint,
     options.paper,
@@ -558,7 +568,7 @@ function bindGestures() {
     clearTimeout(tapTimer);
     // Kitaptaki gibi: sayfanın dış kenarlarına dokunmak çevirir, ortası araç çubuklarını açar.
     const edge = x > window.innerWidth * 0.78 ? 1 : x < window.innerWidth * 0.22 ? -1 : 0;
-    if (edge && options.mode === 'paged' && options.zoom <= 1.01 && !highlightAt(x, y)) {
+    if (edge && options.mode === 'paged' && !highlightAt(x, y)) {
       lastTap = 0;
       turn((edge * offsetSign()) as 1 | -1);
       return;

@@ -21,6 +21,7 @@ uniform float fold;    // silindir ekseninin dir boyunca konumu
 uniform float radius;
 uniform float mirror;  // sağdan sola okuma
 uniform vec3 tint;
+uniform vec2 binding;  // x: görüntünün cilde uzaklığı, y: cilt gölgesinin genişliği
 uniform float grain;   // 1: kâğıt dokusu ve cilt gölgesi
 const float PI = 3.14159265;
 
@@ -28,7 +29,7 @@ bool inside(vec2 p) { return p.x >= 0.0 && p.y >= 0.0 && p.x <= page.z && p.y <=
 vec3 shade(vec3 color, vec2 p) {
   // Kâğıt lifi ve cilde doğru koyulaşma; düz sayfadaki CSS katmanıyla aynı görünüm.
   float noise = fract(sin(dot(floor(p * 1.5), vec2(12.9898, 78.233))) * 43758.5453);
-  float spine = pow(1.0 - clamp(p.x / (page.z * 0.11), 0.0, 1.0), 2.0);
+  float spine = pow(1.0 - clamp((p.x + binding.x) / binding.y, 0.0, 1.0), 2.0);
   return color * tint * (1.0 - grain * (0.035 * noise + 0.17 * spine));
 }
 vec3 paper(vec2 p) {
@@ -88,6 +89,9 @@ export interface Sheet {
   top: number;
   width: number;
   height: number;
+  /** Cilt kenarından uzaklık ve sayfanın tam genişliği; yakınlaştırmada görüntü ciltten başlamaz. */
+  fromSpine: number;
+  pageWidth: number;
 }
 
 export class Curl {
@@ -133,7 +137,7 @@ export class Curl {
     }
     gl.uniform1i(gl.getUniformLocation(program, 'sheet'), 0);
     gl.uniform1i(gl.getUniformLocation(program, 'reverse'), 1);
-    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint', 'grain', 'book']) {
+    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint', 'grain', 'book', 'binding']) {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     }
   }
@@ -161,6 +165,7 @@ export class Curl {
     gl.uniform1f(this.uniforms.ratio, ratio);
     gl.uniform4f(this.uniforms.page, sheet.left, sheet.top, sheet.width, sheet.height);
     gl.uniform1f(this.uniforms.mirror, mirror ? 1 : 0);
+    gl.uniform2f(this.uniforms.binding, sheet.fromSpine, sheet.pageWidth * 0.11);
     gl.uniform3f(this.uniforms.tint, ...tint);
     gl.uniform1f(this.uniforms.grain, grain ? 1 : 0);
   }

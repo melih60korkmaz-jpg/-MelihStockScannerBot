@@ -16,7 +16,7 @@ export function usePageFeedback() {
 
   return (silent: boolean) => {
     if (settings.pageSound && !silent) {
-      player.volume = 0.6;
+      player.volume = 0.85;
       player
         .seekTo(0)
         .then(() => player.play())
