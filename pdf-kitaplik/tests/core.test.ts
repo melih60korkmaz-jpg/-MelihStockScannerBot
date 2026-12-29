@@ -4,8 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 import { migrate } from '../src/database/migrations/index.ts';
-import { deleteBook, listBooks, setCover, updateBook } from '../src/database/repositories/bookRepository.ts';
-import { createFolder, deleteFolder, listFolders, moveBooks } from '../src/database/repositories/folderRepository.ts';
+import { deleteBook, listBooks, savePosition, setCover, updateBook } from '../src/database/repositories/bookRepository.ts';
+import { createFolder, deleteFolder, listFolders, moveBooks, moveFolders } from '../src/database/repositories/folderRepository.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSetting } from '../src/database/repositories/settingsRepository.ts';
 import type { SqlDb } from '../src/database/types.ts';
 import { booksUnder, childFolders, folderNameError, folderPath } from '../src/features/library/folders.ts';
@@ -16,6 +16,15 @@ import { importPdf, type BookFiles } from '../src/services/file-import/importPdf
 import { hasPdfHeader, titleFromFileName } from '../src/services/file-import/pdf.ts';
 import { formatBytes, greetingFor, initials } from '../src/utils/format.ts';
 import { searchKey, trCompare } from '../src/utils/turkish.ts';
+import { addBookmark, addHighlight, addNote, deleteMark, listBookmarks, listHighlights, listNotes, updateNote } from '../src/database/repositories/marksRepository.ts';
+import { insertSession, listSessions } from '../src/database/repositories/sessionRepository.ts';
+import { SpeechController } from '../src/features/audio/speechController.ts';
+import { pageSentences, splitSentences } from '../src/features/audio/textCleaning.ts';
+import { formatDuration, lastDays, readingSummary, streak } from '../src/features/statistics/reading.ts';
+import { SessionTracker } from '../src/features/statistics/sessionTracker.ts';
+import { readHeader, writeHeader } from '../src/services/backup/backupFormat.ts';
+import { collectManifest, restoreRecords } from '../src/services/backup/restoreData.ts';
+import { findAll } from '../src/services/pdf/textMatch.ts';
 
 function openDb(raw = new DatabaseSync(':memory:')): SqlDb {
   return {
@@ -152,7 +161,7 @@ test('ayarlar kalıcı; bozuk değer varsayılana döner', async () => {
 test('kitaplık sorgusu ve özetler', () => {
   const base = {
     filePath: '', fileSize: 10, contentHash: '', pageCount: null, coverUri: null, lastReadPage: 1, progress: 0,
-    completedAt: null, collectionId: null,
+    completedAt: null, collectionId: null, zoom: 1,
   };
   const books = [
     { ...base, id: '1', title: 'Zeytin', author: 'Ömer', addedAt: 1, lastOpenedAt: 9, readingStatus: 'reading' as const, isFavorite: false },
@@ -214,4 +223,132 @@ test('raf dizilimi ve kapak kaydı', async () => {
   const [book] = await listBooks(db);
   assert.equal(book.pageCount, 312);
   assert.equal(book.coverUri, 'covers/a.jpg');
+});
+
+test('metin eşleştirme: boşluk, tire ve büyük harf farkı yok sayılır', () => {
+  const text = 'İnsanın an-\nlam arayışı ve ANLAM';
+  assert.deepEqual(findAll(text, 'anlam').map(([a, b]) => text.slice(a, b)), ['an-\nlam', 'ANLAM']);
+  assert.equal(findAll(text, 'insanın')[0][0], 0);
+  assert.deepEqual(findAll(text, '   '), []);
+});
+
+test('sesli okuma metni temizlenir', () => {
+  const lines = ['KÜRK MANTOLU MADONNA 12', 'Raif Efendi sessiz bir adam-', 'dı. Dr. Ahmet A. Bey geldi.', '"Nasılsın?" dedi. 3. bölüm', 'burada biter…', '13'];
+  const sentences = pageSentences(lines, [['KÜRK MANTOLU MADONNA 11']]);
+  assert.deepEqual(sentences, ['Raif Efendi sessiz bir adamdı.', 'Dr. Ahmet A. Bey geldi.', '"Nasılsın?" dedi.', '3. bölüm burada biter…']);
+  assert.ok(splitSentences('a '.repeat(400)).every((s) => s.length <= 300));
+  assert.deepEqual(pageSentences([], []), []);
+});
+
+test('sesli okuma denetimi: sırayla okur, duraklatır, boş sayfayı atlar', () => {
+  const spoken: string[] = [];
+  let done = () => {};
+  const requested: number[] = [];
+  const controller = new SpeechController(
+    { speak: (text, cb) => { spoken.push(text); done = cb.onDone; }, stop: () => {} },
+    (page) => requested.push(page),
+    () => 3,
+    () => {},
+  );
+  controller.start(1);
+  controller.provide(1, ['Bir.', 'İki.']);
+  const stale = done;
+  controller.pause();
+  stale();
+  assert.equal(controller.state.index, 0);
+  controller.resume();
+  done();
+  done();
+  assert.equal(controller.state.status, 'loading');
+  controller.provide(2, []);
+  controller.provide(3, ['Üç.']);
+  done();
+  assert.equal(controller.state.status, 'idle');
+  assert.deepEqual(spoken, ['Bir.', 'Bir.', 'İki.', 'Üç.']);
+  assert.deepEqual(requested, [1, 2, 3]);
+});
+
+test('okuma süresi: açık bırakılan kitap sayılmaz', () => {
+  const minute = 60_000;
+  const t = new SessionTracker(1, 0);
+  t.activity(1 * minute, 2);
+  t.activity(2 * minute, 3);
+  t.activity(32 * minute, 3); // yarım saat hareketsiz
+  t.activity(33 * minute, 4);
+  const session = t.finish(90 * minute)!;
+  assert.equal(session.duration, 4 * 60);
+  assert.equal(session.pagesRead, 4);
+  assert.equal(new SessionTracker(1, 0).finish(5_000), null);
+  assert.equal(new SessionTracker(1, 0).finish(60 * minute)!.duration, 60);
+});
+
+test('istatistik: gün, seri ve en çok okunan', () => {
+  const at = (day: number) => new Date(2026, 2, day, 21).getTime();
+  const s = (day: number, duration: number, bookId = 'a') => ({ id: `${day}${bookId}`, bookId, startedAt: at(day), endedAt: at(day), duration, pagesRead: 2 });
+  const sessions = [s(25, 100), s(27, 1300), s(28, 600, 'b'), s(29, 1500)];
+  assert.equal(streak(sessions, at(30)), 3);
+  assert.equal(streak(sessions, at(31)), 0);
+  assert.equal(lastDays(sessions, 7, at(29)).at(-1)!.seconds, 1500);
+  const summary = readingSummary(sessions, [], 20, at(29));
+  assert.equal(summary.totalSeconds, 3500);
+  assert.equal(summary.todaySeconds, 1500);
+  assert.equal(summary.goalDaysThisWeek, 2);
+  assert.equal(summary.mostRead!.seconds, 2900);
+  assert.equal(formatDuration(3720), '1 sa 2 dk');
+});
+
+test('yer imi, not, vurgu, konum ve yedekten geri yükleme', async () => {
+  const db = await freshDb();
+  const { files } = memoryFiles({ a: PDF });
+  const result = await importPdf(db, files, { uri: 'a', name: 'a.pdf' });
+  assert.ok(result.status === 'added');
+  const { id, filePath } = result.book;
+  await addBookmark(db, id, 3, 'Başlangıç');
+  await addNote(db, id, 4, 'not', 'seçim');
+  await addHighlight(db, id, 5, 'metin', 'pink', '[]');
+  const [note] = await listNotes(db, id);
+  await updateNote(db, note.id, 'yeni');
+  await savePosition(db, id, 7, 0.5, 1.5, 99);
+  await insertSession(db, { id: 's', bookId: id, startedAt: 1, endedAt: 2, duration: 30, pagesRead: 1 });
+  const [book] = await listBooks(db);
+  assert.deepEqual([book.lastReadPage, book.zoom, book.readingStatus, book.lastOpenedAt], [7, 1.5, 'reading', 99]);
+
+  const bytes: number[] = [];
+  const manifest = await collectManifest(db, (path) => (path === filePath ? 4 : null));
+  await writeHeader({ write: async (b) => void bytes.push(...b) }, manifest);
+  let offset = 0;
+  const parsed = await readHeader({ read: async (n) => Uint8Array.from(bytes.slice(offset, (offset += n))) });
+  assert.deepEqual(parsed.files, [{ path: filePath, size: 4 }]);
+
+  const other = await freshDb();
+  assert.deepEqual(await restoreRecords(other, parsed), { added: 1, skipped: 0 });
+  assert.deepEqual(await restoreRecords(other, parsed), { added: 0, skipped: 1 });
+  assert.equal((await listBookmarks(other, id)).length, 1);
+  assert.equal((await listNotes(other, id))[0].content, 'yeni');
+  assert.equal((await listHighlights(other, id))[0].color, 'pink');
+  assert.equal((await listSessions(other)).length, 1);
+
+  await deleteMark(other, 'note', note.id);
+  assert.equal((await listNotes(other, id)).length, 0);
+});
+
+test('yedek: güvensiz yol ve yabancı dosya reddedilir', async () => {
+  const from = (text: string) => {
+    const data = new TextEncoder().encode(text);
+    let offset = 0;
+    return { read: async (n: number) => data.slice(offset, (offset += n)) };
+  };
+  await assert.rejects(readHeader(from('merhaba dünya, bu yedek değil')));
+  const json = JSON.stringify({ version: 1, files: [{ path: '../SQLite/raf.db', size: 1 }] });
+  await assert.rejects(readHeader(from(`RAFB1\n${String(json.length).padStart(12, '0')}${json}`)), /bozuk/);
+});
+
+test('klasör kendi altına taşınamaz', async () => {
+  const db = await freshDb();
+  const a = await createFolder(db, 'A', null);
+  const b = await createFolder(db, 'B', a);
+  await moveFolders(db, [a], b);
+  assert.equal((await listFolders(db)).find((f) => f.id === a)!.parentId, null);
+  await moveFolders(db, [b], null);
+  assert.equal((await listFolders(db)).find((f) => f.id === b)!.parentId, null);
 });

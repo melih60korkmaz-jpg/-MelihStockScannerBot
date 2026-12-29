@@ -35,6 +35,18 @@ export async function deleteFolder(db: SqlDb, folder: Collection): Promise<void>
   await db.runAsync('DELETE FROM collections WHERE id = ?', [folder.id]);
 }
 
+/** Klasör kendi içine veya alt klasörüne taşınamaz; böyle istekler atlanır. */
+export async function moveFolders(db: SqlDb, folderIds: string[], parentId: string | null): Promise<void> {
+  const folders = await listFolders(db);
+  const ancestors = new Set<string>();
+  for (let id = parentId; id && !ancestors.has(id); id = folders.find((f) => f.id === id)?.parentId ?? null) {
+    ancestors.add(id);
+  }
+  for (const id of folderIds) {
+    if (!ancestors.has(id)) await db.runAsync('UPDATE collections SET parent_id = ? WHERE id = ?', [parentId, id]);
+  }
+}
+
 export async function moveBooks(db: SqlDb, bookIds: string[], folderId: string | null): Promise<void> {
   if (bookIds.length === 0) return;
   const marks = bookIds.map(() => '?').join(',');

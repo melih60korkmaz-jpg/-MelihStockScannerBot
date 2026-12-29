@@ -9,6 +9,8 @@ export interface Palette {
   divider: string;
   danger: string;
   success: string;
+  /** Grafik çubukları: kart zemininde en az 3:1 karşıtlık. */
+  chart: string;
 }
 
 export const lightPalette: Palette = {
@@ -21,6 +23,7 @@ export const lightPalette: Palette = {
   divider: '#E9E7E0',
   danger: '#B4493B',
   success: '#5C7F56',
+  chart: '#8F6F3A',
 };
 
 export const darkPalette: Palette = {
@@ -33,6 +36,7 @@ export const darkPalette: Palette = {
   divider: '#31332E',
   danger: '#E07A6B',
   success: '#8DB585',
+  chart: '#C5A46B',
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;

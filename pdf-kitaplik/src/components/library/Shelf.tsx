@@ -55,9 +55,15 @@ export function ShelfRow({ items, height, selected, onFolder, onBook }: Props) {
               key={item.folder.id}
               accessibilityRole="button"
               accessibilityLabel={`${item.folder.name} klasörü, ${item.books.length} kitap`}
+              accessibilityState={{ selected: selected?.has(item.folder.id) }}
               onPress={() => onFolder(item.folder)}
               style={({ pressed }) => [styles.folder, pressed && styles.pulled]}>
               <FolderContents books={item.books} height={height} />
+              {selected?.has(item.folder.id) && (
+                <View style={styles.selected}>
+                  <Ionicons name="checkmark-circle" size={22} color="#FFF3D6" />
+                </View>
+              )}
             </Pressable>
           ),
         )}

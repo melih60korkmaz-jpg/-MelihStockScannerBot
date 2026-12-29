@@ -20,6 +20,8 @@ export interface Book {
   completedAt: number | null;
   collectionId: string | null;
   isFavorite: boolean;
+  /** Okuyucuda son kullanılan yakınlaştırma; 1 = sığdırılmış. */
+  zoom: number;
 }
 
 export interface Bookmark {
@@ -78,4 +80,19 @@ export interface Settings {
   userName: string;
   dailyGoalMinutes: number;
   libraryView: 'shelf' | 'grid' | 'list';
+  /** Okuyucu çerçevesinin teması; PDF içeriği ters çevrilmez. */
+  readerTheme: 'auto' | 'light' | 'dark' | 'sepia';
+  pageMode: 'scroll' | 'paged';
+  pageDirection: 'ltr' | 'rtl';
+  pageTransition: 'slide' | 'none';
+  pageFit: 'width' | 'page';
+  twoPages: boolean;
+  /** 0.5–1 arası görüntü parlaklığı. */
+  brightness: number;
+  keepAwake: boolean;
+  speechRate: number;
+  speechVoice: string;
+  onboardingDone: boolean;
+  /** Belge klasörüne göreli yol. */
+  profilePhoto: string;
 }

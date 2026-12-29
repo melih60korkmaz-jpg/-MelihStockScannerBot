@@ -18,6 +18,7 @@ interface BookRow {
   completed_at: number | null;
   collection_id: string | null;
   is_favorite: number;
+  zoom: number;
 }
 
 function toBook(row: BookRow): Book {
@@ -38,6 +39,7 @@ function toBook(row: BookRow): Book {
     completedAt: row.completed_at,
     collectionId: row.collection_id,
     isFavorite: row.is_favorite === 1,
+    zoom: row.zoom,
   };
 }
 
@@ -54,12 +56,12 @@ export async function findByHash(db: SqlDb, hash: string): Promise<Book | null> 
 export async function insertBook(db: SqlDb, book: Book): Promise<void> {
   await db.runAsync(
     `INSERT INTO books (id, title, author, file_path, file_size, content_hash, page_count, cover_uri, added_at,
-       last_opened_at, last_read_page, progress, reading_status, completed_at, collection_id, is_favorite)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+       last_opened_at, last_read_page, progress, reading_status, completed_at, collection_id, is_favorite, zoom)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       book.id, book.title, book.author, book.filePath, book.fileSize, book.contentHash, book.pageCount,
       book.coverUri, book.addedAt, book.lastOpenedAt, book.lastReadPage, book.progress, book.readingStatus,
-      book.completedAt, book.collectionId, book.isFavorite ? 1 : 0,
+      book.completedAt, book.collectionId, book.isFavorite ? 1 : 0, book.zoom,
     ],
   );
 }
@@ -92,6 +94,26 @@ export async function updateBook(db: SqlDb, id: string, changes: BookChanges, no
 /** PDF motorunun okuduğu sayfa sayısı ve kapak; `coverPath` belge klasörüne görelidir. */
 export async function setCover(db: SqlDb, id: string, pageCount: number, coverPath: string): Promise<void> {
   await db.runAsync('UPDATE books SET page_count = ?, cover_uri = ? WHERE id = ?', [pageCount, coverPath, id]);
+}
+
+/**
+ * Okuma konumunu yazar. Okunmamış veya sonraya bırakılmış kitap "Okunuyor" olur;
+ * tamamlanmış kitabın durumu değişmez.
+ */
+export async function savePosition(
+  db: SqlDb,
+  id: string,
+  page: number,
+  progress: number,
+  zoom: number,
+  now = Date.now(),
+): Promise<void> {
+  await db.runAsync(
+    `UPDATE books SET last_read_page = ?, progress = ?, zoom = ?, last_opened_at = ?,
+       reading_status = CASE WHEN reading_status = 'completed' THEN 'completed' ELSE 'reading' END
+     WHERE id = ?`,
+    [page, progress, zoom, now, id],
+  );
 }
 
 /** Yer imi, not, vurgu ve okuma oturumları yabancı anahtarla birlikte silinir. */

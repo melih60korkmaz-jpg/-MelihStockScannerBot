@@ -49,6 +49,45 @@ export async function saveCover(bookId: string, base64: string): Promise<string>
   return path;
 }
 
-export const readBase64 = (path: string) => fileAt(path).base64();
 
 export const availableDiskSpace = () => Paths.availableDiskSpace;
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000) as unknown as number[]);
+  }
+  return btoa(binary);
+}
+
+/** PDF motorunun istediği bayt aralıklarını okur; istekler sırayla işlenir. */
+export function openRange(path: string) {
+  const handle = fileAt(path).open(FileMode.ReadOnly);
+  let queue: Promise<unknown> = Promise.resolve();
+  let closed = false;
+  return {
+    read(begin: number, end: number): Promise<string | null> {
+      const result = queue.then(async () => {
+        if (closed) return null;
+        handle.offset = begin;
+        return toBase64(await handle.readBytes(end - begin));
+      });
+      queue = result.catch(() => {});
+      return result;
+    },
+    close() {
+      queue = queue.then(() => {
+        closed = true;
+        handle.close();
+      });
+    },
+  };
+}
+
+/** Seçilen fotoğrafı uygulama klasörüne alır; eskisini siler. */
+export async function saveProfilePhoto(sourceUri: string, previous: string): Promise<string> {
+  const path = `profile-${Date.now()}.jpg`;
+  await new File(sourceUri).copy(fileAt(path));
+  if (previous && fileAt(previous).exists) fileAt(previous).delete();
+  return path;
+}

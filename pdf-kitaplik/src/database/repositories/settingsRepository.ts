@@ -6,6 +6,18 @@ export const DEFAULT_SETTINGS: Settings = {
   userName: '',
   dailyGoalMinutes: 20,
   libraryView: 'shelf',
+  readerTheme: 'auto',
+  pageMode: 'paged',
+  pageDirection: 'ltr',
+  pageTransition: 'slide',
+  pageFit: 'width',
+  twoPages: false,
+  brightness: 1,
+  keepAwake: true,
+  speechRate: 1,
+  speechVoice: '',
+  onboardingDone: false,
+  profilePhoto: '',
 };
 
 export async function loadSettings(db: SqlDb): Promise<Settings> {

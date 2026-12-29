@@ -20,7 +20,7 @@ npx eas-cli@latest update --branch main --environment production --message "..."
 ## Kontroller
 ```bash
 npm run typecheck
-npm test                # veritabanı, içe aktarma, Türkçe arama/sıralama
+npm test                # veritabanı, içe aktarma, arama, sesli okuma, süre ölçümü, yedek
 npm run build:pdf       # pdfjs-dist güncellenince assets/pdfjs/engine.html'i yeniden üretir
 ```
 
@@ -28,16 +28,22 @@ npm run build:pdf       # pdfjs-dist güncellenince assets/pdfjs/engine.html'i y
 | Klasör | İçerik |
 |---|---|
 | `src/app` | Ekranlar (Expo Router) |
-| `src/components` | Ortak ve kitap bileşenleri |
-| `src/features` | Kitaplık, ayarlar, istatistik mantığı |
+| `src/components` | Ortak, kitaplık, okuyucu ve grafik bileşenleri |
+| `src/features` | Kitaplık, okuyucu, sesli okuma, işaretler, istatistik mantığı |
 | `src/database` | SQLite geçişleri ve depolar |
-| `src/services` | PDF içe aktarma, dosya sistemi |
+| `src/services` | PDF motoru, içe aktarma, dosya sistemi, yedekleme |
 | `src/theme` | Renk, boşluk, tema |
 
-## Aşamalar
-- [x] 1 — Navigasyon, tema, ana sayfa, kitaplık, responsive düzen (+ PDF içe aktarma)
-- [ ] 2 — PDF.js okuyucu, sayfa sayısı, zoom, okuma konumu
-- [ ] 3 — Çoklu silme (raf görünümü, sayfa kapakları, iç içe klasörler ve toplu taşıma hazır)
-- [ ] 4 — Yer imi, not, vurgu, PDF içi arama, okuma ayarları
-- [ ] 5 — Sesli okuma
-- [ ] 6 — Okuma süresi, istatistik, profil fotoğrafı, yedekleme, tanıtım ekranı
+## PDF motoru
+`src/services/pdf/engine/` içindeki kod PDF.js ile birlikte tek HTML dosyasına paketlenir ve WebView'de çalışır.
+Dosya 512 KB'lık parçalar hâlinde istenir; yalnızca yakındaki sayfalar (en fazla 7) bellekte tutulur.
+
+## Bilinen sınırlar
+- Gerçek iPhone/Android cihazda henüz doğrulanmadı; testler tarayıcıda ve Node'da yapıldı.
+- Taranmış (görüntü) PDF'lerde seçim, arama ve sesli okuma çalışmaz; OCR yok.
+- Parola korumalı PDF açılmaz.
+- 3D sayfa kıvrılması yok; kaydırmalı geçiş var.
+- Sistem parlaklığı değiştirilmez; yalnızca sayfa görüntüsü karartılır.
+- Sesli okuma ekran kilitlenince duraklar; arka planda çalmaz.
+- Çift sayfa görünümü yalnızca sayfa sayfa modunda.
+- Yedek dosyası şifresizdir.

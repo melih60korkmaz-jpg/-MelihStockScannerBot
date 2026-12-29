@@ -74,6 +74,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE collections ADD COLUMN parent_id TEXT REFERENCES collections(id) ON DELETE SET NULL;
   INSERT INTO collections (id, name, created_at) VALUES ('raf-romanlar', 'Romanlar', 0), ('raf-psikoloji', 'Psikoloji', 0);
   `,
+  // 3: kitap başına yakınlaştırma.
+  `
+  ALTER TABLE books ADD COLUMN zoom REAL NOT NULL DEFAULT 1;
+  `,
 ];
 
 export async function migrate(db: SqlDb): Promise<void> {

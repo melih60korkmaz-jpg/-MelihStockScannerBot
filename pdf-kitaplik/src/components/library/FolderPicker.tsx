@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { folderTree } from '../../features/library/folders';
+import { folderPath, folderTree } from '../../features/library/folders';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
@@ -13,14 +13,16 @@ interface Props {
   visible: boolean;
   onPick: (folderId: string | null) => void;
   onClose: () => void;
+  /** Taşınan klasörler ve altları hedef olarak gösterilmez. */
+  exclude?: string[];
 }
 
-export function FolderPicker({ visible, onPick, onClose }: Props) {
+export function FolderPicker({ visible, onPick, onClose, exclude = [] }: Props) {
   const { folders } = useLibrary();
   const { colors } = useTheme();
   const rows = [
     { id: null as string | null, name: 'Kitaplık (klasörsüz)', depth: 0 },
-    ...folderTree(folders).map(({ folder, depth }) => ({ id: folder.id as string | null, name: folder.name, depth })),
+    ...folderTree(folders.filter((f) => !folderPath(folders, f.id).some((p) => exclude.includes(p.id)))).map(({ folder, depth }) => ({ id: folder.id as string | null, name: folder.name, depth })),
   ];
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

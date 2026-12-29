@@ -3,28 +3,32 @@ import { KeyboardAvoidingView, Modal, Platform, StyleSheet, TextInput, View } fr
 
 import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
-import { Button } from '../common/Button';
-import { Card } from '../common/Card';
-import { Text } from '../common/Text';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Text } from './Text';
 
 interface Props {
   title: string;
-  initialName?: string;
-  validate: (name: string) => string | null;
-  onSubmit: (name: string) => void;
+  label: string;
+  initialValue?: string;
+  multiline?: boolean;
+  numeric?: boolean;
+  maxLength?: number;
+  validate?: (value: string) => string | null;
+  onSubmit: (value: string) => void;
   onClose: () => void;
 }
 
-/** Alert.prompt yalnızca iOS'ta olduğu için kendi ad penceremiz. Açılacağı zaman render edilir. */
-export function NameDialog({ title, initialName = '', validate, onSubmit, onClose }: Props) {
+/** Alert.prompt yalnızca iOS'ta olduğu için kendi metin penceremiz. Açılacağı zaman render edilir. */
+export function TextDialog({ title, label, initialValue = '', multiline, numeric, maxLength = 40, validate, onSubmit, onClose }: Props) {
   const { colors } = useTheme();
-  const [name, setName] = useState(initialName);
+  const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
-    const problem = validate(name);
+    const problem = validate ? validate(value) : value.trim() ? null : `${label} boş olamaz`;
     if (problem) return setError(problem);
-    onSubmit(name.trim());
+    onSubmit(value.trim());
     onClose();
   };
 
@@ -35,18 +39,20 @@ export function NameDialog({ title, initialName = '', validate, onSubmit, onClos
           <Text variant="title">{title}</Text>
           <TextInput
             autoFocus
-            accessibilityLabel="Klasör adı"
-            placeholder="Klasör adı"
+            accessibilityLabel={label}
+            placeholder={label}
             placeholderTextColor={colors.textSecondary}
-            value={name}
-            maxLength={40}
-            onChangeText={(value) => {
-              setName(value);
+            value={value}
+            maxLength={maxLength}
+            multiline={multiline}
+            keyboardType={numeric ? 'number-pad' : 'default'}
+            onChangeText={(text) => {
+              setValue(text);
               setError(null);
             }}
-            onSubmitEditing={submit}
-            returnKeyType="done"
-            style={[styles.input, { color: colors.text, borderColor: colors.divider }]}
+            onSubmitEditing={multiline ? undefined : submit}
+            returnKeyType={multiline ? 'default' : 'done'}
+            style={[styles.input, multiline && styles.multiline, { color: colors.text, borderColor: colors.divider }]}
           />
           {error && (
             <Text variant="caption" tone="danger">
@@ -72,5 +78,6 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: 'rgba(0,0,0,0.45)' },
   card: { gap: spacing.md, width: '100%', maxWidth: 420, alignSelf: 'center' },
   input: { borderWidth: 1, borderRadius: radius.md, padding: spacing.md, fontSize: 16 },
+  multiline: { minHeight: 110, maxHeight: 220, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: spacing.md },
 });

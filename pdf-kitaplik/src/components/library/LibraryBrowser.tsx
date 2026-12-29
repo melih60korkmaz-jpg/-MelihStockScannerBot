@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { STATUS_LABELS, STATUS_ORDER } from '../../constants/labels';
-import { booksUnder, childFolders, folderNameError, folderPath } from '../../features/library/folders';
+import { booksUnder, childFolders, folderNameError, folderPath, folderTree } from '../../features/library/folders';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { queryBooks, SORT_LABELS, type SortKey, type StatusFilter } from '../../features/library/query';
 import { packShelves } from '../../features/library/shelfLayout';
@@ -20,7 +20,7 @@ import { EmptyState } from '../common/EmptyState';
 import { IconButton } from '../common/IconButton';
 import { Text } from '../common/Text';
 import { FolderPicker } from './FolderPicker';
-import { NameDialog } from './NameDialog';
+import { TextDialog } from '../common/TextDialog';
 import { SHELF_GAP, SHELF_PADDING, shelfItemWidth, ShelfRow, type ShelfItem } from './Shelf';
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
@@ -38,13 +38,14 @@ const openFolder = (folder: Collection) => router.push({ pathname: '/folder/[fol
 
 /** Kitaplığın kökü (`folderId` null) veya tek bir klasörün içi. */
 export function LibraryBrowser({ folderId, initialSearch }: { folderId: string | null; initialSearch?: string }) {
-  const { books, folders, createFolder, renameFolder, removeFolder, moveBooks } = useLibrary();
+  const { books, folders, createFolder, renameFolder, removeFolder, moveItems, removeItems } = useLibrary();
   const { settings, updateSetting } = useSettings();
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const { padding, gap, columns, itemWidth, isTablet } = useResponsive();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [folderFilter, setFolderFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>('addedAt');
   const [showFilters, setShowFilters] = useState(false);
   const [dialog, setDialog] = useState<'create' | 'rename' | null>(null);
@@ -64,21 +65,50 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
   const view = settings.libraryView;
 
   // Kökte arama/filtre tüm kitaplığa, klasör içinde o klasör ve altına bakar.
-  const searching = search.trim() !== '' || filter !== 'all';
+  const searching = search.trim() !== '' || filter !== 'all' || folderFilter !== null;
+  const searchRoot = folderFilter ?? folderId;
   const scope = searching
-    ? folderId
-      ? booksUnder(folders, books, folderId)
+    ? searchRoot
+      ? booksUnder(folders, books, searchRoot)
       : books
     : books.filter((b) => b.collectionId === folderId);
   const visible = queryBooks(scope, search, filter, sort);
   const shownFolders = searching ? [] : childFolders(folders, folderId);
   const empty = visible.length === 0 && shownFolders.length === 0;
 
-  const press = (book: Book) => {
-    if (!selected) return openBook(book);
+  const toggle = (id: string) => {
     const next = new Set(selected);
-    if (!next.delete(book.id)) next.add(book.id);
+    if (!next.delete(id)) next.add(id);
     setSelected(next);
+  };
+  const press = (book: Book) => (selected ? toggle(book.id) : openBook(book));
+  const pressFolder = (target: Collection) => (selected ? toggle(target.id) : openFolder(target));
+
+  const selectedBooks = books.filter((b) => selected?.has(b.id));
+  const selectedFolders = folders.filter((f) => selected?.has(f.id)).map((f) => f.id);
+  const count = selectedBooks.length + selectedFolders.length;
+  const everything = [...shownFolders.map((f) => f.id), ...visible.map((b) => b.id)];
+  const allSelected = everything.length > 0 && everything.every((id) => selected?.has(id));
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Seçilenleri sil',
+      [
+        selectedBooks.length ? `${selectedBooks.length} kitap, yer imleri ve notlarıyla birlikte kalıcı olarak silinecek.` : '',
+        selectedFolders.length ? `${selectedFolders.length} klasör silinecek; içindekiler bir üst rafa taşınacak.` : '',
+      ].join(' ').trim(),
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Sil',
+          style: 'destructive',
+          onPress: () => removeItems(selectedBooks, selectedFolders).then(() => setSelected(null)).catch(reportError),
+        },
+      ],
+    );
+  const cycleSort = () => {
+    const keys = Object.keys(SORT_LABELS) as SortKey[];
+    setSort(keys[(keys.indexOf(sort) + 1) % keys.length]);
   };
 
   const confirmRemove = (target: Collection) =>
@@ -190,6 +220,15 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
               <Chip key={key} label={label} selected={filter === key} onPress={() => setFilter(key)} />
             ))}
           </ScrollView>
+          {!folderId && folders.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              <Ionicons name="folder-outline" size={18} color={colors.textSecondary} />
+              <Chip label="Tüm klasörler" selected={folderFilter === null} onPress={() => setFolderFilter(null)} />
+              {folderTree(folders).map(({ folder: f }) => (
+                <Chip key={f.id} label={f.name} selected={folderFilter === f.id} onPress={() => setFolderFilter(f.id)} />
+              ))}
+            </ScrollView>
+          )}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             <Ionicons name="swap-vertical" size={18} color={colors.textSecondary} />
             {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
@@ -205,7 +244,8 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
             key={f.id}
             accessibilityRole="button"
             accessibilityLabel={`${f.name} klasörü`}
-            onPress={() => openFolder(f)}
+            accessibilityState={{ selected: selected?.has(f.id) }}
+            onPress={() => pressFolder(f)}
             style={[styles.folderRow, { backgroundColor: colors.card, borderColor: colors.divider }]}>
             <Ionicons name="folder" size={22} color={colors.accent} />
             <Text variant="heading" style={styles.flex} numberOfLines={1}>
@@ -214,7 +254,11 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
             <Text variant="caption" tone="secondary">
               {booksUnder(folders, books, f.id).length} kitap
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+            <Ionicons
+              name={selected ? (selected.has(f.id) ? 'checkmark-circle' : 'ellipse-outline') : 'chevron-forward'}
+              size={18}
+              color={selected?.has(f.id) ? colors.accent : colors.textSecondary}
+            />
           </Pressable>
         ))}
 
@@ -237,7 +281,7 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
           data={shelves}
           keyExtractor={(_, index) => String(index)}
           renderItem={({ item }) => (
-            <ShelfRow items={item} height={shelfHeight} selected={selected} onFolder={openFolder} onBook={press} />
+            <ShelfRow items={item} height={shelfHeight} selected={selected} onFolder={pressFolder} onBook={press} />
           )}
           ListHeaderComponent={header}
           keyboardShouldPersistTaps="handled"
@@ -268,32 +312,58 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
 
       {selected && (
         <View style={[styles.selectionBar, { backgroundColor: colors.card, borderColor: colors.divider }]}>
-          <Text style={styles.flex}>{selected.size} kitap seçildi</Text>
-          <Button label="Taşı" icon="folder-open-outline" disabled={selected.size === 0} onPress={() => setMoving(true)} />
+          {(
+            [
+              ['folder-open-outline', 'Ekle', () => setDialog('create'), false],
+              ['swap-vertical', 'Sırala', cycleSort, false],
+              [allSelected ? 'checkbox' : 'checkbox-outline', allSelected ? 'Bırak' : 'Tümü', () => setSelected(new Set(allSelected ? [] : everything)), false],
+              ['arrow-redo-outline', 'Taşı', () => setMoving(true), count === 0],
+              ['trash-outline', 'Sil', confirmDelete, count === 0],
+            ] as const
+          ).map(([icon, label, onPress, disabled], i) => (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityState={{ disabled }}
+              disabled={disabled}
+              onPress={onPress}
+              style={[styles.tool, disabled && styles.disabled]}>
+              <Ionicons name={icon} size={22} color={colors.accent} />
+              <Text variant="small">{label}</Text>
+              {label === 'Sırala' && (
+                <Text variant="small" tone="secondary" numberOfLines={1}>
+                  {SORT_LABELS[sort]}
+                </Text>
+              )}
+            </Pressable>
+          ))}
         </View>
       )}
 
       <FolderPicker
         visible={moving}
+        exclude={selectedFolders}
         onClose={() => setMoving(false)}
         onPick={(target) =>
-          moveBooks([...selected!], target)
+          moveItems(selectedBooks.map((b) => b.id), selectedFolders, target)
             .then(() => setSelected(null))
             .catch(reportError)
         }
       />
       {dialog === 'create' && (
-        <NameDialog
+        <TextDialog
           title="Yeni klasör"
+          label="Klasör adı"
           validate={(name) => folderNameError(folders, name, folderId)}
           onSubmit={(name) => createFolder(name, folderId).catch(reportError)}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'rename' && folder && (
-        <NameDialog
+        <TextDialog
           title="Klasörün adı"
-          initialName={folder.name}
+          label="Klasör adı"
+          initialValue={folder.name}
           validate={(name) => folderNameError(folders, name, folder.parentId, folder.id)}
           onSubmit={(name) => renameFolder(folder.id, name).catch(reportError)}
           onClose={() => setDialog(null)}
@@ -332,11 +402,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
   },
-  selectionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  selectionBar: { flexDirection: 'row', paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  tool: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  disabled: { opacity: 0.35 },
 });

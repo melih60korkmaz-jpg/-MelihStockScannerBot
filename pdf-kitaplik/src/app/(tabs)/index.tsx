@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '../../components/book/BookCover';
 import { BookTile, openBook } from '../../components/book/BookItems';
@@ -12,7 +12,9 @@ import { Screen } from '../../components/common/Screen';
 import { Text } from '../../components/common/Text';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { useSettings } from '../../features/settings/SettingsProvider';
+import { formatDuration, readingSummary } from '../../features/statistics/reading';
 import { continueBook, recentActivities, summarize, type Activity } from '../../features/statistics/summary';
+import { fileUri } from '../../services/storage/bookFiles';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
@@ -25,13 +27,16 @@ const ACTIVITY = {
 } as const satisfies Record<Activity['type'], object>;
 
 export default function Home() {
-  const { books } = useLibrary();
+  const { books, sessions } = useLibrary();
   const { settings } = useSettings();
   const { colors } = useTheme();
   const { isTablet } = useResponsive();
   const current = continueBook(books);
   const { reading, completed } = summarize(books);
   const name = settings.userName.trim();
+  const goalSeconds = settings.dailyGoalMinutes * 60;
+  const { todaySeconds, streak } = readingSummary(sessions, books, settings.dailyGoalMinutes, Date.now());
+  const remaining = Math.max(0, goalSeconds - todaySeconds);
 
   return (
     <Screen>
@@ -51,7 +56,9 @@ export default function Home() {
           accessibilityLabel="Profil"
           onPress={() => router.navigate('/profile')}
           style={[styles.avatar, { backgroundColor: colors.card, borderColor: colors.divider }]}>
-          {name ? (
+          {settings.profilePhoto ? (
+            <Image source={{ uri: fileUri(settings.profilePhoto) }} style={styles.photo} />
+          ) : name ? (
             <Text variant="heading" tone="accent">
               {initials(name)}
             </Text>
@@ -88,8 +95,10 @@ export default function Home() {
                     Sayfa {current.lastReadPage}
                     {current.pageCount ? ` / ${current.pageCount}` : ''} · %{Math.round(current.progress * 100)}
                   </Text>
-                  {/* Okuyucu Aşama 2'de; düğme yaptığı işi söyler. */}
-                  <Button label="Kitabı aç" onPress={() => openBook(current)} />
+                  <Button
+                    label="Okumaya devam et"
+                    onPress={() => router.push({ pathname: '/reader/[bookId]', params: { bookId: current.id } })}
+                  />
                 </View>
               </Card>
             </View>
@@ -107,17 +116,19 @@ export default function Home() {
       )}
 
       <Card style={styles.goal}>
-        {/* Okuma oturumu ölçümü Aşama 6'da; o zamana kadar ölçülmüş gibi sayı gösterilmez. */}
-        <ProgressRing value={0}>
-          <Text variant="title">{settings.dailyGoalMinutes}</Text>
+        <ProgressRing value={todaySeconds / goalSeconds}>
+          <Text variant="title">{Math.floor(todaySeconds / 60)}</Text>
           <Text variant="small" tone="secondary">
-            dk hedef
+            / {settings.dailyGoalMinutes} dk
           </Text>
         </ProgressRing>
         <View style={styles.flex}>
           <Text variant="heading">Günlük okuma hedefi</Text>
           <Text variant="caption" tone="secondary">
-            Okuma süresi ölçümü henüz etkin değil. Hedefini profilinden değiştirebilirsin.
+            {remaining
+              ? `Bugün ${formatDuration(todaySeconds)} okudun. Kalan: ${Math.ceil(remaining / 60)} dk.`
+              : 'Bugünkü hedefini tamamladın.'}
+            {streak > 1 ? ` Seri: ${streak} gün.` : ''}
           </Text>
         </View>
       </Card>
@@ -149,6 +160,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  photo: { width: 42, height: 42, borderRadius: 21 },
   avatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   section: { gap: spacing.md },
   continueCard: { flexDirection: 'row', gap: spacing.lg },

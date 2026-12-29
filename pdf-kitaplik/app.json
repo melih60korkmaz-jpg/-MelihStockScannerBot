@@ -20,6 +20,7 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      ["expo-image-picker", { "photosPermission": "Profil fotoğrafı seçmek için fotoğraflarına erişilir.", "cameraPermission": false, "microphonePermission": false }],
       [
         "expo-splash-screen",
         {

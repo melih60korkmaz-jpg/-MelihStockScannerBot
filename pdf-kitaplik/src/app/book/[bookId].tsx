@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { BookCover } from '../../components/book/BookCover';
@@ -10,6 +10,9 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { IconButton } from '../../components/common/IconButton';
 import { Text } from '../../components/common/Text';
 import { STATUS_LABELS, STATUS_ORDER, UNKNOWN_AUTHOR } from '../../constants/labels';
+import { MarksList } from '../../components/reader/MarksList';
+import { useMarks } from '../../features/bookmarks/useMarks';
+import { formatDuration } from '../../features/statistics/reading';
 import { FolderPicker } from '../../components/library/FolderPicker';
 import { folderPath } from '../../features/library/folders';
 import { useLibrary } from '../../features/library/LibraryProvider';
@@ -30,7 +33,13 @@ export default function BookDetailRoute() {
 }
 
 function BookDetail({ book }: { book: Book }) {
-  const { update, remove, folders, moveBooks } = useLibrary();
+  const { update, remove, folders, moveBooks, sessions } = useLibrary();
+  const marks = useMarks(book.id);
+  // Okuyucuda eklenen işaretler bu ekrana dönünce görünsün.
+  useFocusEffect(useCallback(() => void marks.reload(), [marks.reload]));
+  const readSeconds = sessions.filter((s) => s.bookId === book.id).reduce((sum, s) => sum + s.duration, 0);
+  const open = (page?: number) =>
+    router.push({ pathname: '/reader/[bookId]', params: page ? { bookId: book.id, page: String(page) } : { bookId: book.id } });
   const [picking, setPicking] = useState(false);
   const { colors } = useTheme();
   const { padding, isTablet } = useResponsive();
@@ -91,6 +100,14 @@ function BookDetail({ book }: { book: Book }) {
           )}
         </View>
 
+        {!fileMissing && (
+          <Button
+            label={book.lastOpenedAt ? `Okumaya devam et · sayfa ${book.lastReadPage}` : 'Oku'}
+            icon="book-outline"
+            onPress={() => open()}
+          />
+        )}
+
         {draft ? (
           <View style={styles.block}>
             <TextInput accessibilityLabel="Kitap adı" placeholder="Kitap adı" placeholderTextColor={colors.textSecondary} value={draft.title} onChangeText={(title) => setDraft({ ...draft, title })} style={input} />
@@ -135,15 +152,17 @@ function BookDetail({ book }: { book: Book }) {
           <Info label="Dosya boyutu" value={formatBytes(book.fileSize)} />
           <Info label="Sayfa sayısı" value={book.pageCount ? String(book.pageCount) : 'Henüz hesaplanmadı'} />
           <Info label="Eklenme" value={formatDate(book.addedAt)} />
+          <Info label="Okuma süresi" value={formatDuration(readSeconds)} />
         </Card>
 
-        {fileMissing ? (
+        <Card style={styles.block}>
+          <Text variant="heading">İşaretlerim</Text>
+          <MarksList store={marks} onOpenPage={open} />
+        </Card>
+
+        {fileMissing && (
           <Text tone="danger" style={styles.center}>
             Bu kitabın dosyası cihazda bulunamadı. Kaydı silip PDF'yi yeniden ekleyebilirsin.
-          </Text>
-        ) : (
-          <Text variant="caption" tone="secondary" style={styles.center}>
-            PDF okuyucu bir sonraki aşamada eklenecek.
           </Text>
         )}
 

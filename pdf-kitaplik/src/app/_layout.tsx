@@ -9,13 +9,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { migrate } from '../database/migrations';
 import { listBooks } from '../database/repositories/bookRepository';
 import { listFolders } from '../database/repositories/folderRepository';
+import { listSessions } from '../database/repositories/sessionRepository';
 import { loadSettings } from '../database/repositories/settingsRepository';
+import { Onboarding } from '../components/common/Onboarding';
 import { CoverGenerator } from '../features/library/CoverGenerator';
 import { LibraryProvider } from '../features/library/LibraryProvider';
-import { SettingsProvider } from '../features/settings/SettingsProvider';
+import { SettingsProvider, useSettings } from '../features/settings/SettingsProvider';
 import { cleanUpTempFiles } from '../services/storage/bookFiles';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
-import type { Book, Collection, Settings } from '../types/models';
+import type { Book, Collection, ReadingSession, Settings } from '../types/models';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -39,6 +41,7 @@ interface Boot {
   db: SQLiteDatabase;
   books: Book[];
   folders: Collection[];
+  sessions: ReadingSession[];
   settings: Settings;
 }
 
@@ -72,8 +75,10 @@ export default function RootLayout() {
       } catch {
         // Temizlik yapılamaması açılışı engellemez.
       }
-      const [books, folders, settings] = await Promise.all([listBooks(db), listFolders(db), loadSettings(db)]);
-      setBoot({ db, books, folders, settings });
+      const [books, folders, sessions, settings] = await Promise.all([
+        listBooks(db), listFolders(db), listSessions(db), loadSettings(db),
+      ]);
+      setBoot({ db, books, folders, sessions, settings });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -92,7 +97,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SettingsProvider db={boot.db} initial={boot.settings}>
         <ThemeProvider>
-          <LibraryProvider db={boot.db} initial={boot.books} initialFolders={boot.folders}>
+          <LibraryProvider db={boot.db} initial={boot.books} initialFolders={boot.folders} initialSessions={boot.sessions}>
             <Navigation />
             <CoverGenerator />
           </LibraryProvider>
@@ -104,6 +109,7 @@ export default function RootLayout() {
 
 function Navigation() {
   const { colors, isDark } = useTheme();
+  const { settings, updateSetting } = useSettings();
   const base = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
     ...base,
@@ -116,12 +122,14 @@ function Navigation() {
       border: colors.divider,
     },
   };
+  if (!settings.onboardingDone) return <Onboarding onDone={() => updateSetting('onboardingDone', true)} />;
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[bookId]" options={{ title: '' }} />
+        <Stack.Screen name="reader/[bookId]" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="folder/[folderId]" options={{ title: '' }} />
         <Stack.Screen name="settings/index" options={{ title: 'Ayarlar' }} />
         <Stack.Screen name="import" options={{ presentation: 'modal', title: 'PDF ekle' }} />
