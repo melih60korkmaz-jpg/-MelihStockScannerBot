@@ -11,6 +11,8 @@ void main() { gl_Position = vec4(corner, 0.0, 1.0); }
 const FRAGMENT = `
 precision highp float;
 uniform sampler2D sheet;
+uniform sampler2D reverse; // açık kitapta yaprağın arka yüzündeki sayfa
+uniform float book;    // 1: yaprak ciltten dönüp karşı sayfaya oturur
 uniform vec2 screen;   // CSS piksel
 uniform float ratio;
 uniform vec4 page;     // sol, üst, genişlik, yükseklik
@@ -23,16 +25,25 @@ uniform float grain;   // 1: kâğıt dokusu ve cilt gölgesi
 const float PI = 3.14159265;
 
 bool inside(vec2 p) { return p.x >= 0.0 && p.y >= 0.0 && p.x <= page.z && p.y <= page.w; }
-vec3 paper(vec2 p) {
-  vec2 uv = p / page.zw;
-  if (mirror > 0.5) uv.x = 1.0 - uv.x;
+vec3 shade(vec3 color, vec2 p) {
   // Kâğıt lifi ve cilde doğru koyulaşma; düz sayfadaki CSS katmanıyla aynı görünüm.
   float noise = fract(sin(dot(floor(p * 1.5), vec2(12.9898, 78.233))) * 43758.5453);
   float spine = pow(1.0 - clamp(p.x / (page.z * 0.11), 0.0, 1.0), 2.0);
-  return texture2D(sheet, uv).rgb * tint * (1.0 - grain * (0.035 * noise + 0.17 * spine));
+  return color * tint * (1.0 - grain * (0.035 * noise + 0.17 * spine));
+}
+vec3 paper(vec2 p) {
+  vec2 uv = p / page.zw;
+  if (mirror > 0.5) uv.x = 1.0 - uv.x;
+  return shade(texture2D(sheet, uv).rgb, p);
 }
 // Arka yüzde yazı soluk ve ters görünür.
-vec3 back(vec2 p, float light) { return mix(paper(p), tint, 0.9) * light; }
+vec3 back(vec2 p, float light) {
+  if (book < 0.5) return mix(paper(p), tint, 0.9) * light;
+  // Arka yüz, karşı tarafa yattığında düz okunacak biçimde aynalanır.
+  vec2 uv = p / page.zw;
+  if (mirror < 0.5) uv.x = 1.0 - uv.x;
+  return shade(texture2D(reverse, uv).rgb, p) * light;
+}
 
 void main() {
   vec2 at = vec2(gl_FragCoord.x / ratio, screen.y - gl_FragCoord.y / ratio);
@@ -84,6 +95,8 @@ export class Curl {
   private readonly gl: WebGLRenderingContext | null;
   private readonly uniforms: Record<string, WebGLUniformLocation | null> = {};
   private sheet: Sheet | null = null;
+  private book = false;
+  private textures: WebGLTexture[] = [];
 
   constructor() {
     this.canvas.className = 'curl';
@@ -108,12 +121,19 @@ export class Curl {
     const corner = gl.getAttribLocation(program, 'corner');
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [key, value] of [
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-    ]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint', 'grain']) {
+    for (const unit of [0, 1]) {
+      const texture = gl.createTexture()!;
+      this.textures.push(texture);
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      for (const [key, value] of [
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      ]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+    }
+    gl.uniform1i(gl.getUniformLocation(program, 'sheet'), 0);
+    gl.uniform1i(gl.getUniformLocation(program, 'reverse'), 1);
+    for (const name of ['screen', 'ratio', 'page', 'dir', 'fold', 'radius', 'mirror', 'tint', 'grain', 'book']) {
       this.uniforms[name] = gl.getUniformLocation(program, name);
     }
   }
@@ -123,14 +143,20 @@ export class Curl {
     return !!this.gl && !this.gl.isContextLost();
   }
 
-  start(sheet: Sheet, mirror: boolean, tint: [number, number, number], grain: boolean) {
+  start(sheet: Sheet, mirror: boolean, tint: [number, number, number], grain: boolean, reverse: HTMLCanvasElement | null) {
     const gl = this.gl!;
     this.sheet = sheet;
+    this.book = !!reverse;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(window.innerWidth * ratio);
     this.canvas.height = Math.round(window.innerHeight * ratio);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, sheet.image);
+    [sheet.image, reverse].forEach((image, unit) => {
+      if (!image) return;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    });
+    gl.uniform1f(this.uniforms.book, reverse ? 1 : 0);
     gl.uniform2f(this.uniforms.screen, window.innerWidth, window.innerHeight);
     gl.uniform1f(this.uniforms.ratio, ratio);
     gl.uniform4f(this.uniforms.page, sheet.left, sheet.top, sheet.width, sheet.height);
@@ -146,14 +172,17 @@ export class Curl {
     const { gl, sheet } = this;
     if (!gl || !sheet) return;
     // Kâğıt kalkarken geniş bükülür, başta ve sonda düze yaklaşır.
-    const radius = sheet.width * (0.07 + 0.11 * Math.sin(Math.PI * amount));
+    // Açık kitapta yaprak karşı tarafa düz oturmalı; bu yüzden bükülme sonda sıfırlanır.
+    const radius = this.book
+      ? 1 + sheet.width * 0.19 * Math.sin(Math.PI * amount)
+      : sheet.width * (0.07 + 0.11 * Math.sin(Math.PI * amount));
     // Sayfa çevrildikçe kıvrım dikleşir ve eğim kaybolur.
     const tilt = lift * 0.45 * (1 - amount);
     const length = Math.hypot(1, tilt);
     const dx = 1 / length;
     const dy = tilt / length;
     const start = dx * sheet.width + Math.max(0, dy * sheet.height);
-    const end = -sheet.width * 0.14 + Math.min(0, dy * sheet.height);
+    const end = this.book ? (-Math.PI * radius) / 2 : -sheet.width * 0.14 + Math.min(0, dy * sheet.height);
     gl.uniform2f(this.uniforms.dir, dx, dy);
     gl.uniform1f(this.uniforms.fold, start + (end - start) * amount);
     gl.uniform1f(this.uniforms.radius, radius);

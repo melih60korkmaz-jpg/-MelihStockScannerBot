@@ -25,6 +25,7 @@ import { SessionTracker } from '../src/features/statistics/sessionTracker.ts';
 import { readHeader, writeHeader } from '../src/services/backup/backupFormat.ts';
 import { collectManifest, restoreRecords } from '../src/services/backup/restoreData.ts';
 import { findAll } from '../src/services/pdf/textMatch.ts';
+import { neighborSpread, spreadPages, spreadStart } from '../src/services/pdf/spreads.ts';
 
 function openDb(raw = new DatabaseSync(':memory:')): SqlDb {
   return {
@@ -351,4 +352,15 @@ test('klasör kendi altına taşınamaz', async () => {
   assert.equal((await listFolders(db)).find((f) => f.id === a)!.parentId, null);
   await moveFolders(db, [b], null);
   assert.equal((await listFolders(db)).find((f) => f.id === b)!.parentId, null);
+});
+
+test('açık kitap: kapak tek, sonrası ikişer; uçlarda taşma yok', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((p) => spreadStart(p, true)), [1, 2, 2, 4, 4]);
+  assert.deepEqual(spreadPages(1, true, 9), [1]);
+  assert.deepEqual(spreadPages(8, true, 8), [8]);
+  assert.equal(neighborSpread(1, 1, true, 9), 2);
+  assert.equal(neighborSpread(3, -1, true, 9), 1);
+  assert.equal(neighborSpread(1, -1, true, 9), null);
+  assert.equal(neighborSpread(8, 1, true, 9), null);
+  assert.equal(neighborSpread(5, 1, false, 9), 6);
 });

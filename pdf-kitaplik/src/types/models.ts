@@ -88,6 +88,10 @@ export interface Settings {
   pageFit: 'width' | 'page';
   twoPages: boolean;
   paperEffect: boolean;
+  /** Yatay tutunca iki sayfa yan yana. */
+  landscapeSpread: boolean;
+  pageSound: boolean;
+  pageHaptic: boolean;
   /** 0.5–1 arası görüntü parlaklığı. */
   brightness: number;
   keepAwake: boolean;

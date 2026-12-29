@@ -42,8 +42,8 @@ Dosya 512 KB'lık parçalar hâlinde istenir; yalnızca yakındaki sayfalar (en 
 - Gerçek iPhone/Android cihazda henüz doğrulanmadı; testler tarayıcıda ve Node'da yapıldı.
 - Taranmış (görüntü) PDF'lerde seçim, arama ve sesli okuma çalışmaz; OCR yok.
 - Parola korumalı PDF açılmaz.
-- Sayfa kıvrılması WebGL ile yapılır; yakınlaştırılmış veya çift sayfa görünümünde kaydırmalı geçişe dönülür.
+- Sayfa kıvrılması WebGL ile yapılır; yakınlaştırılmış sayfada kaydırmalı geçişe dönülür. Ses `scripts/make-page-sound.mjs` ile üretilir.
 - Sistem parlaklığı değiştirilmez; yalnızca sayfa görüntüsü karartılır.
 - Sesli okuma ekran kilitlenince duraklar; arka planda çalmaz.
-- Çift sayfa görünümü yalnızca sayfa sayfa modunda.
+- Açık kitap (çift sayfa) yalnızca sayfa sayfa modunda.
 - Yedek dosyası şifresizdir.

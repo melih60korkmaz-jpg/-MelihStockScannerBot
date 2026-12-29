@@ -1,5 +1,6 @@
 // Okuyucu: dikey kaydırma veya sayfa sayfa görünüm, yalnızca yakındaki sayfalar bellekte tutulur.
 import type { EngineHighlight, ReaderOptions, SearchMatch } from '../protocol.ts';
+import { neighborSpread, spreadPages, spreadStart } from '../spreads.ts';
 import { findAll } from '../textMatch.ts';
 import { Curl } from './curl.ts';
 import { fail, openDocument, post } from './document.ts';
@@ -34,7 +35,9 @@ function pageWidth(page: number, paged: boolean): number {
   // Kâğıt görünümünde sayfa kenarları görünsün diye yanlarda pay bırakılır.
   const margin = paged ? (options.paper ? 18 : 0) : 12;
   const available = (window.innerWidth - margin) / spread;
-  const fit = options.fit === 'page' ? Math.min(available, (window.innerHeight - 16) / ratio) : available;
+  // Yatay açık kitapta iki sayfa da bütünüyle görünür.
+  const whole = options.fit === 'page' || (spread === 2 && window.innerWidth > window.innerHeight);
+  const fit = whole ? Math.min(available, (window.innerHeight - 16) / ratio) : available;
   return Math.floor(fit * options.zoom);
 }
 
@@ -153,8 +156,8 @@ function onScroll() {
 const track = document.createElement('div');
 track.className = 'track';
 
-const step = () => (options.spread ? 2 : 1);
-const spreadStart = (page: number) => (options.spread ? page - ((page - 1) % 2) : page);
+const startOf = (page: number) => spreadStart(page, options.spread);
+const neighbor = (delta: 1 | -1) => neighborSpread(current, delta, options.spread, pdf.numPages);
 const offsetSign = () => (options.direction === 'rtl' ? -1 : 1);
 
 function buildSlide(start: number, offset: number) {
@@ -164,16 +167,34 @@ function buildSlide(start: number, offset: number) {
   slide.style.transform = `translateX(${offset * offsetSign() * 100}%)`;
   const spread = document.createElement('div');
   spread.className = 'spread';
-  if (options.direction === 'rtl') spread.style.flexDirection = 'row-reverse';
-  for (let page = start; page < start + step() && page >= 1 && page <= pdf.numPages; page++) {
+  const rtl = options.direction === 'rtl';
+  if (rtl) spread.style.flexDirection = 'row-reverse';
+  const pages = spreadPages(start, options.spread, pdf.numPages);
+  // Okuma sırasına göre iki yarım: kapak ikinci, son tek sayfa birinci yarımda durur.
+  const halves: (number | null)[] = !options.spread
+    ? pages
+    : start === 1
+      ? [null, 1]
+      : [pages[0], pages[1] ?? null];
+  halves.forEach((page, half) => {
     const holder = document.createElement('div');
-    holder.className = 'holder paged-page';
-    const item = view(page);
-    sizeHolder(holder, page, pageWidth(page, true));
-    holder.appendChild(item.element);
+    holder.dataset.half = String(half);
+    if (page === null) {
+      holder.className = 'blank';
+      const width = pageWidth(start, true);
+      holder.style.width = `${width}px`;
+      holder.style.height = `${Math.round(width * (aspects.get(start) ?? aspect))}px`;
+    } else {
+      // Cilt tarafı: soldaki sayfada sağda, sağdaki sayfada solda.
+      const onLeft = options.spread ? (half === 0) !== rtl : rtl;
+      holder.className = `holder paged-page ${onLeft ? 'spine-right' : 'spine-left'}`;
+      const item = view(page);
+      sizeHolder(holder, page, pageWidth(page, true));
+      holder.appendChild(item.element);
+      enqueue(page, true, () => Math.abs(page - current) <= (options.spread ? 5 : 2));
+    }
     spread.appendChild(holder);
-    enqueue(page, true, () => Math.abs(page - current) <= step() * 2);
-  }
+  });
   slide.appendChild(spread);
   return slide;
 }
@@ -181,69 +202,123 @@ function buildSlide(start: number, offset: number) {
 function buildPaged() {
   stopCurl();
   flush = null;
-  turning = false;
-  const start = spreadStart(current);
+  setTurning(false);
+  const start = startOf(current);
+  const nextStart = neighbor(1);
+  const previousStart = neighbor(-1);
   track.style.transition = 'none';
   track.style.transform = 'none';
   // Önce görünen sayfa işlenir, sonra komşular.
   const middle = buildSlide(start, 0);
-  const next = start + step() <= pdf.numPages ? buildSlide(start + step(), 1) : null;
-  const previous = start > 1 ? buildSlide(start - step(), -1) : null;
+  const next = nextStart ? buildSlide(nextStart, 1) : null;
+  const previous = previousStart ? buildSlide(previousStart, -1) : null;
   track.replaceChildren(...[previous, middle, next].filter((s): s is HTMLDivElement => !!s));
   stage.replaceChildren(track);
-  const protect = new Set<number>();
-  for (let p = start - step(); p < start + step() * 2; p++) protect.add(p);
-  trim(protect);
+  trim(
+    new Set(
+      [start, nextStart, previousStart].flatMap((s) => (s ? spreadPages(s, options.spread, pdf.numPages) : [])),
+    ),
+  );
 }
 
 let turning = false;
 /** Süren çevirmeyi hemen bitirir; art arda hızlı çevirmeler yutulmasın diye. */
 let flush: (() => void) | null = null;
+
+/**
+ * Çevirme sürerken dokunuşlar silinmeyecek olan ana kaba düşer; aksi halde yeniden kurulan
+ * katmanda başlayan hareket kaybolur.
+ */
+function setTurning(value: boolean) {
+  turning = value;
+  track.style.pointerEvents = value ? 'none' : '';
+}
 let curl: Curl | null = null;
 
-/** Sürmekte olan kıvırma: `delta` yönü, `amount` ne kadar çevrildiği. */
-let curling: { delta: 1 | -1; amount: number; lift: number; frame: number; hidden: HTMLElement | null } | null = null;
+/** Sürmekte olan kıvırma: `delta` sayfa yönü, `reverse` animasyon geriye doğru mu oynuyor. */
+let curling: {
+  delta: 1 | -1;
+  target: number;
+  reverse: boolean;
+  amount: number;
+  lift: number;
+  frame: number;
+  hidden: HTMLElement[];
+} | null = null;
 
 const slideAt = (offset: number) =>
   ([...track.children].find((s) => (s as HTMLElement).dataset.offset === String(offset)) as HTMLElement) ?? null;
 
+const halfOf = (slide: HTMLElement, half: number) =>
+  slide.querySelector<HTMLElement>(`[data-half="${half}"]`);
+
 /**
- * İleri çevirmede görünen sayfa kıvrılıp alttaki sonraki sayfayı açar;
- * geri çevirmede önceki sayfa kıvrık hâlden açılarak gelir.
+ * Tek sayfada: ileri giderken görünen sayfa kıvrılıp sonrakini açar, geri giderken önceki sayfa açılarak gelir.
+ * Açık kitapta: yaprak her iki yönde ciltten döner; arkasında gerçek sayfa vardır.
  */
 function startCurl(delta: 1 | -1, lift: number): boolean {
-  if (options.transition !== 'curl' || options.spread || options.zoom > 1.01 || turning) return false;
-  const target = current + delta;
-  if (target < 1 || target > pdf.numPages) return false;
+  if (options.transition !== 'curl' || options.zoom > 1.01 || turning) return false;
+  const target = neighbor(delta);
+  if (target === null) return false;
   curl ??= new Curl();
   if (!curl.available) return false;
-  const source = delta === 1 ? current : target;
-  const item = views.get(source);
-  const slide = slideAt(delta === 1 ? 0 : -1);
-  if (!item || !slide) return false;
 
-  // Önceki sayfa ekran dışında durduğu için konumu yerine getirilerek ölçülür.
-  const transform = slide.style.transform;
-  slide.style.transform = 'translateX(0%)';
-  const image = item.snapshot();
-  const box = item.element.getBoundingClientRect();
-  slide.style.transform = transform;
-  if (!image) return false;
+  const book = options.spread;
+  const reverse = !book && delta === -1;
+  const rtl = options.direction === 'rtl';
+  const currentSlideElement = slideAt(0);
+  const targetSlide = slideAt(delta);
+  if (!currentSlideElement || !targetSlide) return false;
+
+  // Yaprağın durduğu yarım: ileri giderken ikinci, geri giderken birinci.
+  const half = book ? (delta === 1 ? 1 : 0) : 0;
+  const sheetSlide = reverse ? targetSlide : currentSlideElement;
+  const pageIn = (slide: HTMLElement, at: number) => {
+    const number = Number(halfOf(slide, at)?.querySelector<HTMLElement>('.page')?.dataset.page);
+    return views.get(number) ?? null;
+  };
+  const front = pageIn(sheetSlide, half);
+  const behind = book ? pageIn(targetSlide, 1 - half) : null;
+  if (!front || (book && !behind)) return false;
+
+  // Ekran dışındaki açılım, ölçülebilmek için geçici olarak yerine getirilir.
+  const transform = sheetSlide.style.transform;
+  sheetSlide.style.transform = 'translateX(0%)';
+  const image = front.snapshot();
+  const box = front.element.getBoundingClientRect();
+  sheetSlide.style.transform = transform;
+  const backImage = behind?.snapshot() ?? null;
+  if (!image || (book && !backImage)) return false;
 
   // Duran sayfanın CSS rengiyle aynı ton; aksi halde çevirme başlarken renk sıçrar.
   const sepia = options.theme === 'sepia';
   const tint: [number, number, number] = options.paper
     ? sepia ? [0.951, 0.906, 0.827] : [0.968, 0.945, 0.898]
     : sepia ? [0.965, 0.925, 0.839] : [1, 1, 1];
-  curl.start({ image, left: box.left, top: box.top, width: box.width, height: box.height }, options.direction === 'rtl', tint, options.paper);
-  curling = { delta, amount: delta === 1 ? 0 : 1, lift, frame: 0, hidden: null };
+  // Açık kitapta soldaki yaprak sağdakinin aynası gibi döner.
+  const mirror = book ? (half === 0) !== rtl : rtl;
+  curl.start(
+    { image, left: box.left, top: box.top, width: box.width, height: box.height },
+    mirror,
+    tint,
+    options.paper,
+    backImage,
+  );
+  curling = { delta, target, reverse, amount: reverse ? 1 : 0, lift, frame: 0, hidden: [] };
   curl.draw(curling.amount, lift);
   stage.appendChild(curl.canvas);
-  if (delta === 1) {
-    const next = slideAt(1)!;
-    next.style.transform = 'translateX(0%)';
-    slide.style.visibility = 'hidden';
-    curling.hidden = slide;
+
+  if (!reverse) {
+    // Altta yeni açılım durur; eskisinden yalnızca yerinde kalan yarım üstte görünür.
+    targetSlide.style.transform = 'translateX(0%)';
+    currentSlideElement.style.zIndex = '2';
+    const moving = halfOf(currentSlideElement, half);
+    const covered = book ? halfOf(targetSlide, 1 - half) : null;
+    for (const element of [moving, covered]) {
+      if (!element) continue;
+      element.style.visibility = 'hidden';
+      curling.hidden.push(element);
+    }
   }
   return true;
 }
@@ -257,16 +332,17 @@ function moveCurl(amount: number) {
 /** Parmak bırakıldığında veya düğmeye basıldığında kalan yolu tamamlar (ya da geri alır). */
 function finishCurl(complete: boolean) {
   if (!curling) return;
-  turning = true;
+  setTurning(true);
   const state = curling;
   const from = state.amount;
-  const to = complete === (state.delta === 1) ? 1 : 0;
-  const duration = 120 + 340 * Math.abs(to - from);
+  const to = complete !== state.reverse ? 1 : 0;
+  const duration = 120 + (options.spread ? 480 : 340) * Math.abs(to - from);
+  if (complete) post({ type: 'turn' });
   const begin = performance.now();
   const done = () => {
     if (flush !== done) return;
     if (complete) {
-      current += state.delta;
+      current = state.target;
       buildPaged();
       reportPosition();
     } else buildPaged();
@@ -288,28 +364,29 @@ function finishCurl(complete: boolean) {
 function stopCurl() {
   if (!curling) return;
   cancelAnimationFrame(curling.frame);
-  if (curling.hidden) curling.hidden.style.visibility = '';
+  for (const element of curling.hidden) element.style.visibility = '';
   curling = null;
-  turning = false;
+  setTurning(false);
   curl!.end();
 }
 
 function turn(delta: 1 | -1) {
   flush?.();
-  const target = spreadStart(current) + delta * step();
-  if (turning || target < 1 || target > pdf.numPages) return settle();
+  const target = neighbor(delta);
+  if (turning || target === null) return settle();
   if (startCurl(delta, 0.55)) return finishCurl(true);
+  post({ type: 'turn' });
   const finish = () => {
     if (flush !== finish) return;
     flush = null;
-    turning = false;
+    setTurning(false);
     current = target;
     buildPaged();
     reportPosition();
   };
   flush = finish;
   if (options.transition === 'none') return finish();
-  turning = true;
+  setTurning(true);
   track.style.transition = 'transform .24s ease-out';
   track.style.transform = `translateX(${-delta * offsetSign() * 100}%)`;
   setTimeout(finish, 250);
@@ -442,7 +519,7 @@ function bindGestures() {
         if (curling) {
           const moved = (-dx * offsetSign() * curling.delta) / (window.innerWidth * 0.85);
           curling.lift = clamp(lift - (dy / window.innerHeight) * 2, -1, 1);
-          moveCurl(curling.delta === 1 ? moved : 1 - moved);
+          moveCurl(curling.reverse ? 1 - moved : moved);
         } else if (options.transition !== 'none') track.style.transform = `translateX(${dx}px)`;
       }
     },
@@ -605,11 +682,25 @@ export const readerCommands = {
   goTo(page: number) {
     const target = clamp(Math.round(page), 1, pdf.numPages);
     if (target === current) return;
-    const delta = target - spreadStart(current);
-    if (options.mode === 'paged' && (delta === step() || delta === -step())) return turn(delta > 0 ? 1 : -1);
-    current = target;
-    if (options.mode === 'paged') buildPaged();
-    else scrollToPage(target);
+    if (options.mode === 'paged') {
+      flush?.();
+      if (startOf(target) !== startOf(current)) {
+        if (startOf(target) === neighbor(1)) {
+          turn(1);
+        } else if (startOf(target) === neighbor(-1)) {
+          turn(-1);
+        } else {
+          current = target;
+          buildPaged();
+        }
+      }
+      // Açılımın hangi sayfasına gidildiyse o geçerli sayfa sayılır.
+      flush?.();
+      current = target;
+    } else {
+      current = target;
+      scrollToPage(target);
+    }
     reportPosition();
   },
   next: () => (options.mode === 'paged' ? turn(1) : readerCommands.goTo(current + 1)),
@@ -638,7 +729,7 @@ export const readerCommands = {
   speak(page: number | null, text: string) {
     marks.speaking = page === null ? null : { page, text };
     redraw();
-    if (page !== null) readerCommands.goTo(spreadStart(page) === spreadStart(current) ? current : page);
+    if (page !== null && (options.mode !== 'paged' || startOf(page) !== startOf(current))) readerCommands.goTo(page);
   },
   async search(query: string) {
     const run = ++searchRun;

@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/common/Button';
@@ -22,6 +22,7 @@ import { useReaderSpeech } from '../../features/audio/useReaderSpeech';
 import { useMarks } from '../../features/bookmarks/useMarks';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { EngineView, type EngineHandle } from '../../features/pdf-reader/EngineView';
+import { usePageFeedback } from '../../features/pdf-reader/usePageFeedback';
 import { useReadingSession } from '../../features/pdf-reader/useReadingSession';
 import { useSettings } from '../../features/settings/SettingsProvider';
 import { PAGE_DWELL } from '../../features/statistics/sessionTracker';
@@ -71,6 +72,9 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
   const [textPages, setTextPages] = useState<Record<number, boolean>>({});
   const [dialog, setDialog] = useState<'jump' | 'note' | 'bookmark' | null>(null);
 
+  const feedback = usePageFeedback();
+  const dims = useWindowDimensions();
+  const twoUp = settings.pageMode === 'paged' && (settings.twoPages || (settings.landscapeSpread && dims.width > dims.height));
   const theme = settings.readerTheme === 'auto' ? (isDark ? 'dark' : 'light') : settings.readerTheme;
   const options: ReaderOptions = {
     page: startPage,
@@ -79,7 +83,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
     direction: settings.pageDirection,
     transition: settings.pageTransition,
     fit: settings.pageFit,
-    spread: settings.twoPages && settings.pageMode === 'paged',
+    spread: twoUp,
     theme,
     brightness: settings.brightness,
     paper: settings.paperEffect,
@@ -140,13 +144,15 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
 
   // Son sayfada biraz kalınca kitap tamamlanmış sayılır.
   useEffect(() => {
-    if (!opened || pageCount < 2 || page !== pageCount || book.readingStatus === 'completed') return;
+    // Açık kitapta son açılımın sol sayfası da son sayfa sayılır.
+    const atEnd = page >= pageCount - (twoUp && pageCount % 2 === 1 ? 1 : 0);
+    if (!opened || pageCount < 2 || !atEnd || book.readingStatus === 'completed') return;
     const done = setTimeout(() => {
       flush();
       update(book.id, { readingStatus: 'completed' }).catch(() => {});
     }, PAGE_DWELL);
     return () => clearTimeout(done);
-  }, [opened, page, pageCount, book.readingStatus]);
+  }, [opened, page, pageCount, twoUp, book.readingStatus]);
 
   const onMessage = (message: EngineMessage) => {
     switch (message.type) {
@@ -166,6 +172,10 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
         setTextPages((current) =>
           current[message.page] === message.hasText ? current : { ...current, [message.page]: message.hasText },
         );
+        break;
+      case 'turn':
+        // Sesli okuma sayfayı kendisi çevirirken hışırtı konuşmayı bölmesin.
+        feedback(speech.state.status === 'playing');
         break;
       case 'tap':
         touch();

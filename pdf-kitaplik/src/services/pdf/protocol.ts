@@ -43,6 +43,7 @@ export type EngineMessage =
   | { type: 'rendered'; page: number; hasText: boolean }
   | { type: 'position'; page: number; zoom: number }
   | { type: 'tap' }
+  | { type: 'turn' }
   | { type: 'selection'; page: number; text: string; rects: Rect[] }
   | { type: 'selection-clear' }
   | { type: 'highlight-tap'; id: string }

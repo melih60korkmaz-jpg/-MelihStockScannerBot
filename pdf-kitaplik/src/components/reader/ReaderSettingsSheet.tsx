@@ -29,7 +29,7 @@ function Choice<K extends ChoiceKey>({ label, setting, options }: { label: strin
 export function ReaderPreferences() {
   const { settings, updateSetting } = useSettings();
   const { colors } = useTheme();
-  const toggle = (key: 'twoPages' | 'keepAwake' | 'paperEffect', label: string) => (
+  const toggle = (key: 'twoPages' | 'keepAwake' | 'paperEffect' | 'landscapeSpread' | 'pageSound' | 'pageHaptic', label: string) => (
     <View style={styles.toggle}>
       <Text style={styles.flex}>{label}</Text>
       <Switch value={settings[key]} onValueChange={(value) => updateSetting(key, value)} trackColor={{ true: colors.accent }} accessibilityLabel={label} />
@@ -48,10 +48,13 @@ export function ReaderPreferences() {
         <>
           <Choice label="Sayfa yönü" setting="pageDirection" options={[['ltr', 'Soldan sağa'], ['rtl', 'Sağdan sola']]} />
           <Choice label="Sayfa animasyonu" setting="pageTransition" options={[['curl', 'Kıvrılma'], ['slide', 'Kaydırmalı'], ['none', 'Yok']]} />
-          {toggle('twoPages', 'Çift sayfa görünümü')}
+          {toggle('landscapeSpread', 'Yatay tutunca açık kitap')}
+          {toggle('twoPages', 'Dikeyde de çift sayfa')}
+          {toggle('pageSound', 'Sayfa çevirme sesi')}
+          {toggle('pageHaptic', 'Çevirirken hafif titreşim')}
           {settings.pageTransition === 'curl' && (
             <Text variant="small" tone="secondary">
-              Yakınlaştırılmış veya çift sayfa görünümünde kıvrılma yerine kaydırma kullanılır.
+              Yakınlaştırılmış sayfada kıvrılma yerine kaydırma kullanılır. Ses, telefon sessizdeyken çalmaz.
             </Text>
           )}
         </>

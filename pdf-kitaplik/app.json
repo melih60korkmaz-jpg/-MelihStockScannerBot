@@ -20,7 +20,14 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      ["expo-image-picker", { "photosPermission": "Profil fotoğrafı seçmek için fotoğraflarına erişilir.", "cameraPermission": false, "microphonePermission": false }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafı seçmek için fotoğraflarına erişilir.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -31,7 +38,8 @@
             "backgroundColor": "#151614"
           }
         }
-      ]
+      ],
+      ["expo-audio", { "microphonePermission": false }]
     ],
     "owner": "meeeellliiihh",
     "runtimeVersion": {
