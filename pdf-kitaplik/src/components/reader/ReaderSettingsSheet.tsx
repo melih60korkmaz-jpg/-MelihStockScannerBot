@@ -65,7 +65,8 @@ export function ReaderPreferences() {
       {toggle('keepAwake', 'Okurken ekran kilitlenmesin')}
       <Button variant="secondary" icon="sunny-outline" label="Sistem ayarlarını aç" onPress={() => Linking.openSettings()} />
       <Text variant="small" tone="secondary">
-        Koyu tema PDF içeriğinin renklerini değiştirmez; PDF’i özgün renkleriyle görmek için kâğıt görünümünü kapat. Sepya, sayfaya sıcak bir ton verir. İki parmakla veya çift
+        Koyu tema PDF içeriğinin renklerini değiştirmez; PDF’i özgün renkleriyle görmek için kâğıt görünümünü kapat. Sepya, sayfaya sıcak bir ton verir. Sayfa sayfa görünümde kenara dokunmak sayfayı çevirir, ortaya dokunmak araç çubuklarını açar.
+        İki parmakla veya çift
         dokunarak yakınlaştırabilirsin.
       </Text>
     </View>

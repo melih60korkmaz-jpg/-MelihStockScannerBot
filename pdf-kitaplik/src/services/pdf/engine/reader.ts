@@ -180,6 +180,8 @@ function buildSlide(start: number, offset: number) {
 
 function buildPaged() {
   stopCurl();
+  flush = null;
+  turning = false;
   const start = spreadStart(current);
   track.style.transition = 'none';
   track.style.transform = 'none';
@@ -195,6 +197,8 @@ function buildPaged() {
 }
 
 let turning = false;
+/** Süren çevirmeyi hemen bitirir; art arda hızlı çevirmeler yutulmasın diye. */
+let flush: (() => void) | null = null;
 let curl: Curl | null = null;
 
 /** Sürmekte olan kıvırma: `delta` yönü, `amount` ne kadar çevrildiği. */
@@ -226,8 +230,11 @@ function startCurl(delta: 1 | -1, lift: number): boolean {
   slide.style.transform = transform;
   if (!image) return false;
 
-  const tint: [number, number, number] =
-    options.theme === 'sepia' ? [0.965, 0.925, 0.84] : options.paper ? [0.984, 0.969, 0.933] : [1, 1, 1];
+  // Duran sayfanın CSS rengiyle aynı ton; aksi halde çevirme başlarken renk sıçrar.
+  const sepia = options.theme === 'sepia';
+  const tint: [number, number, number] = options.paper
+    ? sepia ? [0.951, 0.906, 0.827] : [0.968, 0.945, 0.898]
+    : sepia ? [0.965, 0.925, 0.839] : [1, 1, 1];
   curl.start({ image, left: box.left, top: box.top, width: box.width, height: box.height }, options.direction === 'rtl', tint, options.paper);
   curling = { delta, amount: delta === 1 ? 0 : 1, lift, frame: 0, hidden: null };
   curl.draw(curling.amount, lift);
@@ -256,6 +263,15 @@ function finishCurl(complete: boolean) {
   const to = complete === (state.delta === 1) ? 1 : 0;
   const duration = 120 + 340 * Math.abs(to - from);
   const begin = performance.now();
+  const done = () => {
+    if (flush !== done) return;
+    if (complete) {
+      current += state.delta;
+      buildPaged();
+      reportPosition();
+    } else buildPaged();
+  };
+  flush = done;
   const frame = (now: number) => {
     if (curling !== state) return;
     const t = clamp((now - begin) / duration, 0, 1);
@@ -264,11 +280,7 @@ function finishCurl(complete: boolean) {
       state.frame = requestAnimationFrame(frame);
       return;
     }
-    if (complete) {
-      current += state.delta;
-      buildPaged();
-      reportPosition();
-    } else buildPaged();
+    done();
   };
   state.frame = requestAnimationFrame(frame);
 }
@@ -283,15 +295,19 @@ function stopCurl() {
 }
 
 function turn(delta: 1 | -1) {
+  flush?.();
   const target = spreadStart(current) + delta * step();
   if (turning || target < 1 || target > pdf.numPages) return settle();
   if (startCurl(delta, 0.55)) return finishCurl(true);
   const finish = () => {
+    if (flush !== finish) return;
+    flush = null;
     turning = false;
     current = target;
     buildPaged();
     reportPosition();
   };
+  flush = finish;
   if (options.transition === 'none') return finish();
   turning = true;
   track.style.transition = 'transform .24s ease-out';
@@ -382,7 +398,7 @@ function bindGestures() {
         touch = null;
         return;
       }
-      if (turning) return;
+      flush?.();
       const slide = options.mode === 'paged' ? currentSlide() : null;
       const atLeft = !slide || slide.scrollLeft <= 1;
       const atRight = !slide || slide.scrollLeft + slide.clientWidth >= slide.scrollWidth - 1;
@@ -463,6 +479,13 @@ function bindGestures() {
     if (getSelection()?.toString()) return;
     const { clientX: x, clientY: y } = event;
     clearTimeout(tapTimer);
+    // Kitaptaki gibi: sayfanın dış kenarlarına dokunmak çevirir, ortası araç çubuklarını açar.
+    const edge = x > window.innerWidth * 0.78 ? 1 : x < window.innerWidth * 0.22 ? -1 : 0;
+    if (edge && options.mode === 'paged' && options.zoom <= 1.01 && !highlightAt(x, y)) {
+      lastTap = 0;
+      turn((edge * offsetSign()) as 1 | -1);
+      return;
+    }
     if (Date.now() - lastTap < 300) {
       lastTap = 0;
       setZoom(options.zoom > 1.05 ? 1 : 2.2, x, y);
