@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   readerTheme: 'auto',
   pageMode: 'paged',
   pageDirection: 'ltr',
-  pageTransition: 'slide',
+  pageTransition: 'curl',
   pageFit: 'width',
   twoPages: false,
   brightness: 1,

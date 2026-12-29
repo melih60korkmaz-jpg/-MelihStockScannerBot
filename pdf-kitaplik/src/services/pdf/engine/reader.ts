@@ -1,6 +1,7 @@
 // Okuyucu: dikey kaydırma veya sayfa sayfa görünüm, yalnızca yakındaki sayfalar bellekte tutulur.
 import type { EngineHighlight, ReaderOptions, SearchMatch } from '../protocol.ts';
 import { findAll } from '../textMatch.ts';
+import { Curl } from './curl.ts';
 import { fail, openDocument, post } from './document.ts';
 import { PageView, type Marks } from './pageView.ts';
 import { STYLES } from './styles.ts';
@@ -157,6 +158,7 @@ const offsetSign = () => (options.direction === 'rtl' ? -1 : 1);
 function buildSlide(start: number, offset: number) {
   const slide = document.createElement('div');
   slide.className = 'slide';
+  slide.dataset.offset = String(offset);
   slide.style.transform = `translateX(${offset * offsetSign() * 100}%)`;
   const spread = document.createElement('div');
   spread.className = 'spread';
@@ -175,6 +177,7 @@ function buildSlide(start: number, offset: number) {
 }
 
 function buildPaged() {
+  stopCurl();
   const start = spreadStart(current);
   track.style.transition = 'none';
   track.style.transform = 'none';
@@ -190,10 +193,96 @@ function buildPaged() {
 }
 
 let turning = false;
+let curl: Curl | null = null;
+
+/** Sürmekte olan kıvırma: `delta` yönü, `amount` ne kadar çevrildiği. */
+let curling: { delta: 1 | -1; amount: number; lift: number; frame: number; hidden: HTMLElement | null } | null = null;
+
+const slideAt = (offset: number) =>
+  ([...track.children].find((s) => (s as HTMLElement).dataset.offset === String(offset)) as HTMLElement) ?? null;
+
+/**
+ * İleri çevirmede görünen sayfa kıvrılıp alttaki sonraki sayfayı açar;
+ * geri çevirmede önceki sayfa kıvrık hâlden açılarak gelir.
+ */
+function startCurl(delta: 1 | -1, lift: number): boolean {
+  if (options.transition !== 'curl' || options.spread || options.zoom > 1.01 || turning) return false;
+  const target = current + delta;
+  if (target < 1 || target > pdf.numPages) return false;
+  curl ??= new Curl();
+  if (!curl.available) return false;
+  const source = delta === 1 ? current : target;
+  const item = views.get(source);
+  const slide = slideAt(delta === 1 ? 0 : -1);
+  if (!item || !slide) return false;
+
+  // Önceki sayfa ekran dışında durduğu için konumu yerine getirilerek ölçülür.
+  const transform = slide.style.transform;
+  slide.style.transform = 'translateX(0%)';
+  const image = item.snapshot();
+  const box = item.element.getBoundingClientRect();
+  slide.style.transform = transform;
+  if (!image) return false;
+
+  const tint: [number, number, number] = options.theme === 'sepia' ? [0.965, 0.925, 0.84] : [1, 1, 1];
+  curl.start({ image, left: box.left, top: box.top, width: box.width, height: box.height }, options.direction === 'rtl', tint);
+  curling = { delta, amount: delta === 1 ? 0 : 1, lift, frame: 0, hidden: null };
+  curl.draw(curling.amount, lift);
+  stage.appendChild(curl.canvas);
+  if (delta === 1) {
+    const next = slideAt(1)!;
+    next.style.transform = 'translateX(0%)';
+    slide.style.visibility = 'hidden';
+    curling.hidden = slide;
+  }
+  return true;
+}
+
+function moveCurl(amount: number) {
+  if (!curling) return;
+  curling.amount = clamp(amount, 0, 1);
+  curl!.draw(curling.amount, curling.lift);
+}
+
+/** Parmak bırakıldığında veya düğmeye basıldığında kalan yolu tamamlar (ya da geri alır). */
+function finishCurl(complete: boolean) {
+  if (!curling) return;
+  turning = true;
+  const state = curling;
+  const from = state.amount;
+  const to = complete === (state.delta === 1) ? 1 : 0;
+  const duration = 120 + 340 * Math.abs(to - from);
+  const begin = performance.now();
+  const frame = (now: number) => {
+    if (curling !== state) return;
+    const t = clamp((now - begin) / duration, 0, 1);
+    moveCurl(from + (to - from) * (1 - (1 - t) ** 2));
+    if (t < 1) {
+      state.frame = requestAnimationFrame(frame);
+      return;
+    }
+    if (complete) {
+      current += state.delta;
+      buildPaged();
+      reportPosition();
+    } else buildPaged();
+  };
+  state.frame = requestAnimationFrame(frame);
+}
+
+function stopCurl() {
+  if (!curling) return;
+  cancelAnimationFrame(curling.frame);
+  if (curling.hidden) curling.hidden.style.visibility = '';
+  curling = null;
+  turning = false;
+  curl!.end();
+}
 
 function turn(delta: 1 | -1) {
   const target = spreadStart(current) + delta * step();
   if (turning || target < 1 || target > pdf.numPages) return settle();
+  if (startCurl(delta, 0.55)) return finishCurl(true);
   const finish = () => {
     turning = false;
     current = target;
@@ -232,6 +321,7 @@ function onResize() {
 function build() {
   layoutWidth = window.innerWidth;
   layoutHeight = window.innerHeight;
+  stopCurl();
   observer?.disconnect();
   observer = null;
   column = null;
@@ -268,7 +358,7 @@ function setZoom(zoom: number, x = window.innerWidth / 2, y = window.innerHeight
 }
 
 const currentSlide = () =>
-  ([...track.children].find((s) => (s as HTMLElement).style.transform === 'translateX(0%)') as HTMLElement) ?? stage;
+  slideAt(0) ?? stage;
 
 // ---- Dokunma ----
 
@@ -282,12 +372,14 @@ function bindGestures() {
     'touchstart',
     (event) => {
       if (event.touches.length === 2) {
+        if (curling && !turning) buildPaged();
         const x = (event.touches[0].clientX + event.touches[1].clientX) / 2;
         const y = (event.touches[0].clientY + event.touches[1].clientY) / 2;
         pinch = { distance: distance(event.touches), scale: 1, x, y };
         touch = null;
         return;
       }
+      if (turning) return;
       const slide = options.mode === 'paged' ? currentSlide() : null;
       const atLeft = !slide || slide.scrollLeft <= 1;
       const atRight = !slide || slide.scrollLeft + slide.clientWidth >= slide.scrollWidth - 1;
@@ -325,7 +417,14 @@ function bindGestures() {
       if (touch.swiping) {
         event.preventDefault();
         track.style.transition = 'none';
-        if (options.transition === 'slide') track.style.transform = `translateX(${dx}px)`;
+        // Alt yarıdan tutulursa alt köşe, üst yarıdan tutulursa üst köşe kalkar.
+        const lift = clamp((touch.y / window.innerHeight - 0.5) * 2, -1, 1);
+        if (!curling) startCurl(forward ? 1 : -1, lift);
+        if (curling) {
+          const moved = (-dx * offsetSign() * curling.delta) / (window.innerWidth * 0.85);
+          curling.lift = clamp(lift - (dy / window.innerHeight) * 2, -1, 1);
+          moveCurl(curling.delta === 1 ? moved : 1 - moved);
+        } else if (options.transition !== 'none') track.style.transform = `translateX(${dx}px)`;
       }
     },
     { passive: false },
@@ -343,7 +442,10 @@ function bindGestures() {
     if (touch?.swiping) {
       const dx = event.changedTouches[0].clientX - touch.x;
       const fast = Math.abs(dx) / (Date.now() - touch.time) > 0.4;
-      if (Math.abs(dx) > window.innerWidth * 0.22 || (fast && Math.abs(dx) > 30)) turn(dx * offsetSign() < 0 ? 1 : -1);
+      const delta = dx * offsetSign() < 0 ? 1 : -1;
+      const enough = Math.abs(dx) > window.innerWidth * 0.22 || (fast && Math.abs(dx) > 30);
+      if (curling) finishCurl(enough && delta === curling.delta);
+      else if (enough) turn(delta);
       else settle();
     }
     touch = null;

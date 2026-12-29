@@ -79,6 +79,25 @@ export class PageView {
     return true;
   }
 
+  /** Kıvırma efekti için sayfanın işaretleriyle birlikte düz bir görüntüsü. */
+  snapshot(): HTMLCanvasElement | null {
+    if (!this.canvas?.width || !this.element.isConnected) return null;
+    const box = this.element.getBoundingClientRect();
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const image = document.createElement('canvas');
+    image.width = Math.round(box.width * ratio);
+    image.height = Math.round(box.height * ratio);
+    const context = image.getContext('2d')!;
+    context.drawImage(this.canvas, 0, 0, image.width, image.height);
+    context.globalCompositeOperation = 'multiply';
+    for (const mark of this.markLayer.children) {
+      const rect = mark.getBoundingClientRect();
+      context.fillStyle = getComputedStyle(mark).backgroundColor;
+      context.fillRect((rect.left - box.left) * ratio, (rect.top - box.top) * ratio, rect.width * ratio, rect.height * ratio);
+    }
+    return image;
+  }
+
   drawMarks(marks: Marks) {
     this.markLayer.replaceChildren();
     for (const highlight of marks.highlights) {

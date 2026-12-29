@@ -19,7 +19,7 @@ export interface ReaderOptions {
   zoom: number;
   mode: 'scroll' | 'paged';
   direction: 'ltr' | 'rtl';
-  transition: 'slide' | 'none';
+  transition: 'curl' | 'slide' | 'none';
   fit: 'width' | 'page';
   spread: boolean;
   theme: 'light' | 'dark' | 'sepia';

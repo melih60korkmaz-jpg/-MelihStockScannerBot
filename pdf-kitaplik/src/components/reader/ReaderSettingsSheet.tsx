@@ -46,8 +46,13 @@ export function ReaderPreferences() {
       {settings.pageMode === 'paged' && (
         <>
           <Choice label="Sayfa yönü" setting="pageDirection" options={[['ltr', 'Soldan sağa'], ['rtl', 'Sağdan sola']]} />
-          <Choice label="Sayfa animasyonu" setting="pageTransition" options={[['slide', 'Kaydırmalı'], ['none', 'Yok']]} />
+          <Choice label="Sayfa animasyonu" setting="pageTransition" options={[['curl', 'Kıvrılma'], ['slide', 'Kaydırmalı'], ['none', 'Yok']]} />
           {toggle('twoPages', 'Çift sayfa görünümü')}
+          {settings.pageTransition === 'curl' && (
+            <Text variant="small" tone="secondary">
+              Yakınlaştırılmış veya çift sayfa görünümünde kıvrılma yerine kaydırma kullanılır.
+            </Text>
+          )}
         </>
       )}
       <View style={styles.toggle}>

@@ -9,6 +9,7 @@ body.sepia { background: #e6dcc4; }
 .column { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; width: max-content; min-width: 100%; }
 .holder { position: relative; background: #fff; }
 .track { position: absolute; inset: 0; }
+.curl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .spread { display: flex; width: max-content; min-width: 100%; min-height: 100%; align-items: center; justify-content: center; margin: auto; gap: 2px; }
 .page { position: relative; width: 100%; height: 100%; overflow: hidden; background: #fff; }
 .page canvas { display: block; width: 100%; height: 100%; }

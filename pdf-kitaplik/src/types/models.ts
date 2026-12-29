@@ -84,7 +84,7 @@ export interface Settings {
   readerTheme: 'auto' | 'light' | 'dark' | 'sepia';
   pageMode: 'scroll' | 'paged';
   pageDirection: 'ltr' | 'rtl';
-  pageTransition: 'slide' | 'none';
+  pageTransition: 'curl' | 'slide' | 'none';
   pageFit: 'width' | 'page';
   twoPages: boolean;
   /** 0.5–1 arası görüntü parlaklığı. */
