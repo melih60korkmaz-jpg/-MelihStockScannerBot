@@ -214,8 +214,12 @@ function buildPaged() {
   const previous = previousStart ? buildSlide(previousStart, -1) : null;
   track.replaceChildren(...[previous, middle, next].filter((s): s is HTMLDivElement => !!s));
   stage.replaceChildren(track);
-  // Yakınlaştırılmış sayfa okumaya başlanan köşeden açılır.
-  if (options.direction === 'rtl') for (const slide of track.children) slide.scrollLeft = slide.scrollWidth;
+  // Az yakınlaştırılmışsa yalnızca kenar boşlukları taşar: sayfa ortalanır. Çok yakınsa satır başından açılır.
+  for (const slide of track.children) {
+    const overflow = slide.scrollWidth - slide.clientWidth;
+    if (overflow <= window.innerWidth * 0.25) slide.scrollLeft = overflow / 2;
+    else if (options.direction === 'rtl') slide.scrollLeft = overflow;
+  }
   trim(
     new Set(
       [start, nextStart, previousStart].flatMap((s) => (s ? spreadPages(s, options.spread, pdf.numPages) : [])),
@@ -468,7 +472,9 @@ const currentSlide = () =>
 
 // ---- Dokunma ----
 
-let touch: { x: number; y: number; time: number; swiping: boolean; canPrev: boolean; canNext: boolean } | null = null;
+/** `roomPrev`/`roomNext`: o yönde çevirmeden önce gezilebilecek piksel (yakınlaştırılmamışsa 0). */
+let touch: { x: number; y: number; time: number; swiping: boolean; roomPrev: number; roomNext: number; room: number } | null =
+  null;
 let pinch: { distance: number; scale: number; x: number; y: number } | null = null;
 
 const distance = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -487,16 +493,17 @@ function bindGestures() {
       }
       flush?.();
       const slide = options.mode === 'paged' ? currentSlide() : null;
-      const atLeft = !slide || slide.scrollLeft <= 1;
-      const atRight = !slide || slide.scrollLeft + slide.clientWidth >= slide.scrollWidth - 1;
+      const left = slide ? slide.scrollLeft : 0;
+      const right = slide ? Math.max(0, slide.scrollWidth - slide.clientWidth - slide.scrollLeft) : 0;
       const rtl = options.direction === 'rtl';
       touch = {
         x: event.touches[0].clientX,
         y: event.touches[0].clientY,
         time: Date.now(),
         swiping: false,
-        canPrev: rtl ? atRight : atLeft,
-        canNext: rtl ? atLeft : atRight,
+        roomPrev: rtl ? right : left,
+        roomNext: rtl ? left : right,
+        room: 0,
       };
     },
     { passive: true },
@@ -517,8 +524,11 @@ function bindGestures() {
       const dx = event.touches[0].clientX - touch.x;
       const dy = event.touches[0].clientY - touch.y;
       const forward = dx * offsetSign() < 0;
-      if (!touch.swiping && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-        touch.swiping = forward ? touch.canNext : touch.canPrev;
+      // Yakınlaştırılmışken parmak önce sayfayı gezdirir; kenarı geçince aynı hareket sayfayı çevirir.
+      const room = forward ? touch.roomNext : touch.roomPrev;
+      if (!touch.swiping && Math.abs(dx) > room + (room > 1 ? 24 : 12) && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        touch.swiping = true;
+        touch.room = room;
       }
       if (touch.swiping) {
         event.preventDefault();
@@ -527,10 +537,12 @@ function bindGestures() {
         const lift = clamp((touch.y / window.innerHeight - 0.5) * 2, -1, 1);
         if (!curling) startCurl(forward ? 1 : -1, lift);
         if (curling) {
-          const moved = (-dx * offsetSign() * curling.delta) / (window.innerWidth * 0.85);
+          const moved = Math.max(0, -dx * offsetSign() * curling.delta - touch.room) / (window.innerWidth * 0.85);
           curling.lift = clamp(lift - (dy / window.innerHeight) * 2, -1, 1);
           moveCurl(curling.reverse ? 1 - moved : moved);
-        } else if (options.transition !== 'none') track.style.transform = `translateX(${dx}px)`;
+        } else if (options.transition !== 'none') {
+          track.style.transform = `translateX(${Math.sign(dx) * Math.max(0, Math.abs(dx) - touch.room)}px)`;
+        }
       }
     },
     { passive: false },
@@ -549,7 +561,8 @@ function bindGestures() {
       const dx = event.changedTouches[0].clientX - touch.x;
       const fast = Math.abs(dx) / (Date.now() - touch.time) > 0.4;
       const delta = dx * offsetSign() < 0 ? 1 : -1;
-      const enough = Math.abs(dx) > window.innerWidth * 0.22 || (fast && Math.abs(dx) > 30);
+      const travel = Math.abs(dx) - touch.room;
+      const enough = travel > window.innerWidth * (touch.room > 1 ? 0.14 : 0.22) || (fast && travel > 30);
       if (curling) finishCurl(enough && delta === curling.delta);
       else if (enough) turn(delta);
       else settle();
