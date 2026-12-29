@@ -69,6 +69,11 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_highlights_book ON highlights(book_id);
   CREATE INDEX idx_sessions_book ON reading_sessions(book_id);
   `,
+  // 2: iç içe klasörler ve ilk iki raf klasörü (kullanıcı silebilir).
+  `
+  ALTER TABLE collections ADD COLUMN parent_id TEXT REFERENCES collections(id) ON DELETE SET NULL;
+  INSERT INTO collections (id, name, created_at) VALUES ('raf-romanlar', 'Romanlar', 0), ('raf-psikoloji', 'Psikoloji', 0);
+  `,
 ];
 
 export async function migrate(db: SqlDb): Promise<void> {

@@ -63,9 +63,11 @@ export interface ReadingSession {
   pagesRead: number;
 }
 
+/** Raf klasörü; `parentId` doluysa başka bir klasörün içindedir. */
 export interface Collection {
   id: string;
   name: string;
+  parentId: string | null;
   createdAt: number;
 }
 
@@ -75,5 +77,5 @@ export interface Settings {
   themeMode: ThemeMode;
   userName: string;
   dailyGoalMinutes: number;
-  libraryView: 'grid' | 'list';
+  libraryView: 'shelf' | 'grid' | 'list';
 }

@@ -1,0 +1,339 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+
+import { STATUS_LABELS, STATUS_ORDER } from '../../constants/labels';
+import { booksUnder, childFolders, folderNameError, folderPath } from '../../features/library/folders';
+import { useLibrary } from '../../features/library/LibraryProvider';
+import { queryBooks, SORT_LABELS, type SortKey, type StatusFilter } from '../../features/library/query';
+import { useSettings } from '../../features/settings/SettingsProvider';
+import { useResponsive } from '../../hooks/useResponsive';
+import { useTheme } from '../../theme/ThemeProvider';
+import { radius, spacing } from '../../theme/tokens';
+import type { Book, Collection, Settings } from '../../types/models';
+import { BookRow, BookTile, openBook } from '../book/BookItems';
+import { Button } from '../common/Button';
+import { Chip } from '../common/Chip';
+import { EmptyState } from '../common/EmptyState';
+import { IconButton } from '../common/IconButton';
+import { Text } from '../common/Text';
+import { FolderPicker } from './FolderPicker';
+import { NameDialog } from './NameDialog';
+import { ShelfRow, type ShelfItem } from './Shelf';
+
+const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: 'Tümü' },
+  ...STATUS_ORDER.map((key) => ({ key, label: STATUS_LABELS[key] })),
+  { key: 'favorite', label: 'Favoriler' },
+];
+
+const VIEWS: Settings['libraryView'][] = ['shelf', 'grid', 'list'];
+const VIEW_ICONS = { shelf: 'library-outline', grid: 'grid-outline', list: 'list' } as const;
+const VIEW_NAMES = { shelf: 'Raf', grid: 'Izgara', list: 'Liste' } as const;
+
+const reportError = () => Alert.alert('İşlem tamamlanamadı', 'Lütfen tekrar deneyin.');
+const openFolder = (folder: Collection) => router.push({ pathname: '/folder/[folderId]', params: { folderId: folder.id } });
+
+/** Kitaplığın kökü (`folderId` null) veya tek bir klasörün içi. */
+export function LibraryBrowser({ folderId, initialSearch }: { folderId: string | null; initialSearch?: string }) {
+  const { books, folders, createFolder, renameFolder, removeFolder, moveBooks } = useLibrary();
+  const { settings, updateSetting } = useSettings();
+  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const { padding, gap, columns, itemWidth, isTablet } = useResponsive();
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [sort, setSort] = useState<SortKey>('addedAt');
+  const [showFilters, setShowFilters] = useState(false);
+  const [dialog, setDialog] = useState<'create' | 'rename' | null>(null);
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [moving, setMoving] = useState(false);
+
+  // Keşfet'ten bir yazar seçildiğinde arama kutusu dolu gelir.
+  useEffect(() => {
+    if (initialSearch) {
+      setSearch(initialSearch);
+      setFilter('all');
+      router.setParams({ q: undefined });
+    }
+  }, [initialSearch]);
+
+  const folder = folders.find((f) => f.id === folderId) ?? null;
+  const view = settings.libraryView;
+
+  // Kökte arama/filtre tüm kitaplığa, klasör içinde o klasör ve altına bakar.
+  const searching = search.trim() !== '' || filter !== 'all';
+  const scope = searching
+    ? folderId
+      ? booksUnder(folders, books, folderId)
+      : books
+    : books.filter((b) => b.collectionId === folderId);
+  const visible = queryBooks(scope, search, filter, sort);
+  const shownFolders = searching ? [] : childFolders(folders, folderId);
+  const empty = visible.length === 0 && shownFolders.length === 0;
+
+  const press = (book: Book) => {
+    if (!selected) return openBook(book);
+    const next = new Set(selected);
+    if (!next.delete(book.id)) next.add(book.id);
+    setSelected(next);
+  };
+
+  const confirmRemove = (target: Collection) =>
+    Alert.alert(
+      'Klasörü sil',
+      `"${target.name}" silinecek. İçindeki kitaplar ve alt klasörler silinmez, bir üst rafa taşınır.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Sil',
+          style: 'destructive',
+          onPress: () => {
+            router.back();
+            removeFolder(target).catch(reportError);
+          },
+        },
+      ],
+    );
+
+  // Rafta yuva genişliği: telefonda 4, tablette ekrana sığdığı kadar.
+  const slots = isTablet ? Math.floor(width / 140) : 4;
+  const slotWidth = Math.floor(width / slots);
+  const shelfItems: ShelfItem[] = [
+    ...shownFolders.map((f): ShelfItem => ({ kind: 'folder', folder: f, books: booksUnder(folders, books, f.id) })),
+    ...visible.map((book): ShelfItem => ({ kind: 'book', book })),
+  ];
+  // Ekran boş görünmesin diye altta boş raflar kalır.
+  const rowCount = Math.max(Math.ceil(shelfItems.length / slots), Math.ceil(height / ((slotWidth - 22) * 1.45 + 44)));
+  const shelves = Array.from({ length: rowCount }, (_, row) =>
+    Array.from({ length: slots }, (_, column) => shelfItems[row * slots + column] ?? null),
+  );
+
+  const header = (
+    <View style={[styles.header, { paddingHorizontal: view === 'shelf' ? padding : 0, paddingTop: view === 'shelf' ? padding : 0 }]}>
+      <View style={styles.titleRow}>
+        <View style={styles.flex}>
+          <Text variant="largeTitle" numberOfLines={2}>
+            {folder ? folder.name : 'Kitaplığım'}
+          </Text>
+          {folder && (
+            <Text variant="caption" tone="secondary" numberOfLines={1}>
+              {['Kitaplık', ...folderPath(folders, folder.parentId).map((f) => f.name)].join(' › ')}
+            </Text>
+          )}
+        </View>
+        {folder && (
+          <>
+            <IconButton icon="create-outline" label="Klasörün adını değiştir" onPress={() => setDialog('rename')} />
+            <IconButton icon="trash-outline" label="Klasörü sil" onPress={() => confirmRemove(folder)} />
+          </>
+        )}
+        <IconButton
+          icon={VIEW_ICONS[view]}
+          label={`Görünüm: ${VIEW_NAMES[view]}. Değiştirmek için dokun`}
+          onPress={() => updateSetting('libraryView', VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length])}
+        />
+      </View>
+
+      <View style={styles.actions}>
+        <View style={styles.flex}>
+          <Button
+            label="PDF ekle"
+            icon="add"
+            onPress={() => router.push({ pathname: '/import', params: folderId ? { folderId } : {} })}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Button label="Yeni klasör" icon="folder-open-outline" variant="secondary" onPress={() => setDialog('create')} />
+        </View>
+      </View>
+
+      <View style={styles.searchRow}>
+        <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.divider }]}>
+          <Ionicons name="search" size={18} color={colors.textSecondary} />
+          <TextInput
+            accessibilityLabel="Kitap veya yazar ara"
+            placeholder="Kitap veya yazar ara"
+            placeholderTextColor={colors.textSecondary}
+            value={search}
+            onChangeText={setSearch}
+            autoCorrect={false}
+            returnKeyType="search"
+            style={[styles.input, { color: colors.text }]}
+          />
+          {search !== '' && <IconButton icon="close-circle" label="Aramayı temizle" onPress={() => setSearch('')} />}
+        </View>
+        <IconButton
+          icon="options-outline"
+          label="Sırala ve filtrele"
+          accent={showFilters || filter !== 'all'}
+          onPress={() => setShowFilters(!showFilters)}
+        />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setSelected(selected ? null : new Set())}
+          style={styles.selectButton}>
+          <Text variant="heading" tone="accent">
+            {selected ? 'Bitti' : 'Seç'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {showFilters && (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {FILTERS.map(({ key, label }) => (
+              <Chip key={key} label={label} selected={filter === key} onPress={() => setFilter(key)} />
+            ))}
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <Ionicons name="swap-vertical" size={18} color={colors.textSecondary} />
+            {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+              <Chip key={key} label={SORT_LABELS[key]} selected={sort === key} onPress={() => setSort(key)} />
+            ))}
+          </ScrollView>
+        </>
+      )}
+
+      {view !== 'shelf' &&
+        shownFolders.map((f) => (
+          <Pressable
+            key={f.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${f.name} klasörü`}
+            onPress={() => openFolder(f)}
+            style={[styles.folderRow, { backgroundColor: colors.card, borderColor: colors.divider }]}>
+            <Ionicons name="folder" size={22} color={colors.accent} />
+            <Text variant="heading" style={styles.flex} numberOfLines={1}>
+              {f.name}
+            </Text>
+            <Text variant="caption" tone="secondary">
+              {booksUnder(folders, books, f.id).length} kitap
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
+        ))}
+
+      {empty &&
+        (searching ? (
+          <EmptyState icon="search" title="Sonuç yok" message="Aramanı veya filtreni değiştirmeyi dene." />
+        ) : (
+          <Text tone="secondary" style={styles.center}>
+            {folder ? 'Bu klasör boş. PDF ekle veya kitaplıktan "Seç" ile taşı.' : 'Kitaplığın boş.'}
+          </Text>
+        ))}
+    </View>
+  );
+
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      {view === 'shelf' ? (
+        <FlatList
+          key="shelf"
+          data={shelves}
+          keyExtractor={(_, index) => String(index)}
+          renderItem={({ item }) => (
+            <ShelfRow items={item} slotWidth={slotWidth} selected={selected} onFolder={openFolder} onBook={press} />
+          )}
+          ListHeaderComponent={header}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        />
+      ) : (
+        <FlatList
+          // numColumns çalışırken değiştirilemez; sütun sayısı değişince liste yeniden kurulur.
+          key={view === 'grid' ? `grid-${columns}` : 'list'}
+          data={visible}
+          numColumns={view === 'grid' ? columns : 1}
+          keyExtractor={(book) => book.id}
+          renderItem={({ item }) =>
+            view === 'grid' ? (
+              <BookTile book={item} width={itemWidth} onPress={press} selected={selected?.has(item.id)} />
+            ) : (
+              <BookRow book={item} onPress={press} selected={selected?.has(item.id)} />
+            )
+          }
+          columnWrapperStyle={view === 'grid' && columns > 1 ? { gap } : undefined}
+          ItemSeparatorComponent={view === 'grid' ? () => <View style={{ height: spacing.xl }} /> : undefined}
+          ListHeaderComponent={header}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ padding, paddingBottom: spacing.xxl * 2 }}
+        />
+      )}
+
+      {selected && (
+        <View style={[styles.selectionBar, { backgroundColor: colors.card, borderColor: colors.divider }]}>
+          <Text style={styles.flex}>{selected.size} kitap seçildi</Text>
+          <Button label="Taşı" icon="folder-open-outline" disabled={selected.size === 0} onPress={() => setMoving(true)} />
+        </View>
+      )}
+
+      <FolderPicker
+        visible={moving}
+        onClose={() => setMoving(false)}
+        onPick={(target) =>
+          moveBooks([...selected!], target)
+            .then(() => setSelected(null))
+            .catch(reportError)
+        }
+      />
+      {dialog === 'create' && (
+        <NameDialog
+          title="Yeni klasör"
+          validate={(name) => folderNameError(folders, name, folderId)}
+          onSubmit={(name) => createFolder(name, folderId).catch(reportError)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'rename' && folder && (
+        <NameDialog
+          title="Klasörün adı"
+          initialName={folder.name}
+          validate={(name) => folderNameError(folders, name, folder.parentId, folder.id)}
+          onSubmit={(name) => renameFolder(folder.id, name).catch(reportError)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
+  header: { gap: spacing.md, paddingBottom: spacing.lg },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  search: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingLeft: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    minHeight: 46,
+  },
+  input: { flex: 1, minWidth: 0, fontSize: 15, paddingVertical: spacing.sm },
+  selectButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  chips: { gap: spacing.sm, alignItems: 'center' },
+  folderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 52,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

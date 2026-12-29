@@ -8,12 +8,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrate } from '../database/migrations';
 import { listBooks } from '../database/repositories/bookRepository';
+import { listFolders } from '../database/repositories/folderRepository';
 import { loadSettings } from '../database/repositories/settingsRepository';
 import { LibraryProvider } from '../features/library/LibraryProvider';
 import { SettingsProvider } from '../features/settings/SettingsProvider';
 import { cleanUpTempFiles } from '../services/storage/bookFiles';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
-import type { Book, Settings } from '../types/models';
+import type { Book, Collection, Settings } from '../types/models';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -36,6 +37,7 @@ function openLibraryDatabase() {
 interface Boot {
   db: SQLiteDatabase;
   books: Book[];
+  folders: Collection[];
   settings: Settings;
 }
 
@@ -69,8 +71,8 @@ export default function RootLayout() {
       } catch {
         // Temizlik yapılamaması açılışı engellemez.
       }
-      const [books, settings] = await Promise.all([listBooks(db), loadSettings(db)]);
-      setBoot({ db, books, settings });
+      const [books, folders, settings] = await Promise.all([listBooks(db), listFolders(db), loadSettings(db)]);
+      setBoot({ db, books, folders, settings });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -89,7 +91,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SettingsProvider db={boot.db} initial={boot.settings}>
         <ThemeProvider>
-          <LibraryProvider db={boot.db} initial={boot.books}>
+          <LibraryProvider db={boot.db} initial={boot.books} initialFolders={boot.folders}>
             <Navigation />
           </LibraryProvider>
         </ThemeProvider>
@@ -118,6 +120,7 @@ function Navigation() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="book/[bookId]" options={{ title: '' }} />
+        <Stack.Screen name="folder/[folderId]" options={{ title: '' }} />
         <Stack.Screen name="settings/index" options={{ title: 'Ayarlar' }} />
         <Stack.Screen name="import" options={{ presentation: 'modal', title: 'PDF ekle' }} />
       </Stack>

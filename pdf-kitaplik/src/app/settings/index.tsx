@@ -24,6 +24,7 @@ export default function SettingsScreen() {
         <Card style={styles.block}>
           <Text variant="heading">Kitaplık görünümü</Text>
           <View style={styles.row}>
+            <Chip label="Raf" selected={settings.libraryView === 'shelf'} onPress={() => updateSetting('libraryView', 'shelf')} />
             <Chip label="Izgara" selected={settings.libraryView === 'grid'} onPress={() => updateSetting('libraryView', 'grid')} />
             <Chip label="Liste" selected={settings.libraryView === 'list'} onPress={() => updateSetting('libraryView', 'list')} />
           </View>

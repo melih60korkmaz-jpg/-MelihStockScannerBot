@@ -4,7 +4,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { coverColors } from '../../theme/tokens';
 import type { Book } from '../../types/models';
 
-function colorFor(seed: string) {
+export function coverColorFor(seed: string) {
   let hash = 0;
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return coverColors[hash % coverColors.length];
@@ -15,9 +15,9 @@ export function BookCover({ book, width }: { book: Book; width: number }) {
   const size = { width, height: width * 1.45 };
   if (book.coverUri) return <Image source={{ uri: book.coverUri }} style={[styles.cover, size]} />;
   return (
-    <View style={[styles.cover, size, { backgroundColor: colorFor(book.contentHash), padding: width * 0.11 }]}>
+    <View style={[styles.cover, size, { backgroundColor: coverColorFor(book.contentHash), padding: width * 0.11 }]}>
       <View style={[styles.spine, { left: width * 0.05 }]} />
-      <Text allowFontScaling={false} numberOfLines={4} style={[styles.title, { fontSize: Math.max(9, width * 0.11) }]}>
+      <Text allowFontScaling={false} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { fontSize: Math.max(9, width * 0.11) }]}>
         {book.title}
       </Text>
       <View style={styles.footer}>

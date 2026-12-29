@@ -35,6 +35,7 @@ export async function importPdf(
   files: BookFiles,
   picked: PickedFile,
   isCancelled: () => boolean = () => false,
+  folderId: string | null = null,
 ): Promise<ImportResult> {
   const name = picked.name;
   if (isCancelled()) return { status: 'cancelled', name };
@@ -74,7 +75,7 @@ export async function importPdf(
       progress: 0,
       readingStatus: 'unread',
       completedAt: null,
-      collectionId: null,
+      collectionId: folderId,
       isFavorite: false,
     };
     await insertBook(db, book);

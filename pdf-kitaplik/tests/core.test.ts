@@ -5,8 +5,10 @@ import { test } from 'node:test';
 
 import { migrate } from '../src/database/migrations/index.ts';
 import { deleteBook, listBooks, updateBook } from '../src/database/repositories/bookRepository.ts';
+import { createFolder, deleteFolder, listFolders, moveBooks } from '../src/database/repositories/folderRepository.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSetting } from '../src/database/repositories/settingsRepository.ts';
 import type { SqlDb } from '../src/database/types.ts';
+import { booksUnder, childFolders, folderNameError, folderPath } from '../src/features/library/folders.ts';
 import { queryBooks } from '../src/features/library/query.ts';
 import { continueBook, recentActivities, summarize } from '../src/features/statistics/summary.ts';
 import { importPdf, type BookFiles } from '../src/services/file-import/importPdf.ts';
@@ -166,4 +168,32 @@ test('kitaplık sorgusu ve özetler', () => {
   assert.equal(summarize(books).totalBytes, 20);
   assert.equal(continueBook(books)?.id, '1');
   assert.equal(recentActivities(books, 2)[0].type, 'opened');
+});
+
+test('klasörler: iç içe, taşıma, ad denetimi; silmek kitap silmez', async () => {
+  const db = await freshDb();
+  let folders = await listFolders(db);
+  assert.deepEqual(childFolders(folders, null).map((f) => f.name), ['Psikoloji', 'Romanlar']);
+
+  const roman = folders.find((f) => f.name === 'Romanlar')!;
+  const turk = await createFolder(db, 'Türk Romanı', roman.id);
+  const klasik = await createFolder(db, 'Klasikler', turk);
+  const { files } = memoryFiles({ a: PDF, b: `${PDF}b` });
+  await importPdf(db, files, { uri: 'a', name: 'a.pdf' }, undefined, klasik);
+  await importPdf(db, files, { uri: 'b', name: 'b.pdf' });
+  folders = await listFolders(db);
+  let books = await listBooks(db);
+  assert.equal(booksUnder(folders, books, roman.id).length, 1);
+  assert.deepEqual(folderPath(folders, klasik).map((f) => f.name), ['Romanlar', 'Türk Romanı', 'Klasikler']);
+  assert.ok(folderNameError(folders, ' TÜRK ROMANI ', roman.id));
+  assert.equal(folderNameError(folders, 'Türk Romanı', null), null);
+  assert.ok(folderNameError(folders, '  ', null));
+
+  await moveBooks(db, books.map((b) => b.id), turk);
+  await deleteFolder(db, folders.find((f) => f.id === turk)!);
+  folders = await listFolders(db);
+  books = await listBooks(db);
+  assert.equal(books.length, 2);
+  assert.ok(books.every((b) => b.collectionId === roman.id));
+  assert.equal(folders.find((f) => f.id === klasik)!.parentId, roman.id);
 });

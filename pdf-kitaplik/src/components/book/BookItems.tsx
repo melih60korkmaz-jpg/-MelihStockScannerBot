@@ -14,13 +14,21 @@ export const openBook = (book: Book) => router.push({ pathname: '/book/[bookId]'
 
 export const pageLabel = (book: Book) => (book.pageCount ? `${book.pageCount} sayfa` : formatBytes(book.fileSize));
 
-export function BookTile({ book, width }: { book: Book; width: number }) {
+interface ItemProps {
+  book: Book;
+  /** Verilmezse kitap detayını açar; seçim modunda seçimi değiştirir. */
+  onPress?: (book: Book) => void;
+  selected?: boolean;
+}
+
+export function BookTile({ book, width, onPress = openBook, selected }: ItemProps & { width: number }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${book.title}, ${book.author}`}
-      onPress={() => openBook(book)}
-      style={({ pressed }) => [{ width, gap: 3, opacity: pressed ? 0.75 : 1 }]}>
+      accessibilityState={{ selected }}
+      onPress={() => onPress(book)}
+      style={({ pressed }) => [{ width, gap: 3, opacity: pressed || selected === false ? 0.6 : 1 }]}>
       <BookCover book={book} width={width} />
       <Text variant="caption" numberOfLines={1} style={styles.tileTitle}>
         {book.title}
@@ -35,13 +43,14 @@ export function BookTile({ book, width }: { book: Book; width: number }) {
   );
 }
 
-export function BookRow({ book }: { book: Book }) {
+export function BookRow({ book, onPress = openBook, selected }: ItemProps) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${book.title}, ${book.author}`}
-      onPress={() => openBook(book)}
+      accessibilityState={{ selected }}
+      onPress={() => onPress(book)}
       style={({ pressed }) => [styles.row, { borderColor: colors.divider, opacity: pressed ? 0.75 : 1 }]}>
       <BookCover book={book} width={52} />
       <View style={styles.rowText}>
@@ -56,7 +65,11 @@ export function BookRow({ book }: { book: Book }) {
         </Text>
       </View>
       {book.isFavorite && <Ionicons name="heart" size={16} color={colors.accent} />}
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+      <Ionicons
+        name={selected === undefined ? 'chevron-forward' : selected ? 'checkmark-circle' : 'ellipse-outline'}
+        size={selected === undefined ? 18 : 24}
+        color={selected ? colors.accent : colors.textSecondary}
+      />
     </Pressable>
   );
 }

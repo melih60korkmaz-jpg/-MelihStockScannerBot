@@ -10,6 +10,8 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { IconButton } from '../../components/common/IconButton';
 import { Text } from '../../components/common/Text';
 import { STATUS_LABELS, STATUS_ORDER, UNKNOWN_AUTHOR } from '../../constants/labels';
+import { FolderPicker } from '../../components/library/FolderPicker';
+import { folderPath } from '../../features/library/folders';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import { bookFileExists } from '../../services/storage/bookFiles';
@@ -28,7 +30,8 @@ export default function BookDetailRoute() {
 }
 
 function BookDetail({ book }: { book: Book }) {
-  const { update, remove } = useLibrary();
+  const { update, remove, folders, moveBooks } = useLibrary();
+  const [picking, setPicking] = useState(false);
   const { colors } = useTheme();
   const { padding, isTablet } = useResponsive();
   const [draft, setDraft] = useState<{ title: string; author: string } | null>(null);
@@ -103,6 +106,16 @@ function BookDetail({ book }: { book: Book }) {
             onPress={() => setDraft({ title: book.title, author: book.author === UNKNOWN_AUTHOR ? '' : book.author })}
           />
         )}
+
+        <Card style={styles.block}>
+          <Info label="Klasör" value={folderPath(folders, book.collectionId).map((f) => f.name).join(' › ') || 'Klasörsüz'} />
+          <Button label="Klasöre taşı" icon="folder-open-outline" variant="secondary" onPress={() => setPicking(true)} />
+        </Card>
+        <FolderPicker
+          visible={picking}
+          onClose={() => setPicking(false)}
+          onPick={(folderId) => moveBooks([book.id], folderId).catch(reportError)}
+        />
 
         <Card style={styles.block}>
           <Text variant="heading">Okuma durumu</Text>

@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS: Settings = {
   themeMode: 'system',
   userName: '',
   dailyGoalMinutes: 20,
-  libraryView: 'grid',
+  libraryView: 'shelf',
 };
 
 export async function loadSettings(db: SqlDb): Promise<Settings> {

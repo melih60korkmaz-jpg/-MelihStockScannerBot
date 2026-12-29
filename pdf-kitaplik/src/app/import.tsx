@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -46,7 +46,9 @@ function discardCacheCopy(uri: string) {
 }
 
 export default function ImportScreen() {
-  const { importFile } = useLibrary();
+  const { importFile, folders } = useLibrary();
+  const { folderId } = useLocalSearchParams<{ folderId?: string }>();
+  const folder = folders.find((item) => item.id === folderId) ?? null;
   const { colors } = useTheme();
   const [progress, setProgress] = useState<{ done: number; total: number; name: string } | null>(null);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -71,7 +73,7 @@ export default function ImportScreen() {
       setResults([]);
       for (const [index, asset] of selection.assets.entries()) {
         setProgress({ done: index, total: selection.assets.length, name: asset.name });
-        const result = await importFile(asset, () => cancelled.current);
+        const result = await importFile(asset, () => cancelled.current, folder?.id ?? null);
         discardCacheCopy(asset.uri);
         setResults((current) => [...current, result]);
       }
@@ -88,7 +90,9 @@ export default function ImportScreen() {
       <Stack.Screen options={{ gestureEnabled: !busy }} />
       <View style={styles.intro}>
         <Ionicons name="document-text-outline" size={48} color={colors.accent} />
-        <Text variant="title">Kitaplığına PDF ekle</Text>
+        <Text variant="title" style={styles.center}>
+          {folder ? `"${folder.name}" klasörüne PDF ekle` : 'Kitaplığına PDF ekle'}
+        </Text>
         <Text tone="secondary" style={styles.center}>
           Dosyalar, iCloud Drive veya diğer dosya sağlayıcılarından seçebilirsin. Dosyanın bir kopyası yalnızca bu
           cihazda saklanır.
@@ -132,7 +136,9 @@ export default function ImportScreen() {
       ))}
 
       {!busy && results.some((r) => r.status === 'added') && (
-        <Button variant="secondary" label="Kitaplığa git" onPress={() => router.dismissTo('/library')} />
+        <Button variant="secondary" label={folder ? 'Klasöre dön' : 'Kitaplığa git'} onPress={() =>
+          folder ? router.back() : router.dismissTo('/library')
+        } />
       )}
       {!busy && <Button variant="secondary" label="Kapat" onPress={() => router.back()} />}
     </ScrollView>
