@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   landscapeSpread: true,
   pageSound: true,
   pageHaptic: true,
+  soundInSilent: false,
   brightness: 1,
   keepAwake: true,
   speechRate: 1,

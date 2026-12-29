@@ -35,10 +35,18 @@ export interface SearchMatch {
   after: string;
 }
 
+export interface OutlineItem {
+  title: string;
+  page: number;
+  depth: number;
+}
+
 export type EngineMessage =
   | { type: 'ready' }
   | { type: 'range'; begin: number; end: number }
-  | { type: 'cover'; pageCount: number; image: string }
+  | { type: 'cover'; pageCount: number; image: string; author: string }
+  | { type: 'password'; wrong: boolean }
+  | { type: 'outline'; items: OutlineItem[] }
   | { type: 'opened'; pageCount: number }
   | { type: 'rendered'; page: number; hasText: boolean }
   | { type: 'position'; page: number; zoom: number }

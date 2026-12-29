@@ -10,9 +10,9 @@ export function usePageFeedback() {
   const player = useAudioPlayer(require('../../../assets/sounds/page-turn.wav'));
 
   useEffect(() => {
-    // Sessiz moda uyulur ve kullanıcının dinlediği müzik kesilmez.
-    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
-  }, []);
+    // Varsayılan olarak sessiz moda uyulur; kullanıcının dinlediği müzik hiçbir durumda kesilmez.
+    setAudioModeAsync({ playsInSilentMode: settings.soundInSilent, interruptionMode: 'mixWithOthers' }).catch(() => {});
+  }, [settings.soundInSilent]);
 
   return (silent: boolean) => {
     if (settings.pageSound && !silent) {

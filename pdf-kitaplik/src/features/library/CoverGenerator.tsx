@@ -25,7 +25,7 @@ export function CoverGenerator() {
 
 interface JobProps {
   book: Book;
-  onCover: (id: string, pageCount: number, image: string) => Promise<void>;
+  onCover: (id: string, pageCount: number, image: string, author: string) => Promise<void>;
   onFail: (id: string) => void;
 }
 
@@ -43,7 +43,7 @@ function CoverJob({ book, onCover, onFail }: JobProps) {
         fileSize={book.fileSize}
         onFail={fail}
         onMessage={(message) => {
-          if (message.type === 'cover') onCover(book.id, message.pageCount, message.image).catch(fail);
+          if (message.type === 'cover') onCover(book.id, message.pageCount, message.image, message.author).catch(fail);
           else if (message.type === 'error') fail();
         }}
       />

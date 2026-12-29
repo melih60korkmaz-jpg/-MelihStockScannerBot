@@ -76,11 +76,12 @@ export function receiveData(begin: number, base64: string) {
   transport?.onDataRange(begin, bytes);
 }
 
-export async function openDocument(length: number) {
+/** Parola isteyen dosyada `onPassword` verilmezse açma işlemi hata ile biter. */
+export async function openDocument(length: number, onPassword?: (submit: (value: string) => void, wrong: boolean) => void) {
   await workerReady;
   transport = new pdfjs.PDFDataRangeTransport(length, null);
   transport.requestDataRange = (begin: number, end: number) => post({ type: 'range', begin, end });
-  return pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     range: transport,
     rangeChunkSize: 512 * 1024,
     disableAutoFetch: true,
@@ -89,5 +90,7 @@ export async function openDocument(length: number) {
     useWorkerFetch: false,
     wasmUrl: 'embedded/',
     isEvalSupported: false,
-  } as any).promise;
+  } as any);
+  if (onPassword) task.onPassword = (submit: (value: string) => void, reason: number) => onPassword(submit, reason === 2);
+  return task.promise;
 }

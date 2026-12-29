@@ -1,3 +1,4 @@
+import { UNKNOWN_AUTHOR } from '../../constants/labels.ts';
 import type { Book, ReadingStatus } from '../../types/models.ts';
 import type { SqlDb, SqlValue } from '../types.ts';
 
@@ -92,8 +93,14 @@ export async function updateBook(db: SqlDb, id: string, changes: BookChanges, no
 }
 
 /** PDF motorunun okuduğu sayfa sayısı ve kapak; `coverPath` belge klasörüne görelidir. */
-export async function setCover(db: SqlDb, id: string, pageCount: number, coverPath: string): Promise<void> {
-  await db.runAsync('UPDATE books SET page_count = ?, cover_uri = ? WHERE id = ?', [pageCount, coverPath, id]);
+/** PDF'teki yazar adı yalnızca yazar henüz bilinmiyorsa kullanılır; elle girilen ad korunur. */
+export async function setCover(db: SqlDb, id: string, pageCount: number, coverPath: string, author = ''): Promise<void> {
+  await db.runAsync(
+    `UPDATE books SET page_count = ?, cover_uri = ?,
+       author = CASE WHEN author = ? AND ? <> '' THEN ? ELSE author END
+     WHERE id = ?`,
+    [pageCount, coverPath, UNKNOWN_AUTHOR, author, author, id],
+  );
 }
 
 /**

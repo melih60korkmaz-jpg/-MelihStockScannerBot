@@ -25,6 +25,7 @@ import { SessionTracker } from '../src/features/statistics/sessionTracker.ts';
 import { readHeader, writeHeader } from '../src/services/backup/backupFormat.ts';
 import { collectManifest, restoreRecords } from '../src/services/backup/restoreData.ts';
 import { findAll } from '../src/services/pdf/textMatch.ts';
+import { plausibleAuthor } from '../src/services/pdf/metadata.ts';
 import { neighborSpread, spreadPages, spreadStart } from '../src/services/pdf/spreads.ts';
 
 function openDb(raw = new DatabaseSync(':memory:')): SqlDb {
@@ -363,4 +364,20 @@ test('açık kitap: kapak tek, sonrası ikişer; uçlarda taşma yok', () => {
   assert.equal(neighborSpread(1, -1, true, 9), null);
   assert.equal(neighborSpread(8, 1, true, 9), null);
   assert.equal(neighborSpread(5, 1, false, 9), 6);
+});
+
+test('PDF yazar adı: yalnızca kişi adına benzeyen alınır ve elle girilen korunur', async () => {
+  assert.equal(plausibleAuthor('  Joe  Navarro '), 'Joe Navarro');
+  assert.equal(plausibleAuthor('Sabahattin Ali'), 'Sabahattin Ali');
+  for (const bad of ['Admin', 'user', 'Microsoft Office User', 'DESKTOP-4F2 PC', 'www.kitap.com indir', 'Ali', '', undefined]) {
+    assert.equal(plausibleAuthor(bad), '', String(bad));
+  }
+  const db = await freshDb();
+  const { files } = memoryFiles({ a: PDF });
+  const result = await importPdf(db, files, { uri: 'a', name: 'a.pdf' });
+  assert.ok(result.status === 'added');
+  await setCover(db, result.book.id, 10, 'covers/a.jpg', 'Joe Navarro');
+  assert.equal((await listBooks(db))[0].author, 'Joe Navarro');
+  await setCover(db, result.book.id, 10, 'covers/a.jpg', 'Başka Biri');
+  assert.equal((await listBooks(db))[0].author, 'Joe Navarro');
 });

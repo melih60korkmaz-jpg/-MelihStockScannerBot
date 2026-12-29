@@ -92,6 +92,7 @@ export interface Settings {
   landscapeSpread: boolean;
   pageSound: boolean;
   pageHaptic: boolean;
+  soundInSilent: boolean;
   /** 0.5–1 arası görüntü parlaklığı. */
   brightness: number;
   keepAwake: boolean;

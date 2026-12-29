@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/common/Button';
@@ -26,7 +26,7 @@ import { usePageFeedback } from '../../features/pdf-reader/usePageFeedback';
 import { useReadingSession } from '../../features/pdf-reader/useReadingSession';
 import { useSettings } from '../../features/settings/SettingsProvider';
 import { PAGE_DWELL } from '../../features/statistics/sessionTracker';
-import type { EngineMessage, ReaderOptions } from '../../services/pdf/protocol';
+import type { EngineMessage, OutlineItem, ReaderOptions } from '../../services/pdf/protocol';
 import { bookFileExists } from '../../services/storage/bookFiles';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
@@ -46,7 +46,7 @@ export default function ReaderRoute() {
   return <Reader key={book.id} book={book} startPage={Number(page) || book.lastReadPage} />;
 }
 
-type Panel = 'menu' | 'marks' | 'search' | 'settings' | null;
+type Panel = 'menu' | 'contents' | 'marks' | 'search' | 'settings' | null;
 type Selection = Extract<EngineMessage, { type: 'selection' }>;
 
 function Reader({ book, startPage }: { book: Book; startPage: number }) {
@@ -68,6 +68,11 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
   const [search, setSearch] = useState<SearchState | null>(null);
   const [searching, setSearching] = useState(false);
   const [audio, setAudio] = useState(false);
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
+  // Parola saklanmaz; her açılışta sorulur.
+  const [password, setPassword] = useState<{ wrong: boolean } | null>(null);
+  const passwordSent = useRef(false);
+  const passwordAsked = useRef(0);
   // Sayfa → metin katmanı var mı; mesajlar konumdan önce gelebileceği için sayfa başına tutulur.
   const [textPages, setTextPages] = useState<Record<number, boolean>>({});
   const [dialog, setDialog] = useState<'jump' | 'note' | 'bookmark' | null>(null);
@@ -159,8 +164,17 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
       case 'opened':
         setPageCount(message.pageCount);
         setOpened(true);
+        call('outline');
         setPage(Math.min(startPage, message.pageCount));
         remember(Math.min(startPage, message.pageCount), book.zoom, message.pageCount);
+        break;
+      case 'password':
+        passwordSent.current = false;
+        passwordAsked.current++;
+        setPassword({ wrong: message.wrong });
+        break;
+      case 'outline':
+        setOutline(message.items);
         break;
       case 'position':
         setPage(message.page);
@@ -205,7 +219,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
         break;
       case 'error':
         // Açıldıktan sonraki tek sayfalık hata okumayı kesmez.
-        if (!opened) setError(/password/i.test(message.message) ? 'Bu PDF parola korumalı; henüz desteklenmiyor.' : 'PDF açılamadı. Dosya bozuk olabilir.');
+        if (!opened) setError('PDF açılamadı. Dosya bozuk olabilir.');
         break;
     }
   };
@@ -247,6 +261,8 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
 
   const bookmark = marks.bookmarks.find((b) => b.pageNumber === page);
   const noText = textPages[page] === false;
+  // İçinde bulunulan bölüm: başlangıcı geçerli sayfadan sonra olmayan son başlık.
+  const chapter = outline.reduce((found, item, i) => (item.page <= page ? i : found), -1);
   const background = { light: '#ecebe6', dark: '#151614', sepia: '#e6dcc4' }[theme];
 
   if (error) {
@@ -268,6 +284,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
 
   const bar = [styles.bar, { backgroundColor: colors.card, borderColor: colors.divider }];
   const menu: [keyof typeof Ionicons.glyphMap, string, () => void][] = [
+    ...(outline.length ? [['list-outline', 'İçindekiler', () => setPanel('contents')] as (typeof menu)[number]] : []),
     ['bookmarks-outline', 'Yer imleri, notlar, vurgular', () => setPanel('marks')],
     ['create-outline', 'Bu sayfaya not ekle', () => { setPanel(null); setDialog('note'); }],
     ['volume-high-outline', 'Sesli oku', () => { setPanel(null); setAudio(true); speech.controller.start(page); }],
@@ -371,7 +388,7 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
       {chrome && (
         <View style={[bar, styles.bottom]}>
           <IconButton icon="arrow-back" label="Önceki sayfa" onPress={() => { touch(); call('previous'); }} />
-          <ProgressSlider page={page} pageCount={pageCount || 1} onChange={goTo} />
+          <ProgressSlider page={pageCount ? page : 1} pageCount={pageCount || 2} onChange={goTo} />
           <Pressable accessibilityRole="button" accessibilityLabel="Sayfaya git" onPress={() => setDialog('jump')} style={styles.pageLabel}>
             <Text variant="caption">
               {page} / {pageCount || '…'}
@@ -390,6 +407,49 @@ function Reader({ book, startPage }: { book: Book; startPage: number }) {
             </Pressable>
           ))}
         </Sheet>
+      )}
+      {panel === 'contents' && (
+        <Sheet title="İçindekiler" onClose={() => setPanel(null)}>
+          <FlatList
+            data={outline}
+            keyExtractor={(_, i) => String(i)}
+            renderItem={({ item, index }) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: index === chapter }}
+                onPress={() => {
+                  setPanel(null);
+                  goTo(item.page);
+                }}
+                style={[styles.menuRow, { borderColor: colors.divider, paddingLeft: item.depth * spacing.lg }]}>
+                <Text style={styles.title} numberOfLines={2} tone={index === chapter ? 'accent' : 'primary'}>
+                  {item.title}
+                </Text>
+                <Text variant="caption" tone="secondary">
+                  {item.page}
+                </Text>
+              </Pressable>
+            )}
+          />
+        </Sheet>
+      )}
+      {password && (
+        <TextDialog
+          key={passwordAsked.current}
+          title={password.wrong ? 'Parola yanlış' : 'Parola korumalı PDF'}
+          label="Parola"
+          secure
+          maxLength={128}
+          validate={(value) => (value ? null : 'Parolayı gir')}
+          onSubmit={(value) => {
+            passwordSent.current = true;
+            call('password', value);
+          }}
+          onClose={() => {
+            setPassword(null);
+            if (!passwordSent.current) router.back();
+          }}
+        />
       )}
       {panel === 'marks' && (
         <Sheet title="İşaretlerim" onClose={() => setPanel(null)}>

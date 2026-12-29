@@ -1,5 +1,5 @@
 // Okuyucu: dikey kaydırma veya sayfa sayfa görünüm, yalnızca yakındaki sayfalar bellekte tutulur.
-import type { EngineHighlight, ReaderOptions, SearchMatch } from '../protocol.ts';
+import type { EngineHighlight, OutlineItem, ReaderOptions, SearchMatch } from '../protocol.ts';
 import { neighborSpread, spreadPages, spreadStart } from '../spreads.ts';
 import { findAll } from '../textMatch.ts';
 import { Curl } from './curl.ts';
@@ -12,6 +12,7 @@ const KEEP = 7;
 const SEARCH_LIMIT = 200;
 
 let pdf: any = null;
+let submitPassword: ((value: string) => void) | null = null;
 let options: ReaderOptions;
 let current = 1;
 let aspect = 1.414;
@@ -689,7 +690,10 @@ export const readerCommands = {
       stage.id = 'stage';
       document.body.appendChild(stage);
       applyLook();
-      pdf = await openDocument(length);
+      pdf = await openDocument(length, (submit, wrong) => {
+        submitPassword = submit;
+        post({ type: 'password', wrong });
+      });
       const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
       aspect = first.height / first.width;
       current = clamp(options.page, 1, pdf.numPages);
@@ -780,6 +784,32 @@ export const readerCommands = {
     }
   },
   cancelSearch: () => void searchRun++,
+  password: (value: string) => submitPassword?.(value),
+  async outline() {
+    const items: OutlineItem[] = [];
+    const walk = async (nodes: any[], depth: number) => {
+      for (const node of nodes) {
+        if (items.length >= 600) return;
+        try {
+          const target = typeof node.dest === 'string' ? await pdf.getDestination(node.dest) : node.dest;
+          const ref = target?.[0];
+          if (ref !== undefined && ref !== null) {
+            const index = typeof ref === 'object' ? await pdf.getPageIndex(ref) : ref;
+            items.push({ title: String(node.title).replace(/\s+/g, ' ').trim(), page: index + 1, depth });
+          }
+        } catch {
+          // Bozuk bir bağlantı listenin kalanını engellemez.
+        }
+        if (depth < 2 && node.items?.length) await walk(node.items, depth + 1);
+      }
+    };
+    try {
+      await walk((await pdf.getOutline()) ?? [], 0);
+    } catch (error) {
+      return fail(error);
+    }
+    post({ type: 'outline', items: items.filter((item) => item.title) });
+  },
   async pageText(page: number) {
     try {
       const edges = async (p: number) => {

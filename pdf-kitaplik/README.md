@@ -47,3 +47,5 @@ Dosya 512 KB'lık parçalar hâlinde istenir; yalnızca yakındaki sayfalar (en 
 - Sesli okuma ekran kilitlenince duraklar; arka planda çalmaz.
 - Açık kitap (çift sayfa) yalnızca sayfa sayfa modunda.
 - Yedek dosyası şifresizdir.
+
+- İçindekiler (PDF'te varsa), parolalı PDF açma (parola saklanmaz; bu kitaplarda rafta kapak üretilmez) ve PDF'teki yazar adını alma desteklenir.

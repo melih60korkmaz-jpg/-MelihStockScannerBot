@@ -29,7 +29,7 @@ function Choice<K extends ChoiceKey>({ label, setting, options }: { label: strin
 export function ReaderPreferences() {
   const { settings, updateSetting } = useSettings();
   const { colors } = useTheme();
-  const toggle = (key: 'twoPages' | 'keepAwake' | 'paperEffect' | 'landscapeSpread' | 'pageSound' | 'pageHaptic', label: string) => (
+  const toggle = (key: 'twoPages' | 'keepAwake' | 'paperEffect' | 'landscapeSpread' | 'pageSound' | 'pageHaptic' | 'soundInSilent', label: string) => (
     <View style={styles.toggle}>
       <Text style={styles.flex}>{label}</Text>
       <Switch value={settings[key]} onValueChange={(value) => updateSetting(key, value)} trackColor={{ true: colors.accent }} accessibilityLabel={label} />
@@ -51,10 +51,11 @@ export function ReaderPreferences() {
           {toggle('landscapeSpread', 'Yatay tutunca açık kitap')}
           {toggle('twoPages', 'Dikeyde de çift sayfa')}
           {toggle('pageSound', 'Sayfa çevirme sesi')}
+          {settings.pageSound && toggle('soundInSilent', 'Telefon sessizdeyken de çalsın')}
           {toggle('pageHaptic', 'Çevirirken hafif titreşim')}
           {settings.pageTransition === 'curl' && (
             <Text variant="small" tone="secondary">
-              Yakınlaştırınca kaydırmayı sayfanın kenarından öteye sürdürerek veya kenara dokunarak çevirebilirsin. Ses, telefon sessizdeyken çalmaz.
+              Yakınlaştırınca kaydırmayı sayfanın kenarından öteye sürdürerek veya kenara dokunarak çevirebilirsin.
             </Text>
           )}
         </>

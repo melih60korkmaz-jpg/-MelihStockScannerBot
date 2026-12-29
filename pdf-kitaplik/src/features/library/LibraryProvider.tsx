@@ -25,7 +25,7 @@ interface LibraryContextValue {
   renameFolder(id: string, name: string): Promise<void>;
   removeFolder(folder: Collection): Promise<void>;
   moveBooks(bookIds: string[], folderId: string | null): Promise<void>;
-  addCover(bookId: string, pageCount: number, image: string): Promise<void>;
+  addCover(bookId: string, pageCount: number, image: string, author: string): Promise<void>;
   update(id: string, changes: BookChanges): Promise<void>;
   remove(book: Book): Promise<void>;
   importFile(file: PickedFile, isCancelled: () => boolean, folderId: string | null): Promise<ImportResult>;
@@ -140,8 +140,8 @@ export function LibraryProvider({
   );
 
   const addCover = useCallback(
-    async (bookId: string, pageCount: number, image: string) => {
-      await setCover(db, bookId, pageCount, await saveCover(bookId, image));
+    async (bookId: string, pageCount: number, image: string, author: string) => {
+      await setCover(db, bookId, pageCount, await saveCover(bookId, image), author);
       await reload();
     },
     [db, reload],
