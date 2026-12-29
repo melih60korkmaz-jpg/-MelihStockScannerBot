@@ -11,6 +11,12 @@ npx expo start          # QR kodu Expo Go ile okut (farklı ağdaysan --tunnel)
 ```
 App Store'daki güncel Expo Go SDK 58 içindir ve iOS'ta proje çalıştırmak için Expo hesabıyla giriş ister.
 
+## Expo Go'ya yayınlama (EAS Update)
+Proje: `@meeeellliiihh/raf-pdf-kitaplik`
+```bash
+npx eas-cli@latest update --branch main --environment production --message "..."
+```
+
 ## Kontroller
 ```bash
 npm run typecheck

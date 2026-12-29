@@ -10,9 +10,13 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.raf.pdfkitaplik",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
-    "android": { "package": "app.raf.pdfkitaplik" },
+    "android": {
+      "package": "app.raf.pdfkitaplik"
+    },
     "plugins": [
       "expo-router",
       "expo-sqlite",
@@ -22,9 +26,27 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 120,
           "backgroundColor": "#F7F6F2",
-          "dark": { "backgroundColor": "#151614" }
+          "dark": {
+            "backgroundColor": "#151614"
+          }
         }
       ]
+    ],
+    "owner": "meeeellliiihh",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "84359b4f-b51e-4807-abdf-375d188ce0f1"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/84359b4f-b51e-4807-abdf-375d188ce0f1"
+    },
+    "platforms": [
+      "ios",
+      "android"
     ]
   }
 }
