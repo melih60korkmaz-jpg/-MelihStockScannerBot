@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Raf",
+    "slug": "raf-pdf-kitaplik",
+    "version": "0.1.0",
+    "scheme": "rafpdf",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.raf.pdfkitaplik",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": { "package": "app.raf.pdfkitaplik" },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#F7F6F2",
+          "dark": { "backgroundColor": "#151614" }
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+export type ReadingStatus = 'unread' | 'reading' | 'completed' | 'later';
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  /** Uygulama belge klasörüne göreli yol. iOS'ta mutlak yol güncellemelerde değişebildiği için saklanmaz. */
+  filePath: string;
+  fileSize: number;
+  contentHash: string;
+  /** PDF motoru (Aşama 2) okuyana kadar bilinmez. */
+  pageCount: number | null;
+  coverUri: string | null;
+  addedAt: number;
+  lastOpenedAt: number | null;
+  lastReadPage: number;
+  /** 0–1 */
+  progress: number;
+  readingStatus: ReadingStatus;
+  completedAt: number | null;
+  collectionId: string | null;
+  isFavorite: boolean;
+}
+
+export interface Bookmark {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  title: string;
+  createdAt: number;
+}
+
+export interface Note {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  content: string;
+  selectedText: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink';
+
+export interface Highlight {
+  id: string;
+  bookId: string;
+  pageNumber: number;
+  selectedText: string;
+  color: HighlightColor;
+  /** Sayfaya göre normalize edilmiş dikdörtgenler (JSON). */
+  position: string;
+  createdAt: number;
+}
+
+export interface ReadingSession {
+  id: string;
+  bookId: string;
+  startedAt: number;
+  endedAt: number;
+  /** saniye */
+  duration: number;
+  pagesRead: number;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export interface Settings {
+  themeMode: ThemeMode;
+  userName: string;
+  dailyGoalMinutes: number;
+  libraryView: 'grid' | 'list';
+}

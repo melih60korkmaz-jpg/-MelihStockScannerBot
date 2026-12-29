@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+
+import { migrate } from '../src/database/migrations/index.ts';
+import { deleteBook, listBooks, updateBook } from '../src/database/repositories/bookRepository.ts';
+import { DEFAULT_SETTINGS, loadSettings, saveSetting } from '../src/database/repositories/settingsRepository.ts';
+import type { SqlDb } from '../src/database/types.ts';
+import { queryBooks } from '../src/features/library/query.ts';
+import { continueBook, recentActivities, summarize } from '../src/features/statistics/summary.ts';
+import { importPdf, type BookFiles } from '../src/services/file-import/importPdf.ts';
+import { hasPdfHeader, titleFromFileName } from '../src/services/file-import/pdf.ts';
+import { formatBytes, greetingFor, initials } from '../src/utils/format.ts';
+import { searchKey, trCompare } from '../src/utils/turkish.ts';
+
+function openDb(raw = new DatabaseSync(':memory:')): SqlDb {
+  return {
+    execAsync: async (sql) => void raw.exec(sql),
+    runAsync: async (sql, params) => raw.prepare(sql).run(...params),
+    getAllAsync: async (sql, params) => raw.prepare(sql).all(...params) as never,
+    getFirstAsync: async (sql, params) => (raw.prepare(sql).get(...params) ?? null) as never,
+  };
+}
+
+async function freshDb() {
+  const db = openDb();
+  await migrate(db);
+  return db;
+}
+
+function memoryFiles(sources: Record<string, string>) {
+  const stored = new Map<string, string>();
+  const read = (path: string) => stored.get(path) ?? assert.fail(`dosya yok: ${path}`);
+  const files: BookFiles = {
+    copyIn: async (uri, path) => void stored.set(path, sources[uri]),
+    readHead: async (path) => new TextEncoder().encode(read(path).slice(0, 1024)),
+    size: (path) => read(path).length,
+    hash: async (path) => createHash('md5').update(read(path)).digest('hex'),
+    move: async (from, to) => {
+      stored.set(to, read(from));
+      stored.delete(from);
+    },
+    remove: (path) => void stored.delete(path),
+  };
+  return { files, stored };
+}
+
+const PDF = '%PDF-1.7\nörnek içerik\n%%EOF';
+
+test('Türkçe arama ve sıralama', () => {
+  assert.equal(searchKey('İSTANBUL Şiirleri'), 'istanbul siirleri');
+  assert.equal(searchKey('IŞIK'), 'isik');
+  const sorted = ['Zaman', 'Çalıkuşu', 'Iğdır', 'İnce Memed', 'Cesur', 'Dune', 'Şeker', 'Sefiller'].sort(trCompare);
+  assert.deepEqual(sorted, ['Cesur', 'Çalıkuşu', 'Dune', 'Iğdır', 'İnce Memed', 'Sefiller', 'Şeker', 'Zaman']);
+});
+
+test('biçimlendirme', () => {
+  assert.equal(formatBytes(900), '900 B');
+  assert.equal(formatBytes(1536), '1,5 KB');
+  assert.equal(formatBytes(25 * 1024 * 1024), '25 MB');
+  assert.equal(initials('ilker ışık'), 'İI');
+  assert.equal(greetingFor(new Date(2026, 0, 1, 8)), 'Günaydın');
+  assert.equal(greetingFor(new Date(2026, 0, 1, 2)), 'İyi geceler');
+});
+
+test('PDF başlığı ve dosya adından başlık', () => {
+  assert.ok(hasPdfHeader(new TextEncoder().encode('junk\n%PDF-1.4')));
+  assert.ok(!hasPdfHeader(new TextEncoder().encode('<html>')));
+  assert.ok(!hasPdfHeader(new Uint8Array()));
+  // iOS dosya adları ayrışık (NFD) Unicode gelebilir.
+  assert.equal(titleFromFileName('Çalıkuşu_-_Reşat.PDF'.normalize('NFD')).title, 'Çalıkuşu - Reşat');
+  assert.equal(titleFromFileName('.pdf').title, 'Adsız kitap');
+});
+
+test('geçiş tekrar çalıştırılabilir', async () => {
+  const db = await freshDb();
+  await migrate(db);
+  assert.deepEqual(await listBooks(db), []);
+});
+
+test('içe aktarma: ekleme, tekrar, geçersiz, iptal; artık dosya kalmaz', async () => {
+  const db = await freshDb();
+  const { files, stored } = memoryFiles({ a: PDF, b: PDF, bad: 'merhaba', empty: '', c: `${PDF}c` });
+
+  const added = await importPdf(db, files, { uri: 'a', name: 'Kürk Mantolu Madonna.pdf' });
+  assert.equal(added.status, 'added');
+  assert.equal(stored.size, 1);
+
+  const duplicate = await importPdf(db, files, { uri: 'b', name: 'kopya.pdf' });
+  assert.deepEqual(duplicate, { status: 'duplicate', name: 'kopya.pdf', existingTitle: 'Kürk Mantolu Madonna' });
+  assert.equal((await importPdf(db, files, { uri: 'bad', name: 'x.pdf' })).status, 'invalid');
+  assert.equal((await importPdf(db, files, { uri: 'empty', name: 'y.pdf' })).status, 'invalid');
+
+  let checks = 0;
+  const cancelled = await importPdf(db, files, { uri: 'c', name: 'c.pdf' }, () => ++checks > 1);
+  assert.equal(cancelled.status, 'cancelled');
+
+  assert.equal(stored.size, 1);
+  assert.equal((await listBooks(db)).length, 1);
+});
+
+test('içe aktarma: kayıt veya kopyalama hatasında dosya silinir', async () => {
+  const db = await freshDb();
+  const { files, stored } = memoryFiles({ a: PDF });
+  const failingDb: SqlDb = { ...db, runAsync: async () => Promise.reject(new Error('disk dolu')) };
+  const result = await importPdf(failingDb, files, { uri: 'a', name: 'a.pdf' });
+  assert.equal(result.status, 'failed');
+  assert.equal(stored.size, 0);
+  const copyFails = { ...files, copyIn: async () => Promise.reject(new Error('erişim yok')) };
+  assert.equal((await importPdf(db, copyFails, { uri: 'a', name: 'a.pdf' })).status, 'failed');
+});
+
+test('güncelleme, silme ve ilişkili kayıtlar', async () => {
+  const raw = new DatabaseSync(':memory:');
+  const db = openDb(raw);
+  await migrate(db);
+  const { files } = memoryFiles({ a: PDF });
+  const result = await importPdf(db, files, { uri: 'a', name: 'a.pdf' });
+  assert.ok(result.status === 'added');
+  const { id } = result.book;
+
+  await updateBook(db, id, { title: "O'Brien'ın Kitabı", readingStatus: 'completed', isFavorite: true }, 123);
+  let [book] = await listBooks(db);
+  assert.equal(book.title, "O'Brien'ın Kitabı");
+  assert.equal(book.completedAt, 123);
+  assert.ok(book.isFavorite);
+  await updateBook(db, id, { readingStatus: 'reading' });
+  [book] = await listBooks(db);
+  assert.equal(book.completedAt, null);
+  assert.equal(continueBook([book])?.id, id);
+
+  raw.prepare('INSERT INTO bookmarks VALUES (?,?,?,?,?)').run('m', id, 1, 't', 1);
+  await deleteBook(db, id);
+  assert.equal(raw.prepare('SELECT COUNT(*) AS n FROM bookmarks').get()!.n, 0);
+  assert.deepEqual(await listBooks(db), []);
+});
+
+test('ayarlar kalıcı; bozuk değer varsayılana döner', async () => {
+  const db = await freshDb();
+  assert.deepEqual(await loadSettings(db), DEFAULT_SETTINGS);
+  await saveSetting(db, 'userName', 'Şule');
+  await saveSetting(db, 'dailyGoalMinutes', 30);
+  await saveSetting(db, 'dailyGoalMinutes', 45);
+  await db.runAsync("INSERT INTO settings VALUES ('themeMode', '{bozuk')", []);
+  assert.deepEqual(await loadSettings(db), { ...DEFAULT_SETTINGS, userName: 'Şule', dailyGoalMinutes: 45 });
+});
+
+test('kitaplık sorgusu ve özetler', () => {
+  const base = {
+    filePath: '', fileSize: 10, contentHash: '', pageCount: null, coverUri: null, lastReadPage: 1, progress: 0,
+    completedAt: null, collectionId: null,
+  };
+  const books = [
+    { ...base, id: '1', title: 'Zeytin', author: 'Ömer', addedAt: 1, lastOpenedAt: 9, readingStatus: 'reading' as const, isFavorite: false },
+    { ...base, id: '2', title: 'Ada', author: 'Işıl', addedAt: 2, lastOpenedAt: null, readingStatus: 'unread' as const, isFavorite: true },
+  ];
+  const ids = (list: { id: string }[]) => list.map((b) => b.id);
+  assert.deepEqual(ids(queryBooks(books, '', 'all', 'title')), ['2', '1']);
+  assert.deepEqual(ids(queryBooks(books, '', 'all', 'author')), ['2', '1']);
+  assert.deepEqual(ids(queryBooks(books, '', 'all', 'addedAt')), ['2', '1']);
+  assert.deepEqual(ids(queryBooks(books, '', 'all', 'lastOpenedAt')), ['1', '2']);
+  assert.deepEqual(ids(queryBooks(books, 'omer', 'all', 'title')), ['1']);
+  assert.deepEqual(ids(queryBooks(books, '', 'favorite', 'title')), ['2']);
+  assert.deepEqual(ids(queryBooks(books, '', 'completed', 'title')), []);
+  assert.equal(summarize(books).totalBytes, 20);
+  assert.equal(continueBook(books)?.id, '1');
+  assert.equal(recentActivities(books, 2)[0].type, 'opened');
+});
