@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 
 import * as folderRepository from '../../database/repositories/folderRepository';
-import { deleteBook, listBooks, updateBook, type BookChanges } from '../../database/repositories/bookRepository';
+import { deleteBook, listBooks, setCover, updateBook, type BookChanges } from '../../database/repositories/bookRepository';
 import type { SqlDb } from '../../database/types';
 import { importPdf, type ImportResult, type PickedFile } from '../../services/file-import/importPdf';
-import { bookFiles } from '../../services/storage/bookFiles';
+import { bookFiles, saveCover } from '../../services/storage/bookFiles';
 import type { Book, Collection } from '../../types/models';
 
 interface LibraryContextValue {
@@ -14,6 +14,7 @@ interface LibraryContextValue {
   renameFolder(id: string, name: string): Promise<void>;
   removeFolder(folder: Collection): Promise<void>;
   moveBooks(bookIds: string[], folderId: string | null): Promise<void>;
+  addCover(bookId: string, pageCount: number, image: string): Promise<void>;
   update(id: string, changes: BookChanges): Promise<void>;
   remove(book: Book): Promise<void>;
   importFile(file: PickedFile, isCancelled: () => boolean, folderId: string | null): Promise<ImportResult>;
@@ -77,12 +78,21 @@ export function LibraryProvider({
     [db, reload],
   );
 
+  const addCover = useCallback(
+    async (bookId: string, pageCount: number, image: string) => {
+      await setCover(db, bookId, pageCount, await saveCover(bookId, image));
+      await reload();
+    },
+    [db, reload],
+  );
+
   const remove = useCallback(
     async (book: Book) => {
       // Önce kayıt: dosya silinemezse ortada açılamayan bir kitap kalmaz.
       await deleteBook(db, book.id);
       try {
         bookFiles.remove(book.filePath);
+        if (book.coverUri) bookFiles.remove(book.coverUri);
       } finally {
         await reload();
       }
@@ -99,7 +109,7 @@ export function LibraryProvider({
     [db, reload],
   );
 
-  return <LibraryContext.Provider value={{ books, folders, createFolder, renameFolder, removeFolder, moveBooks, update, remove, importFile }}>{children}</LibraryContext.Provider>;
+  return <LibraryContext.Provider value={{ books, folders, createFolder, renameFolder, removeFolder, moveBooks, addCover, update, remove, importFile }}>{children}</LibraryContext.Provider>;
 }
 
 export function useLibrary(): LibraryContextValue {

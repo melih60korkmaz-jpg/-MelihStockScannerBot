@@ -10,6 +10,7 @@ import { migrate } from '../database/migrations';
 import { listBooks } from '../database/repositories/bookRepository';
 import { listFolders } from '../database/repositories/folderRepository';
 import { loadSettings } from '../database/repositories/settingsRepository';
+import { CoverGenerator } from '../features/library/CoverGenerator';
 import { LibraryProvider } from '../features/library/LibraryProvider';
 import { SettingsProvider } from '../features/settings/SettingsProvider';
 import { cleanUpTempFiles } from '../services/storage/bookFiles';
@@ -93,6 +94,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <LibraryProvider db={boot.db} initial={boot.books} initialFolders={boot.folders}>
             <Navigation />
+            <CoverGenerator />
           </LibraryProvider>
         </ThemeProvider>
       </SettingsProvider>

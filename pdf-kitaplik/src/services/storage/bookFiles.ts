@@ -39,4 +39,16 @@ export function cleanUpTempFiles(): void {
   }
 }
 
+export const fileUri = (path: string) => fileAt(path).uri;
+
+/** Kapağı diske yazar ve göreli yolunu döndürür. */
+export async function saveCover(bookId: string, base64: string): Promise<string> {
+  new Directory(Paths.document, 'covers').create({ intermediates: true, idempotent: true });
+  const path = `covers/${bookId}.jpg`;
+  await fileAt(path).write(base64, { encoding: 'base64' });
+  return path;
+}
+
+export const readBase64 = (path: string) => fileAt(path).base64();
+
 export const availableDiskSpace = () => Paths.availableDiskSpace;

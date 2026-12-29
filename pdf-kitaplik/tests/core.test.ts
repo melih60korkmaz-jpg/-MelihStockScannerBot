@@ -4,12 +4,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 import { migrate } from '../src/database/migrations/index.ts';
-import { deleteBook, listBooks, updateBook } from '../src/database/repositories/bookRepository.ts';
+import { deleteBook, listBooks, setCover, updateBook } from '../src/database/repositories/bookRepository.ts';
 import { createFolder, deleteFolder, listFolders, moveBooks } from '../src/database/repositories/folderRepository.ts';
 import { DEFAULT_SETTINGS, loadSettings, saveSetting } from '../src/database/repositories/settingsRepository.ts';
 import type { SqlDb } from '../src/database/types.ts';
 import { booksUnder, childFolders, folderNameError, folderPath } from '../src/features/library/folders.ts';
 import { queryBooks } from '../src/features/library/query.ts';
+import { packShelves, spineWidth } from '../src/features/library/shelfLayout.ts';
 import { continueBook, recentActivities, summarize } from '../src/features/statistics/summary.ts';
 import { importPdf, type BookFiles } from '../src/services/file-import/importPdf.ts';
 import { hasPdfHeader, titleFromFileName } from '../src/services/file-import/pdf.ts';
@@ -196,4 +197,21 @@ test('klasörler: iç içe, taşıma, ad denetimi; silmek kitap silmez', async (
   assert.equal(books.length, 2);
   assert.ok(books.every((b) => b.collectionId === roman.id));
   assert.equal(folders.find((f) => f.id === klasik)!.parentId, roman.id);
+});
+
+test('raf dizilimi ve kapak kaydı', async () => {
+  assert.equal(spineWidth(null), 32);
+  assert.equal(spineWidth(10), 28);
+  assert.equal(spineWidth(5000), 44);
+  assert.deepEqual(packShelves([40, 40, 40, 200, 10], (w) => w, 100, 1), [[40, 40], [40], [200], [10]]);
+  assert.deepEqual(packShelves([], (w: number) => w, 100, 1), []);
+
+  const db = await freshDb();
+  const { files } = memoryFiles({ a: PDF });
+  const result = await importPdf(db, files, { uri: 'a', name: 'a.pdf' });
+  assert.ok(result.status === 'added');
+  await setCover(db, result.book.id, 312, 'covers/a.jpg');
+  const [book] = await listBooks(db);
+  assert.equal(book.pageCount, 312);
+  assert.equal(book.coverUri, 'covers/a.jpg');
 });

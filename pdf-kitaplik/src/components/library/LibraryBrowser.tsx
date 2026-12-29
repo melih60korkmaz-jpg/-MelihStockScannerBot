@@ -7,6 +7,7 @@ import { STATUS_LABELS, STATUS_ORDER } from '../../constants/labels';
 import { booksUnder, childFolders, folderNameError, folderPath } from '../../features/library/folders';
 import { useLibrary } from '../../features/library/LibraryProvider';
 import { queryBooks, SORT_LABELS, type SortKey, type StatusFilter } from '../../features/library/query';
+import { packShelves } from '../../features/library/shelfLayout';
 import { useSettings } from '../../features/settings/SettingsProvider';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -20,7 +21,7 @@ import { IconButton } from '../common/IconButton';
 import { Text } from '../common/Text';
 import { FolderPicker } from './FolderPicker';
 import { NameDialog } from './NameDialog';
-import { ShelfRow, type ShelfItem } from './Shelf';
+import { SHELF_GAP, SHELF_PADDING, shelfItemWidth, ShelfRow, type ShelfItem } from './Shelf';
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'Tümü' },
@@ -97,18 +98,20 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
       ],
     );
 
-  // Rafta yuva genişliği: telefonda 4, tablette ekrana sığdığı kadar.
-  const slots = isTablet ? Math.floor(width / 140) : 4;
-  const slotWidth = Math.floor(width / slots);
+  const shelfHeight = isTablet ? 184 : 156;
   const shelfItems: ShelfItem[] = [
     ...shownFolders.map((f): ShelfItem => ({ kind: 'folder', folder: f, books: booksUnder(folders, books, f.id) })),
     ...visible.map((book): ShelfItem => ({ kind: 'book', book })),
   ];
-  // Ekran boş görünmesin diye altta boş raflar kalır.
-  const rowCount = Math.max(Math.ceil(shelfItems.length / slots), Math.ceil(height / ((slotWidth - 22) * 1.45 + 44)));
-  const shelves = Array.from({ length: rowCount }, (_, row) =>
-    Array.from({ length: slots }, (_, column) => shelfItems[row * slots + column] ?? null),
+  // Klasörlerin sağında boşluk olduğu için genişliğine eklenir.
+  const shelves = packShelves(
+    shelfItems,
+    (item) => shelfItemWidth(item) + (item.kind === 'folder' ? 6 : 0),
+    width - SHELF_PADDING * 2,
+    SHELF_GAP,
   );
+  // Ekran boş görünmesin diye altta boş raflar kalır.
+  while (shelves.length < Math.ceil(height / (shelfHeight + 42))) shelves.push([]);
 
   const header = (
     <View style={[styles.header, { paddingHorizontal: view === 'shelf' ? padding : 0, paddingTop: view === 'shelf' ? padding : 0 }]}>
@@ -234,7 +237,7 @@ export function LibraryBrowser({ folderId, initialSearch }: { folderId: string |
           data={shelves}
           keyExtractor={(_, index) => String(index)}
           renderItem={({ item }) => (
-            <ShelfRow items={item} slotWidth={slotWidth} selected={selected} onFolder={openFolder} onBook={press} />
+            <ShelfRow items={item} height={shelfHeight} selected={selected} onFolder={openFolder} onBook={press} />
           )}
           ListHeaderComponent={header}
           keyboardShouldPersistTaps="handled"

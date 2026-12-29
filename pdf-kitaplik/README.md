@@ -15,6 +15,7 @@ App Store'daki güncel Expo Go SDK 58 içindir ve iOS'ta proje çalıştırmak i
 ```bash
 npm run typecheck
 npm test                # veritabanı, içe aktarma, Türkçe arama/sıralama
+npm run build:pdf       # pdfjs-dist güncellenince assets/pdfjs/engine.html'i yeniden üretir
 ```
 
 ## Yapı
@@ -30,7 +31,7 @@ npm test                # veritabanı, içe aktarma, Türkçe arama/sıralama
 ## Aşamalar
 - [x] 1 — Navigasyon, tema, ana sayfa, kitaplık, responsive düzen (+ PDF içe aktarma)
 - [ ] 2 — PDF.js okuyucu, sayfa sayısı, zoom, okuma konumu
-- [ ] 3 — Sayfa kapakları, çoklu silme (raf görünümü, iç içe klasörler ve toplu taşıma hazır)
+- [ ] 3 — Çoklu silme (raf görünümü, sayfa kapakları, iç içe klasörler ve toplu taşıma hazır)
 - [ ] 4 — Yer imi, not, vurgu, PDF içi arama, okuma ayarları
 - [ ] 5 — Sesli okuma
 - [ ] 6 — Okuma süresi, istatistik, profil fotoğrafı, yedekleme, tanıtım ekranı

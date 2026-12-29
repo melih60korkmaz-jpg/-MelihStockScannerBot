@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { fileUri } from '../../services/storage/bookFiles';
 import { coverColors } from '../../theme/tokens';
 import type { Book } from '../../types/models';
 
@@ -10,10 +11,10 @@ export function coverColorFor(seed: string) {
   return coverColors[hash % coverColors.length];
 }
 
-/** Gerçek sayfa kapağı Aşama 3'te; o zamana kadar başlıktan üretilen cilt kapağı. */
+/** PDF'in ilk sayfası; henüz üretilemediyse başlıktan cilt kapağı. */
 export function BookCover({ book, width }: { book: Book; width: number }) {
   const size = { width, height: width * 1.45 };
-  if (book.coverUri) return <Image source={{ uri: book.coverUri }} style={[styles.cover, size]} />;
+  if (book.coverUri) return <Image source={{ uri: fileUri(book.coverUri) }} style={[styles.cover, size]} />;
   return (
     <View style={[styles.cover, size, { backgroundColor: coverColorFor(book.contentHash), padding: width * 0.11 }]}>
       <View style={[styles.spine, { left: width * 0.05 }]} />

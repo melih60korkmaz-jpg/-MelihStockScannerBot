@@ -133,7 +133,7 @@ function BookDetail({ book }: { book: Book }) {
 
         <Card style={styles.block}>
           <Info label="Dosya boyutu" value={formatBytes(book.fileSize)} />
-          <Info label="Sayfa sayısı" value={book.pageCount ? String(book.pageCount) : 'Henüz okunmadı'} />
+          <Info label="Sayfa sayısı" value={book.pageCount ? String(book.pageCount) : 'Henüz hesaplanmadı'} />
           <Info label="Eklenme" value={formatDate(book.addedAt)} />
         </Card>
 

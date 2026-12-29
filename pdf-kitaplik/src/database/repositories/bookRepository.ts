@@ -89,6 +89,11 @@ export async function updateBook(db: SqlDb, id: string, changes: BookChanges, no
   await db.runAsync(`UPDATE books SET ${sets.join(', ')} WHERE id = ?`, [...params, id]);
 }
 
+/** PDF motorunun okuduğu sayfa sayısı ve kapak; `coverPath` belge klasörüne görelidir. */
+export async function setCover(db: SqlDb, id: string, pageCount: number, coverPath: string): Promise<void> {
+  await db.runAsync('UPDATE books SET page_count = ?, cover_uri = ? WHERE id = ?', [pageCount, coverPath, id]);
+}
+
 /** Yer imi, not, vurgu ve okuma oturumları yabancı anahtarla birlikte silinir. */
 export async function deleteBook(db: SqlDb, id: string): Promise<void> {
   await db.runAsync('DELETE FROM books WHERE id = ?', [id]);
