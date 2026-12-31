@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Raf",
+    "slug": "raf-pdf-kitaplik",
+    "version": "0.1.0",
+    "scheme": "rafpdf",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.raf.pdfkitaplik",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.raf.pdfkitaplik"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil fotoğrafı seçmek için fotoğraflarına erişilir.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#F7F6F2",
+          "dark": {
+            "backgroundColor": "#151614"
+          }
+        }
+      ],
+      ["expo-audio", { "microphonePermission": false }]
+    ],
+    "owner": "meeeellliiihh",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "84359b4f-b51e-4807-abdf-375d188ce0f1"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/84359b4f-b51e-4807-abdf-375d188ce0f1"
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+}
